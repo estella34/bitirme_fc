@@ -4,336 +4,477 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light">
-  <meta name="description" content="Dikey kameralı depo envanter sistemi için etkileşimli bitirme projesi yol haritası.">
-  <title>DepoGöz · Bitirme Projesi Yol Haritası</title>
+  <meta name="description" content="DepoGöz bitirme projesinin yaşayan günlüğü: yol haritası, ilerlemeler, sorunlar, kararlar ve denenip vazgeçilenler.">
+  <title>DepoGöz · Proje Günlüğü</title>
   <style>
+    /* İçerik docs/veri.js ve docs/commitler.js dosyalarından gelir; bu dosyada yalnızca görünüm var. */
     :root {
-      --ink: #142d31;
-      --muted: #5c7070;
-      --paper: #f4f6f0;
-      --line: #dbe4dc;
-      --white: #ffffff;
-      --lime: #d5f27b;
-      --teal: #0b7a72;
+      --ink: #142d31; --muted: #5c7070; --paper: #f4f6f0; --line: #dbe4dc; --white: #ffffff;
+      --lime: #d5f27b; --teal: #0b7a72; --deep: #103b3a;
+      --t-ilerleme: #0b7a72; --t-sorun: #c2410c; --t-karar: #7c5cc4; --t-vazgecildi: #8a6d3b; --t-not: #4a78b5;
+      --s-tamam: #2f8a57; --s-devam: #d08a1e; --s-bekliyor: #9aa8a5;
       --shadow: 0 22px 60px rgba(13, 38, 39, .10);
       font-family: Inter, ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
     }
     * { box-sizing: border-box; }
-    html { scroll-behavior: auto; }
     body { margin: 0; color: var(--ink); background: var(--paper); }
-    button { font: inherit; }
-    button:focus-visible, a:focus-visible { outline: 3px solid #ef9b55; outline-offset: 4px; }
-    .page { max-width: 1540px; margin: auto; padding: 24px 36px 48px; }
-    .topbar { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 4px 2px 22px; }
-    .brand { display: inline-flex; align-items: center; gap: 11px; text-decoration: none; color: var(--ink); font-weight: 850; letter-spacing: -.045em; font-size: 21px; }
-    .brand-mark { width: 32px; height: 32px; border-radius: 11px; display: grid; place-items: center; background: var(--ink); color: var(--lime); font-size: 17px; line-height: 1; }
-    .top-note { font-size: 12px; font-weight: 750; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
-    .hero { background: #103b3a; border-radius: 28px; color: #f5fbf5; min-height: 290px; display: grid; grid-template-columns: 1.35fr .7fr; overflow: hidden; position: relative; box-shadow: var(--shadow); }
-    .hero::before { content: ""; position: absolute; width: 600px; height: 600px; right: -140px; top: -260px; border-radius: 50%; border: 1px solid rgba(211, 242, 123, .13); box-shadow: 0 0 0 80px rgba(211, 242, 123, .035), 0 0 0 160px rgba(211, 242, 123, .025); pointer-events: none; }
-    .hero-copy { padding: 48px 54px; position: relative; z-index: 1; }
+    button, input, select { font: inherit; color: inherit; }
+    a { color: var(--teal); }
+    :focus-visible { outline: 3px solid #ef9b55; outline-offset: 3px; }
+    .page { max-width: 1440px; margin: auto; padding: 0 32px 48px; }
+    .mono { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; font-size: .92em; }
+
+    /* üst çubuk */
+    .topbar { position: sticky; top: 0; z-index: 10; background: rgba(244,246,240,.92); backdrop-filter: blur(8px); border-bottom: 1px solid var(--line); margin: 0 -32px; padding: 12px 32px; display: flex; align-items: center; gap: 22px; }
+    .brand { display: inline-flex; align-items: center; gap: 10px; text-decoration: none; color: var(--ink); font-weight: 850; letter-spacing: -.03em; font-size: 19px; white-space: nowrap; }
+    .brand-mark { width: 30px; height: 30px; border-radius: 10px; display: grid; place-items: center; background: var(--ink); color: var(--lime); font-size: 16px; }
+    .nav { display: flex; gap: 2px; overflow-x: auto; scrollbar-width: none; flex: 1; }
+    .nav a { text-decoration: none; color: var(--muted); font-size: 13px; font-weight: 700; padding: 7px 11px; border-radius: 8px; white-space: nowrap; }
+    .nav a:hover { color: var(--ink); background: #e7ede5; }
+    .gh { font-size: 12px; font-weight: 800; text-decoration: none; color: var(--ink); border: 1px solid var(--line); border-radius: 8px; padding: 6px 11px; background: #fff; white-space: nowrap; }
+
+    /* giriş */
+    .hero { margin-top: 24px; background: var(--deep); border-radius: 26px; color: #f5fbf5; display: grid; grid-template-columns: 1.4fr .9fr; overflow: hidden; position: relative; box-shadow: var(--shadow); }
+    .hero::before { content: ""; position: absolute; width: 560px; height: 560px; right: -160px; top: -260px; border-radius: 50%; box-shadow: 0 0 0 80px rgba(211,242,123,.035), 0 0 0 160px rgba(211,242,123,.025); border: 1px solid rgba(211,242,123,.13); pointer-events: none; }
+    .hero-copy { padding: 44px 50px; position: relative; }
     .eyebrow { display: inline-flex; align-items: center; gap: 9px; color: var(--lime); font-size: 12px; text-transform: uppercase; font-weight: 800; letter-spacing: .15em; }
     .eyebrow::before { content: ""; width: 7px; height: 7px; background: var(--lime); border-radius: 50%; }
-    h1 { font-size: clamp(36px, 4vw, 60px); line-height: 1.02; letter-spacing: -.06em; margin: 24px 0 18px; max-width: 790px; }
+    h1 { font-size: clamp(34px, 4vw, 56px); line-height: 1.03; letter-spacing: -.055em; margin: 20px 0 16px; }
     h1 em { color: var(--lime); font-style: normal; }
-    .hero-copy p { max-width: 620px; margin: 0; color: #c5dad6; line-height: 1.65; font-size: 15px; }
-    .hero-art { position: relative; min-height: 290px; display: grid; place-items: center; padding: 25px 34px 18px 0; }
-    .hero-art svg { width: min(100%, 380px); height: auto; filter: drop-shadow(0 18px 20px rgba(0,0,0,.15)); }
-    .quickfacts { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-top: 18px; }
-    .fact { padding: 15px 18px; background: var(--white); border: 1px solid #e7ebe6; border-radius: 16px; min-height: 79px; }
-    .fact small { display: block; color: var(--muted); font-size: 11px; letter-spacing: .09em; text-transform: uppercase; font-weight: 800; margin-bottom: 7px; }
-    .fact strong { font-size: 14px; line-height: 1.25; display: block; }
-    .fact.pending { border-style: dashed; background: #fffdf8; }
-    .section-intro { display: flex; justify-content: space-between; gap: 24px; align-items: end; margin: 43px 2px 22px; }
-    .section-intro h2 { font-size: clamp(27px, 2.5vw, 36px); letter-spacing: -.05em; margin: 0 0 5px; }
+    .hero-copy p { max-width: 640px; margin: 0; color: #c5dad6; line-height: 1.65; font-size: 15px; }
+    .hero-meta { margin-top: 22px; display: flex; flex-wrap: wrap; gap: 8px 18px; font-size: 12.5px; color: #a9c4be; }
+    .hero-meta b { color: #f5fbf5; font-weight: 700; }
+    .hero-side { padding: 34px 38px; position: relative; display: flex; flex-direction: column; justify-content: center; gap: 14px; }
+    .now { background: rgba(255,255,255,.06); border: 1px solid rgba(213,242,123,.18); border-radius: 18px; padding: 18px 20px; }
+    .now small { display: block; color: var(--lime); font-size: 11px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; margin-bottom: 8px; }
+    .now strong { display: block; font-size: 16px; line-height: 1.35; }
+    .now span { display: block; color: #a9c4be; font-size: 12.5px; margin-top: 6px; line-height: 1.45; }
+
+    .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-top: 16px; }
+    .stat { padding: 15px 18px; background: var(--white); border: 1px solid #e7ebe6; border-radius: 16px; }
+    .stat small { display: block; color: var(--muted); font-size: 11px; letter-spacing: .09em; text-transform: uppercase; font-weight: 800; margin-bottom: 7px; }
+    .stat strong { font-size: 24px; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
+    .stat span { display: block; color: var(--muted); font-size: 12px; margin-top: 3px; line-height: 1.35; }
+    .bar { height: 6px; background: #e7ede5; border-radius: 4px; overflow: hidden; margin-top: 9px; display: flex; }
+    .bar i { display: block; height: 100%; }
+
+    /* bölüm başlıkları */
+    section.block { scroll-margin-top: 70px; }
+    .section-intro { display: flex; justify-content: space-between; gap: 24px; align-items: end; margin: 46px 2px 18px; }
+    .section-intro h2 { font-size: clamp(26px, 2.4vw, 34px); letter-spacing: -.05em; margin: 0 0 5px; }
     .section-intro p { margin: 0; color: var(--muted); font-size: 14px; }
-    .legend { display: flex; flex-wrap: wrap; gap: 13px 17px; justify-content: flex-end; }
+    .legend { display: flex; flex-wrap: wrap; gap: 10px 16px; justify-content: flex-end; }
     .legend span { display: inline-flex; align-items: center; gap: 7px; white-space: nowrap; color: var(--muted); font-size: 12px; font-weight: 700; }
-    .legend i { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
-    .workspace { display: grid; grid-template-columns: minmax(0, 1fr) 355px; gap: 18px; align-items: start; }
+    .legend i { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
+
+    /* rota */
+    .workspace { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 18px; align-items: start; }
     .route-shell { border-radius: 24px; background: #eaf0e8; border: 1px solid #dfe8df; overflow: hidden; min-width: 0; }
-    .route-top { display: flex; align-items: center; justify-content: space-between; gap: 15px; background: #f8faf6; border-bottom: 1px solid #dfe8df; padding: 16px 24px; font-size: 12px; font-weight: 780; color: var(--muted); letter-spacing: .04em; }
-    .route-top .live { display: inline-flex; gap: 8px; align-items: center; color: var(--teal); }
-    .route-top .live::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: #46b887; box-shadow: 0 0 0 4px #e4f5e9; }
-    .route-map { position: relative; padding: 45px 34px 42px; background-image: radial-gradient(#ccd9d0 .8px, transparent .8px); background-size: 18px 18px; }
-    .route-line { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 0; }
+    .route-top { display: flex; justify-content: space-between; gap: 15px; background: #f8faf6; border-bottom: 1px solid #dfe8df; padding: 14px 22px; font-size: 12px; font-weight: 780; color: var(--muted); letter-spacing: .04em; }
+    .route-map { position: relative; padding: 44px 30px 40px; background-image: radial-gradient(#ccd9d0 .8px, transparent .8px); background-size: 18px 18px; }
+    .route-line { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
     .route-line path { fill: none; stroke: #8faea5; stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }
-    .route-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 69px 18px; position: relative; z-index: 1; }
-    .stage { position: relative; appearance: none; border: 1px solid #d5e0d8; border-radius: 18px; min-height: 158px; width: 100%; padding: 18px 14px 14px; background: #fff; color: var(--ink); text-align: left; cursor: pointer; box-shadow: 0 9px 22px rgba(24, 58, 53, .055); transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease; }
-    .stage:hover { transform: translateY(-5px); box-shadow: 0 16px 32px rgba(24,58,53,.14); }
-    .stage[aria-pressed="true"] { background: #133e3c; border-color: #133e3c; color: #fff; box-shadow: 0 16px 30px rgba(13,60,55,.23); }
-    .stage::before { content: ""; position: absolute; width: 10px; height: 10px; background: var(--category); border: 3px solid #eaf0e8; border-radius: 50%; left: 50%; top: -17px; transform: translateX(-50%); box-shadow: 0 0 0 2px #a3bcb1; }
+    .route-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 66px 16px; position: relative; z-index: 1; }
+    .stage { position: relative; appearance: none; border: 1px solid #d5e0d8; border-radius: 18px; min-height: 150px; width: 100%; padding: 16px 13px 13px; background: #fff; text-align: left; cursor: pointer; box-shadow: 0 9px 22px rgba(24,58,53,.055); transition: transform .18s ease, box-shadow .18s ease; }
+    .stage:hover { transform: translateY(-4px); box-shadow: 0 16px 32px rgba(24,58,53,.14); }
+    .stage[aria-pressed="true"] { background: #133e3c; border-color: #133e3c; color: #fff; }
+    .stage::before { content: ""; position: absolute; width: 10px; height: 10px; background: var(--status); border: 3px solid #eaf0e8; border-radius: 50%; left: 50%; top: -17px; transform: translateX(-50%); box-shadow: 0 0 0 2px #a3bcb1; }
     .stage:nth-child(n+6) { grid-row: 2; }
-    .stage:nth-child(6) { grid-column: 5; }
-    .stage:nth-child(7) { grid-column: 4; }
-    .stage:nth-child(8) { grid-column: 3; }
-    .stage:nth-child(9) { grid-column: 2; }
-    .stage:nth-child(10) { grid-column: 1; }
-    .stage-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-bottom: 18px; }
-    .stage-code { width: 31px; height: 31px; display: grid; place-items: center; background: color-mix(in srgb, var(--category) 17%, white); border-radius: 9px; color: var(--ink); font-weight: 850; font-size: 14px; }
+    .stage:nth-child(6) { grid-column: 5; } .stage:nth-child(7) { grid-column: 4; } .stage:nth-child(8) { grid-column: 3; } .stage:nth-child(9) { grid-column: 2; } .stage:nth-child(10) { grid-column: 1; }
+    .stage-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-bottom: 16px; }
+    .stage-code { width: 30px; height: 30px; display: grid; place-items: center; background: color-mix(in srgb, var(--status) 22%, white); border-radius: 9px; font-weight: 850; font-size: 14px; color: var(--ink); }
     .stage[aria-pressed="true"] .stage-code { background: var(--lime); }
-    .stage-arrow { opacity: .47; font-size: 18px; line-height: 1; }
-    .stage-title { display: block; font-size: 14px; font-weight: 850; line-height: 1.22; letter-spacing: -.025em; min-height: 34px; }
-    .stage-meta { display: block; font-size: 11px; font-weight: 750; color: var(--muted); margin-top: 10px; }
+    .status { display: inline-flex; align-items: center; gap: 5px; font-size: 10.5px; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); }
+    .status::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--status); }
+    .stage[aria-pressed="true"] .status { color: #b8d0c7; }
+    .stage-title { display: block; font-size: 14px; font-weight: 850; line-height: 1.22; letter-spacing: -.02em; min-height: 34px; }
+    .stage-meta { display: block; font-size: 11px; font-weight: 750; color: var(--muted); margin-top: 9px; }
     .stage[aria-pressed="true"] .stage-meta { color: #b8d0c7; }
-    .route-bottom { display: flex; justify-content: space-between; align-items: center; gap: 12px; border-top: 1px solid #dfe8df; padding: 13px 24px; background: #f8faf6; color: var(--muted); font-size: 12px; line-height: 1.4; }
-    .route-bottom strong { color: var(--ink); }
-    .detail { background: #fff; border: 1px solid #e5ebe5; border-radius: 24px; padding: 25px; box-shadow: 0 13px 34px rgba(18,51,44,.06); position: sticky; top: 20px; min-height: 483px; }
-    .detail-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 28px; }
+    .detail { background: #fff; border: 1px solid #e5ebe5; border-radius: 24px; padding: 24px; box-shadow: 0 13px 34px rgba(18,51,44,.06); position: sticky; top: 76px; }
+    .detail-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 18px; }
     .detail-kicker { text-transform: uppercase; letter-spacing: .13em; color: var(--teal); font-size: 11px; font-weight: 850; }
-    .detail-counter { color: #82918e; font-size: 11px; font-weight: 800; }
-    .detail-icon { height: 52px; width: 52px; border-radius: 16px; display: grid; place-items: center; font-size: 25px; margin-bottom: 18px; background: #e7f3db; }
-    .detail h3 { font-size: 29px; letter-spacing: -.055em; line-height: 1.06; margin: 0 0 14px; }
-    .detail-summary { font-size: 14px; line-height: 1.64; color: #516462; margin: 0 0 22px; }
-    .detail-label { display: block; font-size: 10px; text-transform: uppercase; letter-spacing: .12em; font-weight: 850; color: #7a8b88; margin-bottom: 10px; }
-    .detail ul { margin: 0 0 22px; padding: 0; list-style: none; display: grid; gap: 9px; }
-    .detail li { display: flex; align-items: flex-start; gap: 9px; color: #273f3d; font-size: 12.5px; line-height: 1.42; }
-    .detail li::before { content: "↗"; color: var(--teal); font-weight: 900; flex: 0 0 auto; }
-    .output { padding: 14px 15px; border-radius: 13px; background: #f2f7ef; border: 1px solid #e0ebd9; }
-    .output strong { display: block; font-size: 10px; color: var(--teal); text-transform: uppercase; letter-spacing: .11em; margin-bottom: 7px; }
-    .output span { font-size: 12.5px; line-height: 1.47; display: block; }
-    .detail-nav { display: flex; justify-content: space-between; margin-top: 18px; gap: 10px; }
-    .detail-nav button { appearance: none; border: 1px solid #dfe9e1; border-radius: 9px; padding: 8px 11px; background: #fff; color: var(--ink); font-size: 11px; font-weight: 800; cursor: pointer; }
-    .detail-nav button:hover:not(:disabled) { border-color: var(--teal); color: var(--teal); }
+    .detail h3 { font-size: 26px; letter-spacing: -.05em; line-height: 1.08; margin: 0 0 12px; }
+    .detail-summary { font-size: 14px; line-height: 1.6; color: #516462; margin: 0 0 18px; }
+    .label { display: block; font-size: 10px; text-transform: uppercase; letter-spacing: .12em; font-weight: 850; color: #7a8b88; margin: 0 0 9px; }
+    .detail ul { margin: 0 0 18px; padding: 0; list-style: none; display: grid; gap: 8px; }
+    .detail li { display: flex; gap: 9px; color: #273f3d; font-size: 12.5px; line-height: 1.42; }
+    .detail li::before { content: "↗"; color: var(--teal); font-weight: 900; }
+    .output { padding: 13px 14px; border-radius: 13px; background: #f2f7ef; border: 1px solid #e0ebd9; font-size: 12.5px; line-height: 1.47; margin-bottom: 16px; }
+    .output strong { display: block; font-size: 10px; color: var(--teal); text-transform: uppercase; letter-spacing: .11em; margin-bottom: 6px; }
+    .stage-logs { display: grid; gap: 7px; }
+    .stage-logs a { display: block; text-decoration: none; color: var(--ink); font-size: 12.5px; line-height: 1.4; padding: 8px 10px; border-radius: 10px; background: #f6f8f3; border: 1px solid #e7ede5; }
+    .stage-logs a:hover { border-color: var(--teal); }
+    .stage-logs .empty { font-size: 12.5px; color: var(--muted); }
+    .detail-nav { display: flex; justify-content: space-between; margin-top: 16px; gap: 10px; }
+    .detail-nav button { border: 1px solid #dfe9e1; border-radius: 9px; padding: 7px 11px; background: #fff; font-size: 11px; font-weight: 800; cursor: pointer; }
     .detail-nav button:disabled { opacity: .35; cursor: default; }
-    .lower { display: grid; grid-template-columns: 1.15fr .85fr; gap: 18px; margin-top: 18px; }
-    .panel { background: #fff; border: 1px solid #e5ebe5; border-radius: 23px; padding: 26px 28px; }
-    .panel h2 { margin: 0 0 7px; font-size: 23px; letter-spacing: -.04em; }
-    .panel > p { color: var(--muted); margin: 0 0 20px; line-height: 1.55; font-size: 13px; }
-    .system-flow { display: grid; grid-template-columns: repeat(3, 1fr); gap: 9px; }
-    .system-unit { padding: 16px; background: #f6f8f3; border: 1px solid #e7ede5; border-radius: 13px; min-height: 106px; }
-    .system-unit .unit-icon { font-size: 21px; display: block; margin-bottom: 11px; }
-    .system-unit strong { display: block; font-size: 13px; margin-bottom: 5px; }
-    .system-unit small { display: block; color: var(--muted); font-size: 11px; line-height: 1.35; }
-    .important { margin-top: 13px; background: #fff8e8; border: 1px solid #f4e4ba; border-radius: 12px; color: #6b5531; padding: 11px 14px; font-size: 12px; line-height: 1.5; }
-    .metric-list { display: grid; gap: 11px; }
-    .metric { display: grid; grid-template-columns: 110px 1fr; gap: 12px; align-items: baseline; padding-bottom: 10px; border-bottom: 1px solid #edf0eb; font-size: 12px; line-height: 1.4; }
-    .metric:last-child { border-bottom: 0; padding-bottom: 0; }
-    .metric strong { font-size: 12px; }
-    .metric span { color: var(--muted); }
-    footer { display: flex; justify-content: space-between; gap: 20px; padding: 22px 4px 0; color: #758784; font-size: 11px; line-height: 1.4; }
-    footer strong { color: var(--ink); }
-    @media (max-width: 1300px) {
+
+    /* günlük */
+    .toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 16px; }
+    .chip { border: 1px solid var(--line); background: #fff; border-radius: 999px; padding: 6px 12px; font-size: 12.5px; font-weight: 750; cursor: pointer; display: inline-flex; align-items: center; gap: 7px; }
+    .chip i { width: 8px; height: 8px; border-radius: 50%; }
+    .chip[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: #fff; }
+    .chip b { font-weight: 800; opacity: .6; font-variant-numeric: tabular-nums; }
+    .toolbar .grow { flex: 1; }
+    .toolbar input, .toolbar select { border: 1px solid var(--line); background: #fff; border-radius: 10px; padding: 7px 11px; font-size: 13px; min-width: 0; }
+    .toolbar input { width: 240px; max-width: 100%; }
+    .timeline { display: grid; gap: 0; }
+    .day { display: grid; grid-template-columns: 130px minmax(0, 1fr); gap: 18px; padding: 16px 0; border-top: 1px solid var(--line); }
+    .day:first-child { border-top: 0; }
+    .day-date { font-weight: 850; font-size: 14px; letter-spacing: -.01em; position: sticky; top: 76px; align-self: start; }
+    .day-date small { display: block; color: var(--muted); font-weight: 700; font-size: 12px; margin-top: 2px; }
+    .entries { display: grid; gap: 10px; }
+    .entry { background: #fff; border: 1px solid #e5ebe5; border-left: 4px solid var(--type); border-radius: 14px; padding: 15px 18px; scroll-margin-top: 80px; }
+    .entry:target { box-shadow: 0 0 0 3px #ef9b5555; }
+    .entry-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; margin-bottom: 7px; }
+    .type { font-size: 10.5px; font-weight: 850; letter-spacing: .08em; text-transform: uppercase; color: var(--type); background: color-mix(in srgb, var(--type) 12%, white); padding: 3px 8px; border-radius: 6px; }
+    .entry h4 { margin: 0; font-size: 15.5px; letter-spacing: -.02em; line-height: 1.3; }
+    .entry p { margin: 0 0 9px; font-size: 13.5px; line-height: 1.6; color: #34504c; max-width: 95ch; }
+    .meta { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 12px; color: var(--muted); }
+    .tag { background: #eef3ec; border-radius: 6px; padding: 1px 7px; font-size: 11.5px; font-weight: 700; color: #4b6360; }
+    .none { color: var(--muted); font-size: 14px; padding: 18px 0; }
+
+    /* kartlar */
+    .two { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+    .panel { background: #fff; border: 1px solid #e5ebe5; border-radius: 22px; padding: 24px 26px; min-width: 0; }
+    .panel h2 { margin: 0 0 6px; font-size: 22px; letter-spacing: -.04em; }
+    .panel > p { color: var(--muted); margin: 0 0 18px; line-height: 1.55; font-size: 13px; }
+    .issue { border: 1px solid #e7ede5; border-radius: 14px; padding: 14px 16px; margin-bottom: 10px; }
+    .issue-head { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 6px; }
+    .issue-head strong { font-size: 14.5px; letter-spacing: -.01em; }
+    .pill { font-size: 10.5px; font-weight: 850; text-transform: uppercase; letter-spacing: .06em; border-radius: 999px; padding: 2px 9px; border: 1px solid currentColor; }
+    .pill.acik { color: #c2410c; } .pill.izleniyor { color: #b7791f; } .pill.cozuldu { color: #2f8a57; }
+    .pill.kabul { color: #2f8a57; } .pill.degisti { color: #7c5cc4; }
+    .issue p { margin: 0 0 6px; font-size: 13px; line-height: 1.55; color: #34504c; }
+    .issue .fix { background: #f2f7ef; border-radius: 9px; padding: 8px 10px; font-size: 12.5px; }
+    .tried { display: grid; grid-template-columns: 1fr; gap: 10px; }
+    .tried-row { border: 1px solid #e7ede5; border-radius: 14px; padding: 13px 16px; display: grid; gap: 5px; }
+    .tried-row strong { font-size: 14px; text-decoration: line-through; text-decoration-color: #c2410c99; text-decoration-thickness: 2px; }
+    .tried-row span { font-size: 12.8px; line-height: 1.5; color: #34504c; }
+    .tried-row .instead { color: var(--teal); font-weight: 700; }
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid #edf0eb; vertical-align: top; }
+    th { font-size: 11px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); }
+    td.nowrap { white-space: nowrap; }
+    .commit { display: grid; grid-template-columns: 90px minmax(0, 1fr) auto; gap: 12px; padding: 10px 0; border-bottom: 1px solid #edf0eb; font-size: 13px; align-items: baseline; }
+    .commit:last-child { border-bottom: 0; }
+    .commit .mono a, .commit .mono { color: var(--teal); text-decoration: none; font-weight: 700; }
+    .commit small { color: var(--muted); white-space: nowrap; font-size: 12px; }
+    .howto ol { margin: 0; padding-left: 20px; display: grid; gap: 7px; font-size: 13px; line-height: 1.55; }
+    .howto code { background: #eef3ec; border-radius: 5px; padding: 1px 6px; }
+    footer { display: flex; justify-content: space-between; gap: 20px; padding: 26px 4px 0; color: #758784; font-size: 11.5px; line-height: 1.5; }
+
+    @media (max-width: 1200px) {
       .workspace { grid-template-columns: 1fr; }
-      .detail { position: static; min-height: 0; }
-      .detail ul { grid-template-columns: repeat(2, minmax(0,1fr)); gap: 10px 18px; }
+      .detail { position: static; }
+      .two { grid-template-columns: 1fr; }
     }
     @media (max-width: 900px) {
       .hero { grid-template-columns: 1fr; }
-      .hero-art { display: none; }
-      .quickfacts { grid-template-columns: repeat(2, 1fr); }
+      .hero-side { padding-top: 0; }
+      .stats { grid-template-columns: repeat(2, 1fr); }
       .section-intro { display: block; }
-      .legend { justify-content: flex-start; margin-top: 17px; }
-      .route-grid { grid-template-columns: 1fr; gap: 19px; }
-      .stage, .stage:nth-child(n+6) { grid-column: 1; grid-row: auto; min-height: 93px; padding: 14px 18px 14px 60px; }
-      .stage-head { position: absolute; left: 15px; top: 17px; margin: 0; }
-      .stage-arrow { display: none; }
-      .stage-title { min-height: 0; font-size: 15px; }
-      .stage-meta { margin-top: 5px; }
-      .stage::before { left: 31px; top: -12px; }
-      .route-map { padding: 31px 24px; }
-      .lower { grid-template-columns: 1fr; }
+      .legend { justify-content: flex-start; margin-top: 14px; }
+      .route-grid { grid-template-columns: 1fr; gap: 16px; }
+      .stage, .stage:nth-child(n+6) { grid-column: 1; grid-row: auto; min-height: 0; padding: 14px 16px 14px 58px; }
+      .stage-head { position: absolute; left: 14px; top: 14px; margin: 0; }
+      .stage-head .status { display: none; }
+      .stage-title { min-height: 0; }
+      .stage::before { left: 29px; top: -11px; }
+      .day { grid-template-columns: 1fr; gap: 8px; }
+      .day-date { position: static; }
     }
     @media (max-width: 600px) {
-      .page { padding: 13px 13px 30px; }
-      .topbar { padding: 6px 2px 16px; }
-      .top-note { display: none; }
-      .hero { border-radius: 21px; min-height: 0; }
-      .hero-copy { padding: 32px 25px 35px; }
-      h1 { font-size: 37px; margin: 20px 0 14px; }
-      .hero-copy p { font-size: 13px; }
-      .quickfacts { gap: 8px; margin-top: 10px; }
-      .fact { padding: 13px; min-height: 75px; }
-      .fact strong { font-size: 12px; }
-      .section-intro { margin-top: 32px; }
-      .section-intro h2 { font-size: 29px; }
-      .route-top, .route-bottom { padding-left: 16px; padding-right: 16px; }
-      .route-top { font-size: 10px; }
-      .route-map { padding-left: 16px; padding-right: 16px; }
-      .detail, .panel { padding: 22px 19px; }
-      .detail ul { grid-template-columns: 1fr; }
-      .system-flow { grid-template-columns: 1fr; }
-      .system-unit { min-height: 0; }
+      .page { padding: 0 14px 30px; }
+      .topbar { margin: 0 -14px; padding: 10px 14px; gap: 12px; }
+      .gh { display: none; }
+      .hero-copy { padding: 30px 24px; }
+      .hero-side { padding: 0 24px 28px; }
+      .stats { gap: 8px; }
+      .route-map { padding: 30px 14px; }
+      .panel { padding: 20px 18px; }
+      .commit { grid-template-columns: 70px minmax(0, 1fr); }
+      .commit small { grid-column: 2; }
       footer { display: block; }
-      footer span { display: block; margin-bottom: 5px; }
     }
-    @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } .stage { transition: none; } }
+    @media (prefers-reduced-motion: reduce) { .stage { transition: none; } }
   </style>
 </head>
 <body>
   <main class="page">
-    <div class="topbar">
-      <a class="brand" href="#baslangic" aria-label="DepoGöz başlangıç"><span class="brand-mark" aria-hidden="true">▦</span> depogöz<span style="color:#8aa39c">.</span></a>
-      <span class="top-note">Bitirme projesi · Etkileşimli sistem haritası</span>
-    </div>
+    <header class="topbar">
+      <a class="brand" href="#baslangic"><span class="brand-mark" aria-hidden="true">▦</span><span id="brand-name">DepoGöz</span></a>
+      <nav class="nav" aria-label="Bölümler">
+        <a href="#rota">Rota</a><a href="#gunluk">Günlük</a><a href="#sorunlar">Sorunlar</a>
+        <a href="#vazgecilenler">Denenip vazgeçilenler</a><a href="#kararlar">Kararlar</a><a href="#commitler">Commitler</a><a href="#guncelleme">Nasıl güncellenir</a>
+      </nav>
+      <a class="gh" id="gh-link" hidden>GitHub ↗</a>
+    </header>
 
     <section class="hero" id="baslangic" aria-labelledby="hero-title">
       <div class="hero-copy">
-        <span class="eyebrow">Ortak çalışma haritası</span>
-        <h1 id="hero-title">Rafları gören,<br><em>stoğu anlayan</em> sistem.</h1>
-        <p>Dört kameralı dikey platformla rafları görüntüleme; barkod, OCR ve görsel analizle envanter çıkarma. Aşağıdaki duraklara tıklayarak her aşamanın işini ve beklenen çıktısını görebilirsin.</p>
+        <span class="eyebrow">Proje günlüğü</span>
+        <h1 id="hero-title">Rafları gören,<br><em>stoğu sayan</em> robot.</h1>
+        <p id="hero-sub"></p>
+        <div class="hero-meta" id="hero-meta"></div>
       </div>
-      <div class="hero-art" aria-hidden="true">
-        <svg viewBox="0 0 390 270" fill="none" xmlns="http://www.w3.org/2000/svg">
-          <rect x="86" y="24" width="237" height="213" rx="8" stroke="#7BA8A0" stroke-width="3"/>
-          <path d="M86 92H323M86 164H323" stroke="#7BA8A0" stroke-width="3"/>
-          <rect x="106" y="53" width="62" height="38" rx="3" fill="#DBEBCE"/><rect x="174" y="42" width="49" height="49" rx="3" fill="#A8C8B5"/><rect x="232" y="55" width="69" height="36" rx="3" fill="#D8B590"/>
-          <rect x="108" y="115" width="58" height="47" rx="3" fill="#D8B590"/><rect x="174" y="125" width="52" height="37" rx="3" fill="#DBEBCE"/><rect x="236" y="113" width="64" height="49" rx="3" fill="#A8C8B5"/>
-          <rect x="111" y="188" width="72" height="46" rx="3" fill="#A8C8B5"/><rect x="192" y="178" width="59" height="56" rx="3" fill="#D8B590"/><rect x="259" y="192" width="42" height="42" rx="3" fill="#DBEBCE"/>
-          <path d="M119 65V85M124 65V85M130 65V85M137 65V85M146 65V85M151 65V85M157 65V85" stroke="#1A3B3B" stroke-width="2"/>
-          <path d="M246 126V151M251 126V151M259 126V151M264 126V151M271 126V151M279 126V151M287 126V151" stroke="#1A3B3B" stroke-width="2"/>
-          <path d="M99 17V246" stroke="#B8E977" stroke-width="2" stroke-dasharray="4 7"/>
-          <rect x="34" y="102" width="51" height="50" rx="14" fill="#D5F27B"/>
-          <circle cx="49" cy="119" r="6" fill="#103B3A"/><circle cx="69" cy="119" r="6" fill="#103B3A"/><circle cx="49" cy="137" r="6" fill="#103B3A"/><circle cx="69" cy="137" r="6" fill="#103B3A"/>
-          <path d="M43 153V218M75 153V218" stroke="#D5F27B" stroke-width="5" stroke-linecap="round"/>
-          <rect x="26" y="218" width="62" height="17" rx="4" fill="#789E8A"/><circle cx="38" cy="239" r="8" fill="#D5F27B"/><circle cx="77" cy="239" r="8" fill="#D5F27B"/>
-          <path d="M322 43H345L355 53M322 124H345L355 134M322 198H345L355 208" stroke="#B8E977" stroke-width="1.5" stroke-dasharray="3 4"/>
-          <circle cx="355" cy="53" r="4" fill="#B8E977"/><circle cx="355" cy="134" r="4" fill="#B8E977"/><circle cx="355" cy="208" r="4" fill="#B8E977"/>
-        </svg>
+      <div class="hero-side" id="hero-side"></div>
+    </section>
+
+    <div class="stats" id="stats" aria-label="Durum özeti"></div>
+
+    <section class="block" id="rota">
+      <div class="section-intro">
+        <div><h2>Proje rotası</h2><p>10 durak · Bir durağa tıklayınca yapılacaklar ve o aşamaya ait günlük kayıtları açılır</p></div>
+        <div class="legend"><span><i style="background:var(--s-tamam)"></i>Tamamlandı</span><span><i style="background:var(--s-devam)"></i>Devam ediyor</span><span><i style="background:var(--s-bekliyor)"></i>Bekliyor</span></div>
+      </div>
+      <div class="workspace">
+        <div class="route-shell">
+          <div class="route-top"><span>BAŞLANGIÇ → ÇALIŞAN SİSTEM</span><span id="route-progress"></span></div>
+          <div class="route-map" id="route-map">
+            <svg class="route-line" id="route-line" aria-hidden="true"><path id="route-path"></path></svg>
+            <div class="route-grid" id="route-grid"></div>
+          </div>
+        </div>
+        <aside class="detail" aria-live="polite">
+          <div class="detail-top"><span class="detail-kicker" id="d-cat"></span><span class="status" id="d-status"></span></div>
+          <h3 id="d-title"></h3>
+          <p class="detail-summary" id="d-summary"></p>
+          <span class="label">Yapılacaklar</span>
+          <ul id="d-tasks"></ul>
+          <div class="output"><strong>Bu duraktan çıkış</strong><span id="d-output"></span></div>
+          <span class="label">Bu aşamadaki kayıtlar</span>
+          <div class="stage-logs" id="d-logs"></div>
+          <div class="detail-nav"><button type="button" id="prev">← Önceki</button><button type="button" id="next">Sonraki →</button></div>
+        </aside>
       </div>
     </section>
 
-    <div class="quickfacts" aria-label="Mevcut durum">
-      <div class="fact"><small>Elimizde</small><strong>Jetson Orin Nano Developer Kit</strong></div>
-      <div class="fact"><small>Kamera hedefi</small><strong>4 CSI kamera</strong></div>
-      <div class="fact"><small>Mevcut hareket</small><strong>Arduino kontrollü araç motorları</strong></div>
-      <div class="fact pending"><small>Sıfırdan yapılacak</small><strong>Dikey kamera mekanizması</strong></div>
-    </div>
-
-    <div class="section-intro" id="harita">
-      <div><h2>Proje rotası</h2><p>10 durak · Takvim yok · Bir aşamaya tıklayıp ayrıntıyı incele</p></div>
-      <div class="legend" aria-label="Aşama türleri">
-        <span><i style="background:#6e9bd2"></i>Hazırlık</span>
-        <span><i style="background:#de9b68"></i>Donanım</span>
-        <span><i style="background:#68b6aa"></i>Yazılım ve veri</span>
-        <span><i style="background:#aa91d2"></i>Yapay zekâ</span>
-        <span><i style="background:#92b46f"></i>Entegrasyon</span>
+    <section class="block" id="gunluk">
+      <div class="section-intro">
+        <div><h2>Günlük</h2><p>İlerlemeler, sorunlar, kararlar ve vazgeçtiklerimiz; en yeni en üstte</p></div>
       </div>
-    </div>
+      <div class="toolbar">
+        <div id="type-chips" style="display:flex;flex-wrap:wrap;gap:8px"></div>
+        <span class="grow"></span>
+        <select id="f-person" aria-label="Kişiye göre süz"><option value="">Herkes</option></select>
+        <select id="f-stage" aria-label="Aşamaya göre süz"><option value="">Tüm aşamalar</option></select>
+        <input id="f-search" type="search" placeholder="Günlükte ara…" aria-label="Günlükte ara">
+      </div>
+      <div class="timeline" id="timeline"></div>
+    </section>
 
-    <div class="workspace">
-      <section class="route-shell" aria-label="Tıklanabilir proje yol haritası">
-        <div class="route-top"><span>BAŞLANGIÇ <span aria-hidden="true">→</span> ÇALIŞAN SİSTEM</span><span class="live">Plan güncellenebilir</span></div>
-        <div class="route-map" id="route-map">
-          <svg class="route-line" id="route-line" aria-hidden="true"><path id="route-path"></path></svg>
-          <div class="route-grid" id="route-grid"></div>
-        </div>
-        <div class="route-bottom"><span><strong>Önerilen ilk adım:</strong> Kamera modellerini netleştirip tek kamerayla örnek görüntü almak.</span><span>↗ Durak seç</span></div>
+    <div class="two" style="margin-top:46px">
+      <section class="panel block" id="sorunlar">
+        <h2>Sorunlar</h2>
+        <p>Karşılaştığımız ve izlediğimiz sorunlar. Çözülen sorun silinmez, durumu değişir.</p>
+        <div class="toolbar" id="issue-chips"></div>
+        <div id="issues"></div>
       </section>
-      <aside class="detail" id="detail" aria-live="polite" aria-labelledby="detail-title">
-        <div class="detail-top"><span class="detail-kicker" id="detail-category"></span><span class="detail-counter" id="detail-counter"></span></div>
-        <div class="detail-icon" id="detail-icon" aria-hidden="true"></div>
-        <h3 id="detail-title" tabindex="-1"></h3>
-        <p class="detail-summary" id="detail-summary"></p>
-        <span class="detail-label">Yapılacaklar</span>
-        <ul id="detail-tasks"></ul>
-        <div class="output"><strong>Bu duraktan çıkış</strong><span id="detail-output"></span></div>
-        <div class="detail-nav"><button type="button" id="prev-stage">← Önceki durak</button><button type="button" id="next-stage">Sonraki durak →</button></div>
-      </aside>
-    </div>
-
-    <div class="lower">
-      <section class="panel" aria-labelledby="system-heading">
-        <h2 id="system-heading">Sistem nasıl çalışacak?</h2>
-        <p>İlk çalışan sürüm, araç sabit dururken dikey tarama yapabilir. Yatay araç hareketi, bu akış sağlamlaştıktan sonra eklenir.</p>
-        <div class="system-flow">
-          <div class="system-unit"><span class="unit-icon" aria-hidden="true">◉</span><strong>Görüntüle</strong><small>Kamera platformu rafın belirlenen seviyelerinde durur ve fotoğraf alır.</small></div>
-          <div class="system-unit"><span class="unit-icon" aria-hidden="true">▥</span><strong>Oku ve doğrula</strong><small>Barkod çözülür; gerekirse OCR dener. Koli ve raf gözü eşleştirilir.</small></div>
-          <div class="system-unit"><span class="unit-icon" aria-hidden="true">✓</span><strong>Envanteri çıkar</strong><small>Kimlik, konum, sayı, görüntü ve güven durumu kaydedilir.</small></div>
-        </div>
-        <div class="important"><strong>Açık karar:</strong> Barkod tekil koli kimliği mi, yoksa aynı ürüne ait SKU mu? Bu, koli sayımının nasıl yapılacağını belirler.</div>
-      </section>
-      <section class="panel" aria-labelledby="measure-heading">
-        <h2 id="measure-heading">Başarıyı nasıl ölçeceğiz?</h2>
-        <p>AI katkısını aynı fotoğraflarda klasik yöntemle karşılaştıracağız.</p>
-        <div class="metric-list">
-          <div class="metric"><strong>Kod okuma</strong><span>Tüm karakterleri doğru okunan barkodların oranı.</span></div>
-          <div class="metric"><strong>Ek kurtarma</strong><span>Klasik yöntemin okuyamadıklarından AI ile doğru okunanlar.</span></div>
-          <div class="metric"><strong>Yanlış kayıt</strong><span>Yanlış kimlik veya yanlış raf gözüyle oluşturulan kayıtlar.</span></div>
-          <div class="metric"><strong>Sistem</strong><span>Tarama süresi, konuma tekrar gelme ve gerekirse koli sayma hatası.</span></div>
-        </div>
+      <section class="panel block" id="vazgecilenler">
+        <h2>Denenip vazgeçilenler</h2>
+        <p>Denediğimiz ya da değerlendirip bıraktığımız fikirler ve nedenleri. Tezin "neden böyle yaptınız" sorusunun cevabı burada.</p>
+        <div class="tried" id="tried"></div>
       </section>
     </div>
 
-    <footer><span><strong>DepoGöz</strong> · Bitirme projesi çalışma haritası</span><span>Tek HTML dosyası · İnternet bağlantısı gerekmez · Aşamalar ilerledikçe güncellenir</span></footer>
+    <section class="panel block" id="kararlar" style="margin-top:18px">
+      <h2>Kararlar</h2>
+      <p>Teknik karar kaydının özeti. Ayrıntılar <span class="mono">docs/KARARLAR.md</span> dosyasında.</p>
+      <div class="table-wrap"><table><thead><tr><th>No</th><th>Tarih</th><th>Konu</th><th>Durum</th><th>Özet</th></tr></thead><tbody id="decisions"></tbody></table></div>
+    </section>
+
+    <div class="two" style="margin-top:18px">
+      <section class="panel block" id="commitler">
+        <h2>Commitler</h2>
+        <p id="commit-note">Depodaki son değişiklikler.</p>
+        <div id="commits"></div>
+      </section>
+      <section class="panel block howto" id="guncelleme">
+        <h2>Nasıl güncellenir</h2>
+        <p>Sayfa iki veri dosyasından beslenir; HTML'e dokunmanız gerekmez.</p>
+        <ol>
+          <li>Bir şey olduğunda <code>docs/veri.js</code> içindeki <code>gunluk</code> listesinin en üstüne kayıt ekleyin. Tür: <code>ilerleme</code>, <code>sorun</code>, <code>karar</code>, <code>vazgecildi</code> ya da <code>not</code>.</li>
+          <li>Sorun çıktıysa <code>sorunlar</code>'a, bir fikirden vazgeçtiyseniz <code>vazgecilenler</code>'e, karar verdiyseniz <code>kararlar</code>'a ve <code>docs/KARARLAR.md</code>'ye de ekleyin.</li>
+          <li>Aşama değiştiyse <code>asamalar</code> içinde <code>durum</code>'u güncelleyin ve <code>proje.sonGuncelleme</code> tarihini değiştirin.</li>
+          <li>Push etmeden önce commit listesini yenileyin: <code>python araclar/commitleri_guncelle.py</code></li>
+          <li>Commit mesajı: <code>docs: günlük güncellendi</code>, sonra push.</li>
+        </ol>
+      </section>
+    </div>
+
+    <footer><span><strong>DepoGöz</strong> · Bitirme projesi günlüğü</span><span>İçerik: docs/veri.js · Commitler: docs/commitler.js · İnternet bağlantısı gerekmez</span></footer>
   </main>
 
+  <script src="veri.js"></script>
+  <script src="commitler.js"></script>
   <script>
-    const stages = [
-      { code: 'A', title: 'Parçaları tanı', category: 'Hazırlık', color: '#6e9bd2', icon: '⌑', summary: 'Sistemin elindeki donanımı ve üretmesi gereken envanter kaydını kesinleştir.', tasks: ['Jetson ve kamera modüllerinin model kodlarını kaydet.', 'Raf, koli etiketi ve barkoddan örnekler topla.', 'Barkodun SKU mu tekil koli kimliği mi olduğunu belirle.', 'Jetson, mevcut Arduino ve kurulacak dikey eksenin rollerini çiz.'], output: 'Kesin parça listesi, ilk bağlantı şeması ve net bir envanter kaydı tanımı.' },
-      { code: 'B', title: 'Jetson’u kur', category: 'Hazırlık', color: '#6e9bd2', icon: '▣', summary: 'Jetson Orin Nano Developer Kit için yeniden kurulabilir temel yazılım ortamını hazırla.', tasks: ['microSD veya NVMe SSD tercihini kesinleştir.', 'Karta uygun resmî sistem imajını yükle.', 'İlk açılış, ağ, depolama ve güç davranışını kontrol et.', 'Kurulum adımlarını ve sürümleri not et.'], output: 'Açılıp çalışan, gerektiğinde aynı şekilde yeniden kurulabilen Jetson.' },
-      { code: 'C', title: 'Kameraları doğrula', category: 'Donanım', color: '#de9b68', icon: '◉', summary: 'Tek kamerayla gerçek barkod görüntüsü al; dört kameranın bağlantı yolunu ölçerek kararlaştır.', tasks: ['Önce tek CSI kamerayla fotoğraf ve video kaydet.', 'Odak, görüş alanı, ışık, mesafe ve barkod piksel boyutunu incele.', 'İkinci kamerayı ve ardından hedeflenen dört kamera düzenini sına.', 'Kablo, bağlantı topolojisi ve eşzamanlı akış kararını doğrula.'], output: 'Tek kamerayla tekrarlanabilir görüntü ve dört kamera için doğrulanmış bağlantı planı.' },
-      { code: 'D', title: 'Dikey mekanizmayı kur', category: 'Donanım', color: '#de9b68', icon: '↕', summary: 'Dört kamerayı taşıyacak yükselme sistemini sıfırdan tasarla ve prototiple.', tasks: ['Raf yüksekliğini, erişim aralığını ve duruş noktalarını ölç.', 'Kamera taşıyıcısı, kızak/ray, denge ve tahrik çözümünü seç.', 'Hareketli kablo, sınır ve titreşim sorunlarını çöz.', 'Kamera yüküyle aynı noktaya tekrar gelebilmeyi test et.'], output: 'Yük altında güvenli biçimde yükselip alçalan mekanizma prototipi.' },
-      { code: 'E', title: 'Hareketi kontrol et', category: 'Donanım', color: '#de9b68', icon: '⇅', summary: 'Seçilen dikey ekseni Jetson’dan komut alarak belirli raf seviyelerinde durdur.', tasks: ['Aktüatör, sürücü ve kontrol kartı uyumunu netleştir.', 'Konum geri bildirimi ve limit anahtarlarını bağla.', 'Jetson’dan konum komutu ve hata yanıtı akışını kur.', 'Dur → titreşim yatışsın → görüntü al sırasını doğrula.'], output: 'Her çekim seviyesine tekrar giden ve arıza durumunda duran kontrol akışı.' },
-      { code: 'F', title: 'Temel okuma hattı', category: 'Yazılım ve veri', color: '#68b6aa', icon: '▥', summary: 'AI eklemeden önce çalışan barkod ve raf kaydı hattını oluştur.', tasks: ['Görüntüyü tarama, raf gözü ve kamera kimliğiyle kaydet.', 'Klasik barkod çözücüyü tam görüntüde dene.', 'Aynı kolinin tekrar okumalarını tek kayda indir.', 'Sonucu görüntü kanıtıyla basit envanter listesinde göster.'], output: 'Bir rafı baştan sona tarayan ve AI karşılaştırması için temel oluşturan sürüm.' },
-      { code: 'G', title: 'Veriyi hazırla', category: 'Yazılım ve veri', color: '#68b6aa', icon: '◫', summary: 'Kendi kameranızın ve rafınızın görüntülerinden güvenilir eğitim ve test seti kur.', tasks: ['Farklı yükseklik, açı, ışık ve koli yoğunluğunda görüntü topla.', 'Barkod/etiket konumunu, gerçek kodu ve raf gözünü işaretle.', 'Aynı kolinin ardışık karelerini eğitim ve teste dağıtma.', 'Zor koşulları içeren bağımsız test kümesi ayır.'], output: 'Etiketleme kuralı olan, eğitim/doğrulama/test bölmelerine ayrılmış veri seti.' },
-      { code: 'H', title: 'AI katmanını eğit', category: 'Yapay zekâ', color: '#aa91d2', icon: '✳', summary: 'Kendi görüntülerinizle barkod/etiket tespit modelini eğit; gerekirse OCR ile yedek okuma ekle.', tasks: ['Küçük bir nesne tespit modelini kendi verinizle fine-tune et.', 'Tespit edilen alanı orijinal fotoğraftan kırpıp aynı çözücüye ver.', 'Okunamayan etiketler için hazır ve uyarlanmış OCR’yi karşılaştır.', 'Bulanıklık veya boş göz modülünü gerçek hata dağılımına göre seç.'], output: 'Eğitilmiş modeller ve klasik yöntemle aynı test kümesinde karşılaştırılmış sonuçlar.' },
-      { code: 'I', title: 'Canlı taramayı göster', category: 'Entegrasyon', color: '#92b46f', icon: '✓', summary: 'Araç sabitken tüm dikey taramayı tek komutla çalıştır ve anlaşılır envanter üret.', tasks: ['Dikey konumları sırayla gez ve fotoğrafları işle.', 'Kimlik, raf gözü, koli sayısı ve görüntüyü birlikte göster.', 'Okunamayan veya çelişkili sonucu ayrı işaretle.', 'Aynı demo senaryosunu tekrar çalıştırıp ölçümleri kaydet.'], output: 'Tek komutla çalışan, kanıtlı stok listesi üreten prototip.' },
-      { code: 'J', title: 'Aracı bütünleştir', category: 'Entegrasyon', color: '#92b46f', icon: '➜', summary: 'Çalışan dikey taramayı mevcut aracın yatay hareketiyle birleştir. Bu aşama sonra ele alınacak.', tasks: ['Mevcut Arduino ve araç kontrol arayüzünü incele.', 'Raf önünde güvenilir durma konumunu tanımla.', 'Araç dururken tarama, bitince sonraki rafa geçiş sırasını ekle.', 'Birden fazla raf boyunca kayıtların karışmadığını doğrula.'], output: 'Birden fazla rafı gezen ve her raf için ayrı envanter kaydı çıkaran sistem.' }
-    ];
+  (() => {
+    const D = window.DEPOGOZ || { proje: {}, asamalar: [], gunluk: [], sorunlar: [], vazgecilenler: [], kararlar: [] };
+    const C = window.DEPOGOZ_COMMITLER || [];
+    const $ = id => document.getElementById(id);
+    const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const AYLAR = ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık'];
+    const GUNLER = ['Pazar', 'Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma', 'Cumartesi'];
+    const tarih = s => { const [y, m, d] = s.slice(0, 10).split('-').map(Number); return `${d} ${AYLAR[m - 1]} ${y}`; };
+    const gun = s => { const [y, m, d] = s.slice(0, 10).split('-').map(Number); return GUNLER[new Date(y, m - 1, d).getDay()]; };
+    const TUR = { ilerleme: 'İlerleme', sorun: 'Sorun', karar: 'Karar', vazgecildi: 'Vazgeçildi', not: 'Not' };
+    const DURUM = { tamam: 'Tamamlandı', devam: 'Devam ediyor', bekliyor: 'Bekliyor' };
+    const DURUM_KISA = { tamam: 'Tamam', devam: 'Devam', bekliyor: 'Bekliyor' };
+    const slug = s => s.toLocaleLowerCase('tr').replace(/ç/g, 'c').replace(/ğ/g, 'g').replace(/ı/g, 'i').replace(/ö/g, 'o').replace(/ş/g, 's').replace(/ü/g, 'u').replace(/[^a-z0-9]+/g, '');
+    const repo = (D.proje.github || '').trim();
+    const ghUrl = repo ? `https://github.com/${repo}` : '';
+    const commitLink = h => ghUrl ? `<a href="${ghUrl}/commit/${esc(h)}" target="_blank" rel="noopener">${esc(h)}</a>` : esc(h);
+    const logs = [...D.gunluk].sort((a, b) => b.tarih.localeCompare(a.tarih)).map((e, i) => ({ ...e, id: `kayit-${i + 1}` }));
 
-    const grid = document.getElementById('route-grid');
-    const routeMap = document.getElementById('route-map');
-    const routeSvg = document.getElementById('route-line');
-    const routePath = document.getElementById('route-path');
-    let selected = 0;
+    /* giriş ve özet */
+    $('brand-name').textContent = D.proje.ad || 'DepoGöz';
+    $('hero-sub').textContent = `${D.proje.altBaslik || ''}. Bu sayfa projenin yaşayan günlüğüdür: nerede olduğumuzu, ne denediğimizi, nerede takıldığımızı ve neyi neden seçtiğimizi gösterir.`;
+    $('hero-meta').innerHTML = [
+      D.proje.ders && `<span>${esc(D.proje.ders)}</span>`,
+      D.proje.danisman && `<span>Danışman <b>${esc(D.proje.danisman)}</b></span>`,
+      D.proje.ekip && `<span>Ekip <b>${D.proje.ekip.map(esc).join(' · ')}</b></span>`
+    ].filter(Boolean).join('');
+    if (ghUrl) { const a = $('gh-link'); a.href = ghUrl; a.target = '_blank'; a.rel = 'noopener'; a.hidden = false; }
 
-    stages.forEach((stage, index) => {
-      const button = document.createElement('button');
-      button.type = 'button';
-      button.className = 'stage';
-      button.style.setProperty('--category', stage.color);
-      button.setAttribute('aria-label', `${stage.code} durağı: ${stage.title}. Ayrıntıları aç`);
-      button.setAttribute('aria-pressed', index === 0 ? 'true' : 'false');
-      button.innerHTML = `<span class="stage-head"><span class="stage-code">${stage.code}</span><span class="stage-arrow" aria-hidden="true">↗</span></span><span class="stage-title">${stage.title}</span><span class="stage-meta">${stage.category}</span>`;
-      button.addEventListener('click', () => selectStage(index, true));
-      button.addEventListener('keydown', event => {
-        if (event.key === 'ArrowRight' || event.key === 'ArrowDown') { event.preventDefault(); focusStage(Math.min(index + 1, stages.length - 1)); }
-        if (event.key === 'ArrowLeft' || event.key === 'ArrowUp') { event.preventDefault(); focusStage(Math.max(index - 1, 0)); }
-      });
-      grid.appendChild(button);
+    const active = D.asamalar.filter(s => s.durum === 'devam');
+    const openIssues = D.sorunlar.filter(s => s.durum !== 'çözüldü');
+    const last = logs[0];
+    $('hero-side').innerHTML = `
+      <div class="now"><small>Şu an üzerinde çalışılan</small><strong>${active.map(s => `${esc(s.kod)} · ${esc(s.baslik)}`).join('<br>') || 'Aktif aşama yok'}</strong></div>
+      ${last ? `<div class="now"><small>Son kayıt · ${esc(tarih(last.tarih))}</small><strong>${esc(last.baslik)}</strong><span>${esc(TUR[last.tur] || last.tur)} · ${esc(last.kisi || 'Ekip')}</span></div>` : ''}`;
+
+    const n = { tamam: 0, devam: 0, bekliyor: 0 };
+    D.asamalar.forEach(s => { n[s.durum] = (n[s.durum] || 0) + 1; });
+    const total = D.asamalar.length || 1;
+    const kabul = D.kararlar.filter(k => k.durum === 'kabul').length;
+    const lastCommit = C[0];
+    $('stats').innerHTML = `
+      <div class="stat"><small>Aşamalar</small><strong>${n.tamam} / ${D.asamalar.length}</strong><span>${n.devam} devam ediyor, ${n.bekliyor} bekliyor</span>
+        <div class="bar"><i style="width:${n.tamam / total * 100}%;background:var(--s-tamam)"></i><i style="width:${n.devam / total * 100}%;background:var(--s-devam)"></i></div></div>
+      <div class="stat"><small>Açık sorun</small><strong>${openIssues.length}</strong><span>${D.sorunlar.length - openIssues.length} çözüldü</span></div>
+      <div class="stat"><small>Kararlar</small><strong>${kabul} / ${D.kararlar.length}</strong><span>kabul edildi, ${D.kararlar.length - kabul} açık</span></div>
+      <div class="stat"><small>Son güncelleme</small><strong style="font-size:18px">${esc(tarih(D.proje.sonGuncelleme || (last && last.tarih) || ''))}</strong>
+        <span>${lastCommit ? `Son commit <span class="mono">${commitLink(lastCommit.kisa)}</span>` : ''}</span></div>`;
+    $('route-progress').textContent = `${n.tamam} tamam · ${n.devam} devam · ${n.bekliyor} bekliyor`;
+
+    /* rota */
+    const grid = $('route-grid');
+    let selected = Math.max(0, D.asamalar.findIndex(s => s.durum === 'devam'));
+    D.asamalar.forEach((s, i) => {
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'stage';
+      b.style.setProperty('--status', `var(--s-${s.durum})`);
+      b.setAttribute('aria-label', `${s.kod} durağı: ${s.baslik}, ${DURUM[s.durum] || s.durum}`);
+      b.innerHTML = `<span class="stage-head"><span class="stage-code">${esc(s.kod)}</span><span class="status">${esc(DURUM_KISA[s.durum] || s.durum)}</span></span><span class="stage-title">${esc(s.baslik)}</span><span class="stage-meta">${esc(s.kategori)}</span>`;
+      b.addEventListener('click', () => select(i, true));
+      grid.appendChild(b);
     });
-
-    function focusStage(index) {
-      selectStage(index, false);
-      grid.children[index].focus();
+    function select(i, scroll) {
+      selected = i;
+      const s = D.asamalar[i];
+      [...grid.children].forEach((node, k) => node.setAttribute('aria-pressed', String(k === i)));
+      $('d-cat').textContent = `${s.kod} · ${s.kategori}`;
+      const st = $('d-status'); st.textContent = DURUM[s.durum] || s.durum; st.style.setProperty('--status', `var(--s-${s.durum})`);
+      $('d-title').textContent = s.baslik;
+      $('d-summary').textContent = s.ozet;
+      $('d-output').textContent = s.cikti;
+      $('d-tasks').replaceChildren(...s.yapilacaklar.map(t => { const li = document.createElement('li'); li.textContent = t; return li; }));
+      const mine = logs.filter(e => e.asama === s.kod);
+      $('d-logs').innerHTML = mine.length ? mine.map(e => `<a href="#${e.id}"><b>${esc(TUR[e.tur] || e.tur)}</b> · ${esc(e.baslik)}</a>`).join('') : '<span class="empty">Henüz kayıt yok.</span>';
+      $('prev').disabled = i === 0; $('next').disabled = i === D.asamalar.length - 1;
+      if (scroll && matchMedia('(max-width: 1200px)').matches) document.querySelector('.detail').scrollIntoView({ block: 'start' });
     }
-
-    function selectStage(index, fromClick) {
-      selected = index;
-      const stage = stages[index];
-      [...grid.children].forEach((node, i) => node.setAttribute('aria-pressed', String(i === index)));
-      document.getElementById('detail-category').textContent = stage.category;
-      document.getElementById('detail-counter').textContent = `${String(index + 1).padStart(2, '0')} / ${stages.length}`;
-      document.getElementById('detail-icon').textContent = stage.icon;
-      document.getElementById('detail-icon').style.background = stage.color + '35';
-      document.getElementById('detail-title').textContent = stage.title;
-      document.getElementById('detail-summary').textContent = stage.summary;
-      document.getElementById('detail-output').textContent = stage.output;
-      const tasks = document.getElementById('detail-tasks');
-      tasks.replaceChildren(...stage.tasks.map(task => { const li = document.createElement('li'); li.textContent = task; return li; }));
-      document.getElementById('prev-stage').disabled = index === 0;
-      document.getElementById('next-stage').disabled = index === stages.length - 1;
-      if (fromClick && window.matchMedia('(max-width: 1300px)').matches) {
-        document.getElementById('detail').scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth', block: 'start' });
-      }
-    }
-
-    document.getElementById('prev-stage').addEventListener('click', () => selectStage(Math.max(0, selected - 1), false));
-    document.getElementById('next-stage').addEventListener('click', () => selectStage(Math.min(stages.length - 1, selected + 1), false));
-
+    $('prev').onclick = () => select(Math.max(0, selected - 1));
+    $('next').onclick = () => select(Math.min(D.asamalar.length - 1, selected + 1));
     function drawRoute() {
-      const container = routeMap.getBoundingClientRect();
-      const points = [...grid.children].map(node => {
-        const rect = node.getBoundingClientRect();
-        return { x: rect.left + rect.width / 2 - container.left, y: rect.top + rect.height / 2 - container.top };
-      });
-      routeSvg.setAttribute('viewBox', `0 0 ${container.width} ${container.height}`);
-      routePath.setAttribute('d', points.map((p, i) => `${i ? 'L' : 'M'} ${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join(' '));
+      const box = $('route-map').getBoundingClientRect();
+      const pts = [...grid.children].map(n => { const r = n.getBoundingClientRect(); return [r.left + r.width / 2 - box.left, r.top + r.height / 2 - box.top]; });
+      $('route-line').setAttribute('viewBox', `0 0 ${box.width} ${box.height}`);
+      $('route-path').setAttribute('d', pts.map((p, i) => `${i ? 'L' : 'M'} ${p[0].toFixed(1)} ${p[1].toFixed(1)}`).join(' '));
     }
-    selectStage(0, false);
-    const observer = new ResizeObserver(drawRoute);
-    observer.observe(routeMap);
-    window.addEventListener('load', drawRoute);
+    select(selected);
+    new ResizeObserver(drawRoute).observe($('route-map'));
+
+    /* günlük */
+    const filt = { tur: '', kisi: '', asama: '', q: '' };
+    const chips = $('type-chips');
+    [['', 'Tümü'], ...Object.entries(TUR)].forEach(([k, label]) => {
+      const count = k ? logs.filter(e => e.tur === k).length : logs.length;
+      if (k && !count) return;
+      const c = document.createElement('button');
+      c.type = 'button'; c.className = 'chip'; c.setAttribute('aria-pressed', String(k === ''));
+      c.innerHTML = `${k ? `<i style="background:var(--t-${k})"></i>` : ''}${esc(label)} <b>${count}</b>`;
+      c.onclick = () => { filt.tur = k; [...chips.children].forEach(x => x.setAttribute('aria-pressed', String(x === c))); renderLog(); };
+      chips.appendChild(c);
+    });
+    [...new Set(logs.map(e => e.kisi || 'Ekip'))].forEach(p => $('f-person').add(new Option(p, p)));
+    D.asamalar.forEach(s => $('f-stage').add(new Option(`${s.kod} · ${s.baslik}`, s.kod)));
+    $('f-person').onchange = e => { filt.kisi = e.target.value; renderLog(); };
+    $('f-stage').onchange = e => { filt.asama = e.target.value; renderLog(); };
+    $('f-search').oninput = e => { filt.q = e.target.value.toLocaleLowerCase('tr'); renderLog(); };
+
+    function entryHtml(e) {
+      const stage = D.asamalar.find(s => s.kod === e.asama);
+      const meta = [
+        `<span>${esc(e.kisi || 'Ekip')}</span>`,
+        stage && `<span>Aşama ${esc(stage.kod)} · ${esc(stage.baslik)}</span>`,
+        e.commit && `<span>Commit <span class="mono">${commitLink(e.commit)}</span></span>`,
+        ...(e.etiketler || []).map(t => `<span class="tag">#${esc(t)}</span>`),
+        ...(e.baglantilar || []).map(l => `<a href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.ad)} ↗</a>`)
+      ].filter(Boolean).join('');
+      return `<article class="entry" id="${e.id}" style="--type:var(--t-${esc(e.tur)})">
+        <div class="entry-head"><span class="type">${esc(TUR[e.tur] || e.tur)}</span><h4>${esc(e.baslik)}</h4></div>
+        ${e.metin ? `<p>${esc(e.metin)}</p>` : ''}<div class="meta">${meta}</div></article>`;
+    }
+    function renderLog() {
+      const list = logs.filter(e => (!filt.tur || e.tur === filt.tur) && (!filt.kisi || (e.kisi || 'Ekip') === filt.kisi) && (!filt.asama || e.asama === filt.asama) &&
+        (!filt.q || `${e.baslik} ${e.metin} ${(e.etiketler || []).join(' ')}`.toLocaleLowerCase('tr').includes(filt.q)));
+      if (!list.length) { $('timeline').innerHTML = '<div class="none">Bu süzgeçle eşleşen kayıt yok.</div>'; return; }
+      const days = [];
+      list.forEach(e => { const d = days.find(x => x.t === e.tarih); d ? d.items.push(e) : days.push({ t: e.tarih, items: [e] }); });
+      $('timeline').innerHTML = days.map(d => `<div class="day"><div class="day-date">${esc(tarih(d.t))}<small>${esc(gun(d.t))} · ${d.items.length} kayıt</small></div><div class="entries">${d.items.map(entryHtml).join('')}</div></div>`).join('');
+    }
+    renderLog();
+
+    /* sorunlar */
+    const pillClass = s => slug(s);
+    let issueFilter = '';
+    const issueStates = ['açık', 'izleniyor', 'çözüldü'];
+    const ic = $('issue-chips');
+    [['', 'Tümü'], ...issueStates.map(s => [s, s[0].toLocaleUpperCase('tr') + s.slice(1)])].forEach(([k, label]) => {
+      const count = k ? D.sorunlar.filter(s => s.durum === k).length : D.sorunlar.length;
+      const c = document.createElement('button');
+      c.type = 'button'; c.className = 'chip'; c.setAttribute('aria-pressed', String(k === ''));
+      c.innerHTML = `${esc(label)} <b>${count}</b>`;
+      c.onclick = () => { issueFilter = k; [...ic.children].forEach(x => x.setAttribute('aria-pressed', String(x === c))); renderIssues(); };
+      ic.appendChild(c);
+    });
+    function renderIssues() {
+      const list = D.sorunlar.filter(s => !issueFilter || s.durum === issueFilter);
+      $('issues').innerHTML = list.length ? list.map(s => `<div class="issue">
+        <div class="issue-head"><span class="mono">${esc(s.no)}</span><strong>${esc(s.baslik)}</strong><span class="pill ${pillClass(s.durum)}">${esc(s.durum)}</span></div>
+        <p>${esc(s.aciklama)}</p>
+        ${s.cozum ? `<div class="fix"><b>${s.durum === 'çözüldü' ? 'Çözüm' : 'Plan'}:</b> ${esc(s.cozum)}</div>` : ''}
+        <div class="meta" style="margin-top:8px"><span>Açıldı ${esc(tarih(s.acildi))}</span>${s.kapandi ? `<span>Kapandı ${esc(tarih(s.kapandi))}</span>` : ''}${s.asama ? `<span>Aşama ${esc(s.asama)}</span>` : ''}</div></div>`).join('')
+        : '<div class="none">Bu durumda sorun yok.</div>';
+    }
+    renderIssues();
+
+    /* vazgeçilenler */
+    $('tried').innerHTML = D.vazgecilenler.length ? D.vazgecilenler.map(v => `<div class="tried-row">
+      <strong>${esc(v.ne)}</strong><span><b>Neden:</b> ${esc(v.neden)}</span>${v.yerine ? `<span class="instead">Yerine → ${esc(v.yerine)}</span>` : ''}
+      <div class="meta"><span>${esc(tarih(v.tarih))}</span>${v.asama ? `<span>Aşama ${esc(v.asama)}</span>` : ''}</div></div>`).join('')
+      : '<div class="none">Henüz kayıt yok.</div>';
+
+    /* kararlar */
+    $('decisions').innerHTML = D.kararlar.map(k => `<tr><td class="mono nowrap">${esc(k.no)}</td><td class="nowrap">${esc(tarih(k.tarih))}</td><td><b>${esc(k.konu)}</b></td><td><span class="pill ${pillClass(k.durum.split(' ')[0])}">${esc(k.durum)}</span></td><td>${esc(k.ozet)}</td></tr>`).join('');
+
+    /* commitler */
+    $('commit-note').textContent = C.length ? `Depodaki son ${C.length} değişiklik${ghUrl ? '' : ' (GitHub adresi veri.js içinde tanımlanınca bağlantılı olur)'}.` : 'Commit listesi yok: python araclar/commitleri_guncelle.py';
+    $('commits').innerHTML = C.slice(0, 25).map(c => `<div class="commit"><span class="mono">${commitLink(c.kisa)}</span><span>${esc(c.mesaj)}<br><small>${esc(c.yazar)} · ${c.dosya} dosya</small></span><small>${esc(tarih(c.tarih))}</small></div>`).join('');
+  })();
   </script>
 </body>
 </html>

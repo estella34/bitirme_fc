@@ -1,6 +1,6 @@
 # DepoGöz: çalışma rehberi (ekip için)
 
-> Son güncelleme: 29 Ekim 2026. Genel durum özeti: [GUNCEL_DURUM.md](GUNCEL_DURUM.md).
+> Son güncelleme: 29 Ekim 2026 (§8 kamera bağlantısı 15 Kasım'da güncellendi). Genel durum özeti: [GUNCEL_DURUM.md](GUNCEL_DURUM.md).
 > Bu dosya, Jetson'a bağlanıp proje üzerinde çalışmak için gereken her şeyi anlatıyor.
 > **Şifreler burada yok**; ayrıca söylenir.
 
@@ -170,15 +170,15 @@ Test sayfası arayüzden de alınabilir: `http://<ip>:8000/api/test-sheet` (PDF)
   - Motor: 5840-31ZY enkoderli 12 V 40 RPM, sonsuz vida (kendini kilitliyor).
   - Sürücü: BTS7960. İp: 1,2 mm Dyneema.
   - Liste: `docs/donanim/ALISVERIS_LISTESI.md`.
-- **Hareket eden kameralar için plan:** CSI kablosu uzayıp kısalan direkte çalışmaz. Önerilen düzen:
-  - Hareket eden 3 kamera → her biri aynı yakada bir **Raspberry Pi Zero**'ya → yaylı micro-USB kablo (USB ağ bağlantısı) → Jetson.
-  - En alttaki sabit kamera doğrudan Jetson'a bağlanacak.
-  - Elde 3 adet Pi Zero var.
-- **ESP32:** Direk kontrolcüsü olarak kullanılacak: motor, enkoder, limit anahtarları, akım koruması, LED.
+- **Hareket eden kameralar için plan:** CSI kablosu uzayıp kısalan direkte çalışmaz. Karar açık (K-009):
+  - ~~3 Pi Zero + USB ağ bağlantısı~~: 17 Ekim'de elendi (tek çekirdek, Wi-Fi yok, SD kart sorunları).
+  - **Güncel öneri (5 Kasım):** 4 × Raspberry Pi 3, kameralar CSI ile Pi'lere; Pi'ler ve Orin TP-Link router'a Ethernet ile. Router'ın WAN portu test aracıyla sınanacak: `araclar/ag_testi/README.md`.
+  - ⚠️ Kitteki (B0388) kameralar HAT olmadan Pi'ye bağlanamayabilir; önce bir Pi'de `rpicam-hello --list-cameras`.
+- **ESP32:** Direk kontrolcüsü olarak düşünülüyor: motor, enkoder, limit anahtarları, akım koruması, LED. Ara rapor "Arduino sınıfı kart" diyor; karar K-010.
 - **Sıradaki işler:**
   1. CamArray bağlantısını düzeltmek.
   2. QR okuma testi (0,5 / 1 / 1,5 m).
-  3. Pi Zero denemesi.
+  3. Pi 3 + kamera denemesi ve ağ testi (K-009).
   4. Direğin montajı ve motor braketi.
   5. RealSense'in kullanım amacı.
   6. Robot şasesi ve LiDAR.

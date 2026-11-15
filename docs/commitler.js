@@ -1,0 +1,203 @@
+// Bu dosya araclar/commitleri_guncelle.py tarafından üretilir; elle düzenlemeyin.
+window.DEPOGOZ_COMMITLER = [
+  {
+    "kisa": "32766a6",
+    "hash": "32766a662d952bc8d4d454f2f88b9b183eb1e290",
+    "yazar": "Ömerhan Sancak",
+    "tarih": "2026-11-15T16:18:41+03:00",
+    "mesaj": "docs: 15 Kasım durumu, K-006–K-010 kararları, proje günlüğü ve ağ testi",
+    "dosya": 14
+  },
+  {
+    "kisa": "b415042",
+    "hash": "b415042cf2e9ab940e12800cbc7842a1d2003ff2",
+    "yazar": "estella34",
+    "tarih": "2026-10-29T15:20:51+03:00",
+    "mesaj": "jetson: güç butonuna kısa basınca kapatan servis",
+    "dosya": 3
+  },
+  {
+    "kisa": "687076e",
+    "hash": "687076e6aa41abafcf1cd68595eef4d4d72c8b57",
+    "yazar": "estella34",
+    "tarih": "2026-10-29T14:57:22+03:00",
+    "mesaj": "Dayanıklı QR okuma, test sayfası ve benchmark; ekip için çalışma rehberi",
+    "dosya": 14
+  },
+  {
+    "kisa": "2c7f91f",
+    "hash": "2c7f91f6b7ed4032ccbc60bd0c7bed29d0d9323d",
+    "yazar": "estella34",
+    "tarih": "2026-10-07T22:19:35+03:00",
+    "mesaj": "docs: güncel durum özeti (ekip arkadaşı için)",
+    "dosya": 1
+  },
+  {
+    "kisa": "ea87418",
+    "hash": "ea874187f960ec71743159e076a0f46b88daec10",
+    "yazar": "estella34",
+    "tarih": "2026-10-07T22:17:12+03:00",
+    "mesaj": "arayüz: ekran kartı yoksa 3B sahne düşük çözünürlükte çizilir (Jetson snap Chromium)",
+    "dosya": 1
+  },
+  {
+    "kisa": "d167207",
+    "hash": "d1672075a6dca964ca90e3baf98b51a5b00e1ce8",
+    "yazar": "estella34",
+    "tarih": "2026-10-07T22:01:51+03:00",
+    "mesaj": "arayüz: Kameralar sayfası (canlı görüntü, odak, çek-ve-oku); 3B sahne hatası sayfayı beyaza düşürmez",
+    "dosya": 8
+  },
+  {
+    "kisa": "5d521b2",
+    "hash": "5d521b2ef65262ba2e4c6f5ca14e30013cecbfec",
+    "yazar": "estella34",
+    "tarih": "2026-10-07T21:54:42+03:00",
+    "mesaj": "kamera: Jetson CSI (CamArray + 4×IMX519) canlı görüntü, odak, otomatik odak, çek-ve-oku",
+    "dosya": 8
+  },
+  {
+    "kisa": "7868cc1",
+    "hash": "7868cc16e7d87d2f83de2d0ce96c345c0470cf47",
+    "yazar": "estella34",
+    "tarih": "2026-10-07T21:43:04+03:00",
+    "mesaj": "backend: numpy<2 (Jetson OpenCV numpy 1.x ile derlenmiş)",
+    "dosya": 1
+  },
+  {
+    "kisa": "3481cd1",
+    "hash": "3481cd1998f34e2fb5ee89844de0c60df3d2d3fd",
+    "yazar": "estella34",
+    "tarih": "2026-10-07T21:33:34+03:00",
+    "mesaj": "jetson: L4T paketleri Arducam sürücüsü için sabitlenir; servis depogoz_fc kullanıcısına göre",
+    "dosya": 2
+  },
+  {
+    "kisa": "ac926ad",
+    "hash": "ac926ad5bcdc3a0ab2f31b28a9cce04e32ab6753",
+    "yazar": "estella34",
+    "tarih": "2026-10-07T18:38:55+03:00",
+    "mesaj": "docs: alışveriş listesi; motor 5840-31ZY enkoderli, BTS7960 sürücü, 1,2 mm Dyneema ip",
+    "dosya": 3
+  },
+  {
+    "kisa": "b944642",
+    "hash": "b9446421b402522257ff912c3ff596a8f6bf6e31",
+    "yazar": "estella34",
+    "tarih": "2026-10-07T18:07:16+03:00",
+    "mesaj": "mekanik: parça kataloğu görseli (ne nereye takılır)",
+    "dosya": 1
+  },
+  {
+    "kisa": "2ad2833",
+    "hash": "2ad2833376fd062069958a7a2dc9338dbe17c7fd",
+    "yazar": "estella34",
+    "tarih": "2026-10-04T20:58:04+03:00",
+    "mesaj": "mekanik: makara oluğu düzeltildi (kendini kesen profil), rulman yuvası üstten açık",
+    "dosya": 16
+  },
+  {
+    "kisa": "e4aa5e8",
+    "hash": "e4aa5e8b0a08ca4e2d963dcfeefd4e36ae7ac40e",
+    "yazar": "estella34",
+    "tarih": "2026-10-04T20:49:19+03:00",
+    "mesaj": "mekanik: 3 m direk için A1'e dizilmiş üç baskı tablası (.3mf)",
+    "dosya": 9
+  },
+  {
+    "kisa": "9a0125f",
+    "hash": "9a0125f97dc8c289d9f08a6d8081576761523756",
+    "yazar": "estella34",
+    "tarih": "2026-10-04T17:42:21+03:00",
+    "mesaj": "mekanik: 3 m teleskopik direğin basılacak parçaları (alüminyum borular için)",
+    "dosya": 39
+  },
+  {
+    "kisa": "5d773c8",
+    "hash": "5d773c89f2937d51f2f966ac60f75576880e7575",
+    "yazar": "estella34",
+    "tarih": "2026-10-04T14:55:08+03:00",
+    "mesaj": "mekanik: tamamı PLA basılabilen mini teleskopik direk (OpenSCAD)",
+    "dosya": 27
+  },
+  {
+    "kisa": "4b751a5",
+    "hash": "4b751a51d8c8e2208fbea3bd4f2cb6027297cb9e",
+    "yazar": "estella34",
+    "tarih": "2026-10-04T09:45:30+03:00",
+    "mesaj": "docs: kayar pabuç yerleşimi (dört yüz, halat köşelerde) netleştirildi",
+    "dosya": 1
+  },
+  {
+    "kisa": "16495ab",
+    "hash": "16495ab63edf2452a4c28d020453b211f0ed7c77",
+    "yazar": "estella34",
+    "tarih": "2026-10-04T09:39:11+03:00",
+    "mesaj": "docs: teleskopik direk malzeme listesi",
+    "dosya": 1
+  },
+  {
+    "kisa": "10b9bd8",
+    "hash": "10b9bd87a17bdb99dbe54460427dc230ed63139a",
+    "yazar": "estella34",
+    "tarih": "2026-10-04T09:36:39+03:00",
+    "mesaj": "docs: dört kameralı eş zamanlı teleskopik direk kurulum rehberi",
+    "dosya": 2
+  },
+  {
+    "kisa": "de05754",
+    "hash": "de05754cd8d2276ef8e4eff9553eeddb16c8c493",
+    "yazar": "estella34",
+    "tarih": "2026-10-04T01:21:22+03:00",
+    "mesaj": "Proje adı DepoGöz; aydınlık/karanlık tema",
+    "dosya": 22
+  },
+  {
+    "kisa": "09cd6c4",
+    "hash": "09cd6c4a0810f3463d832108dc89f8f2b3e4dc9a",
+    "yazar": "estella34",
+    "tarih": "2026-10-03T23:52:29+03:00",
+    "mesaj": "web: 3B dijital ikiz arayüzü, inceleme kuyruğu, taramalar ve okuma testi",
+    "dosya": 32
+  },
+  {
+    "kisa": "542ed69",
+    "hash": "542ed6907cb8dbbe79cfe920e6468ec098efee81",
+    "yazar": "estella34",
+    "tarih": "2026-10-03T23:27:25+03:00",
+    "mesaj": "backend: FastAPI envanter sunucusu, kod okuma, mutabakat ve demo simülasyonu",
+    "dosya": 28
+  },
+  {
+    "kisa": "be5822e",
+    "hash": "be5822e9665ca803c332cea1c67700da6de849f6",
+    "yazar": "estella34",
+    "tarih": "2026-10-03T23:10:18+03:00",
+    "mesaj": "docs: SD kart yazımı için macOS ve Windows notları",
+    "dosya": 1
+  },
+  {
+    "kisa": "fdf6cb9",
+    "hash": "fdf6cb939efee643ac34368567d952cf41f94b7a",
+    "yazar": "estella34",
+    "tarih": "2026-10-03T22:12:27+03:00",
+    "mesaj": "docs: K-002 kararı — JetPack 6.2.1",
+    "dosya": 1
+  },
+  {
+    "kisa": "801381c",
+    "hash": "801381cacae80dd4afdd5be3ff033c78c1c7082e",
+    "yazar": "estella34",
+    "tarih": "2026-10-03T21:18:58+03:00",
+    "mesaj": "docs: Jetson güç beslemesi ve fiş dönüşümü notu",
+    "dosya": 1
+  },
+  {
+    "kisa": "fb774cb",
+    "hash": "fb774cb12442e957b8404b8001a0ba9dbdf10db2",
+    "yazar": "estella34",
+    "tarih": "2026-10-03T21:06:25+03:00",
+    "mesaj": "Proje deposunu başlat: belgeler ve Jetson kurulum altyapısı",
+    "dosya": 15
+  }
+];
