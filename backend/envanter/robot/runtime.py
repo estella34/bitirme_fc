@@ -52,7 +52,7 @@ from .kinematics import Chassis, body_velocity, clamp, integrate, mix, slew, wra
 from .lidar import Lidar, open_lidar
 from .lidar.sim import SimLidar
 from .missions import MissionRunner
-from .safety import SafetyState, evaluate
+from .safety import REAR_VISIBLE_SPAN_DEG, SafetyState, evaluate
 from .world import SimWorld
 
 log = logging.getLogger("depogoz.robot")
@@ -107,6 +107,7 @@ class RobotRuntime:
         self._holder: tuple[str, str, float] | None = None  # (istemci, kullanıcı, son komut)
         self._enc: tuple[int, int] | None = None
         self._scan_cache: tuple[object, np.ndarray | None] = (None, None)
+        self._rear_visible = False  # son LiDAR turu arkayı da kapsıyor mu
         self._drive_state = DriveState()
         self._collisions = 0
         self._last_publish = 0.0
@@ -265,7 +266,13 @@ class RobotRuntime:
         if self._scan_cache[0] is scan:
             return self._scan_cache[1]
         lc = store.lidar
-        ok = np.isfinite(scan.ranges) & (np.abs(scan.angles) <= math.radians(lc.fov_deg) / 2 + 1e-6)
+        in_fov = np.abs(scan.angles) <= math.radians(lc.fov_deg) / 2 + 1e-6
+        # Kullanılan açı aralığı arkayı da kapsıyor mu? (Ölçüm gelmese de bakılan yön sayılır.)
+        used = scan.angles[in_fov]
+        self._rear_visible = bool(
+            used.size and float(used.max() - used.min()) >= math.radians(REAR_VISIBLE_SPAN_DEG)
+        )
+        ok = in_fov & np.isfinite(scan.ranges)
         a, r = scan.angles[ok], scan.ranges[ok]
         if lc.upside_down:
             a = -a
@@ -465,10 +472,12 @@ class RobotRuntime:
         else:
             mode = "idle"
 
-        safety = evaluate(tv, lidar_xy, depth_xyz, sc)
+        safety = evaluate(tv, lidar_xy, depth_xyz, sc, self._rear_visible)
         if sc.enabled and (mode == "auto" or (mode == "manual" and sc.protect_manual)):
             if safety.level in ("slow", "stop"):
                 tv *= safety.scale
+            elif safety.level == "blind":  # sensörlerin görmediği yöne yalnız yavaşça
+                tv = clamp(tv, -sc.blind_speed_mps, sc.blind_speed_mps)
             elif safety.level == "unknown" and mode == "auto" and sc.lidar_required_for_auto:
                 tv = tw = 0.0
                 self.missions.pause("LiDAR verisi kesildi")

@@ -115,6 +115,13 @@ export const SECTIONS: SectionDef[] = [
       { type: "heading", label: "Mesafeler" },
       { type: "number", key: "stop_distance_m", label: "Durma mesafesi", unit: "m", hint: "Tampondan bu kadar yakında engel varsa o yöne hareket kesilir." },
       { type: "number", key: "slow_distance_m", label: "Yavaşlama mesafesi", unit: "m" },
+      {
+        type: "number",
+        key: "blind_speed_mps",
+        label: "Görülmeyen yöne en yüksek hız",
+        unit: "m/s",
+        hint: "LiDAR arkayı görmüyorsa geri gidiş bu hızla sınırlanır.",
+      },
       { type: "heading", label: "Robotun ölçüleri", hint: "Koruma koridorunun genişliği: gövde + iki yandan pay." },
       { type: "number", key: "robot_width_m", label: "Genişlik", unit: "m" },
       { type: "number", key: "robot_length_m", label: "Boy", unit: "m" },
@@ -153,7 +160,7 @@ export const SECTIONS: SectionDef[] = [
       { type: "number", key: "yaw_deg", label: "Yön", unit: "°", hint: "Sensörün önü robotun önüne bakıyorsa 0." },
       { type: "bool", key: "upside_down", label: "Ters (baş aşağı) takılı" },
       { type: "heading", label: "Ölçüm" },
-      { type: "number", key: "fov_deg", label: "Kullanılan açı", unit: "°", hint: "Robot gövdesini görmesin diye arkayı kesin." },
+      { type: "number", key: "fov_deg", label: "Kullanılan açı", unit: "°", hint: "Robot gövdesini görmesin diye arkayı kesin. 300° ve üstünde arka da korunur; altında geri gidiş yavaş hızla sınırlanır." },
       { type: "number", key: "min_range_m", label: "En yakın", unit: "m" },
       { type: "number", key: "max_range_m", label: "En uzak", unit: "m" },
       {

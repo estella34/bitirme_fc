@@ -238,9 +238,9 @@ def test_l298n_style_pins(board):
         b.send("M 1000 -1000")
         b.lines(0.1)
     pins = b.pins()
-    # Sol ileri: IN1 (7) yüksek, IN2 (8) alçak, ENA (9) tam PWM. Sağ geri: IN3 (12) alçak, IN4 (13) yüksek.
+    # Sol ileri: IN1 (7) yüksek, IN2 (8) alçak, ENA (9) tam PWM. Sağ geri: IN3 (12) alçak, IN4 (4) yüksek.
     assert (pins["dig"][7], pins["dig"][8], pins["pwm"][9]) == (1, 0, 255)
-    assert (pins["dig"][12], pins["dig"][13], pins["pwm"][10]) == (0, 1, 255)
+    assert (pins["dig"][12], pins["dig"][4], pins["pwm"][10]) == (0, 1, 255)
     b.send("S")
     b.lines(0.05)
     pins = b.pins()

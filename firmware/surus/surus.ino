@@ -11,7 +11,7 @@
 //     E <0|1>          sürücüleri devreden çıkar / devreye al (açılışta devre dışı)
 //     M <sol> <sağ>    hedef görev oranı, binde: -1000..1000. timeout içinde yinelenmeli.
 //     S                hemen dur (rampasız)
-//     C <ad> <değer>   minpwm (0..255) | ramp (binde/sn) | timeout (ms)
+//     C <ad> <değer>   minpwm (0..200) | ramp (binde/sn) | timeout (ms)
 //     R                enkoder sayaçlarını sıfırla
 //     P                yoklama → PONG
 //   kart → Jetson

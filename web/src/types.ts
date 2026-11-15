@@ -81,7 +81,7 @@ export interface Rack extends RackBase {
 export type RobotMode = "idle" | "manual" | "auto" | "estop" | "offline";
 
 export interface SafetyState {
-  level: "clear" | "slow" | "stop" | "unknown" | "off";
+  level: "clear" | "slow" | "stop" | "blind" | "unknown" | "off";
   front_m: number | null;
   rear_m: number | null;
   scale: number;

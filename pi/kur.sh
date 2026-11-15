@@ -41,6 +41,7 @@ done
 
 HERE="$(cd "$(dirname "$0")" && pwd)"
 RUN_USER="${SUDO_USER:-pi}"
+id "$RUN_USER" >/dev/null 2>&1 || { echo "Kullanıcı bulunamadı: $RUN_USER (sudo ile kendi kullanıcınızdan çalıştırın)" >&2; exit 1; }
 log() { printf '\n\033[1;32m==> %s\033[0m\n' "$*"; }
 
 log "Paketler kuruluyor (python3-picamera2)"
@@ -55,12 +56,10 @@ CONF=/etc/default/depogoz-cam
 touch "$CONF"
 chmod 640 "$CONF"            # anahtar içerebilir: yalnız root ve servis kullanıcısı okusun
 chgrp "$RUN_USER" "$CONF" 2>/dev/null || true
-set_conf() {  # set_conf ANAHTAR DEĞER: satır varsa değiştir, yoksa ekle
-    if grep -q "^$1=" "$CONF"; then
-        sed -i "s|^$1=.*|$1=$2|" "$CONF"
-    else
-        echo "$1=$2" >> "$CONF"
-    fi
+set_conf() {  # set_conf ANAHTAR DEĞER: satır varsa değiştir, yoksa ekle (değer olduğu gibi yazılır)
+    local rest
+    rest="$(grep -v "^$1=" "$CONF" || true)"
+    { [[ -n "$rest" ]] && printf '%s\n' "$rest"; printf '%s=%s\n' "$1" "$2"; } > "$CONF"
 }
 set_conf DEPOGOZ_CAM_ID "$CAM_ID"
 [[ -n "$KEY" ]] && set_conf DEPOGOZ_KEY "$KEY"

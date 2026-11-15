@@ -140,6 +140,25 @@ def test_safety_depth_sees_low_obstacle_lidar_misses():
     assert s.level == "stop" and s.source == "derinlik"
 
 
+def test_safety_blind_when_reversing_without_rear_coverage():
+    """Öndeki 240° LiDAR arkayı görmez: geri gidişte "yol açık" denmemeli."""
+    import json
+
+    empty = np.empty((0, 2))
+    assert evaluate(0.3, empty, None, SAFE, rear_visible=False).level == "clear"  # ileri etkilenmez
+    blind = evaluate(-0.3, empty, None, SAFE, rear_visible=False)
+    assert blind.level == "blind" and blind.rear_m is None and blind.scale == 1.0
+    # Arkada gerçekten görülen bir engel varsa yine durdurur.
+    behind = np.array([[-0.6, 0.0]] * 5)
+    assert evaluate(-0.3, behind, None, SAFE, rear_visible=False).level == "stop"
+    # Yalnız derinlik kamerası varken geri gidiş de kördür; durum JSON'a çevrilebilmeli (inf yok).
+    depth_only = evaluate(-0.3, None, np.empty((0, 3)), SAFE)
+    assert depth_only.level == "blind"
+    json.dumps(depth_only.as_dict(), allow_nan=False)
+    # 360° LiDAR'da arka görülür: boş koridor açıktır.
+    assert evaluate(-0.3, empty, None, SAFE, rear_visible=True).level == "clear"
+
+
 def test_safety_unknown_without_sensors_and_off():
     assert evaluate(0.3, None, None, SAFE).level == "unknown"
     assert evaluate(0.3, None, None, SafetySettings(enabled=False)).level == "off"

@@ -80,6 +80,8 @@ class SafetySettings(_Section):
     stop_distance_m: float = Field(0.35, ge=0.05, le=3.0)
     # Bu mesafeden itibaren hız orantılı düşürülür.
     slow_distance_m: float = Field(0.90, ge=0.1, le=6.0)
+    # Sensörlerin görmediği yöne (öndeki LiDAR ile geri gidiş) izin verilen en yüksek hız.
+    blind_speed_mps: float = Field(0.15, ge=0.02, le=1.0)
     # Koruma koridoru: robotun genişliği + iki yandan pay.
     robot_width_m: float = Field(0.50, gt=0.1, le=2.0)
     robot_length_m: float = Field(0.65, gt=0.1, le=3.0)
@@ -110,6 +112,7 @@ class LidarSettings(_Section):
     min_range_m: float = Field(0.08, ge=0.0, le=2.0)
     max_range_m: float = Field(8.0, gt=0.5, le=60.0)
     # Sensörün kendi ekseninde kullanılacak açı aralığı (robot gövdesini görmesin diye).
+    # 300° ve üstünde LiDAR arkayı da görüyor sayılır; altında geri gidiş "kör"dür (yavaş).
     fov_deg: float = Field(240.0, gt=10, le=360)
     # Noktalar dijital ikizdeki kalıcı haritaya eklensin mi? Konum tahmini kaydığında harita
     # bulanır; o durumda kapatın (anlık tarama yine görünür) ve haritayı sıfırlayın.

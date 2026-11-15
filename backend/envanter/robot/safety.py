@@ -5,6 +5,9 @@ noktaları tek bir yatay dilimdir; derinlik kamerasının noktaları o dilimin a
 kalan engelleri (palet çatalı, raf çıkıntısı) ekler. Dönüş yerinde serbesttir: operatör ya da
 görev, sıkışan robotu çevirerek kurtarabilsin.
 
+Kör yön: sensörler öndedir. LiDAR arkayı görmüyorsa (240° görüşlü Hokuyo gibi) geri gidişte
+"yol açık" denmez; durum "blind" olur ve hız `blind_speed_mps` ile sınırlanır.
+
 Bu yazılımsal korumadır; donanımsal acil durdurmanın (röle, güç anahtarı) yerini tutmaz.
 """
 
@@ -19,11 +22,14 @@ from ..services.settings_store import SafetySettings
 BODY_MIN_Z = 0.06  # bundan alçak noktalar zemindir
 BODY_MAX_Z = 1.9  # bundan yüksek noktalar robotun üstünden geçer (direk hariç)
 MIN_SCALE = 0.2  # yavaşlama bölgesinde inilen en düşük hız oranı
+# LiDAR turunun kapsadığı açı bundan genişse arkayı da görüyor sayılır (360° dönen sensörler).
+REAR_VISIBLE_SPAN_DEG = 300.0
 
 
 @dataclass
 class SafetyState:
-    level: str = "unknown"  # clear | slow | stop | unknown (sensör verisi yok) | off
+    # clear | slow | stop | blind (gidilen yön görülmüyor) | unknown (sensör verisi yok) | off
+    level: str = "unknown"
     front_m: float | None = None  # ön tampondan en yakın engele mesafe
     rear_m: float | None = None
     scale: float = 1.0  # istenen çizgisel hıza uygulanan çarpan
@@ -48,10 +54,14 @@ def _nearest(xs: np.ndarray) -> float | None:
 
 
 def corridor_distances(
-    lidar_xy: np.ndarray | None, depth_xyz: np.ndarray | None, cfg: SafetySettings
+    lidar_xy: np.ndarray | None,
+    depth_xyz: np.ndarray | None,
+    cfg: SafetySettings,
+    rear_visible: bool = True,
 ) -> tuple[float | None, float | None, str | None]:
     """(ön, arka, kaynak): tamponlardan koridordaki en yakın engele mesafeler (m).
-    Sensör verisi varken koridor boşsa sonsuz, hiç veri yoksa None döner."""
+    Sensör o yönü görüyor ve koridor boşsa sonsuz; o yön için veri yoksa None döner.
+    `rear_visible` False ise (LiDAR arkayı kapsamıyor) boş arka koridor "bilinmiyor" sayılır."""
     half_w = cfg.robot_width_m / 2 + cfg.side_margin_m
     half_l = cfg.robot_length_m / 2
     front: float | None = None
@@ -59,7 +69,8 @@ def corridor_distances(
     source = None
 
     if lidar_xy is not None:
-        front, rear = np.inf, np.inf
+        front = np.inf
+        rear = np.inf if rear_visible else None
         if len(lidar_xy):
             inside = np.abs(lidar_xy[:, 1]) <= half_w
             x = lidar_xy[inside, 0]
@@ -93,17 +104,19 @@ def evaluate(
     lidar_xy: np.ndarray | None,
     depth_xyz: np.ndarray | None,
     cfg: SafetySettings,
+    rear_visible: bool = True,
 ) -> SafetyState:
     """İstenen çizgisel hız `v` için koruma durumunu ve hız çarpanını hesaplar."""
     if not cfg.enabled:
         return SafetyState(level="off")
-    front, rear, source = corridor_distances(lidar_xy, depth_xyz, cfg)
+    front, rear, source = corridor_distances(lidar_xy, depth_xyz, cfg, rear_visible)
     state = SafetyState(front_m=front, rear_m=rear, source=source)
     ahead = front if v >= 0 else rear
     if ahead is None:
-        state.level = "unknown"
-        return state
-    if ahead <= cfg.stop_distance_m:
+        # Sensörler çalışıyor ama gidilen yönü görmüyor (öndeki LiDAR ile geri gidiş): kör
+        # hareket. Hiç sensör verisi yoksa "unknown".
+        state.level = "blind" if front is not None else "unknown"
+    elif ahead <= cfg.stop_distance_m:
         state.level, state.scale = "stop", 0.0
     elif ahead < cfg.slow_distance_m:
         ratio = (ahead - cfg.stop_distance_m) / (cfg.slow_distance_m - cfg.stop_distance_m)

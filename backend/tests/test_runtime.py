@@ -91,9 +91,23 @@ def test_obstacle_protection_stops_before_wall(sim_robot):
     bumper_gap = 24.0 - rt.x - store.safety.robot_length_m / 2
     assert 0.2 < bumper_gap < 0.5
     assert rt.world.collisions == 0
-    # Geri çıkmak ve yerinde dönmek serbest.
-    drive(rt, -1.0, 0.0, 1.5)
-    assert rt.x < 23.2 and rt.safety.level != "stop"
+    # Geri çıkmak ve yerinde dönmek serbest; ama LiDAR arkayı görmediği için yalnız yavaşça.
+    x_stop = rt.x
+    drive(rt, -1.0, 0.0, 3.0)
+    assert rt.safety.level == "blind" and rt.x < x_stop - 0.25
+    assert rt.v == pytest.approx(-store.safety.blind_speed_mps)
+    assert abs(rt.v) < store.robot.manual_speed_mps
+
+
+def test_blind_reverse_limit_follows_manual_protection_setting(sim_robot):
+    rt = sim_robot
+    store.update("safety", {"protect_manual": False})
+    try:
+        drive(rt, -1.0, 0.0, 3.0)
+        assert rt.safety.level == "blind"  # uyarı sürer, sınır uygulanmaz
+        assert rt.v == pytest.approx(-store.robot.manual_speed_mps)
+    finally:
+        store.reset("safety")
 
 
 def test_protection_can_be_disabled_for_manual(sim_robot):

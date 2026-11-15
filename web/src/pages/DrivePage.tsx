@@ -156,8 +156,11 @@ function SafetyBadge({ state }: { state: TeleopState | null }) {
   const s = state?.safety;
   if (!state?.lidar) return <Badge tone="warn">Veri yok</Badge>;
   if (!s || s.level === "off") return <Badge>Koruma kapalı</Badge>;
-  if (s.level === "stop") return <Badge tone="bad">Engel {s.front_m != null ? `${fmtNum(s.front_m, 2)} m` : ""} · durdu</Badge>;
-  if (s.level === "slow") return <Badge tone="warn">Engel {s.front_m != null ? `${fmtNum(s.front_m, 2)} m` : ""} · yavaş</Badge>;
+  // Engeli LiDAR'ın göremediği yerde derinlik kamerası yakaladıysa bunu da söyle.
+  const where = `${s.front_m != null ? `${fmtNum(s.front_m, 2)} m` : ""}${s.source === "derinlik" ? " (derinlik)" : ""}`;
+  if (s.level === "stop") return <Badge tone="bad">Engel {where} · durdu</Badge>;
+  if (s.level === "slow") return <Badge tone="warn">Engel {where} · yavaş</Badge>;
+  if (s.level === "blind") return <Badge tone="warn">Arka görülmüyor · yavaş</Badge>;
   return <Badge tone="ok">Yol açık</Badge>;
 }
 

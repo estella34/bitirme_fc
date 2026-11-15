@@ -33,7 +33,8 @@
 
 // --- 3) Pinler -----------------------------------------------------------------------
 //
-// Uno'da PWM verebilen pinler: 3, 5, 6, 9, 10, 11.  Kullanmayın: 0 ve 1 (USB seri hattı).
+// Uno'da PWM verebilen pinler: 3, 5, 6, 9, 10, 11.  Kullanmayın: 0 ve 1 (USB seri hattı) ve
+// 13 (kart açılırken önyükleyici bu pindeki LED'i yakıp söndürür; motor girişi oynar).
 // Bir tarafta motor ters dönüyorsa o satırdaki son değeri (ters) true yapın; ya da
 // DepoGöz arayüzünde Ayarlar → Robot → "Sol/Sağ yönü ters çevir" kutusunu işaretleyin.
 
@@ -60,13 +61,13 @@ const Channel CHANNELS[MOTOR_CHANNELS] = {
 #if MOTOR_CHANNELS == 2
 const Channel CHANNELS[MOTOR_CHANNELS] = {
   {  7,  8,  9, false, false },   // SOL:  IN1, IN2, ENA
-  { 12, 13, 10, true,  false },   // SAĞ:  IN3, IN4, ENB
+  { 12,  4, 10, true,  false },   // SAĞ:  IN3, IN4, ENB
 };
 #else
 const Channel CHANNELS[MOTOR_CHANNELS] = {
   {  2,  4,  5, false, false },   // sol ön
   {  7,  8,  6, false, false },   // sol arka
-  { 12, 13,  9, true,  false },   // sağ ön
+  { 12, A2,  9, true,  false },   // sağ ön
   { A0, A1, 10, true,  false },   // sağ arka
 };
 #endif
@@ -95,9 +96,13 @@ const Channel CHANNELS[MOTOR_CHANNELS] = {
 #ifndef ENCODERS
 #define ENCODERS 0
 #endif
+#if ENCODERS && DRIVER_STYLE == STYLE_L298N && MOTOR_CHANNELS == 4
+#error "L298N 4 kanal duzeni A0-A2 pinlerini kullanir; enkoder (A1-A4) ile birlikte olmaz"
+#endif
 
 // Batarya gerilimi ölçümü: gerilim bölücünün orta ucu bu analog pine. Yoksa NO_PIN.
-// ÖRNEK: 12 V batarya için 47 kΩ (üst) + 10 kΩ (alt) → oran (47 + 10) / 10 = 5.7.
+// ÖRNEK: 47 kΩ (üst) + 10 kΩ (alt) → oran (47 + 10) / 10 = 5.7. Tam dolu 6S LiPo (25,2 V)
+// pinde 4,4 V verir ve 5 V sınırının altında kalır; 12 V bataryada da kullanılabilir.
 // DİKKAT: Arduino pinine 5 V'tan fazlası gelmemeli; bölücüyü ölçüp doğrulamadan bağlamayın.
 #define BATTERY_PIN NO_PIN
 #define BATTERY_DIVIDER 5.7

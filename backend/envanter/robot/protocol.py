@@ -10,7 +10,7 @@ Jetson → kart
   M <sol> <sağ>    hedef görev oranı, binde (−1000..1000). En geç `timeout` ms'de bir
                    yinelenmeli; yoksa kart motorları kendisi durdurur (bekçi)
   S                hemen dur (rampasız)
-  C <ad> <değer>   ayar: minpwm (0..255), ramp (binde/sn), timeout (ms)
+  C <ad> <değer>   ayar: minpwm (0..200), ramp (binde/sn), timeout (ms)
   R                enkoder sayaçlarını sıfırla
   P                yoklama
 

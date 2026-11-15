@@ -207,7 +207,7 @@ function RobotCard() {
             <div>
               <dt>Engel koruması</dt>
               <dd>
-                {{ clear: "Yol açık", slow: "Yavaşlatıyor", stop: "Durdurdu", unknown: "Sensör verisi yok", off: "Kapalı" }[
+                {{ clear: "Yol açık", slow: "Yavaşlatıyor", stop: "Durdurdu", blind: "Arka görülmüyor: yavaş", unknown: "Sensör verisi yok", off: "Kapalı" }[
                   robot?.safety?.level ?? "unknown"
                 ]}
               </dd>
