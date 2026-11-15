@@ -1,4 +1,7 @@
-# DepoGöz: güncel durum (7 Ekim 2026)
+# DepoGöz: güncel durum (15 Kasım 2026)
+
+> İlk sürüm 7 Ekim'de Emre yazdı; 15 Kasım'da Ömerhan'ın oturumlarındaki gelişmeler eklendi.
+> Tarih sırasıyla her şey: [proje günlüğü](index.html) (içerik `docs/veri.js`). Kararlar: [KARARLAR.md](KARARLAR.md).
 
 Proje: rafları kamerayla tarayıp koli etiketlerini (QR/barkod) okuyan, eksik ya da yanlış koliyi 3B "dijital ikiz" üzerinde gösteren depo envanter robotu. Beyin Jetson Orin Nano; kameralar teleskopik bir direğin üzerinde.
 
@@ -6,13 +9,15 @@ Proje: rafları kamerayla tarayıp koli etiketlerini (QR/barkod) okuyan, eksik y
 
 | Parça | Durum |
 |---|---|
-| Jetson Orin Nano | ✅ Kuruldu: JetPack 6.2.1, Ubuntu 22.04, Jetson Linux 36.4.7 (firmware de 36.4.7) |
-| 4 kamera (Arducam IMX519 16 MP, CamArray adaptörüyle) | ✅ Çalışıyor: canlı görüntü, odak motoru, otomatik odak, QR okuma |
+| Jetson Orin Nano | ✅ Kuruldu: JetPack 6.2.1, Ubuntu 22.04, Jetson Linux 36.4.7 (firmware de 36.4.7). Sistem 12 Ekim'den beri 500 GB NVMe'de (K-003) |
+| 4 kamera (Arducam IMX519 16 MP, CamArray adaptörüyle) | ⚠️ 7 Ekim'de çalıştı; 13 Ekim'den beri algılanmıyor (imx519 probe -121, 29 Ekim'de adaptör I2C'de yok). Bkz. S-004 |
+| Hareket eden kameraların bağlantısı | 🟡 Karar açık (K-009). Pi Zero elendi; 4 × Pi 3 + Ethernet router önerisi var, test aracı hazır (`araclar/ag_testi/`) |
 | DepoGöz yazılımı (sunucu + web arayüzü) | ✅ Jetson'da servis olarak çalışıyor, açılışta kendiliğinden başlıyor |
 | Kameraların arayüze bağlanması | ✅ Yeni **Kameralar** sekmesi: okunan kodlar dijital ikizde ilgili raf gözünü günceller |
 | 3 m teleskopik direk (mekanik) | 🟡 Plastik parçalar tasarlandı ve çoğu basıldı; alüminyum borular, motor ve ip alınacak |
 | Motor, sürücü, ip | 🟡 Seçildi, sipariş edilecek ([alışveriş listesi](donanim/ALISVERIS_LISTESI.md)) |
-| Robot şasesi, LiDAR, hareket | ⬜ Henüz başlanmadı (arayüzde şimdilik simülasyon var) |
+| Robot şasesi, LiDAR, hareket | ⬜ Henüz başlanmadı (arayüzde şimdilik simülasyon var). Yazılım kararı: ROS 2 Humble + Nav2 (K-008) |
+| Ara Rapor 1 | ✅ Yazıldı (İngilizce, Overleaf). Ara Rapor 2: 7 Aralık, final: 15 Ocak 2027 |
 
 ## Arayüzü açmak
 
@@ -60,13 +65,47 @@ Sekmeler:
 
 **Kamera görüşü:** Yaptığımız simülasyona göre rafa en iyi mesafe **0,8–1,1 m**, 30 mm'lik QR etiketlerle. Alt raflar için alt kamera ~25° aşağı, üst kamera ~15° yukarı eğilmeli. Robot hareket ederken okuyabilmesi için kısa pozlama ve LED aydınlatma gerekiyor.
 
+## 8 Ekim – 15 Kasım arası
+
+| Tarih | Ne oldu |
+|---|---|
+| 12 Ekim | Jetson sistemi SD karttan NVMe'ye taşındı; SD kart yedek açılış seçeneği (K-003) |
+| 13 Ekim | Direk alüminyum kalıyor, plastik profil elendi. Sallanmaya karşı: eklem boşluğu, 300 mm bindirme, hafif tepe, çapraz destek |
+| 13 Ekim | Kameralar algılanmamaya başladı (imx519 probe -121) |
+| 16–17 Ekim | Üst kameralar için 3 Pi Zero denendi, elendi: tek çekirdek, Wi-Fi yok, SD kart sorunları |
+| 29 Ekim | Dayanıklı QR okuma, test sayfası, güç butonu servisi, çalışma rehberi (Emre). Adaptör I2C'de görünmüyor |
+| 2–5 Kasım | Ara Rapor 1 yazıldı: ROS 2 Humble + Nav2 (K-008), zxing-cpp + WeChat (K-007), 10 iş paketi ve Gantt |
+| 5 Kasım | Öneri: 4 × Raspberry Pi 3 + Orin, TP-Link router ile Ethernet. Router'ın WAN portunu ölçen test aracı yazıldı |
+
+## Ara rapordaki iş bölümü ve takvim
+
+| Paket | Konu | Sorumlu | Tarih |
+|---|---|---|---|
+| WP2 | Jetson ve kameralar | Ömerhan | 5 Eki – 15 Kas |
+| WP3 | Dikey kamera direği | Emre | 12 Eki – 22 Kas |
+| WP4 | Klasik okuma hattı (B0/B1) | Ortak | 26 Eki – 22 Kas |
+| WP5 | Taban, LiDAR SLAM, navigasyon | Ortak | 2 Kas – 13 Ara |
+| WP6 | Veri toplama ve etiketleme | Ortak | 16 Kas – 6 Ara |
+| WP7 | Dedektör ve OCR (A1/A2) | Ömerhan | 30 Kas – 27 Ara |
+| WP8 | Veritabanı, tekilleştirme, arayüz | Emre | 16 Kas – 20 Ara |
+| WP9 | Bütünleştirme ve laboratuvar testleri | Ortak | 14 Ara – 10 Oca |
+
+## Belgeler arası tutarsızlıklar (S-007)
+
+Birlikte netleştirilip Ara Rapor 2'de düzeltilecek:
+- **Rafa mesafe:** rapor 0,5 m, Emre'nin simülasyonu 0,8–1,1 m.
+- **Kamera yüksekliği:** rapor ~2,2 m, prototip direk ~2,9 m.
+- **Kontrolcü:** rapor Arduino sınıfı kart, çalışma rehberi direk için ESP32 (K-010).
+- **Yazılım:** rapor ROS 2 diyor, mevcut sunucu FastAPI; ikisinin nasıl konuşacağı yazılmadı (K-008).
+
 ## Sıradaki işler
 
-1. QR'larla gerçek okuma testi (0,5 / 1 / 1,5 m mesafeden, farklı ışıkta).
-2. Alüminyum boru, motor, ip ve sürücü siparişi. Motor gelince tambur ve motor braketi basılacak.
-3. Direğin montajı, kayma ve halat ayarı.
-4. Robot şasesi, LiDAR ve hareket. Simülasyonun yerine gerçek veri gelecek.
-5. Yapay zekâ ile koli ve etiket bulma: Jetson'ın ekran kartı burada kullanılacak.
+1. Kameraları yeniden çalıştırmak: adaptör gücü (pin 1–6), kablo yönü, overlay (S-004).
+2. Hareket eden kameraların bağlantısına karar vermek (K-009). Önce bir Pi 3'e tek kamera takıp `rpicam-hello --list-cameras`; B0388 kamerası görünmezse tek satılan IMX519 gerekir.
+3. QR'larla gerçek okuma testi (0,5 / 1 / 1,5 m mesafeden, farklı ışıkta).
+4. Alüminyum boru, motor, ip ve sürücü siparişi; direğin montajı.
+5. Robot şasesi, LiDAR ve ROS 2 Nav2. Simülasyonun yerine gerçek veri gelecek.
+6. Veri toplama ve YOLO dedektör (WP6–WP7).
 
 ## Kod ve belgeler
 

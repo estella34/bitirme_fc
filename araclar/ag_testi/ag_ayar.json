@@ -1,0 +1,41 @@
+{
+  "port": 5600,
+  "wan_cihazi": "pi4",
+  "profiller": {
+    "tek_ag": {
+      "aciklama": "Router Access Point modunda; WAN portunun LAN gibi davranıp davranmadığı sınanır.",
+      "cihazlar": {
+        "orin": "192.168.50.10",
+        "pi1": "192.168.50.11",
+        "pi2": "192.168.50.12",
+        "pi3": "192.168.50.13",
+        "pi4": "192.168.50.14"
+      },
+      "rotalar": {}
+    },
+    "nat": {
+      "aciklama": "Router normal modda; pi4 WAN portunda, diğerleri LAN portlarında. Orin Pi'lerden veri çeker.",
+      "cihazlar": {
+        "orin": "192.168.50.10",
+        "pi1": "192.168.50.11",
+        "pi2": "192.168.50.12",
+        "pi3": "192.168.50.13",
+        "pi4": "192.168.60.14"
+      },
+      "rotalar": {
+        "orin": ["192.168.60.0/24 192.168.50.1"],
+        "pi1": ["192.168.60.0/24 192.168.50.1"],
+        "pi2": ["192.168.60.0/24 192.168.50.1"],
+        "pi3": ["192.168.60.0/24 192.168.50.1"],
+        "pi4": ["192.168.50.0/24 192.168.60.1"]
+      }
+    }
+  },
+  "kamera": {
+    "komut": ["rpicam-still", "-n", "-t", "2000", "--autofocus-mode", "auto", "--autofocus-on-capture",
+              "--width", "{genislik}", "--height", "{yukseklik}", "-q", "{kalite}", "-o", "{dosya}"],
+    "genislik": 4656,
+    "yukseklik": 3496,
+    "kalite": 90
+  }
+}

@@ -11,14 +11,16 @@ Projenin yapay zekâ katkısı, kendi depo görüntülerimizle fine-tune edilen 
 | Aşama | Konu | Durum |
 |---|---|---|
 | A | Parçaları tanı | devam ediyor |
-| B | Jetson kurulumu | **devam ediyor** — [kurulum rehberi](docs/jetson/KURULUM.md) |
-| C | Tek kamera deneyi | bekliyor |
-| D–E | Dikey mekanizma ve kontrolü | bekliyor |
-| F | AI'sız okuma hattı (baseline) | **yazılım hazır** — QR/barkod çözme, mutabakat, arayüz ([YAZILIM.md](docs/YAZILIM.md)); gerçek kamerayla denenmedi |
+| B | Jetson kurulumu | **tamam**: JetPack 6.2.1, sistem NVMe'de ([çalışma rehberi](docs/CALISMA_REHBERI.md)) |
+| C | Kameralar | **devam ediyor**: 7 Ekim'de çalıştı, şu an algılanmıyor (S-004); hareket eden kameraların bağlantısı açık (K-009) |
+| D | Teleskopik direk | **devam ediyor**: plastik parçalar basıldı, metal parçalar alınacak (K-006) |
+| E | Direk kontrolü | bekliyor (kontrolcü seçimi K-010) |
+| F | AI'sız okuma hattı (baseline) | **yazılım hazır**: QR/barkod çözme, mutabakat, arayüz ([YAZILIM.md](docs/YAZILIM.md)); gerçek kamerayla denenmedi |
 | G–H | Veri seti ve AI katmanı | bekliyor |
-| I–J | Canlı demo ve araç entegrasyonu | bekliyor |
+| I | Taban, LiDAR, ROS 2 Nav2 | bekliyor (K-008) |
+| J | Bütünleştirme ve testler | bekliyor; final raporu 15 Ocak 2027 |
 
-Aşamaların ayrıntısı: [docs/YOL_HARITASI.md](docs/YOL_HARITASI.md) · tıklanabilir sürüm: [docs/index.html](docs/index.html)
+Son güncelleme: 15 Kasım 2026. Özet: [docs/GUNCEL_DURUM.md](docs/GUNCEL_DURUM.md) · tarih sırasıyla her şey: [proje günlüğü](docs/index.html) · kararlar: [docs/KARARLAR.md](docs/KARARLAR.md) · aşamaların ilk tanımı: [docs/YOL_HARITASI.md](docs/YOL_HARITASI.md)
 
 ## Hızlı başlangıç
 
@@ -50,10 +52,17 @@ Sonra http://localhost:8000 adresini açıp **Demo taramayı başlat** düğmesi
 │   ├── MEKANIZMA_TASLAGI.md    # dikey kamera mekanizması taslağı
 │   ├── YAZILIM.md              # yazılım mimarisi, çalıştırma, robot API'si
 │   ├── KARARLAR.md             # teknik karar kaydı
-│   ├── index.html              # tıklanabilir yol haritası
+│   ├── GUNCEL_DURUM.md         # kısa durum özeti
+│   ├── CALISMA_REHBERI.md      # Jetson'a bağlanma, güncelleme, kameralar, tuzaklar
+│   ├── index.html              # proje günlüğü sayfası (görünüm)
+│   ├── veri.js                 # günlüğün içeriği: aşamalar, kayıtlar, sorunlar, kararlar
+│   ├── commitler.js            # git geçmişinden üretilir, elle düzenlenmez
 │   ├── donanim/                # donanım envanteri ve fotoğraflar
 │   ├── jetson/                 # Jetson kurulum rehberi
 │   └── referans/               # referans görseller
+├── araclar/
+│   ├── commitleri_guncelle.py  # docs/commitler.js'i git log'dan üretir
+│   └── ag_testi/               # 4 Pi + Orin router ağ testi (K-009)
 └── jetson/
     ├── scripts/                # Jetson'da çalışan kurulum / kontrol betikleri
     ├── depogoz.service         # sunucuyu açılışta başlatan systemd birimi
@@ -65,9 +74,12 @@ Sonra http://localhost:8000 adresini açıp **Demo taramayı başlat** düğmesi
 ## Donanım
 
 - NVIDIA Jetson Orin Nano Developer Kit (görüntü alma, AI çıkarımı, envanter, arayüz)
-- 4 kamera (model ve bağlantı yöntemi henüz belli değil)
-- Arduino + motor sürücü (araç hareketi; mevcut)
-- Dikey kamera mekanizması (sıfırdan yapılacak)
+- 4 × Arducam 16 MP otomatik odaklı IMX519 + CamArray HAT UC-512 (B0388 kiti)
+- 2B LiDAR (model doğrulanacak), tekerlekli şasi ve sürüş motorları (mevcut)
+- Arduino + motor sürücü (taban); direk için ESP32 düşünülüyor (K-010)
+- 4 kademeli teleskopik direk, 5840-31ZY motor + BTS7960 (K-006)
+- 6S LiPo batarya
+- Değerlendirilen: 4 × Raspberry Pi 3 + TP-Link router (K-009), Intel RealSense D435 (amaç belli değil)
 
 Ayrıntı: [docs/donanim/DONANIM_ENVANTERI.md](docs/donanim/DONANIM_ENVANTERI.md)
 
@@ -76,4 +88,5 @@ Ayrıntı: [docs/donanim/DONANIM_ENVANTERI.md](docs/donanim/DONANIM_ENVANTERI.md
 - `main` her zaman çalışan, düzgün hâlde tutulur. Yeni iş kısa ömürlü bir dalda yapılır: `ozellik/kamera-yakalama`, `duzeltme/seri-zaman-asimi`, `belge/jetson-kurulum`.
 - Commit mesajı biçimi `alan: ne yapıldı`. Örnekler: `jetson: sağlık kontrolü betiği`, `docs: mekanizma ölçüleri güncellendi`, `envanter: barkod çözücü baseline`.
 - Verilen her teknik karar [docs/KARARLAR.md](docs/KARARLAR.md) dosyasına yazılır.
+- Her çalışma oturumunun sonunda proje günlüğü güncellenir: `docs/veri.js` içine ilerleme, sorun, karar veya vazgeçilen fikir eklenir. Commit'ten sonra `python araclar/commitleri_guncelle.py` çalıştırılır ve `docs/commitler.js` ayrıca commit'lenir.
 - Veri seti, ham görüntü, video ve model ağırlıkları git'e girmez (bkz. `.gitignore`).
