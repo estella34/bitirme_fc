@@ -1,16 +1,21 @@
-"""Kamera uçları: canlı görüntü (MJPEG), odak, otomatik odak, çek-ve-oku."""
+"""Eski kamera uçları: Jetson'a doğrudan bağlı Arducam CamArray (2×2 birleşik kare).
+
+Yeni düzende kameralar Raspberry Pi düğümlerindedir ve arayüz `/api/cameras` uçlarını
+(api/cameras.py) kullanır. CamArray takılı kurulumlar ve betikler için bu uçlar korunur.
+"""
 
 from __future__ import annotations
 
 import asyncio
 
-from fastapi import APIRouter, HTTPException, Query, Response
+from fastapi import APIRouter, Depends, HTTPException, Query, Response
 from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 
 from ..services.camera import FOCUS_MAX, VIEWS, CameraError, CameraService, get_camera
 from ..services.camera_read import read_codes
+from .deps import require_operator
 
 router = APIRouter(prefix="/camera", tags=["kamera"])
 
@@ -94,7 +99,7 @@ class FocusBody(BaseModel):
     position: int = Field(ge=0, le=FOCUS_MAX)
 
 
-@router.post("/focus")
+@router.post("/focus", dependencies=[Depends(require_operator)])
 async def focus(body: FocusBody) -> dict:
     cam = _cam()
     try:
@@ -109,7 +114,7 @@ class AutofocusBody(BaseModel):
     view: int = 0
 
 
-@router.post("/autofocus")
+@router.post("/autofocus", dependencies=[Depends(require_operator)])
 async def autofocus(body: AutofocusBody) -> dict:
     cam = _cam()
     view = _view(body.view)
@@ -127,7 +132,7 @@ class ReadBody(BaseModel):
     scan_id: str | None = None
 
 
-@router.post("/read")
+@router.post("/read", dependencies=[Depends(require_operator)])
 async def read(body: ReadBody) -> dict:
     """Dört kameradan taze bir kare alır, her birinde kodları çözer, isteğe bağlı taramaya işler."""
     cam = _cam()

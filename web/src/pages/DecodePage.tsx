@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { api } from "../api";
 import { Evidence } from "../components/Evidence";
 import type { DecodeResult } from "../types";
+import { PageHead } from "../ui";
 
 /** Okuma testi: telefonla çekilen bir koli fotoğrafında kod çözücünün ne bulduğunu gösterir. */
 export function DecodePage() {
@@ -32,13 +33,15 @@ export function DecodePage() {
 
   return (
     <main className="page">
-      <header className="page-head">
-        <h1>Okuma testi</h1>
-        <p>
-          Bir koli etiketinin fotoğrafını yükleyin; sistem robotla aynı çözücüyü kullanarak QR ve
-          barkodları bulur. Telefondan açarsanız doğrudan kamerayla çekebilirsiniz. Görüntü kaydedilmez.
-        </p>
-      </header>
+      <PageHead
+        title="Okuma testi"
+        lead="Bir koli etiketinin fotoğrafını yükleyin; sistem robotla aynı çözücüyü kullanarak QR ve barkodları bulur. Telefondan açarsanız doğrudan kamerayla çekebilirsiniz. Görüntü kaydedilmez."
+        actions={
+          <a className="btn" href="/api/test-sheet" target="_blank" rel="noreferrer">
+            Test sayfasını yazdır (PDF)
+          </a>
+        }
+      />
 
       <label
         className={`dropzone${drag ? " is-drag" : ""}`}

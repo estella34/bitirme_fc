@@ -1,4 +1,3 @@
-import io
 
 import numpy as np
 import zxingcpp
@@ -27,6 +26,7 @@ def test_tape_glare_recovered_by_b2():
 
     # Ham okuma (B0/B1) başarısız olmalı veya zorlanmalı
     raw_outcome = decode_image(degraded, fallback=True, robust_fallback=False)
+    assert "B2_GLARE" not in raw_outcome.methods_tried  # dayanıklı yöntemler kapalıyken denenmez
 
     # Dayanıklı okuma (robust_fallback=True) B2_GLARE ile çözmeli
     robust_outcome = decode_image(degraded, fallback=True, robust_fallback=True)

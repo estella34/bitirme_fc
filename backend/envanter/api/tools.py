@@ -1,22 +1,26 @@
-"""Araçlar: kod okuma testi, stok içe aktarma, demo kontrolü."""
+"""Araçlar: kod okuma testi, yazdırılabilir sayfalar, stok listesi ve içe aktarma."""
 
 from __future__ import annotations
 
 import csv
 import io
 
-from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
+from fastapi import APIRouter, Depends, File, HTTPException, Request, UploadFile
 from fastapi.concurrency import run_in_threadpool
+from fastapi.responses import Response, StreamingResponse
 from PIL import Image, UnidentifiedImageError
-from sqlalchemy import delete, select
+from sqlalchemy import delete, func, or_, select
 from sqlalchemy.orm import Session
 
 from ..db import get_session
-from ..models import ExpectedItem, Location, Rack
-from ..schemas import DemoStart
+from ..models import ExpectedItem, Location, Observation, Rack, Warehouse
+from ..robot.runtime import get_runtime
+from ..services.audit import audit
 from ..services.decoder import decode_image
-from ..services.demo import runner
+from ..services.inventory import iso
 from ..services.live import broker
+from ..services.settings_store import store
+from .deps import Principal, client_ip, require_admin
 
 router = APIRouter(tags=["araçlar"])
 
@@ -47,7 +51,6 @@ async def decode(image: UploadFile = File(...), robust: bool = True) -> dict:
 @router.get("/test-sheet")
 async def get_test_sheet(format: str = "pdf"):
     """Yazdırılabilir A4 QR test sayfasını döndürür (PDF veya PNG)."""
-    from fastapi.responses import Response
     from ..services.test_sheet import generate_test_sheet
 
     canvas = await run_in_threadpool(generate_test_sheet)
@@ -68,18 +71,165 @@ async def get_test_sheet(format: str = "pdf"):
     )
 
 
+@router.get("/label-sheet")
+async def get_label_sheet(
+    warehouse_id: int, rack: str | None = None, session: Session = Depends(get_session)
+) -> Response:
+    """Raf adres etiketleri (her göz için QR + yazı), A4 PDF. Kirişe yapıştırılır; tarama
+    hattı kolileri aynı karedeki adres etiketine göre göze bağlar."""
+    from ..services.label_sheet import generate_label_sheet
+
+    wh = session.get(Warehouse, warehouse_id)
+    if wh is None:
+        raise HTTPException(404, "Depo bulunamadı")
+    q = (
+        select(Location.code)
+        .join(Rack, Location.rack_id == Rack.id)
+        .where(Rack.warehouse_id == warehouse_id)
+        .order_by(Rack.code, Location.level, Location.position)
+    )
+    if rack:
+        q = q.where(Rack.code == rack)
+    codes = list(session.scalars(q))
+    if not codes:
+        raise HTTPException(404, "Etiket basılacak göz yok")
+    prefix = store.scan.location_label_prefix
+    pdf = await run_in_threadpool(generate_label_sheet, codes, prefix, wh.name)
+    name = f"depogoz_adres_etiketleri_{rack or wh.code}.pdf"
+    return Response(
+        pdf,
+        media_type="application/pdf",
+        headers={"Content-Disposition": f'inline; filename="{name}"'},
+    )
+
+
+def _stock_query(warehouse_id: int, q: str | None):
+    query = (
+        select(ExpectedItem, Location, Observation)
+        .join(Location, ExpectedItem.location_id == Location.id)
+        .join(Rack, Location.rack_id == Rack.id)
+        .outerjoin(Observation, Location.last_observation_id == Observation.id)
+        .where(Rack.warehouse_id == warehouse_id)
+    )
+    if q:
+        like = f"%{q.strip()}%"
+        query = query.where(
+            or_(
+                ExpectedItem.code.like(like),
+                Location.code.like(like),
+                ExpectedItem.description.like(like),
+            )
+        )
+    return query
+
+
+def _stock_state(item: ExpectedItem, obs: Observation | None) -> str:
+    """Kolinin son taramadaki durumu: found | missing | unreadable | unscanned."""
+    if obs is None:
+        return "unscanned"
+    if item.code in (obs.codes or []):
+        return "found"
+    return "unreadable" if obs.status == "unreadable" else "missing"
+
+
+@router.get("/stock")
+def list_stock(
+    warehouse_id: int,
+    q: str | None = None,
+    state: str | None = None,
+    limit: int = 100,
+    offset: int = 0,
+    session: Session = Depends(get_session),
+) -> dict:
+    """Beklenen stok (WMS kaydı) ve her kolinin son taramadaki durumu."""
+    rows = session.execute(
+        _stock_query(warehouse_id, q).order_by(Location.code, ExpectedItem.code)
+    ).all()
+    items = [
+        {
+            "id": item.id,
+            "code": item.code,
+            "description": item.description,
+            "quantity": item.quantity,
+            "source": item.source,
+            "location_id": loc.id,
+            "location_code": loc.code,
+            "state": _stock_state(item, obs),
+            "scan_id": obs.scan_id if obs else None,
+            "seen_at": iso(obs.updated_at) if obs else None,
+        }
+        for item, loc, obs in rows
+    ]
+    counts: dict[str, int] = {}
+    for it in items:
+        counts[it["state"]] = counts.get(it["state"], 0) + 1
+    if state:
+        items = [it for it in items if it["state"] == state]
+    limit = max(1, min(limit, 1000))
+    offset = max(0, offset)
+    locations = session.scalar(
+        select(func.count(Location.id)).join(Rack).where(Rack.warehouse_id == warehouse_id)
+    )
+    return {
+        "total": len(items),
+        "counts": counts,
+        "locations": locations,
+        "items": items[offset : offset + limit],
+    }
+
+
+@router.get("/stock/export.csv")
+def export_stock(warehouse_id: int, session: Session = Depends(get_session)) -> StreamingResponse:
+    """Stok listesini içe aktarmayla aynı biçimde (+ son durum) indirir."""
+    rows = session.execute(
+        _stock_query(warehouse_id, None).order_by(Location.code, ExpectedItem.code)
+    ).all()
+    buf = io.StringIO()
+    buf.write("\ufeff")
+    w = csv.writer(buf, delimiter=";")
+    w.writerow(["location_code", "code", "quantity", "description", "durum"])
+    tr = {
+        "found": "bulundu",
+        "missing": "eksik",
+        "unreadable": "okunamadı",
+        "unscanned": "taranmadı",
+    }
+    for item, loc, obs in rows:
+        w.writerow(
+            [
+                loc.code,
+                item.code,
+                item.quantity,
+                item.description or "",
+                tr[_stock_state(item, obs)],
+            ]
+        )
+    return StreamingResponse(
+        iter([buf.getvalue()]),
+        media_type="text/csv; charset=utf-8",
+        headers={"Content-Disposition": f'attachment; filename="stok-{warehouse_id}.csv"'},
+    )
+
+
 @router.post("/stock/import")
 async def import_stock(
     warehouse_id: int,
+    request: Request,
     file: UploadFile = File(...),
     replace: bool = True,
+    admin: Principal = Depends(require_admin),
     session: Session = Depends(get_session),
 ) -> dict:
     """WMS'ten beklenen stok: CSV sütunları location_code, code[, quantity][, description].
 
     replace=True: bu depodaki mevcut beklenen stok silinip dosyadakiyle değiştirilir.
     """
-    text = (await file.read()).decode("utf-8-sig")
+    if session.get(Warehouse, warehouse_id) is None:
+        raise HTTPException(404, "Depo bulunamadı")
+    try:
+        text = (await file.read()).decode("utf-8-sig")
+    except UnicodeDecodeError as e:
+        raise HTTPException(400, "Dosya UTF-8 değil (Excel'de “CSV UTF-8” olarak kaydedin)") from e
     sample = text[:2048]
     delim = ";" if sample.count(";") > sample.count(",") else ","
     reader = csv.DictReader(io.StringIO(text), delimiter=delim)
@@ -113,7 +263,7 @@ async def import_stock(
             ExpectedItem(
                 location_id=lid,
                 code=code,
-                quantity=int(row.get("quantity") or 1),
+                quantity=_quantity(row.get("quantity")),
                 description=(row.get("description") or None),
                 source="csv",
             )
@@ -122,22 +272,26 @@ async def import_stock(
     session.commit()
     broker.publish(warehouse_id, {"type": "twin_changed"})
     broker.event(warehouse_id, f"Beklenen stok içe aktarıldı: {added} kayıt")
+    audit(
+        admin.username,
+        "stock.imported",
+        str(warehouse_id),
+        {
+            "added": added,
+            "replace": replace,
+            "unknown_locations": len(unknown),
+            "file": file.filename,
+        },
+        client_ip(request),
+    )
+    rt = get_runtime()
+    if rt is not None and rt.simulated and rt.warehouse_id == warehouse_id:
+        rt.restart()  # sanal dünyanın koli içeriği stok kaydından kurulur
     return {"added": added, "unknown_locations": sorted(x for x in unknown if x)}
 
 
-@router.get("/demo")
-def demo_status() -> dict:
-    return runner.status()
-
-
-@router.post("/demo/start")
-async def demo_start(body: DemoStart) -> dict:
+def _quantity(value: str | None) -> int:
     try:
-        return await runner.start(body.speed, body.seed)
-    except RuntimeError as e:
-        raise HTTPException(409, str(e)) from e
-
-
-@router.post("/demo/stop")
-async def demo_stop() -> dict:
-    return await runner.stop()
+        return max(1, int(float((value or "1").replace(",", "."))))
+    except ValueError:
+        return 1

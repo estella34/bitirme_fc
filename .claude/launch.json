@@ -2,8 +2,18 @@
   "version": "0.0.1",
   "configurations": [
     {
-      "name": "envanter",
-      "url": "http://localhost:8000",
+      "name": "depogoz-sim",
+      "runtimeExecutable": "/usr/bin/env",
+      "runtimeArgs": [
+        "ENVANTER_DATA_DIR=var.nosync/sim",
+        "backend/.venv/bin/depogoz",
+        "serve",
+        "--host",
+        "127.0.0.1",
+        "--port",
+        "8000",
+        "--sim"
+      ],
       "port": 8000
     }
   ]

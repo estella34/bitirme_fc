@@ -1,8 +1,99 @@
-"""Komut satırı: `depogoz serve`, `depogoz demo-world`."""
+"""Komut satırı: `depogoz serve`, `depogoz create-admin`, `depogoz reset-password` ..."""
 
 from __future__ import annotations
 
 import argparse
+import getpass
+import os
+import sys
+
+
+def _password(prompt: str = "Parola") -> str:
+    first = getpass.getpass(f"{prompt}: ")
+    if first != getpass.getpass(f"{prompt} (yeniden): "):
+        sys.exit("Parolalar eşleşmiyor.")
+    return first
+
+
+def _create_admin(username: str, full_name: str, password: str | None) -> None:
+    from sqlalchemy import select
+
+    from .db import SessionLocal, init_db
+    from .models import Role, User
+    from .security import hash_password, password_problem
+    from .services.audit import audit
+    from .services.settings_store import store
+
+    init_db()
+    username = username.strip().lower()
+    password = password or _password()
+    problem = password_problem(password, username, store.security.password_min_length)
+    if problem:
+        sys.exit(problem)
+    with SessionLocal() as session:
+        if session.scalar(select(User.id).where(User.username == username)) is not None:
+            sys.exit(
+                f"'{username}' zaten var. Parolayı değiştirmek için: depogoz reset-password {username}"
+            )
+        session.add(
+            User(
+                username=username,
+                full_name=full_name,
+                role=Role.ADMIN,
+                password_hash=hash_password(password),
+            )
+        )
+        session.commit()
+    audit("komut satırı", "user.created", username, {"role": "admin"})
+    print(f"Yönetici oluşturuldu: {username}")
+
+
+def _reset_password(username: str, password: str | None) -> None:
+    from sqlalchemy import select
+
+    from .db import SessionLocal, init_db
+    from .models import AuthSession, User
+    from .security import hash_password, password_problem
+    from .services.audit import audit
+    from .services.settings_store import store
+
+    init_db()
+    username = username.strip().lower()
+    with SessionLocal() as session:
+        user = session.scalar(select(User).where(User.username == username))
+        if user is None:
+            sys.exit(f"Kullanıcı bulunamadı: {username}")
+        password = password or _password("Yeni parola")
+        problem = password_problem(password, username, store.security.password_min_length)
+        if problem:
+            sys.exit(problem)
+        user.password_hash = hash_password(password)
+        user.is_active = True
+        user.must_change_password = False
+        for row in session.scalars(select(AuthSession).where(AuthSession.user_id == user.id)):
+            session.delete(row)
+        session.commit()
+    audit("komut satırı", "user.password_reset", username)
+    print(f"Parola değiştirildi, açık oturumlar kapatıldı: {username}")
+
+
+def _list_users() -> None:
+    from sqlalchemy import select
+
+    from .db import SessionLocal, init_db
+    from .models import User
+
+    init_db()
+    with SessionLocal() as session:
+        users = session.scalars(select(User).order_by(User.username)).all()
+    if not users:
+        print(
+            "Kullanıcı yok. İlk yönetici: tarayıcıda ilk kurulum ekranı ya da `depogoz create-admin`."
+        )
+    for u in users:
+        print(
+            f"{u.username:<20} {u.role:<9} {'etkin' if u.is_active else 'devre dışı':<11} {u.full_name}"
+        )
 
 
 def main() -> None:
@@ -15,11 +106,34 @@ def main() -> None:
     serve.add_argument(
         "--reload", action="store_true", help="geliştirme: kod değişince yeniden yükle"
     )
+    mode = serve.add_mutually_exclusive_group()
+    mode.add_argument(
+        "--sim", action="store_true", help="simülasyonu zorla (sanal robot ve kameralar)"
+    )
+    mode.add_argument("--real", action="store_true", help="gerçek donanımı zorla")
+    serve.add_argument(
+        "--ssl-certfile", help="HTTPS için sertifika (tarayıcıdaki oyun kolu HTTPS ister)"
+    )
+    serve.add_argument("--ssl-keyfile", help="HTTPS için özel anahtar")
 
     sub.add_parser("demo-world", help="Demo deposunu veritabanına ekle")
 
+    admin = sub.add_parser("create-admin", help="Yönetici hesabı oluştur")
+    admin.add_argument("username")
+    admin.add_argument("--name", default="", help="ad soyad")
+    admin.add_argument("--password", help="verilmezse sorulur (önerilen)")
+
+    reset = sub.add_parser("reset-password", help="Bir kullanıcının parolasını değiştir")
+    reset.add_argument("username")
+    reset.add_argument("--password", help="verilmezse sorulur (önerilen)")
+
+    sub.add_parser("users", help="Kullanıcıları listele")
+    sub.add_parser("ports", help="Takılı USB seri aygıtları listele (sürüş kartı, LiDAR)")
+
     sheet = sub.add_parser("print-sheet", help="Yazdırılabilir A4 test şablonu oluştur (PDF/PNG)")
-    sheet.add_argument("-o", "--output", default="depogoz_test_sayfasi.pdf", help="Çıktı dosya yolu")
+    sheet.add_argument(
+        "-o", "--output", default="depogoz_test_sayfasi.pdf", help="Çıktı dosya yolu"
+    )
     sheet.add_argument("--format", default="PDF", choices=["PDF", "PNG"], help="Dosya biçimi")
 
     bench = sub.add_parser("benchmark", help="Bozuk/hasarlı QR okuma dayanıklılık testini çalıştır")
@@ -29,13 +143,36 @@ def main() -> None:
     if args.cmd == "serve":
         import uvicorn
 
-        uvicorn.run("envanter.main:app", host=args.host, port=args.port, reload=args.reload)
+        if args.sim or args.real:
+            os.environ["ENVANTER_SIMULATION"] = "true" if args.sim else "false"
+        uvicorn.run(
+            "envanter.main:app",
+            host=args.host,
+            port=args.port,
+            reload=args.reload,
+            ssl_certfile=args.ssl_certfile,
+            ssl_keyfile=args.ssl_keyfile,
+        )
     elif args.cmd == "demo-world":
         from .db import init_db
         from .services.demo import ensure_demo_world
 
         init_db()
         print(f"Demo deposu hazır (id={ensure_demo_world()})")
+    elif args.cmd == "create-admin":
+        _create_admin(args.username, args.name, args.password)
+    elif args.cmd == "reset-password":
+        _reset_password(args.username, args.password)
+    elif args.cmd == "users":
+        _list_users()
+    elif args.cmd == "ports":
+        from .robot.ports import list_ports
+
+        found = list_ports()
+        if not found:
+            print("USB seri aygıt bulunamadı.")
+        for p in found:
+            print(f"{p.device:<28} {p.vid:04x}:{p.pid:04x}  {p.hint or '?':<8} {p.description}")
     elif args.cmd == "print-sheet":
         from .services.test_sheet import save_test_sheet
 

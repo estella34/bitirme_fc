@@ -1,17 +1,17 @@
-"""Demo simülasyonu: donanım olmadan uçtan uca sistemi göstermek için.
+"""Demo dünyası: donanım olmadan uçtan uca sistemi göstermek için sanal depo.
 
-Simüle edilen: depo (duvarlar, klima, kolon, panolar), raflar ve gerçek koli içerikleri,
-robot hareketi, 3B LiDAR (Livox Mid-360 benzeri görüş alanı) ve kamera görüntüleri.
-Simüle EDİLMEYEN: görüntüler gerçek kod çözücüden (zxing-cpp), sonuçlar gerçek mutabakat
-mantığından, harita gerçek telemetri hattından geçer. Yani demo, yazılımın kendisini çalıştırır.
+Burada yalnız *dünya* tanımlanır: demo deposunun raf düzeni ve stok kaydı, sabit engeller,
+anomali senaryosu (kayıp / hasarlı / yanlış yere konmuş / kayıt dışı koli) ve bir raf gözünün
+kamera görüntüsünün sentezi. Sanal robotun hareketi, LiDAR'ı ve kameraları robot çalışma
+zamanının simülasyonundadır (`robot/world.py`); orada gerçek donanımla aynı denetim, görev,
+kod çözme ve mutabakat kodu çalışır. Yani simülasyon yazılımın kendisini çalıştırır.
 
-`box_count` (görünen koli sayısı) ileride koli tespit modülünün (veya derinlik/LiDAR) vereceği
-değerdir; demoda simülasyonun gerçek değeri kullanılır.
+`box_count` (görünen koli sayısı) ileride koli tespit modülünün (veya derinlik verisinin)
+vereceği değerdir; simülasyonda sanal dünyanın gerçek değeri kullanılır.
 """
 
 from __future__ import annotations
 
-import asyncio
 import io
 import math
 import random
@@ -20,26 +20,11 @@ from dataclasses import dataclass, field
 import numpy as np
 import zxingcpp
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
-from sqlalchemy import select, update
-from sqlalchemy.orm import selectinload
+from sqlalchemy import select
 
 from ..db import SessionLocal
-from ..models import (
-    ExpectedItem,
-    Location,
-    Observation,
-    ObservationStatus,
-    Rack,
-    Scan,
-    ScanMode,
-    ScanStatus,
-    Warehouse,
-)
-from .inventory import finish_scan, ingest_capture, start_scan
-from .layout import bay_front_center, create_rack
-from .live import broker
-from .mapping import get_map_store
-from .telemetry import ingest_telemetry
+from ..models import ExpectedItem, Warehouse
+from .layout import create_rack
 
 DEMO_CODE = "DEMO"
 WIDTH, LENGTH, WALL_H = 24.0, 14.0, 3.2
@@ -90,11 +75,7 @@ PRODUCTS = [
     "Mercimek 1 kg ×10",
 ]
 
-DOCK = (1.6, 7.5)
-LANE_A, LANE_B = 8.6, 6.4  # robot şeritleri (rafa ~1 m)
-V_LIN, V_ANG, V_MAST = 0.6, 0.9, 0.5  # m/s, rad/s, m/s
-MAST_MIN_MM = 150.0
-TICK_S = 0.1
+DOCK = (1.6, 7.5)  # sanal robotun başlangıç / bekleme noktası
 
 
 # --- dünya kurulumu ------------------------------------------------------------
@@ -199,8 +180,14 @@ def _font(size: int) -> ImageFont.ImageFont:
         return ImageFont.load_default()
 
 
-def render_location_image(boxes: list[BoxTruth], rng: random.Random) -> bytes:
-    """Kameranın bir raf gözünde göreceği sahneyi çizer (koliler + QR etiketler)."""
+def render_location_image(
+    boxes: list[BoxTruth], rng: random.Random, location_label: str | None = None
+) -> bytes:
+    """Kameranın bir raf gözünde göreceği sahneyi çizer (koliler + QR etiketler).
+
+    `location_label` verilirse alt kirişe, gerçek depolardaki gibi, gözün adres etiketi
+    (QR + yazı) asılır; tarama hattı kolileri bu etikete göre göze bağlayabilir.
+    """
     w, h = 1280, 800
     img = Image.new("RGB", (w, h), (52, 56, 62))
     d = ImageDraw.Draw(img)
@@ -250,6 +237,20 @@ def render_location_image(boxes: list[BoxTruth], rng: random.Random) -> bytes:
                     fill=(206, 172, 118),
                 )
                 d.line([lx, ly + lh * 0.3, lx + lw, ly + lh * 0.75], fill=(150, 120, 90), width=4)
+
+    if location_label:
+        tag = zxingcpp.create_barcode(location_label, zxingcpp.BarcodeFormat.QRCode).to_image(
+            scale=4
+        )
+        tag_img = Image.fromarray(np.asarray(tag)).convert("RGB")
+        px, py = 62, h - tag_img.height - 30
+        d.rectangle(
+            [px - 6, py - 6, px + tag_img.width + 6, py + tag_img.height + 24],
+            fill=(250, 214, 40),
+            outline=(60, 60, 60),
+        )
+        img.paste(tag_img, (px, py))
+        d.text((px, py + tag_img.height + 2), location_label, fill=(20, 20, 20), font=f_text)
 
     # optik kusurlar: hafif bulanıklık, ışık farkı, sensör gürültüsü
     img = img.filter(ImageFilter.GaussianBlur(rng.uniform(0.4, 0.9)))
@@ -310,242 +311,6 @@ class LidarSim:
         )
 
 
-# --- robot ve senaryo yürütücüsü -------------------------------------------------
-
-
-def _wrap(a: float) -> float:
-    return (a + math.pi) % (2 * math.pi) - math.pi
-
-
-class DemoRunner:
-    def __init__(self) -> None:
-        self.task: asyncio.Task | None = None
-        self.state: dict = {"running": False}
-
-    def status(self) -> dict:
-        return dict(self.state)
-
-    async def start(self, speed: float = 4.0, seed: int = 7) -> dict:
-        if self.task and not self.task.done():
-            raise RuntimeError("Demo zaten çalışıyor")
-        wid = await asyncio.to_thread(ensure_demo_world)
-        speed = max(0.25, min(speed, 20.0))
-        self.state = {"running": True, "warehouse_id": wid, "speed": speed, "progress": 0.0}
-        self.task = asyncio.create_task(self._run(wid, speed, seed))
-        await asyncio.sleep(0)
-        return self.status()
-
-    async def stop(self) -> dict:
-        if self.task and not self.task.done():
-            self.task.cancel()
-            try:
-                await self.task
-            except asyncio.CancelledError:
-                pass
-        return self.status()
-
-    # -- iç işleyiş --
-
-    async def _run(self, wid: int, speed: float, seed: int) -> None:
-        self.speed = speed
-        self.wid = wid
-        self.x, self.y, self.yaw, self.mast = DOCK[0], DOCK[1], 0.0, MAST_MIN_MM
-        self.lidar = LidarSim(lidar_obstacles(), np.random.default_rng(seed))
-        self.img_rng = random.Random(seed)
-        self.tick = 0
-        scan_id = None
-        try:
-            racks, expected = await asyncio.to_thread(self._prepare, wid)
-            scenario = build_scenario(expected, seed)
-            self.state = {
-                "running": True,
-                "warehouse_id": wid,
-                "speed": speed,
-                "seed": seed,
-                "scenario": scenario.summary,
-                "progress": 0.0,
-                "result": None,
-            }
-            broker.publish(wid, {"type": "reset"})
-            broker.event(wid, "Demo başladı · senaryo: " + ", ".join(scenario.summary))
-            scan_id = await asyncio.to_thread(self._start_scan, wid)
-            self.state["scan_id"] = scan_id
-
-            await self._telemetry("starting", lidar=True)
-            stops = self._plan(racks)
-            done = 0
-            for kind, *args in stops:
-                if kind == "goto":
-                    await self._drive_to(*args)
-                elif kind == "turn":
-                    await self._rotate_to(args[0])
-                elif kind == "bay":
-                    rack, pos = args
-                    await self._scan_bay(scan_id, rack, pos, scenario)
-                    done += 1
-                    self.state["progress"] = round(done / (len(racks) * POSITIONS), 3)
-            await self._telemetry("idle", lidar=True)
-
-            result = await asyncio.to_thread(self._finish, scan_id, scenario)
-            self.state["result"] = result
-            broker.event(
-                wid,
-                f"Senaryo kontrolü: {result['detected']}/{result['anomalies']} anomali yakalandı, "
-                f"{result['false_alarms']} yanlış alarm",
-                "ok" if result["detected"] == result["anomalies"] else "warn",
-            )
-        except asyncio.CancelledError:
-            if scan_id:
-                await asyncio.to_thread(self._cancel, scan_id)
-            broker.event(wid, "Demo durduruldu", "warn")
-            raise
-        except Exception as exc:  # demo hatası sunucuyu düşürmesin
-            broker.event(wid, f"Demo hatası: {exc}", "error")
-            if scan_id:
-                await asyncio.to_thread(self._cancel, scan_id, ScanStatus.FAILED)
-            raise
-        finally:
-            self.state["running"] = False
-            get_map_store().flush()
-
-    def _prepare(self, wid: int):
-        get_map_store().reset(wid)
-        with SessionLocal() as session:
-            session.execute(
-                update(Location)
-                .where(Location.rack_id.in_(select(Rack.id).where(Rack.warehouse_id == wid)))
-                .values(last_observation_id=None)
-            )
-            session.commit()
-            racks = session.scalars(
-                select(Rack)
-                .where(Rack.warehouse_id == wid)
-                .options(selectinload(Rack.locations).selectinload(Location.expected_items))
-            ).all()
-            expected = {
-                loc.code: [
-                    (e.code, e.description or "")
-                    for e in sorted(loc.expected_items, key=lambda e: e.code)
-                ]
-                for r in racks
-                for loc in r.locations
-            }
-        return racks, expected
-
-    def _start_scan(self, wid: int) -> str:
-        with SessionLocal() as session:
-            return start_scan(session, wid, ScanMode.DEMO, "Demo simülasyonu").id
-
-    def _cancel(self, scan_id: str, status: ScanStatus = ScanStatus.CANCELLED) -> None:
-        with SessionLocal() as session:
-            scan = session.get(Scan, scan_id)
-            if scan and scan.status == ScanStatus.RUNNING:
-                finish_scan(session, scan, status)
-
-    def _finish(self, scan_id: str, scenario: Scenario) -> dict:
-        with SessionLocal() as session:
-            scan = session.get(Scan, scan_id)
-            finish_scan(session, scan)
-            rows = session.execute(
-                select(Location.code, Observation.status)
-                .join(Location, Observation.location_id == Location.id)
-                .where(Observation.scan_id == scan_id)
-            ).all()
-        flagged = {
-            code
-            for code, st in rows
-            if st in (ObservationStatus.CONFLICT, ObservationStatus.UNREADABLE)
-        }
-        anomalies = set(scenario.anomalies)
-        return {
-            "anomalies": len(anomalies),
-            "detected": len(anomalies & flagged),
-            "false_alarms": len(flagged - anomalies),
-            "details": scenario.anomalies,
-        }
-
-    def _plan(self, racks: list[Rack]) -> list[tuple]:
-        a_side = sorted((r for r in racks if r.code.startswith("A")), key=lambda r: r.x)
-        b_side = sorted((r for r in racks if r.code.startswith("B")), key=lambda r: -r.x)
-        plan: list[tuple] = [("goto", 3.0, LANE_A), ("turn", 0.0)]
-        for r in a_side:
-            for p in range(1, r.positions + 1):
-                bx, _ = bay_front_center(r, p)
-                plan += [("goto", bx, LANE_A), ("bay", r, p)]
-        plan += [("goto", 21.0, LANE_A), ("goto", 21.0, LANE_B), ("turn", math.pi)]
-        for r in b_side:
-            for p in range(1, r.positions + 1):
-                bx, _ = bay_front_center(r, p)
-                plan += [("goto", bx, LANE_B), ("bay", r, p)]
-        plan += [("goto", 3.0, LANE_B), ("goto", *DOCK), ("turn", 0.0)]
-        return plan
-
-    async def _telemetry(self, state: str, lidar: bool) -> None:
-        pts = self.lidar.scan(self.x, self.y, self.yaw) if lidar else None
-        ingest_telemetry(
-            self.wid, x=self.x, y=self.y, yaw=self.yaw, mast_mm=self.mast, state=state, points=pts
-        )
-        await asyncio.sleep(TICK_S / self.speed)
-
-    async def _step(self, state: str) -> None:
-        self.tick += 1
-        await self._telemetry(state, lidar=self.tick % 2 == 0)
-
-    async def _rotate_to(self, target: float) -> None:
-        while True:
-            err = _wrap(target - self.yaw)
-            if abs(err) < 1e-3:
-                break
-            self.yaw = _wrap(self.yaw + max(-V_ANG * TICK_S, min(V_ANG * TICK_S, err)))
-            await self._step("turning")
-
-    async def _drive_to(self, tx: float, ty: float) -> None:
-        dist = math.hypot(tx - self.x, ty - self.y)
-        if dist < 1e-3:
-            return
-        heading = math.atan2(ty - self.y, tx - self.x)
-        # Geri gitmek yerine dönmek: hedef arkadaysa önce o yöne dön.
-        await self._rotate_to(heading)
-        while dist > 1e-3:
-            step = min(V_LIN * TICK_S, dist)
-            self.x += math.cos(heading) * step
-            self.y += math.sin(heading) * step
-            dist -= step
-            await self._step("moving")
-        self.x, self.y = tx, ty
-
-    async def _move_mast(self, target_mm: float) -> None:
-        while abs(target_mm - self.mast) > 0.5:
-            delta = max(-V_MAST * 1000 * TICK_S, min(V_MAST * 1000 * TICK_S, target_mm - self.mast))
-            self.mast += delta
-            await self._step("mast")
-        self.mast = target_mm
-
-    async def _scan_bay(self, scan_id: str, rack: Rack, pos: int, scenario: Scenario) -> None:
-        locs = sorted(
-            (loc for loc in rack.locations if loc.position == pos), key=lambda loc_: loc_.level
-        )
-        for loc in locs:
-            await self._move_mast(loc.camera_height_mm or MAST_MIN_MM)
-            for _ in range(3):  # titreşimin yatışmasını bekle
-                await self._step("settling")
-            boxes = scenario.truth.get(loc.code, [])
-            await asyncio.to_thread(self._capture, scan_id, loc.code, boxes)
-            await self._step("capturing")
-        await self._move_mast(MAST_MIN_MM)
-
-    def _capture(self, scan_id: str, loc_code: str, boxes: list[BoxTruth]) -> None:
-        data = render_location_image(boxes, self.img_rng)
-        ingest_capture(
-            scan_id,
-            data,
-            location_code=loc_code,
-            camera_id="cam1",
-            vertical_position_mm=self.mast,
-            box_count=len(boxes),
-        )
-
-
 def lidar_obstacles() -> np.ndarray:
     """LiDAR için raflar da engeldir (dolu kutu olarak yaklaşıklanır)."""
     rows = [OBSTACLES]
@@ -556,6 +321,3 @@ def lidar_obstacles() -> np.ndarray:
         else:  # 180°
             rows.append(np.array([[x - length, y - DEPTH, 0, x, y, height]]))
     return np.vstack(rows)
-
-
-runner = DemoRunner()

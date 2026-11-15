@@ -55,9 +55,12 @@ class RobotState:
     state: str = "idle"
     updated_at: float = 0.0
     trail: deque = field(default_factory=lambda: deque(maxlen=3000))
+    # Robot çalışma zamanının eklediği alanlar (kip, hız, engel koruması, batarya, görev...).
+    extra: dict = field(default_factory=dict)
 
     def as_dict(self) -> dict:
         return {
+            **self.extra,
             "x": round(self.x, 3),
             "y": round(self.y, 3),
             "yaw": round(self.yaw, 4),
@@ -115,6 +118,16 @@ class MapStore:
             self._dirty_since.pop(warehouse_id, None)
             self._robots.pop(warehouse_id, None)
 
+    def reset_map(self, warehouse_id: int) -> None:
+        """Yalnız haritayı ve izi siler; robotun konumu kalır."""
+        with self._lock:
+            self._cells[warehouse_id] = set()
+            self._path(warehouse_id).unlink(missing_ok=True)
+            self._dirty_since.pop(warehouse_id, None)
+            robot = self._robots.get(warehouse_id)
+            if robot is not None:
+                robot.trail.clear()
+
     def _maybe_persist(self, warehouse_id: int, force: bool = False) -> None:
         since = self._dirty_since.get(warehouse_id)
         if since is None or (not force and time.time() - since < _PERSIST_EVERY_S):
@@ -142,8 +155,11 @@ class MapStore:
         yaw: float,
         mast_mm: float | None = None,
         state: str | None = None,
+        extra: dict | None = None,
     ) -> RobotState:
         r = self.robot(warehouse_id)
+        if extra is not None:
+            r.extra = extra
         if not r.trail or np.hypot(x - r.trail[-1][0], y - r.trail[-1][1]) > 0.1:
             r.trail.append((round(x, 2), round(y, 2)))
         r.x, r.y, r.yaw = x, y, yaw

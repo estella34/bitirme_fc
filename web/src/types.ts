@@ -1,5 +1,35 @@
 export type Status = "verified" | "observed" | "unreadable" | "empty" | "conflict";
 export type ReviewStatus = "none" | "pending" | "approved" | "corrected";
+export type Role = "viewer" | "operator" | "admin";
+
+export interface User {
+  id: number | null;
+  username: string;
+  full_name: string;
+  role: Role;
+  is_active: boolean;
+  must_change_password: boolean;
+  created_at: string | null;
+  last_login_at: string | null;
+  sessions?: number;
+}
+
+export interface AuthStatus {
+  setup_required: boolean;
+  site_name: string;
+  organization: string;
+  version: string;
+  simulation: boolean;
+}
+
+export interface SessionInfo {
+  id: number;
+  current: boolean;
+  created_at: string;
+  last_seen_at: string;
+  ip: string | null;
+  user_agent: string | null;
+}
 
 export interface Warehouse {
   id: number;
@@ -28,7 +58,7 @@ export interface LocationState {
   updated_at: string | null;
 }
 
-export interface Rack {
+export interface RackBase {
   id: number;
   code: string;
   aisle: string | null;
@@ -40,9 +70,38 @@ export interface Rack {
   bay_width_m: number;
   depth_m: number;
   level_height_m: number;
+}
+
+export interface Rack extends RackBase {
   locations: LocationState[];
 }
 
+export type RobotMode = "idle" | "manual" | "auto" | "estop" | "offline";
+
+export interface SafetyState {
+  level: "clear" | "slow" | "stop" | "unknown" | "off";
+  front_m: number | null;
+  rear_m: number | null;
+  scale: number;
+  source: string | null;
+}
+
+export interface MissionLive {
+  id: string;
+  kind: MissionKind;
+  scan_id: string;
+  status: "running" | "paused";
+  pause_reason: string | null;
+  progress: number;
+  message: string;
+  state: string;
+  captures: number;
+  codes: number;
+  errors: number;
+  created_by: string;
+}
+
+/** Dijital ikizdeki robot: konum her zaman vardır; diğer alanlar robot çalışma zamanı açıkken gelir. */
 export interface RobotState {
   x: number;
   y: number;
@@ -50,6 +109,42 @@ export interface RobotState {
   mast_mm: number;
   state: string;
   online: boolean;
+  mode?: RobotMode;
+  v?: number;
+  w?: number;
+  source?: string | null;
+  holder?: string | null;
+  estop?: boolean;
+  estop_reason?: string | null;
+  safety?: SafetyState;
+  battery_v?: number | null;
+  battery_low?: boolean;
+  pose_source?: string;
+  pose_reliable?: boolean;
+  sim?: boolean;
+  sim_speed?: number;
+  drive?: boolean;
+  lidar?: boolean;
+  depth?: boolean;
+  pad?: boolean;
+  duty?: [number, number];
+  mission?: MissionLive | null;
+  limits?: { speed: number; turn: number };
+  warehouse_id?: number | null;
+}
+
+export interface TeleopState extends RobotState {
+  t: "state";
+  control: boolean;
+  can_drive: boolean;
+  scan?: number[];
+}
+
+export interface TwinCamera {
+  id: string;
+  name: string;
+  height_mm: number;
+  side: "left" | "right" | "front";
 }
 
 export interface Twin {
@@ -57,6 +152,7 @@ export interface Twin {
   racks: Rack[];
   robot: RobotState;
   trail: [number, number][];
+  cameras: TwinCamera[];
 }
 
 export interface CodeRead {
@@ -89,19 +185,90 @@ export interface LocationDetail extends LocationState {
   camera_height_mm: number | null;
   expected_items: { code: string; description: string | null; quantity: number }[];
   review_note: string | null;
+  reviewed_by: string | null;
+  reviewed_at: string | null;
   captures: Capture[];
   history: { scan_id: string; status: Status; updated_at: string }[];
 }
 
+export type ScanStatus = "running" | "completed" | "failed" | "cancelled";
+export type ScanMode = "robot" | "manual" | "demo";
+
 export interface Scan {
   id: string;
   warehouse_id: number;
-  status: "running" | "completed" | "failed" | "cancelled";
-  mode: "robot" | "manual" | "demo";
+  status: ScanStatus;
+  mode: ScanMode;
   note: string | null;
   started_at: string;
   finished_at: string | null;
   counts: Partial<Record<Status, number>>;
+}
+
+export interface ScanObservation {
+  location_id: number;
+  code: string;
+  status: Status;
+  reason: string;
+  codes: string[];
+  expected: string[];
+  missing: string[];
+  unexpected: string[];
+  box_count: number | null;
+  review_status: ReviewStatus;
+  review_note: string | null;
+  reviewed_by: string | null;
+  updated_at: string;
+}
+
+export interface ScenarioResult {
+  summary: string[];
+  anomalies: number;
+  detected: number;
+  false_alarms: number;
+  details: Record<string, string>;
+}
+
+export interface MissionResult {
+  captures?: number;
+  codes?: number;
+  errors?: number;
+  distance_m?: number;
+  ended?: string;
+  counts?: Partial<Record<Status, number>>;
+  scenario?: ScenarioResult;
+}
+
+export interface ScanDetail extends Scan {
+  captures: number;
+  mission: {
+    id: string;
+    kind: MissionKind;
+    status: MissionStatus;
+    message: string;
+    created_by: string;
+    result: MissionResult | null;
+  } | null;
+  observations: ScanObservation[];
+  unassigned: Capture[];
+}
+
+export type MissionKind = "manual" | "aisle" | "tour";
+export type MissionStatus = "running" | "paused" | "completed" | "failed" | "cancelled";
+
+export interface Mission {
+  id: string;
+  warehouse_id: number;
+  kind: MissionKind;
+  status: MissionStatus;
+  params: Record<string, unknown>;
+  progress: number;
+  message: string;
+  result: MissionResult | null;
+  scan_id: string | null;
+  created_by: string;
+  started_at: string;
+  finished_at: string | null;
 }
 
 export interface Summary {
@@ -111,21 +278,6 @@ export interface Summary {
   pending_review: number;
   verified_ratio: number | null;
   last_scan: Scan | null;
-}
-
-export interface DemoStatus {
-  running: boolean;
-  warehouse_id?: number;
-  speed?: number;
-  progress?: number;
-  scenario?: string[];
-  scan_id?: string;
-  result?: {
-    anomalies: number;
-    detected: number;
-    false_alarms: number;
-    details: Record<string, string>;
-  } | null;
 }
 
 export interface FeedEvent {
@@ -149,34 +301,194 @@ export interface DecodeResult {
   codes: CodeRead[];
 }
 
-export interface CameraStatus {
-  available: boolean;
-  running: boolean;
-  error?: string | null;
-  focus: number;
-  focus_max: number;
-  fps?: number;
-  width?: number | null;
-  height?: number | null;
-  views: number;
+export interface FocusInfo {
+  supported: boolean;
+  position?: number | null;
+  min?: number;
+  max?: number;
+  step?: number;
+  unit?: string;
 }
 
-export interface CameraView {
-  camera: number;
-  width: number;
-  height: number;
-  sharpness: number;
-  elapsed_ms: number;
-  codes: CodeRead[];
+export interface CameraInfo {
+  id: string;
+  name: string;
+  kind: "pi" | "jetson_csi" | "sim";
+  enabled: boolean;
+  height_mm: number;
+  side: "left" | "right" | "front";
+  online: boolean;
+  error: string | null;
+  warning?: string | null;
+  focus: FocusInfo;
+  model?: string | null;
+  width?: number | null;
+  height?: number | null;
+  fps?: number | null;
+  address?: string;
+  version?: string;
+  temp_c?: number | null;
+  looking_at?: string | null;
+}
+
+export interface DiscoveredCamera {
+  id: string;
+  ip: string;
+  port: number;
+  version: string;
+  model: string;
+  age_s: number;
+  configured: boolean;
+}
+
+export interface CameraReadCode extends CodeRead {
+  kind: "item" | "label";
   location_code: string | null;
-  location: LocationState | null;
-  capture_id: number | null;
+}
+
+export interface CameraReadEntry {
+  camera: string;
+  name: string;
+  ok: boolean;
+  error: string | null;
+  width?: number;
+  height?: number;
+  sharpness?: number;
+  elapsed_ms?: number;
+  codes: CameraReadCode[];
+  locations: { location_code: string | null; location: LocationState | null; capture_id: number }[];
 }
 
 export interface CameraRead {
   scan_id: string | null;
-  width: number;
-  height: number;
-  views: CameraView[];
+  cameras: CameraReadEntry[];
   total_codes: number;
+  failed: string[];
+}
+
+export type DeviceStateName = "ok" | "sim" | "offline" | "disabled";
+
+export interface Device {
+  id: string;
+  name: string;
+  state: DeviceStateName;
+  detail: string | null;
+  info: Record<string, unknown>;
+}
+
+export interface SerialPort {
+  device: string;
+  description: string;
+  usb_id: string | null;
+  hint: string | null;
+  owner: string | null;
+}
+
+export interface DevicesInfo {
+  simulation: boolean;
+  robot_enabled: boolean;
+  devices: Device[];
+  ports: SerialPort[];
+  discovered: DiscoveredCamera[];
+}
+
+export interface StockItem {
+  id: number;
+  code: string;
+  description: string | null;
+  quantity: number;
+  source: string;
+  location_id: number;
+  location_code: string;
+  state: StockState;
+  scan_id: string | null;
+  seen_at: string | null;
+}
+
+export type StockState = "found" | "missing" | "unreadable" | "unscanned";
+
+export interface StockList {
+  total: number;
+  counts: Partial<Record<StockState, number>>;
+  locations: number;
+  items: StockItem[];
+}
+
+export interface CameraNode {
+  id: string;
+  name: string;
+  kind: "pi" | "jetson_csi";
+  address: string;
+  enabled: boolean;
+  height_mm: number;
+  side: "left" | "right" | "front";
+  rotation: 0 | 90 | 180 | 270;
+}
+
+export type SettingsValues = Record<string, Record<string, unknown>>;
+
+export interface SettingsBundle {
+  values: SettingsValues;
+  defaults: SettingsValues;
+  simulation: boolean;
+  simulation_locked: boolean;
+}
+
+export interface ApiKeyInfo {
+  id: number;
+  name: string;
+  prefix: string;
+  role: Role;
+  created_by: string;
+  created_at: string;
+  last_used_at: string | null;
+  revoked_at: string | null;
+  key?: string;
+}
+
+export interface AuditEntry {
+  id: number;
+  ts: string;
+  actor: string;
+  action: string;
+  target: string | null;
+  detail: Record<string, unknown> | null;
+  ip: string | null;
+}
+
+export interface SystemInfo {
+  version: string;
+  hostname: string;
+  platform: string;
+  python: string;
+  jetson: boolean;
+  simulation: boolean;
+  simulation_locked: boolean;
+  robot_enabled: boolean;
+  started_at: string;
+  uptime_s: number;
+  time: string;
+  addresses: string[];
+  storage: {
+    data_dir: string;
+    db_bytes: number;
+    captures_bytes: number;
+    captures_files: number;
+    disk_free_bytes: number;
+    disk_total_bytes: number;
+  };
+  host: {
+    load1: number | null;
+    cpu_temp_c: number | null;
+    mem_total_bytes: number | null;
+    mem_free_bytes: number | null;
+  };
+}
+
+export interface LogLine {
+  id: number;
+  ts: string;
+  level: string;
+  logger: string;
+  text: string;
 }

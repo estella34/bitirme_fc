@@ -14,7 +14,7 @@ import random
 from typing import Literal
 
 import numpy as np
-from PIL import Image, ImageDraw, ImageFilter, ImageOps
+from PIL import Image, ImageDraw, ImageFilter
 
 
 def simulate_blur(image: Image.Image, radius: float = 3.0) -> Image.Image:

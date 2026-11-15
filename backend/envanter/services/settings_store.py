@@ -1,0 +1,395 @@
+"""Arayüzden değiştirilen ayarlar: şema, varsayılanlar, doğrulama ve kalıcılık.
+
+Her bölüm bir pydantic modelidir ve `settings` tablosunda tek satır (JSON) olarak durur.
+Kayıtlı değer eksik ya da eski şemadan kalmaysa varsayılanlarla tamamlanır; bozuk bir alan
+bütün bölümü düşürmez, yalnız o alan varsayılana döner.
+
+Değişiklikler `subscribe()` ile dinlenir: robot çalışma zamanı ve kamera merkezi ilgili bölüm
+değişince kendini yeniden kurar. Böylece ayar değiştirmek için sunucuyu yeniden başlatmak
+gerekmez.
+"""
+
+from __future__ import annotations
+
+import threading
+from collections.abc import Callable
+from datetime import datetime, timezone
+from typing import Any, Literal
+
+from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator
+
+from ..config import get_settings, is_jetson
+from ..db import SessionLocal
+from ..models import Setting
+
+
+class _Section(BaseModel):
+    model_config = ConfigDict(extra="ignore", validate_assignment=True)
+
+
+class GeneralSettings(_Section):
+    site_name: str = Field("DepoGöz", min_length=1, max_length=48)
+    organization: str = Field("", max_length=96)
+    # Robotun fiziksel olarak bulunduğu depo. None: listedeki ilk depo.
+    warehouse_id: int | None = None
+
+
+class RobotSettings(_Section):
+    """Şasi ve sürüş. Araç dört tekerden çekişli, direksiyonsuz (skid-steer): sol ve sağ
+    taraf ayrı sürücülerdedir; dönüş iki tarafın hız farkıyla yapılır."""
+
+    # Gerçek donanım yerine sanal robot. ENVANTER_SIMULATION ortam değişkeni bunu ezer.
+    simulation: bool = Field(default_factory=lambda: not is_jetson())
+    # Sol ve sağ teker izleri arasındaki mesafe (m).
+    track_width_m: float = Field(0.40, gt=0.05, le=2.0)
+    wheel_diameter_m: float = Field(0.10, gt=0.01, le=1.0)
+    # Tam güçte düz zemindeki hız (m/s). Ölçülüp girilmeli: konum tahmini buna dayanır.
+    max_speed_mps: float = Field(0.60, gt=0.05, le=5.0)
+    # Yerinde dönüşte tekerlerin kayması: 1 = kayma yok. Skid-steer için tipik 0,5–0,8.
+    turn_efficiency: float = Field(0.65, gt=0.1, le=1.0)
+    # Hız sınırları: elle sürüş ve otonom tarama için ayrı.
+    manual_speed_mps: float = Field(0.35, gt=0.02, le=3.0)
+    manual_turn_rps: float = Field(1.0, gt=0.05, le=6.0)
+    auto_speed_mps: float = Field(0.20, gt=0.02, le=2.0)
+    auto_turn_rps: float = Field(0.8, gt=0.05, le=6.0)
+    # İvme sınırları (yumuşak kalkış/duruş).
+    accel_mps2: float = Field(0.6, gt=0.05, le=10.0)
+    turn_accel_rps2: float = Field(2.5, gt=0.1, le=30.0)
+    # Sürüş kartı (Arduino) seri portu. "auto": USB kimliğinden ve el sıkışmadan bulunur.
+    drive_port: str = "auto"
+    drive_baud: int = 115200
+    invert_left: bool = False
+    invert_right: bool = False
+    swap_sides: bool = False
+    # Motorun dönmeye başladığı en küçük PWM (0–255). Küçük hareketlerin gerçekleşmesi için
+    # sürüş kartı komutu bu eşiğin üstüne taşır.
+    min_pwm: int = Field(45, ge=0, le=200)
+    # Bu kadar süre komut gelmezse motorlar durur (hem Jetson'da hem Arduino'da uygulanır).
+    command_timeout_ms: int = Field(400, ge=100, le=2000)
+    # Enkoder takılıysa: tekerin bir turundaki sayım (4× çözme sonrası). 0: enkoder yok.
+    encoder_ticks_per_rev: int = Field(0, ge=0, le=200000)
+    # Batarya uyarı eşiği (V). 0: gerilim ölçümü yok.
+    battery_low_v: float = Field(0.0, ge=0, le=60)
+
+
+class SafetySettings(_Section):
+    """Engel koruması. LiDAR ve derinlik kamerası gidiş yönündeki en yakın engele bakar."""
+
+    enabled: bool = True
+    # Bu mesafeden yakında engel varsa o yöne hareket kesilir.
+    stop_distance_m: float = Field(0.35, ge=0.05, le=3.0)
+    # Bu mesafeden itibaren hız orantılı düşürülür.
+    slow_distance_m: float = Field(0.90, ge=0.1, le=6.0)
+    # Koruma koridoru: robotun genişliği + iki yandan pay.
+    robot_width_m: float = Field(0.50, gt=0.1, le=2.0)
+    robot_length_m: float = Field(0.65, gt=0.1, le=3.0)
+    side_margin_m: float = Field(0.08, ge=0, le=1.0)
+    # Otonom görevler canlı LiDAR verisi olmadan başlamaz.
+    lidar_required_for_auto: bool = True
+    # Elle sürüşte de engel koruması uygulansın mı? (Kapatılırsa yalnız uyarı verilir.)
+    protect_manual: bool = True
+
+    @field_validator("slow_distance_m")
+    @classmethod
+    def _slow_after_stop(cls, v: float, info) -> float:
+        stop = info.data.get("stop_distance_m", 0.0)
+        return max(v, stop + 0.05)
+
+
+class LidarSettings(_Section):
+    # "auto": takılı cihaza göre Hokuyo (SCIP 2.0) ya da RPLIDAR denenir.
+    driver: Literal["auto", "hokuyo", "rplidar", "off"] = "auto"
+    # "auto", bir seri port (/dev/ttyACM0) ya da ağ adresi (tcp://192.168.0.10:10940).
+    port: str = "auto"
+    # Robot eksenindeki montaj konumu (x ileri, y sol; m) ve yönü (°, saat yönünün tersi).
+    x_m: float = Field(0.25, ge=-2, le=2)
+    y_m: float = Field(0.0, ge=-2, le=2)
+    z_m: float = Field(0.25, ge=0, le=3)
+    yaw_deg: float = Field(0.0, ge=-180, le=180)
+    upside_down: bool = False
+    min_range_m: float = Field(0.08, ge=0.0, le=2.0)
+    max_range_m: float = Field(8.0, gt=0.5, le=60.0)
+    # Sensörün kendi ekseninde kullanılacak açı aralığı (robot gövdesini görmesin diye).
+    fov_deg: float = Field(240.0, gt=10, le=360)
+    # Noktalar dijital ikizdeki kalıcı haritaya eklensin mi? Konum tahmini kaydığında harita
+    # bulanır; o durumda kapatın (anlık tarama yine görünür) ve haritayı sıfırlayın.
+    build_map: bool = True
+
+
+class DepthSettings(_Section):
+    """Öndeki Intel RealSense (D435): alçak/yüksek engeller ve 3B harita."""
+
+    enabled: bool = True
+    serial: str = ""  # boş: ilk bulunan cihaz
+    width: int = Field(424, ge=160, le=1280)
+    height: int = Field(240, ge=120, le=720)
+    fps: int = Field(15, ge=5, le=60)
+    color: bool = True  # sürüş ekranındaki ön görüş için renkli akış
+    x_m: float = Field(0.30, ge=-2, le=2)
+    y_m: float = Field(0.0, ge=-2, le=2)
+    z_m: float = Field(0.20, ge=0, le=3)
+    pitch_deg: float = Field(0.0, ge=-60, le=60)  # + aşağı bakar
+    max_range_m: float = Field(4.0, gt=0.3, le=10.0)
+    use_for_safety: bool = True
+    use_for_map: bool = True
+
+
+class CameraNode(_Section):
+    id: str = Field(min_length=1, max_length=16, pattern=r"^[a-z0-9_-]+$")
+    name: str = Field(min_length=1, max_length=48)
+    # pi: ağdaki Raspberry Pi kamera düğümü · jetson_csi: Jetson'daki CamArray kanalı
+    kind: Literal["pi", "jetson_csi"] = "pi"
+    # pi → "auto" (ağ duyurusundan bulunur) ya da http://adres:8080
+    # jetson_csi → kanal numarası "1".."4"
+    address: str = "auto"
+    enabled: bool = True
+    # Merceğin yerden yüksekliği (mm). Direk teleskopik olunca en alt konumdaki değer.
+    height_mm: float = Field(500, ge=0, le=8000)
+    # Robotun hangi yanına bakıyor.
+    side: Literal["left", "right", "front"] = "left"
+    rotation: Literal[0, 90, 180, 270] = 0
+
+
+def _default_cameras() -> list[CameraNode]:
+    return [
+        CameraNode(id=f"cam{i}", name=f"Kamera {i}", height_mm=h)
+        for i, h in enumerate((250, 750, 1250, 1750), start=1)
+    ]
+
+
+class CameraSettings(_Section):
+    nodes: list[CameraNode] = Field(default_factory=_default_cameras, max_length=12)
+    # Pi düğümleriyle paylaşılan anahtar (düğümde DEPOGOZ_KEY). Boş: doğrulama yok.
+    shared_key: str = Field("", max_length=128)
+    discovery: bool = True
+    preview_width: int = Field(960, ge=320, le=1920)
+    preview_fps: int = Field(8, ge=1, le=30)
+
+    @field_validator("nodes")
+    @classmethod
+    def _unique_ids(cls, nodes: list[CameraNode]) -> list[CameraNode]:
+        ids = [n.id for n in nodes]
+        if len(ids) != len(set(ids)):
+            raise ValueError("Kamera kimlikleri benzersiz olmalı")
+        return nodes
+
+
+class ScanSettings(_Section):
+    """Tarama: görüntü alma, kod çözme ve okunan kodun raf gözüne bağlanması."""
+
+    # Kodun hangi göze ait olduğu nasıl bulunur:
+    #   labels: aynı karede görülen raf adres etiketi (ör. A01-2-3 yazan QR)
+    #   stock:  kodun stok listesinde kayıtlı olduğu göz
+    #   auto:   önce etiket, yoksa stok listesi
+    association: Literal["auto", "labels", "stock"] = "auto"
+    # Adres etiketlerindeki önek (ör. "LOC:"). Boş: etiket doğrudan göz kodudur.
+    location_label_prefix: str = Field("", max_length=16)
+    robust_decode: bool = True
+    # Bundan bulanık kareler yeniden çekilir (Laplace varyansı). 0: denetim yok.
+    min_sharpness: float = Field(0.0, ge=0, le=10000)
+    retries: int = Field(1, ge=0, le=5)
+    # Elle taramada kameraların çekim aralığı (sn).
+    manual_interval_s: float = Field(2.0, ge=0.5, le=60)
+    # Koridor taraması: rafın ön yüzüne hedef mesafe, adım boyu ve bekleme.
+    rack_distance_m: float = Field(0.90, ge=0.3, le=3.0)
+    step_m: float = Field(0.60, ge=0.1, le=3.0)
+    settle_ms: int = Field(600, ge=0, le=5000)
+    max_aisle_length_m: float = Field(40.0, gt=1, le=500)
+    # Simülasyonda görünen koli sayısı sanal dünyadan alınır (ileride koli tespit modeli verecek).
+    sim_box_count: bool = True
+
+
+class GamepadSettings(_Section):
+    """Jetson'a bağlı oyun kolu (PS4 DualShock 4). Tarayıcıdaki kol ayrı çalışır."""
+
+    enabled: bool = True
+    device: str = "auto"  # ya da /dev/input/eventN
+    # ds4: Linux oyun kolu düzeni (hid-sony / hid-playstation; Xbox kolları da buna uyar)
+    # ds4_generic: özel sürücü yokken (hid-generic) DualShock 4'ün ham düzeni
+    profile: Literal["ds4", "ds4_generic"] = "ds4"
+    deadzone: float = Field(0.12, ge=0, le=0.5)
+    # 0: doğrusal, 1: tamamen kübik. Küçük hareketlerde hassasiyet için.
+    expo: float = Field(0.45, ge=0, le=1)
+    # Hareket için L1 basılı tutulmalı (ölü adam anahtarı).
+    require_deadman: bool = True
+    # L2 basılıyken hız bu orana düşer (hassas kip).
+    precision_scale: float = Field(0.3, ge=0.05, le=1)
+
+
+class SecuritySettings(_Section):
+    session_idle_minutes: int = Field(720, ge=5, le=60 * 24 * 30)
+    session_max_days: int = Field(30, ge=1, le=365)
+    password_min_length: int = Field(8, ge=6, le=64)
+    login_max_attempts: int = Field(5, ge=2, le=50)
+    lockout_seconds: int = Field(60, ge=5, le=3600)
+
+
+SECTIONS: dict[str, type[_Section]] = {
+    "general": GeneralSettings,
+    "robot": RobotSettings,
+    "safety": SafetySettings,
+    "lidar": LidarSettings,
+    "depth": DepthSettings,
+    "cameras": CameraSettings,
+    "scan": ScanSettings,
+    "gamepad": GamepadSettings,
+    "security": SecuritySettings,
+}
+
+# Yanıtta maskelenen alanlar (yönetici olmayanlara gösterilmez).
+SECRET_FIELDS: dict[str, set[str]] = {"cameras": {"shared_key"}}
+
+Listener = Callable[[str], None]
+
+
+def _tolerant(model: type[_Section], data: dict[str, Any]) -> _Section:
+    """Geçersiz alanları atıp varsayılanla doldurarak modeli kurar."""
+    data = dict(data)
+    for _ in range(len(data) + 1):
+        try:
+            return model.model_validate(data)
+        except ValidationError as e:
+            bad = {str(err["loc"][0]) for err in e.errors() if err["loc"]}
+            if not bad & set(data):
+                break
+            for k in bad:
+                data.pop(k, None)
+    return model()
+
+
+class SettingsStore:
+    def __init__(self) -> None:
+        self._lock = threading.RLock()
+        self._cache: dict[str, _Section] = {}
+        self._listeners: list[Listener] = []
+
+    # --- okuma ---------------------------------------------------------------------------
+
+    def get(self, section: str) -> _Section:
+        model = SECTIONS[section]
+        with self._lock:
+            hit = self._cache.get(section)
+            if hit is not None:
+                return hit
+            with SessionLocal() as session:
+                row = session.get(Setting, section)
+            value = _tolerant(model, row.value) if row is not None else model()
+            self._cache[section] = value
+            return value
+
+    @property
+    def general(self) -> GeneralSettings:
+        return self.get("general")  # type: ignore[return-value]
+
+    @property
+    def robot(self) -> RobotSettings:
+        return self.get("robot")  # type: ignore[return-value]
+
+    @property
+    def safety(self) -> SafetySettings:
+        return self.get("safety")  # type: ignore[return-value]
+
+    @property
+    def lidar(self) -> LidarSettings:
+        return self.get("lidar")  # type: ignore[return-value]
+
+    @property
+    def depth(self) -> DepthSettings:
+        return self.get("depth")  # type: ignore[return-value]
+
+    @property
+    def cameras(self) -> CameraSettings:
+        return self.get("cameras")  # type: ignore[return-value]
+
+    @property
+    def scan(self) -> ScanSettings:
+        return self.get("scan")  # type: ignore[return-value]
+
+    @property
+    def gamepad(self) -> GamepadSettings:
+        return self.get("gamepad")  # type: ignore[return-value]
+
+    @property
+    def security(self) -> SecuritySettings:
+        return self.get("security")  # type: ignore[return-value]
+
+    @property
+    def simulation(self) -> bool:
+        """Etkin kip: ortam değişkeni verilmişse o, yoksa arayüzdeki ayar."""
+        forced = get_settings().simulation
+        return self.robot.simulation if forced is None else forced
+
+    @property
+    def simulation_locked(self) -> bool:
+        return get_settings().simulation is not None
+
+    def dump(self, *, reveal_secrets: bool = False) -> dict[str, dict[str, Any]]:
+        out: dict[str, dict[str, Any]] = {}
+        for name in SECTIONS:
+            data = self.get(name).model_dump(mode="json")
+            if not reveal_secrets:
+                for field in SECRET_FIELDS.get(name, ()):
+                    if data.get(field):
+                        data[field] = "••••••"
+            out[name] = data
+        return out
+
+    def defaults(self, section: str) -> dict[str, Any]:
+        return SECTIONS[section]().model_dump(mode="json")
+
+    # --- yazma ---------------------------------------------------------------------------
+
+    def update(self, section: str, patch: dict[str, Any], actor: str | None = None) -> dict:
+        """Bölümü `patch` ile günceller. Geçersizse pydantic.ValidationError yükselir.
+
+        Dönüş: değişen alanlar `{alan: [eski, yeni]}` (denetim kaydı için).
+        """
+        model = SECTIONS[section]
+        with self._lock:
+            current = self.get(section).model_dump(mode="json")
+            merged = {**current, **patch}
+            for field in SECRET_FIELDS.get(section, ()):  # maskeli değer geri geldiyse dokunma
+                if isinstance(patch.get(field), str) and set(patch[field]) == {"•"}:
+                    merged[field] = current.get(field, "")
+            value = model.model_validate(merged)
+            new = value.model_dump(mode="json")
+            changes = {k: [current.get(k), v] for k, v in new.items() if current.get(k) != v}
+            if not changes:
+                return {}
+            with SessionLocal() as session:
+                row = session.get(Setting, section)
+                if row is None:
+                    row = Setting(key=section, value=new)
+                    session.add(row)
+                row.value = new
+                row.updated_at = datetime.now(timezone.utc)
+                row.updated_by = actor
+                session.commit()
+            self._cache[section] = value
+            listeners = list(self._listeners)
+        for fn in listeners:
+            fn(section)
+        for field in SECRET_FIELDS.get(section, ()):
+            if field in changes:
+                changes[field] = ["•", "•"]
+        return changes
+
+    def reset(self, section: str, actor: str | None = None) -> dict:
+        return self.update(section, self.defaults(section), actor)
+
+    def invalidate(self) -> None:
+        with self._lock:
+            self._cache.clear()
+
+    def subscribe(self, fn: Listener) -> None:
+        with self._lock:
+            if fn not in self._listeners:
+                self._listeners.append(fn)
+
+    def unsubscribe(self, fn: Listener) -> None:
+        with self._lock:
+            if fn in self._listeners:
+                self._listeners.remove(fn)
+
+
+store = SettingsStore()

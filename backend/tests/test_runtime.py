@@ -1,0 +1,254 @@
+"""Robot çalışma zamanı: sanal dünyada, elle adımlanan denetim döngüsüyle uçtan uca."""
+
+import math
+import time
+
+import pytest
+from conftest import run_until
+from sqlalchemy import select
+
+from envanter.db import SessionLocal
+from envanter.models import Mission, Scan
+from envanter.robot.missions import MissionError
+from envanter.robot.runtime import RobotError
+from envanter.services.demo import DOCK
+from envanter.services.settings_store import store
+
+
+def drive(rt, v, w, seconds, client="test"):
+    for _ in range(round(seconds / 0.05)):
+        rt.teleop(client, "operator", v, w, True)
+        rt.step(0.05)
+
+
+def test_starts_idle_at_dock_with_sensors(sim_robot):
+    rt = sim_robot
+    assert (rt.x, rt.y) == pytest.approx(DOCK) and rt.mode == "idle" and rt.simulated
+    assert rt.pose_source == "sim" and rt.pose_reliable
+    assert rt.lidar_xy() is not None and len(rt.lidar_xy()) > 50
+    assert rt.depth_xyz() is not None and len(rt.depth_xyz()) > 200
+    assert sorted(rt.hub.devices) == ["cam1", "cam2", "cam3", "cam4"]
+    states = {d["id"]: d["state"] for d in rt.devices()}
+    assert states["drive"] == "sim" and states["lidar"] == "sim" and states["depth"] == "sim"
+
+
+def test_manual_drive_respects_speed_limit_and_ramps(sim_robot):
+    rt = sim_robot
+    x0 = rt.x
+    drive(rt, 1.0, 0.0, 0.2)
+    assert rt.mode == "manual" and 0 < rt.v < store.robot.manual_speed_mps  # ivme sınırı
+    drive(rt, 1.0, 0.0, 3.0)
+    assert rt.v == pytest.approx(store.robot.manual_speed_mps)
+    assert 0.7 < rt.x - x0 < 1.2 and rt.y == pytest.approx(DOCK[1], abs=0.01)
+    assert rt.public_state()["holder"] == "operator" and rt.source == "web"
+
+
+def test_turn_in_place_follows_sign_convention(sim_robot):
+    rt = sim_robot
+    drive(rt, 0.0, 1.0, 1.5)
+    assert rt.yaw > 0.5  # +ω saat yönünün tersi (sola)
+    assert math.hypot(rt.x - DOCK[0], rt.y - DOCK[1]) < 0.05
+
+
+def test_stops_when_commands_stop(sim_robot):
+    rt = sim_robot
+    drive(rt, 1.0, 0.0, 1.5)
+    assert rt.v > 0.2
+    time.sleep(store.robot.command_timeout_ms / 1000 + 0.1)  # tarayıcı dondu / ağ koptu
+    for _ in range(30):
+        rt.step(0.05)
+    assert rt.mode == "idle" and rt.v == 0
+    x = rt.x
+    for _ in range(20):
+        rt.step(0.05)
+    assert rt.x == pytest.approx(x, abs=1e-3)
+
+
+def test_deadman_released_stops_immediately(sim_robot):
+    rt = sim_robot
+    drive(rt, 1.0, 0.0, 1.0)
+    rt.teleop("test", "operator", 1.0, 0.0, False)  # çubuk itili ama izin tuşu bırakıldı
+    for _ in range(20):
+        rt.step(0.05)
+    assert rt.mode == "idle" and rt.v == 0
+
+
+def test_second_client_cannot_take_control(sim_robot):
+    rt = sim_robot
+    assert rt.teleop("a", "ayse", 0.5, 0, True) == {"control": True, "holder": "ayse"}
+    assert rt.teleop("b", "burak", -1, 0, True) == {"control": False, "holder": "ayse"}
+    rt.step(0.05)
+    assert rt.v >= 0  # ikinci istemcinin komutu uygulanmadı
+    rt.release("a")
+    assert rt.teleop("b", "burak", 0.2, 0, True)["control"] is True
+
+
+def test_obstacle_protection_stops_before_wall(sim_robot):
+    rt = sim_robot
+    rt.set_pose(22.0, 7.5, 0.0, "test")  # doğu duvarı x = 24
+    drive(rt, 1.0, 0.0, 12.0)
+    assert rt.safety.level == "stop" and rt.safety.source == "lidar" and rt.v == 0
+    bumper_gap = 24.0 - rt.x - store.safety.robot_length_m / 2
+    assert 0.2 < bumper_gap < 0.5
+    assert rt.world.collisions == 0
+    # Geri çıkmak ve yerinde dönmek serbest.
+    drive(rt, -1.0, 0.0, 1.5)
+    assert rt.x < 23.2 and rt.safety.level != "stop"
+
+
+def test_protection_can_be_disabled_for_manual(sim_robot):
+    rt = sim_robot
+    store.update("safety", {"protect_manual": False})
+    try:
+        rt.set_pose(22.6, 7.5, 0.0, "test")
+        drive(rt, 1.0, 0.0, 6.0)
+        assert rt.world.collisions > 0  # koruma kapalıyken sanal robot duvara dayanır
+    finally:
+        store.reset("safety")
+
+
+def test_estop_latches_until_reset(sim_robot):
+    rt = sim_robot
+    drive(rt, 1.0, 0.0, 1.0)
+    rt.emergency_stop("ayse", "deneme")
+    rt.step(0.05)
+    assert rt.mode == "estop" and rt.v == 0 and rt.world.duty == [0.0, 0.0]
+    drive(rt, 1.0, 0.0, 1.0)
+    assert rt.mode == "estop" and rt.v == 0  # komut gelse de hareket yok
+    with pytest.raises(RobotError, match="bırakın"):
+        rt.reset_estop("ayse")
+    rt.release("test")
+    time.sleep(store.robot.command_timeout_ms / 1000 + 0.05)
+    rt.reset_estop("ayse")
+    rt.step(0.05)
+    assert rt.mode == "idle" and not rt.estop
+    with pytest.raises(MissionError):
+        rt.emergency_stop("ayse", "yine")
+        rt.missions.start("manual", {}, "ayse")
+
+
+def test_hardware_estop_input_latches(sim_robot):
+    rt = sim_robot
+    rt.world.estop_input = True
+    rt.step(0.05)
+    assert rt.estop and "Donanım" in rt.estop_reason
+    with pytest.raises(RobotError, match="Donanım"):
+        rt.reset_estop("ayse")
+    rt.world.estop_input = False
+    rt.step(0.05)
+    rt.reset_estop("ayse")
+    assert not rt.estop
+
+
+def test_manual_scan_mission_reads_codes(sim_robot):
+    rt = sim_robot
+    rt.set_pose(4.6, 8.7, 0.0, "test")  # A01 rafının 1. gözünün önü, raf solda
+    m = rt.missions.start("manual", {"interval_s": 1.0}, "ayse")
+    run_until(rt, lambda: (rt.missions.current() or {}).get("captures", 0) >= 2)
+    cur = rt.missions.current()
+    assert cur["kind"] == "manual" and cur["codes"] > 0 and cur["errors"] == 0
+    drive(rt, 0.5, 0.0, 0.5)
+    assert rt.missions.current()["status"] == "running"  # elle taramada sürmek görevi duraklatmaz
+    done = rt.missions.stop("ayse")
+    assert done["status"] == "cancelled" and done["result"]["captures"] >= 2
+    with SessionLocal() as s:
+        scan = s.get(Scan, m["scan_id"])
+        assert scan.status == "cancelled" and scan.mode == "manual"
+    assert set(done["result"]["counts"]) <= {
+        "verified",
+        "unreadable",
+        "conflict",
+        "empty",
+        "observed",
+    }
+
+
+def test_aisle_mission_follows_rack_and_stops_at_end(sim_robot):
+    rt = sim_robot
+    rt.set_pose(13.5, 8.3, math.radians(10), "test")  # A03'e yakın, rafa 1,3 m, 10° çapraz
+    m = rt.missions.start("aisle", {}, "ayse")
+    run_until(rt, lambda: rt.missions.current() is None, max_s=4000)
+    res = rt.missions.last(m["id"])
+    assert res["status"] == "completed" and res["result"]["ended"] == "raf bitti"
+    assert res["result"]["distance_m"] > 5 and res["result"]["errors"] == 0
+    assert rt.world.collisions == 0
+    # Yol boyunca rafa hedef mesafede (0,9 m) ve paralel kaldı: rafın ön yüzü y = 9,6.
+    assert rt.y == pytest.approx(9.6 - store.scan.rack_distance_m, abs=0.25)
+    # A02'nin son gözü + A03'ün dört gözü, üçer seviye: 15 raf gözü; hepsi adres etiketiyle bağlandı.
+    counts = res["result"]["counts"]
+    assert (
+        sum(counts.values()) == 15 and not counts.get("conflict") and not counts.get("unreadable")
+    )
+
+
+def test_aisle_mission_needs_a_rack_beside(sim_robot):
+    rt = sim_robot
+    rt.set_pose(12.0, 1.2, 0.0, "test")  # solda 3 m içinde hiçbir şey yok
+    m = rt.missions.start("aisle", {}, "ayse")
+    run_until(rt, lambda: rt.missions.current() is None, max_s=60)
+    res = rt.missions.last(m["id"])
+    assert res["status"] == "failed" and "raf görünmüyor" in res["message"]
+    assert (rt.x, rt.y) == pytest.approx((12.0, 1.2), abs=0.02)  # yerinden oynamadı
+
+
+def test_aisle_mission_refuses_a_far_structure(sim_robot):
+    rt = sim_robot
+    rt.set_pose(12.0, 2.0, 0.0, "test")  # solda 2,6 m ötede B02 rafının arkası var
+    m = rt.missions.start("aisle", {}, "ayse")
+    run_until(rt, lambda: rt.missions.current() is None, max_s=60)
+    res = rt.missions.last(m["id"])
+    assert res["status"] == "failed" and "uzakta" in res["message"]
+    assert (rt.x, rt.y) == pytest.approx((12.0, 2.0), abs=0.02)
+
+
+def test_operator_takeover_pauses_autonomous_mission(sim_robot):
+    rt = sim_robot
+    rt.set_pose(4.6, 8.7, 0.0, "test")
+    rt.missions.start("aisle", {}, "ayse")
+    run_until(rt, lambda: rt.mode == "auto" and abs(rt.v) > 0.05, max_s=120)
+    drive(rt, 0.0, 0.0, 0.2)  # operatör izin tuşuna bastı
+    cur = rt.missions.current()
+    assert cur["status"] == "paused" and "devraldı" in cur["pause_reason"] and rt.mode == "manual"
+    rt.release("test")
+    time.sleep(store.robot.command_timeout_ms / 1000 + 0.05)
+    for _ in range(10):
+        rt.step(0.05)
+    assert rt.mode == "idle"  # kendiliğinden sürdürmez
+    rt.missions.resume()
+    run_until(rt, lambda: rt.mode == "auto", max_s=30)
+    rt.missions.stop("ayse")
+
+
+def test_tour_mission_finds_every_planted_anomaly(sim_robot):
+    """Tam tur: 72 gözün hepsi taranır; senaryodaki 7 anomalinin hepsi yakalanır."""
+    rt = sim_robot
+    m = rt.missions.start("tour", {"scenario_seed": 7}, "ayse")
+    run_until(rt, lambda: rt.missions.current() is None, max_s=6000)
+    res = rt.missions.last(m["id"])
+    assert res["status"] == "completed", res["message"]
+    sc = res["result"]["scenario"]
+    assert sc["anomalies"] == 7 and sc["detected"] == 7 and sc["false_alarms"] == 0
+    assert sum(res["result"]["counts"].values()) == 72 and res["result"]["errors"] == 0
+    assert rt.world.collisions == 0
+    assert math.hypot(rt.x - DOCK[0], rt.y - DOCK[1]) < 0.1  # başlangıca döndü
+    with SessionLocal() as s:
+        row = s.scalar(select(Mission).where(Mission.id == m["id"]))
+        assert row.progress == 1.0 and row.finished_at is not None
+
+
+def test_tour_requires_reliable_pose(sim_robot):
+    rt = sim_robot
+    rt.pose_source = "komut"  # gerçek robotta enkodersiz açık çevrim tahmin
+    try:
+        with pytest.raises(MissionError, match="konumlama"):
+            rt.missions.start("tour", {}, "ayse")
+    finally:
+        rt.pose_source = "sim"
+
+
+def test_only_one_mission_at_a_time(sim_robot):
+    rt = sim_robot
+    rt.missions.start("manual", {}, "ayse")
+    with pytest.raises(MissionError, match="Zaten"):
+        rt.missions.start("aisle", {}, "ayse")
+    rt.missions.stop("ayse")

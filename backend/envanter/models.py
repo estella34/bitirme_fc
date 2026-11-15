@@ -4,6 +4,9 @@ Depo düzeni:   Warehouse → Rack → Location (raf gözü)
 Beklenen stok: ExpectedItem (WMS'ten içe aktarılan "bu gözde ne olmalı")
 Tarama:        Scan → Capture (tek görüntü) → CodeRead (görüntüde okunan kod)
 Sonuç:         Observation (bir taramada bir gözün mutabakat sonucu)
+Görev:         Mission (robotun yürüttüğü iş: elle tarama, koridor taraması, tam tur)
+Kimlik:        User → AuthSession (tarayıcı oturumu), ApiKey (makine istemcileri)
+Yönetim:       Setting (arayüzden değişen ayarlar), AuditLog (kim, ne zaman, ne yaptı)
 """
 
 from __future__ import annotations
@@ -13,6 +16,7 @@ from enum import Enum
 
 from sqlalchemy import (
     JSON,
+    Boolean,
     DateTime,
     Float,
     ForeignKey,
@@ -225,9 +229,133 @@ class Observation(Base):
     review_status: Mapped[ReviewStatus] = mapped_column(String(16), default=ReviewStatus.NONE)
     review_note: Mapped[str | None] = mapped_column(String(512))
     reviewed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    reviewed_by: Mapped[str | None] = mapped_column(String(64))
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=utcnow, onupdate=utcnow
     )
 
     scan: Mapped[Scan] = relationship(back_populates="observations")
     location: Mapped[Location] = relationship(foreign_keys=[location_id])
+
+
+# --- görevler ----------------------------------------------------------------------------
+
+
+class MissionKind(str, Enum):
+    MANUAL = "manual"  # operatör sürer (ya da robot durur); kameralar aralıklarla çekip okur
+    AISLE = "aisle"  # LiDAR ile rafı takip ederek koridoru kendi tarar
+    TOUR = "tour"  # depodaki bütün rafları konuma göre dolaşır (güvenilir konumlama ister)
+
+
+class MissionStatus(str, Enum):
+    RUNNING = "running"
+    PAUSED = "paused"
+    COMPLETED = "completed"
+    FAILED = "failed"
+    CANCELLED = "cancelled"
+
+
+class Mission(Base):
+    __tablename__ = "missions"
+
+    id: Mapped[str] = mapped_column(String(40), primary_key=True)
+    warehouse_id: Mapped[int] = mapped_column(ForeignKey("warehouses.id", ondelete="CASCADE"))
+    kind: Mapped[MissionKind] = mapped_column(String(16))
+    status: Mapped[MissionStatus] = mapped_column(String(16), default=MissionStatus.RUNNING)
+    params: Mapped[dict] = mapped_column(JSON, default=dict)
+    progress: Mapped[float] = mapped_column(Float, default=0.0)
+    message: Mapped[str] = mapped_column(String(256), default="")
+    result: Mapped[dict | None] = mapped_column(JSON)
+    scan_id: Mapped[str | None] = mapped_column(ForeignKey("scans.id", ondelete="SET NULL"))
+    created_by: Mapped[str] = mapped_column(String(64), default="sistem")
+    started_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+# --- kimlik ve yönetim -------------------------------------------------------------------
+
+
+class Role(str, Enum):
+    VIEWER = "viewer"  # yalnız izler
+    OPERATOR = "operator"  # robotu sürer, tarama başlatır, inceleme kuyruğunu işler
+    ADMIN = "admin"  # kullanıcılar, ayarlar, depo düzeni, stok
+
+
+ROLE_RANK = {Role.VIEWER: 0, Role.OPERATOR: 1, Role.ADMIN: 2}
+
+
+class User(Base):
+    __tablename__ = "users"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    username: Mapped[str] = mapped_column(String(64), unique=True, index=True)
+    full_name: Mapped[str] = mapped_column(String(128), default="")
+    role: Mapped[Role] = mapped_column(String(16), default=Role.VIEWER)
+    password_hash: Mapped[str] = mapped_column(String(256))
+    is_active: Mapped[bool] = mapped_column(Boolean, default=True)
+    # Yönetici parolayı sıfırladıysa kullanıcı ilk girişte yenisini belirlemek zorundadır.
+    must_change_password: Mapped[bool] = mapped_column(Boolean, default=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    last_login_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+    sessions: Mapped[list[AuthSession]] = relationship(
+        back_populates="user", cascade="all, delete-orphan"
+    )
+
+
+class AuthSession(Base):
+    """Tarayıcı oturumu. Çerezdeki belirtecin kendisi saklanmaz, yalnız SHA-256 özeti."""
+
+    __tablename__ = "auth_sessions"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    token_hash: Mapped[str] = mapped_column(String(64), unique=True, index=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    last_seen_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    ip: Mapped[str | None] = mapped_column(String(64))
+    user_agent: Mapped[str | None] = mapped_column(String(256))
+
+    user: Mapped[User] = relationship(back_populates="sessions")
+
+
+class ApiKey(Base):
+    """Makine istemcileri (WMS aktarımı, betikler, dış robot düğümleri) için anahtar."""
+
+    __tablename__ = "api_keys"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    name: Mapped[str] = mapped_column(String(64))
+    prefix: Mapped[str] = mapped_column(String(16))  # anahtarı listede tanımak için ilk hane
+    key_hash: Mapped[str] = mapped_column(String(64), unique=True, index=True)
+    role: Mapped[Role] = mapped_column(String(16), default=Role.OPERATOR)
+    created_by: Mapped[str] = mapped_column(String(64), default="")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    last_used_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    revoked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class Setting(Base):
+    """Arayüzden değiştirilen ayarların bir bölümü (JSON). Şema: services/settings_store.py."""
+
+    __tablename__ = "settings"
+
+    key: Mapped[str] = mapped_column(String(64), primary_key=True)
+    value: Mapped[dict] = mapped_column(JSON)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    updated_by: Mapped[str | None] = mapped_column(String(64))
+
+
+class AuditLog(Base):
+    """Denetim kaydı: güvenlikle ya da stok kaydıyla ilgili her işlem buraya yazılır."""
+
+    __tablename__ = "audit_log"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    ts: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, index=True)
+    actor: Mapped[str] = mapped_column(String(64), index=True)
+    action: Mapped[str] = mapped_column(String(64), index=True)
+    target: Mapped[str | None] = mapped_column(String(128))
+    detail: Mapped[dict | None] = mapped_column(JSON)
+    ip: Mapped[str | None] = mapped_column(String(64))

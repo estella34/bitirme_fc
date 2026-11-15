@@ -5,6 +5,7 @@ from __future__ import annotations
 import io
 import secrets
 import uuid
+from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -26,7 +27,7 @@ from ..models import (
     ScanMode,
     ScanStatus,
 )
-from .decoder import decode_image
+from .decoder import DecodedCode, DecodeOutcome, decode_image
 from .live import broker
 from .reconcile import reconcile
 
@@ -204,6 +205,105 @@ def _store_image(scan_id: str, data: bytes) -> tuple[str, str, Image.Image]:
 # --- ana giriş noktası -----------------------------------------------------
 
 
+@dataclass
+class Assignment:
+    """Bir karedeki kodların bir raf gözüne bağlanması (bkz. services/association.py)."""
+
+    location_code: str | None  # None: göz belirlenemedi (konumsuz okuma)
+    codes: list[DecodedCode] = field(default_factory=list)
+    label: DecodedCode | None = None  # karede görülen raf adres etiketi
+    box_count: int | None = None
+
+
+LABEL_METHOD = "LOC"  # adres etiketi okuması: kanıtta görünür, mutabakata girmez
+
+
+def ingest_frame(
+    scan_id: str,
+    image_bytes: bytes,
+    outcome: DecodeOutcome,
+    assignments: list[Assignment],
+    *,
+    camera_id: str = "cam0",
+    vertical_position_mm: float | None = None,
+) -> list[dict]:
+    """Çözülmüş bir kareyi kaydeder. Kare birden çok gözü içeriyorsa görüntü bir kez
+    saklanır, her göz için ayrı `Capture` satırı aynı dosyayı gösterir."""
+    with SessionLocal() as session:
+        scan = session.get(Scan, scan_id)
+        if scan is None:
+            raise LookupError(f"Tarama bulunamadı: {scan_id}")
+
+        locs: list[Location | None] = []
+        for a in assignments:
+            loc = None
+            if a.location_code:
+                loc = session.scalar(
+                    select(Location)
+                    .where(Location.code == a.location_code)
+                    .options(selectinload(Location.expected_items))
+                )
+                if loc is None:
+                    raise LookupError(f"Raf gözü bulunamadı: {a.location_code}")
+            locs.append(loc)
+
+        rel, thumb_rel, _ = _store_image(scan_id, image_bytes)
+        rows: list[tuple[Capture, Location | None, dict | None]] = []
+        for a, loc in zip(assignments, locs, strict=True):
+            cap = Capture(
+                scan_id=scan_id,
+                location_id=loc.id if loc else None,
+                camera_id=camera_id,
+                vertical_position_mm=vertical_position_mm,
+                image_path=rel,
+                thumb_path=thumb_rel,
+                width=outcome.width,
+                height=outcome.height,
+                sharpness=outcome.sharpness,
+                decode_ms=outcome.elapsed_ms,
+            )
+            reads = [(c, c.method) for c in a.codes]
+            if a.label is not None:
+                reads.append((a.label, LABEL_METHOD))
+            cap.reads = [
+                CodeRead(
+                    text=c.text,
+                    symbology=c.symbology,
+                    method=method,
+                    confidence=c.confidence,
+                    polygon=c.polygon,
+                )
+                for c, method in reads
+            ]
+            session.add(cap)
+            session.flush()
+            state = (
+                _update_observation(session, scan, loc, a.box_count) if loc is not None else None
+            )
+            rows.append((cap, loc, state))
+        session.commit()
+        results = [
+            {"capture": capture_dict(cap, loc.code if loc else None), "location": state}
+            for cap, loc, state in rows
+        ]
+        wid = scan.warehouse_id
+
+    for res in results:
+        broker.publish(wid, {"type": "capture", "capture": res["capture"]})
+        state = res["location"]
+        if state is not None:
+            broker.publish(wid, {"type": "location", "location": state})
+            st = state["status"]
+            level = {"conflict": "error", "unreadable": "warn"}.get(st, "ok")
+            broker.event(
+                wid,
+                f"{state['code']} · {STATUS_TR[ObservationStatus(st)]} — {state['reason']}",
+                level,
+                location_id=state["id"],
+            )
+    return results
+
+
 def ingest_capture(
     scan_id: str,
     image_bytes: bytes,
@@ -213,71 +313,19 @@ def ingest_capture(
     vertical_position_mm: float | None = None,
     box_count: int | None = None,
 ) -> dict:
-    """Bir kamera görüntüsünü işler. İş parçacığında çağrılabilir (kendi oturumunu açar)."""
-    settings = get_settings()
-    with SessionLocal() as session:
-        scan = session.get(Scan, scan_id)
-        if scan is None:
-            raise LookupError(f"Tarama bulunamadı: {scan_id}")
-
-        loc = None
-        if location_code:
-            loc = session.scalar(
-                select(Location)
-                .where(Location.code == location_code)
-                .options(selectinload(Location.expected_items))
-            )
-            if loc is None:
-                raise LookupError(f"Raf gözü bulunamadı: {location_code}")
-
-        rel, thumb_rel, img = _store_image(scan_id, image_bytes)
-        outcome = decode_image(img, fallback=settings.decode_fallback)
-
-        cap = Capture(
-            scan_id=scan_id,
-            location_id=loc.id if loc else None,
-            camera_id=camera_id,
-            vertical_position_mm=vertical_position_mm,
-            image_path=rel,
-            thumb_path=thumb_rel,
-            width=outcome.width,
-            height=outcome.height,
-            sharpness=outcome.sharpness,
-            decode_ms=outcome.elapsed_ms,
-        )
-        cap.reads = [
-            CodeRead(
-                text=c.text,
-                symbology=c.symbology,
-                method=c.method,
-                confidence=c.confidence,
-                polygon=c.polygon,
-            )
-            for c in outcome.codes
-        ]
-        session.add(cap)
-        session.flush()
-
-        state = None
-        if loc is not None:
-            state = _update_observation(session, scan, loc, box_count)
-        session.commit()
-
-        result = {"capture": capture_dict(cap, loc.code if loc else None), "location": state}
-
-    wid = scan.warehouse_id
-    broker.publish(wid, {"type": "capture", "capture": result["capture"]})
-    if state is not None:
-        broker.publish(wid, {"type": "location", "location": state})
-        st = state["status"]
-        level = {"conflict": "error", "unreadable": "warn"}.get(st, "ok")
-        broker.event(
-            wid,
-            f"{state['code']} · {STATUS_TR[ObservationStatus(st)]} — {state['reason']}",
-            level,
-            location_id=state["id"],
-        )
-    return result
+    """Tek gözlük bir kamera görüntüsünü işler: kodları çözer, göze işler. İş parçacığında
+    çağrılabilir (kendi oturumunu açar). Robot dışı istemciler (API yüklemesi) bunu kullanır."""
+    img = Image.open(io.BytesIO(image_bytes))
+    img.load()
+    outcome = decode_image(img, fallback=get_settings().decode_fallback)
+    return ingest_frame(
+        scan_id,
+        image_bytes,
+        outcome,
+        [Assignment(location_code, outcome.codes, box_count=box_count)],
+        camera_id=camera_id,
+        vertical_position_mm=vertical_position_mm,
+    )[0]
 
 
 def _update_observation(session: Session, scan: Scan, loc: Location, box_count: int | None) -> dict:
@@ -287,7 +335,7 @@ def _update_observation(session: Session, scan: Scan, loc: Location, box_count: 
         .where(Capture.scan_id == scan.id, Capture.location_id == loc.id)
         .options(selectinload(Capture.reads))
     ).all()
-    codes = {r.text for c in caps for r in c.reads}
+    codes = {r.text for c in caps for r in c.reads if r.method != LABEL_METHOD}
 
     obs = session.scalar(
         select(Observation).where(Observation.scan_id == scan.id, Observation.location_id == loc.id)

@@ -1,0 +1,217 @@
+/**
+ * Arayüzden sürüş: /api/robot/teleop WebSocket'i ve giriş kaynakları.
+ *
+ * Üç kaynak aynı anda dinlenir; öncelik sırası: oyun kolu > ekran kumandası > klavye.
+ *   Klavye        W/S ya da ↑/↓ ileri-geri, A/D ya da ←/→ dönüş. Tuş basılıyken sürer (ölü adam
+ *                 anahtarı tuşun kendisidir). Shift: hassas kip. Boşluk: acil dur.
+ *   Ekran kumandası  Basılı tutup sürüklenir; bırakınca durur.
+ *   Oyun kolu     Bilgisayara bağlı PS4 kolu (tarayıcının Gamepad API'si). L1 basılı tutulur,
+ *                 sol çubuk ileri-geri, sağ çubuk dönüş, L2 hassas kip, ○ acil dur, ✕ çek.
+ *
+ * Komutlar 15 Hz yinelenir. Sayfa kapanır, ağ kopar ya da sekme arka plana geçerse komut
+ * kesilir ve robot kendiliğinden durur (sunucu ve sürüş kartındaki bekçiler).
+ *
+ * Not: Tarayıcılar Gamepad API'sini yalnız güvenli bağlamda (https ya da localhost) açabilir.
+ * Jetson'a http://<ip>:8000 ile bağlanınca kol görünmüyorsa: kolu doğrudan Jetson'a bağlayın
+ * ya da sunucuyu HTTPS ile başlatın (docs/robot/SURUS.md).
+ */
+import type { TeleopState } from "./types";
+
+const SEND_HZ = 15;
+const DEADZONE = 0.12;
+const EXPO = 0.45;
+const PRECISION = 0.3;
+
+export interface DriveInput {
+  v: number; // [−1, 1] ileri +
+  w: number; // [−1, 1] sola +
+  deadman: boolean;
+  source: "kol" | "kumanda" | "klavye" | null;
+}
+
+export interface PadInfo {
+  available: boolean; // tarayıcı Gamepad API'sine izin veriyor mu
+  connected: boolean;
+  name: string | null;
+}
+
+function shape(value: number): number {
+  const mag = Math.abs(value);
+  if (mag <= DEADZONE) return 0;
+  const t = Math.min(1, (mag - DEADZONE) / (1 - DEADZONE));
+  return Math.sign(value) * ((1 - EXPO) * t + EXPO * t ** 3);
+}
+
+const DRIVE_KEYS: Record<string, [number, number]> = {
+  KeyW: [1, 0],
+  ArrowUp: [1, 0],
+  KeyS: [-1, 0],
+  ArrowDown: [-1, 0],
+  KeyA: [0, 1],
+  ArrowLeft: [0, 1],
+  KeyD: [0, -1],
+  ArrowRight: [0, -1],
+};
+
+function typingInField(target: EventTarget | null): boolean {
+  const el = target as HTMLElement | null;
+  return !!el && (el.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(el.tagName));
+}
+
+export class Teleop {
+  /** Hız sınırının oranı (0,1–1): operatörün seçtiği "ne kadar hızlı". */
+  scale = 0.6;
+  /** Ekran kumandasının o anki değeri; bileşen yazar. */
+  stick: { v: number; w: number; active: boolean } = { v: 0, w: 0, active: false };
+  onState: (s: TeleopState) => void = () => {};
+  onStatus: (connected: boolean, error?: string) => void = () => {};
+  onCapture: () => void = () => {};
+
+  private ws: WebSocket | null = null;
+  private keys = new Set<string>();
+  private timer: number | undefined;
+  private retry: number | undefined;
+  private closed = false;
+  private wasDeadman = false;
+  private padButtons: boolean[] = [];
+
+  start(): void {
+    this.closed = false;
+    this.connect();
+    window.addEventListener("keydown", this.keyDown);
+    window.addEventListener("keyup", this.keyUp);
+    window.addEventListener("blur", this.releaseAll);
+    document.addEventListener("visibilitychange", this.releaseAll);
+    this.timer = window.setInterval(this.tick, 1000 / SEND_HZ);
+  }
+
+  stop(): void {
+    this.closed = true;
+    window.clearInterval(this.timer);
+    window.clearTimeout(this.retry);
+    window.removeEventListener("keydown", this.keyDown);
+    window.removeEventListener("keyup", this.keyUp);
+    window.removeEventListener("blur", this.releaseAll);
+    document.removeEventListener("visibilitychange", this.releaseAll);
+    this.ws?.close();
+    this.ws = null;
+  }
+
+  estop(): void {
+    if (this.ws?.readyState === WebSocket.OPEN) this.ws.send(JSON.stringify({ t: "estop" }));
+  }
+
+  pad(): PadInfo {
+    let pads: (Gamepad | null)[] = [];
+    let available = typeof navigator.getGamepads === "function";
+    try {
+      pads = available ? navigator.getGamepads() : [];
+    } catch {
+      available = false; // güvenli olmayan bağlam: tarayıcı erişimi reddetti
+    }
+    const pad = pads.find((p) => p && p.connected) ?? null;
+    return { available, connected: !!pad, name: pad?.id ?? null };
+  }
+
+  /** Bütün kaynakları birleştirip o anki sürüş isteğini verir. */
+  input(): DriveInput {
+    const pad = this.readPad();
+    if (pad) return pad;
+    if (this.stick.active) {
+      return { v: this.stick.v * this.scale, w: this.stick.w * this.scale, deadman: true, source: "kumanda" };
+    }
+    let v = 0;
+    let w = 0;
+    for (const code of this.keys) {
+      const k = DRIVE_KEYS[code];
+      if (k) {
+        v += k[0];
+        w += k[1];
+      }
+    }
+    if (v || w) {
+      const slow = this.keys.has("ShiftLeft") || this.keys.has("ShiftRight") ? PRECISION : 1;
+      return {
+        v: Math.sign(v) * this.scale * slow,
+        w: Math.sign(w) * this.scale * slow,
+        deadman: true,
+        source: "klavye",
+      };
+    }
+    return { v: 0, w: 0, deadman: false, source: null };
+  }
+
+  private readPad(): DriveInput | null {
+    let pads: (Gamepad | null)[];
+    try {
+      pads = navigator.getGamepads?.() ?? [];
+    } catch {
+      return null;
+    }
+    const pad = pads.find((p) => p && p.connected && p.mapping === "standard");
+    if (!pad) return null;
+    const pressed = pad.buttons.map((b) => b.pressed);
+    const edge = (i: number) => pressed[i] && !this.padButtons[i];
+    if (edge(1)) this.estop(); // ○
+    if (edge(0)) this.onCapture(); // ✕
+    this.padButtons = pressed;
+    if (!pressed[4]) return null; // L1 basılı değil: kol sürmüyor, diğer kaynaklara bak
+    const slow = pad.buttons[6]?.value > 0.3 ? PRECISION : 1;
+    return {
+      v: shape(-pad.axes[1]) * this.scale * slow,
+      w: shape(-pad.axes[2]) * this.scale * slow,
+      deadman: true,
+      source: "kol",
+    };
+  }
+
+  private connect(): void {
+    if (this.closed) return;
+    const proto = location.protocol === "https:" ? "wss" : "ws";
+    const ws = new WebSocket(`${proto}://${location.host}/api/robot/teleop`);
+    this.ws = ws;
+    ws.onopen = () => this.onStatus(true);
+    ws.onmessage = (ev) => {
+      const msg = JSON.parse(ev.data);
+      if (msg.t === "state") this.onState(msg as TeleopState);
+      else if (msg.t === "error") this.onStatus(false, msg.text);
+    };
+    ws.onclose = () => {
+      if (this.ws !== ws) return;
+      this.onStatus(false);
+      this.retry = window.setTimeout(() => this.connect(), 1500);
+    };
+  }
+
+  private tick = (): void => {
+    const ws = this.ws;
+    if (!ws || ws.readyState !== WebSocket.OPEN) return;
+    const inp = this.input();
+    // Bırakıldıktan sonra bir kez "dur" yolla; boştayken hattı meşgul etme.
+    if (!inp.deadman && !this.wasDeadman) return;
+    this.wasDeadman = inp.deadman;
+    ws.send(JSON.stringify({ t: "cmd", v: +inp.v.toFixed(3), w: +inp.w.toFixed(3), dm: inp.deadman }));
+  };
+
+  private keyDown = (e: KeyboardEvent): void => {
+    if (typingInField(e.target) || e.metaKey || e.ctrlKey || e.altKey) return;
+    if (e.code === "Space") {
+      e.preventDefault();
+      this.estop();
+      return;
+    }
+    if (e.code in DRIVE_KEYS || e.code.startsWith("Shift")) {
+      if (e.code in DRIVE_KEYS) e.preventDefault(); // ok tuşları sayfayı kaydırmasın
+      this.keys.add(e.code);
+    }
+  };
+
+  private keyUp = (e: KeyboardEvent): void => {
+    this.keys.delete(e.code);
+  };
+
+  private releaseAll = (): void => {
+    this.keys.clear();
+    this.stick = { v: 0, w: 0, active: false };
+  };
+}

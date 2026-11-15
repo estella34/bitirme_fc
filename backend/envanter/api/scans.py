@@ -4,24 +4,31 @@ from __future__ import annotations
 
 import csv
 import io
+import shutil
 
-from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
+from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, UploadFile
 from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import StreamingResponse
-from sqlalchemy import select
-from sqlalchemy.orm import Session
+from sqlalchemy import func, select
+from sqlalchemy.orm import Session, selectinload
 
+from ..config import get_settings
 from ..db import get_session
-from ..models import Location, Observation, Scan, ScanMode, ScanStatus, Warehouse
+from ..models import Capture, Location, Mission, Observation, Scan, ScanMode, ScanStatus, Warehouse
+from ..robot.runtime import get_runtime
 from ..schemas import ScanCreate
+from ..services.audit import audit
 from ..services.inventory import (
     STATUS_TR,
+    capture_dict,
     finish_scan,
     ingest_capture,
+    iso,
     scan_counts,
     scan_dict,
     start_scan,
 )
+from .deps import Principal, client_ip, require_admin, require_operator
 
 router = APIRouter(tags=["tarama"])
 
@@ -46,7 +53,7 @@ def list_scans(warehouse_id: int, limit: int = 50, session: Session = Depends(ge
     return [scan_dict(s, scan_counts(session, s.id)) for s in scans]
 
 
-@router.post("/scans", status_code=201)
+@router.post("/scans", status_code=201, dependencies=[Depends(require_operator)])
 def create_scan(body: ScanCreate, session: Session = Depends(get_session)) -> dict:
     if session.get(Warehouse, body.warehouse_id) is None:
         raise HTTPException(404, "Depo bulunamadı")
@@ -56,20 +63,91 @@ def create_scan(body: ScanCreate, session: Session = Depends(get_session)) -> di
 
 @router.get("/scans/{scan_id}")
 def get_scan(scan_id: str, session: Session = Depends(get_session)) -> dict:
+    """Tarama ayrıntısı: göz bazında sonuçlar, konumsuz okumalar ve bağlı görev."""
     scan = _scan(session, scan_id)
-    return scan_dict(scan, scan_counts(session, scan.id))
+    rows = session.execute(
+        select(Location.code, Location.id, Observation)
+        .join(Location, Observation.location_id == Location.id)
+        .where(Observation.scan_id == scan_id)
+        .order_by(Location.code)
+    ).all()
+    captures = session.scalar(select(func.count(Capture.id)).where(Capture.scan_id == scan_id))
+    loose = session.scalars(
+        select(Capture)
+        .where(Capture.scan_id == scan_id, Capture.location_id.is_(None))
+        .options(selectinload(Capture.reads))
+        .order_by(Capture.id.desc())
+        .limit(60)
+    ).all()
+    mission = session.scalar(select(Mission).where(Mission.scan_id == scan_id))
+    return {
+        **scan_dict(scan, scan_counts(session, scan.id)),
+        "captures": captures,
+        "mission": {
+            "id": mission.id,
+            "kind": mission.kind,
+            "status": mission.status,
+            "message": mission.message,
+            "created_by": mission.created_by,
+            "result": mission.result,
+        }
+        if mission
+        else None,
+        "observations": [
+            {
+                "location_id": loc_id,
+                "code": code,
+                "status": o.status,
+                "reason": o.reason,
+                "codes": o.codes,
+                "expected": o.expected,
+                "missing": o.missing,
+                "unexpected": o.unexpected,
+                "box_count": o.box_count,
+                "review_status": o.review_status,
+                "review_note": o.review_note,
+                "reviewed_by": o.reviewed_by,
+                "updated_at": iso(o.updated_at),
+            }
+            for code, loc_id, o in rows
+        ],
+        # Hiçbir göze bağlanamayan okumalar: görüntü ve kodlar saklanır, stok kaydına yazılmaz.
+        "unassigned": [capture_dict(c) for c in loose],
+    }
 
 
-@router.post("/scans/{scan_id}/finish")
+@router.post("/scans/{scan_id}/finish", dependencies=[Depends(require_operator)])
 def finish(scan_id: str, session: Session = Depends(get_session)) -> dict:
     scan = _scan(session, scan_id)
     if scan.status != ScanStatus.RUNNING:
         raise HTTPException(409, "Tarama zaten bitmiş")
+    rt = get_runtime()
+    if rt is not None and rt.missions.active_scan == scan_id:
+        raise HTTPException(409, "Bu tarama çalışan göreve ait; görevi durdurun")
     finish_scan(session, scan)
     return scan_dict(scan, scan_counts(session, scan.id))
 
 
-@router.post("/scans/{scan_id}/captures", status_code=201)
+@router.delete("/scans/{scan_id}")
+def delete_scan(
+    scan_id: str,
+    request: Request,
+    admin: Principal = Depends(require_admin),
+    session: Session = Depends(get_session),
+) -> dict:
+    """Taramayı, sonuçlarını ve kanıt görüntülerini siler (geri alınamaz)."""
+    scan = _scan(session, scan_id)
+    rt = get_runtime()
+    if scan.status == ScanStatus.RUNNING and rt is not None and rt.missions.active_scan == scan_id:
+        raise HTTPException(409, "Çalışan görevin taraması silinemez")
+    session.delete(scan)
+    session.commit()
+    shutil.rmtree(get_settings().captures_dir / scan_id, ignore_errors=True)
+    audit(admin.username, "scan.deleted", scan_id, ip=client_ip(request))
+    return {"ok": True}
+
+
+@router.post("/scans/{scan_id}/captures", status_code=201, dependencies=[Depends(require_operator)])
 async def add_capture(
     scan_id: str,
     image: UploadFile = File(...),

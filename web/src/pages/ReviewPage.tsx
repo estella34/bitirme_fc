@@ -3,13 +3,15 @@ import { api } from "../api";
 import { STATUS } from "../format";
 import { useStore } from "../store";
 import type { ReviewItem } from "../types";
+import { PageHead } from "../ui";
 
 export function ReviewPage() {
   const warehouseId = useStore((s) => s.warehouseId);
   const summaryPending = useStore((s) => s.summary?.pending_review);
   const focus = useStore((s) => s.focus);
-  const setView = useStore((s) => s.setView);
+  const go = useStore((s) => s.go);
   const applyLocation = useStore((s) => s.applyLocation);
+  const operator = useStore((s) => s.can("operator"));
   const [items, setItems] = useState<ReviewItem[] | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -26,25 +28,26 @@ export function ReviewPage() {
 
   const act = async (item: ReviewItem, action: "approve" | "correct") => {
     if (!item.observation_id) return;
-    const state = await api.reviewAction(item.observation_id, action);
-    applyLocation(state);
-    setItems((cur) => cur?.filter((i) => i.id !== item.id) ?? null);
+    try {
+      const state = await api.reviewAction(item.observation_id, action);
+      applyLocation(state);
+      setItems((cur) => cur?.filter((i) => i.id !== item.id) ?? null);
+    } catch (e) {
+      setError((e as Error).message);
+    }
   };
 
   const show = (id: number) => {
     focus(id);
-    setView("depo");
+    go("ikiz");
   };
 
   return (
     <main className="page">
-      <header className="page-head">
-        <h1>İnceleme</h1>
-        <p>
-          Robotun emin olamadığı gözler. Sahada kontrol edip sonucu onaylayın ya da düzeltildi olarak
-          işaretleyin; onaylanan kayıt stok raporuna kesin bilgi olarak geçer.
-        </p>
-      </header>
+      <PageHead
+        title="İnceleme"
+        lead="Robotun emin olamadığı gözler. Sahada kontrol edip sonucu onaylayın ya da düzeltildi olarak işaretleyin; kararı kimin verdiği kayda geçer."
+      />
       {error && <p className="error">Kuyruk alınamadı: {error}</p>}
       {items && items.length === 0 && (
         <div className="empty-state">
@@ -86,12 +89,16 @@ export function ReviewPage() {
                 <button className="btn btn-ghost" onClick={() => show(it.id)}>
                   3B'de göster
                 </button>
-                <button className="btn" onClick={() => act(it, "approve")}>
-                  Sonucu onayla
-                </button>
-                <button className="btn btn-primary" onClick={() => act(it, "correct")}>
-                  Sahada düzeltildi
-                </button>
+                {operator && (
+                  <>
+                    <button className="btn" onClick={() => act(it, "approve")}>
+                      Sonucu onayla
+                    </button>
+                    <button className="btn btn-primary" onClick={() => act(it, "correct")}>
+                      Sahada düzeltildi
+                    </button>
+                  </>
+                )}
               </div>
             </div>
           </article>

@@ -109,6 +109,14 @@ export function clearLive(): void {
   trailBuf.version++;
 }
 
+/** Yalnız birikmiş haritayı ve robot izini siler ("Haritayı sıfırla"). */
+export function clearMap(): void {
+  mapBuf.count = 0;
+  mapBuf.epoch++;
+  trailBuf.points = [];
+  trailBuf.version++;
+}
+
 export function setScan(flat: number[]): void {
   const n = Math.min(flat.length / 3, SCAN_CAPACITY);
   const p = scanBuf.positions;

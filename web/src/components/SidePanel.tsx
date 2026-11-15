@@ -20,7 +20,8 @@ export function SidePanel() {
 function SummaryPanel() {
   const twin = useStore((s) => s.twin);
   const counts = useStatusCounts();
-  const demo = useStore((s) => s.demo);
+  // Son biten görevin senaryo sonucu (simülasyon turunda bilerek konan sorunlar).
+  const scenario = useStore((s) => s.lastMission?.result?.scenario);
   const total = Object.values(counts).reduce((a, b) => a + b, 0);
   const issues = counts.conflict + counts.unreadable;
   const scanned = total - counts.pending;
@@ -45,16 +46,16 @@ function SummaryPanel() {
         <StatusBar counts={counts} total={total} />
       </section>
 
-      {demo.result && (
+      {scenario && (
         <section className="panel-block">
           <h2 className="eyebrow">Senaryo kontrolü</h2>
           <p className="headline">
-            <b className={demo.result.detected === demo.result.anomalies ? "ok" : "bad"}>
-              {demo.result.detected}/{demo.result.anomalies}
+            <b className={scenario.detected === scenario.anomalies ? "ok" : "bad"}>
+              {scenario.detected}/{scenario.anomalies}
             </b>{" "}
-            sorun yakalandı · {demo.result.false_alarms} yanlış alarm
+            sorun yakalandı · {scenario.false_alarms} yanlış alarm
           </p>
-          <ScenarioList details={demo.result.details} />
+          <ScenarioList details={scenario.details} />
         </section>
       )}
 
@@ -202,6 +203,7 @@ function EventFeed() {
 function LocationPanel({ id }: { id: number }) {
   const version = useStore((s) => s.locationVersion[id] ?? 0);
   const select = useStore((s) => s.select);
+  const operator = useStore((s) => s.can("operator"));
   const applyLocation = useStore((s) => s.applyLocation);
   const [detail, setDetail] = useState<LocationDetail | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -331,7 +333,7 @@ function LocationPanel({ id }: { id: number }) {
           <p className="meta">
             {cap.camera_id} · {cap.vertical_position_mm != null && <>{Math.round(cap.vertical_position_mm)} mm · </>}
             keskinlik {cap.sharpness} · çözme {Math.round(cap.decode_ms)} ms ·{" "}
-            {cap.reads.map((r) => r.method).filter((m, i, a) => a.indexOf(m) === i).join("+") || "kod yok"}
+            {cap.reads.map((r) => r.method).filter((m, i, a) => m !== "LOC" && a.indexOf(m) === i).join("+") || "kod yok"}
           </p>
         </section>
       )}
@@ -349,20 +351,25 @@ function LocationPanel({ id }: { id: number }) {
               onChange={(e) => setNote(e.target.value)}
             />
           </label>
-          <div className="actions">
-            <button className="btn" disabled={busy} onClick={() => review("approve")}>
-              Sonucu onayla
-            </button>
-            <button className="btn btn-primary" disabled={busy} onClick={() => review("correct")}>
-              Sahada düzeltildi
-            </button>
-          </div>
+          {operator ? (
+            <div className="actions">
+              <button className="btn" disabled={busy} onClick={() => review("approve")}>
+                Sonucu onayla
+              </button>
+              <button className="btn btn-primary" disabled={busy} onClick={() => review("correct")}>
+                Sahada düzeltildi
+              </button>
+            </div>
+          ) : (
+            <p className="muted">Sonucu işlemek için operatör yetkisi gerekir.</p>
+          )}
         </section>
       )}
       {(detail.review_status === "approved" || detail.review_status === "corrected") && (
         <section className="panel-block">
           <p className="reviewed">
             {detail.review_status === "approved" ? "Sonuç onaylandı" : "Sahada düzeltildi"}
+            {detail.reviewed_by && <> · {detail.reviewed_by}</>}
             {detail.review_note && <> — {detail.review_note}</>}
           </p>
         </section>

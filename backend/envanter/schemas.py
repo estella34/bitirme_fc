@@ -45,11 +45,6 @@ class Telemetry(BaseModel):
     scan2d: Scan2D | None = None
 
 
-class DemoStart(BaseModel):
-    speed: float = Field(default=4.0, ge=0.25, le=20)
-    seed: int = 7
-
-
 class RackCreate(BaseModel):
     warehouse_id: int
     code: str = Field(min_length=1, max_length=32)

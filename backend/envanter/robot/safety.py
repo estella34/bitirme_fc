@@ -1,0 +1,117 @@
+"""Engel koruması: gidiş yönündeki en yakın engele göre hızı sınırlar.
+
+Robotun önünde (ve geri giderken arkasında) genişliği kadar bir koridora bakılır. LiDAR
+noktaları tek bir yatay dilimdir; derinlik kamerasının noktaları o dilimin altında ve üstünde
+kalan engelleri (palet çatalı, raf çıkıntısı) ekler. Dönüş yerinde serbesttir: operatör ya da
+görev, sıkışan robotu çevirerek kurtarabilsin.
+
+Bu yazılımsal korumadır; donanımsal acil durdurmanın (röle, güç anahtarı) yerini tutmaz.
+"""
+
+from __future__ import annotations
+
+from dataclasses import asdict, dataclass
+
+import numpy as np
+
+from ..services.settings_store import SafetySettings
+
+BODY_MIN_Z = 0.06  # bundan alçak noktalar zemindir
+BODY_MAX_Z = 1.9  # bundan yüksek noktalar robotun üstünden geçer (direk hariç)
+MIN_SCALE = 0.2  # yavaşlama bölgesinde inilen en düşük hız oranı
+
+
+@dataclass
+class SafetyState:
+    level: str = "unknown"  # clear | slow | stop | unknown (sensör verisi yok) | off
+    front_m: float | None = None  # ön tampondan en yakın engele mesafe
+    rear_m: float | None = None
+    scale: float = 1.0  # istenen çizgisel hıza uygulanan çarpan
+    source: str | None = None  # en yakın engeli gören sensör
+
+    def as_dict(self) -> dict:
+        d = asdict(self)
+        for k in ("front_m", "rear_m"):
+            if d[k] is not None:
+                d[k] = round(d[k], 2)
+        d["scale"] = round(d["scale"], 2)
+        return d
+
+
+def _nearest(xs: np.ndarray) -> float | None:
+    """Tek tük gürültü noktası robotu durdurmasın: en yakın üçüncü nokta alınır."""
+    if xs.size == 0:
+        return None
+    if xs.size < 3:
+        return float(xs.min())
+    return float(np.partition(xs, 2)[2])
+
+
+def corridor_distances(
+    lidar_xy: np.ndarray | None, depth_xyz: np.ndarray | None, cfg: SafetySettings
+) -> tuple[float | None, float | None, str | None]:
+    """(ön, arka, kaynak): tamponlardan koridordaki en yakın engele mesafeler (m).
+    Sensör verisi varken koridor boşsa sonsuz, hiç veri yoksa None döner."""
+    half_w = cfg.robot_width_m / 2 + cfg.side_margin_m
+    half_l = cfg.robot_length_m / 2
+    front: float | None = None
+    rear: float | None = None
+    source = None
+
+    if lidar_xy is not None:
+        front, rear = np.inf, np.inf
+        if len(lidar_xy):
+            inside = np.abs(lidar_xy[:, 1]) <= half_w
+            x = lidar_xy[inside, 0]
+            f = _nearest(x[x > half_l] - half_l)
+            r = _nearest(-x[x < -half_l] - half_l)
+            if f is not None:
+                front, source = f, "lidar"
+            if r is not None:
+                rear = r
+
+    if depth_xyz is not None:
+        if front is None:
+            front = np.inf
+        if len(depth_xyz):
+            p = depth_xyz
+            inside = (
+                (np.abs(p[:, 1]) <= half_w)
+                & (p[:, 2] > BODY_MIN_Z)
+                & (p[:, 2] < BODY_MAX_Z)
+                & (p[:, 0] > half_l)
+            )
+            f = _nearest(p[inside, 0] - half_l)
+            if f is not None and f < front:
+                front, source = f, "derinlik"
+
+    return front, rear, source
+
+
+def evaluate(
+    v: float,
+    lidar_xy: np.ndarray | None,
+    depth_xyz: np.ndarray | None,
+    cfg: SafetySettings,
+) -> SafetyState:
+    """İstenen çizgisel hız `v` için koruma durumunu ve hız çarpanını hesaplar."""
+    if not cfg.enabled:
+        return SafetyState(level="off")
+    front, rear, source = corridor_distances(lidar_xy, depth_xyz, cfg)
+    state = SafetyState(front_m=front, rear_m=rear, source=source)
+    ahead = front if v >= 0 else rear
+    if ahead is None:
+        state.level = "unknown"
+        return state
+    if ahead <= cfg.stop_distance_m:
+        state.level, state.scale = "stop", 0.0
+    elif ahead < cfg.slow_distance_m:
+        ratio = (ahead - cfg.stop_distance_m) / (cfg.slow_distance_m - cfg.stop_distance_m)
+        state.level, state.scale = "slow", max(MIN_SCALE, ratio)
+    else:
+        state.level = "clear"
+    if state.front_m == np.inf:
+        state.front_m = None
+    if state.rear_m == np.inf:
+        state.rear_m = None
+    return state

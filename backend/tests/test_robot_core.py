@@ -1,0 +1,184 @@
+"""Robotun donanımsız çekirdeği: kinematik, seri protokol, engel koruması, kol eşlemesi."""
+
+import math
+
+import numpy as np
+import pytest
+
+from envanter.robot import protocol
+from envanter.robot.gamepad import PROFILES, pad_command
+from envanter.robot.kinematics import (
+    Chassis,
+    body_velocity,
+    integrate,
+    mix,
+    shape_axis,
+    slew,
+    wrap_angle,
+)
+from envanter.robot.safety import evaluate
+from envanter.services.settings_store import GamepadSettings, SafetySettings
+
+CH = Chassis(track_width_m=0.4, max_speed_mps=0.6, turn_efficiency=0.5)
+
+
+def test_mix_straight_turn_and_saturation():
+    assert mix(0.3, 0.0, CH) == pytest.approx((0.5, 0.5))
+    left, right = mix(0.0, 1.0, CH)  # yerinde sola dönüş: sol geri, sağ ileri
+    assert left == pytest.approx(-right) and right > 0
+    # İstek teker sınırını aşarsa oran korunarak küçültülür (eğrilik aynı kalır).
+    left, right = mix(0.6, 1.5, CH)
+    assert max(abs(left), abs(right)) == pytest.approx(1.0)
+    v, w = body_velocity(left * 0.6, right * 0.6, CH)
+    assert w / v == pytest.approx(1.5 / 0.6)
+
+
+def test_mix_and_body_velocity_are_inverse():
+    for v, w in [(0.2, 0.3), (-0.1, 0.5), (0.0, -0.4)]:
+        left, right = mix(v, w, CH)
+        assert body_velocity(left * 0.6, right * 0.6, CH) == pytest.approx((v, w))
+
+
+def test_turn_efficiency_demands_more_wheel_difference():
+    ideal = Chassis(0.4, 0.6, 1.0)
+    assert mix(0, 0.5, CH)[1] == pytest.approx(2 * mix(0, 0.5, ideal)[1])
+    assert CH.max_turn_rps == pytest.approx(ideal.max_turn_rps / 2)
+
+
+def test_integrate_line_and_arc():
+    assert integrate(0, 0, 0, 0.5, 0, 2) == pytest.approx((1.0, 0.0, 0.0))
+    # Çeyrek daire: yarıçap 1 m, sola.
+    x, y, yaw = integrate(0, 0, 0, math.pi / 2, math.pi / 2, 1)
+    assert (x, y, yaw) == pytest.approx((1.0, 1.0, math.pi / 2))
+    # Küçük adımların toplamı tek adımla aynı yere varır.
+    p = (0.0, 0.0, 0.0)
+    for _ in range(100):
+        p = integrate(*p, 0.3, 0.7, 0.01)
+    assert p == pytest.approx(integrate(0, 0, 0, 0.3, 0.7, 1.0), abs=1e-9)
+
+
+def test_wrap_slew_shape():
+    assert wrap_angle(3 * math.pi / 2) == pytest.approx(-math.pi / 2)
+    assert slew(0.0, 1.0, 0.1) == 0.1 and slew(0.05, 0.0, 0.1) == 0.0 and slew(0, -1, 0.3) == -0.3
+    assert shape_axis(0.05, 0.1, 0.5) == 0.0
+    assert shape_axis(1.0, 0.1, 0.5) == pytest.approx(1.0) and shape_axis(
+        -1.0, 0.1, 0.5
+    ) == pytest.approx(-1.0)
+    # Üstel eğri çubuğun ortasında daha az hız verir (küçük hareketlerde hassasiyet).
+    assert 0 < shape_axis(0.5, 0.1, 0.8) < shape_axis(0.5, 0.1, 0.0)
+
+
+# --- seri protokol -------------------------------------------------------------------------
+
+
+def test_frame_and_checksum():
+    assert protocol.frame("P") == b"P*50\n"
+    assert protocol.unframe(b"P*50\r\n") == ("P", True)
+    assert protocol.unframe(b"P*51\n") == ("P", False)
+    assert protocol.unframe(b"P*zz\n")[1] is False
+    assert protocol.unframe("OK E") == ("OK E", True)  # sağlamasız satır kabul edilir
+    assert protocol.cmd_motor(0.5, -1.7) == protocol.frame("M 500 -1000")
+    assert protocol.cmd_config("minpwm", 60) == protocol.frame("C minpwm 60")
+
+
+def test_parse_telemetry_and_ident():
+    t = protocol.parse_telemetry("T 1234 500 -250 10 -20 11850 5")
+    assert (t.left, t.right, t.enc_left, t.enc_right, t.battery_v) == (0.5, -0.25, 10, -20, 11.85)
+    assert t.enabled and t.estop and not t.watchdog and not t.fault
+    assert protocol.parse_telemetry("T 1 0 0 0 0 0 0").battery_v is None  # ölçüm bağlı değil
+    assert protocol.parse_telemetry("T 1 2 3") is None and protocol.parse_telemetry("X") is None
+    info = protocol.parse_ident("ID depogoz-surus 1.0.0 style=1 enc=0 motors=2")
+    assert info == {
+        "name": "depogoz-surus",
+        "version": "1.0.0",
+        "style": "1",
+        "enc": "0",
+        "motors": "2",
+    }
+    assert protocol.parse_ident("ID baska-kart 1.0") is None
+
+
+# --- engel koruması ------------------------------------------------------------------------
+
+SAFE = SafetySettings()  # dur 0,35 · yavaşla 0,90 · genişlik 0,50 · boy 0,65 · pay 0,08
+
+
+def _wall(x: float, n: int = 9, half: float = 0.2) -> np.ndarray:
+    return np.column_stack([np.full(n, x), np.linspace(-half, half, n)])
+
+
+def test_safety_levels_by_distance():
+    bumper = SAFE.robot_length_m / 2
+    assert evaluate(0.3, _wall(bumper + 2.0), None, SAFE).level == "clear"
+    slow = evaluate(0.3, _wall(bumper + 0.6), None, SAFE)
+    assert slow.level == "slow" and 0.2 <= slow.scale < 1 and slow.front_m == pytest.approx(0.6)
+    stop = evaluate(0.3, _wall(bumper + 0.2), None, SAFE)
+    assert stop.level == "stop" and stop.scale == 0 and stop.source == "lidar"
+
+
+def test_safety_ignores_obstacles_outside_corridor_and_behind():
+    side = np.column_stack([np.linspace(0.4, 1.0, 9), np.full(9, 0.6)])  # yandaki raf
+    assert evaluate(0.3, side, None, SAFE).level == "clear"
+    behind = _wall(-0.6)
+    assert (
+        evaluate(0.3, behind, None, SAFE).level == "clear"
+    )  # ileri giderken arkadaki engel durdurmaz
+    assert evaluate(-0.3, behind, None, SAFE).level == "stop"  # geri giderken durdurur
+
+
+def test_safety_single_noise_point_does_not_stop():
+    pts = np.vstack([_wall(3.0), [[0.5, 0.0]]])
+    assert evaluate(0.3, pts, None, SAFE).level == "clear"
+
+
+def test_safety_depth_sees_low_obstacle_lidar_misses():
+    lidar = _wall(4.0)
+    pallet = np.column_stack([np.full(12, 0.6), np.linspace(-0.2, 0.2, 12), np.full(12, 0.12)])
+    floor = np.column_stack([np.full(12, 0.6), np.linspace(-0.2, 0.2, 12), np.full(12, 0.01)])
+    assert evaluate(0.3, lidar, floor, SAFE).level == "clear"  # zemin engel değildir
+    s = evaluate(0.3, lidar, pallet, SAFE)
+    assert s.level == "stop" and s.source == "derinlik"
+
+
+def test_safety_unknown_without_sensors_and_off():
+    assert evaluate(0.3, None, None, SAFE).level == "unknown"
+    assert evaluate(0.3, None, None, SafetySettings(enabled=False)).level == "off"
+    assert evaluate(0.3, np.empty((0, 2)), None, SAFE).level == "clear"  # veri var, koridor boş
+
+
+# --- oyun kolu -----------------------------------------------------------------------------
+
+PAD = GamepadSettings()
+
+
+def test_pad_needs_deadman():
+    idle = pad_command({"ly": -1.0, "rx": 0.0}, {}, PAD)
+    assert idle.connected and not idle.deadman and idle.v == 0
+    go = pad_command({"ly": -1.0, "rx": 0.0}, {"l1": True}, PAD)
+    assert go.deadman and go.v == pytest.approx(1.0) and go.w == 0
+
+
+def test_pad_directions_and_precision():
+    back_right = pad_command({"ly": 1.0, "rx": 1.0}, {"l1": True}, PAD)
+    assert back_right.v == pytest.approx(-1.0) and back_right.w == pytest.approx(
+        -1.0
+    )  # sağa = saat yönü
+    slow = pad_command({"ly": -1.0}, {"l1": True, "l2": True}, PAD)
+    assert slow.precision and slow.v == pytest.approx(PAD.precision_scale)
+    analog = pad_command({"ly": -1.0, "l2": 0.6}, {"l1": True}, PAD)  # L2 analog tetik
+    assert analog.precision
+    assert pad_command({"ly": -0.05}, {"l1": True}, PAD).v == 0  # ölü bölge
+
+
+def test_pad_without_deadman_requirement():
+    cfg = GamepadSettings(require_deadman=False)
+    assert pad_command({"ly": -1.0}, {}, cfg).deadman
+    assert not pad_command({"ly": 0.0}, {}, cfg).deadman
+
+
+def test_pad_profiles_cover_same_controls():
+    names = {k for p in PROFILES.values() for k in p["buttons"]}
+    for profile in PROFILES.values():
+        assert set(profile["buttons"]) == names
+        assert {"lx", "ly", "rx", "ry", "l2", "r2"} <= set(profile["axes"])
+        assert len(set(profile["buttons"].values())) == len(profile["buttons"])

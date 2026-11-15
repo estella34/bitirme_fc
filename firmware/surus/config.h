@@ -1,0 +1,129 @@
+// DepoGöz sürüş kartı ayarları.
+//
+// Kendi donanımınıza göre YALNIZ BU DOSYAYI düzenleyin; surus.ino'ya dokunmanız gerekmez.
+// Değiştirdikten sonra kartı yeniden yükleyin (firmware/README.md).
+
+#pragma once
+
+// --- 1) Motor sürücü kartının türü ---------------------------------------------------
+//
+//   STYLE_BTS7960   BTS7960 / IBT-2 (43 A). Her kartta RPWM, LPWM ve R_EN + L_EN vardır.
+//                   Yön, hangi PWM girişinin sürüldüğüyle belirlenir.
+//   STYLE_L298N     L298N / L293D / TB6612 türü. Kanal başına IN1, IN2 (yön) ve EN (PWM).
+//   STYLE_PWM_DIR   Tek PWM + tek yön pini (Cytron MD10C / MDD10A, DRV8871 kartları vb.).
+//
+// Sürücünün modelini bilmiyorsanız kartın üstündeki yazıya ve giriş pinlerinin adlarına bakın.
+
+#define STYLE_BTS7960 1
+#define STYLE_L298N   2
+#define STYLE_PWM_DIR 3
+
+#ifndef DRIVER_STYLE
+#define DRIVER_STYLE STYLE_BTS7960
+#endif
+
+// --- 2) Kanal sayısı -----------------------------------------------------------------
+//
+//   2: bir sürücü SOL iki motoru, diğeri SAĞ iki motoru sürer (motorlar paralel bağlı).
+//   4: her motor ayrı kanalda (yalnız STYLE_L298N ve STYLE_PWM_DIR; Uno'da 6 PWM pini var).
+
+#ifndef MOTOR_CHANNELS
+#define MOTOR_CHANNELS 2
+#endif
+
+// --- 3) Pinler -----------------------------------------------------------------------
+//
+// Uno'da PWM verebilen pinler: 3, 5, 6, 9, 10, 11.  Kullanmayın: 0 ve 1 (USB seri hattı).
+// Bir tarafta motor ters dönüyorsa o satırdaki son değeri (ters) true yapın; ya da
+// DepoGöz arayüzünde Ayarlar → Robot → "Sol/Sağ yönü ters çevir" kutusunu işaretleyin.
+
+#define NO_PIN 255
+
+struct Channel {
+  uint8_t a;      // BTS7960: RPWM (PWM)   · L298N: IN1        · PWM_DIR: PWM (PWM)
+  uint8_t b;      // BTS7960: LPWM (PWM)   · L298N: IN2        · PWM_DIR: DIR
+  uint8_t en;     // BTS7960: R_EN + L_EN  · L298N: EN (PWM)   · PWM_DIR: enable ya da NO_PIN
+  bool right;     // false: sol taraf, true: sağ taraf
+  bool invert;    // true: bu kanalın yönünü ters çevir
+};
+
+#if DRIVER_STYLE == STYLE_BTS7960
+// R_EN ve L_EN'i birbirine bağlayıp tek pine getirin. Kartta 5 V'a sabitlenmişse NO_PIN yazın.
+// Sol sürücünün iki PWM'i aynı zamanlayıcıda (9, 10 → Timer1), sağınki de (3, 11 → Timer2):
+// iki taraf aynı PWM frekansında çalışır.
+const Channel CHANNELS[MOTOR_CHANNELS] = {
+  {  9, 10, 7, false, false },   // SOL sürücü
+  {  3, 11, 8, true,  false },   // SAĞ sürücü
+};
+
+#elif DRIVER_STYLE == STYLE_L298N
+#if MOTOR_CHANNELS == 2
+const Channel CHANNELS[MOTOR_CHANNELS] = {
+  {  7,  8,  9, false, false },   // SOL:  IN1, IN2, ENA
+  { 12, 13, 10, true,  false },   // SAĞ:  IN3, IN4, ENB
+};
+#else
+const Channel CHANNELS[MOTOR_CHANNELS] = {
+  {  2,  4,  5, false, false },   // sol ön
+  {  7,  8,  6, false, false },   // sol arka
+  { 12, 13,  9, true,  false },   // sağ ön
+  { A0, A1, 10, true,  false },   // sağ arka
+};
+#endif
+
+#else  // STYLE_PWM_DIR
+#if MOTOR_CHANNELS == 2
+const Channel CHANNELS[MOTOR_CHANNELS] = {
+  {  9, 7, NO_PIN, false, false },   // SOL:  PWM, DIR
+  { 10, 8, NO_PIN, true,  false },   // SAĞ:  PWM, DIR
+};
+#else
+const Channel CHANNELS[MOTOR_CHANNELS] = {
+  {  5,  2, NO_PIN, false, false },  // sol ön
+  {  6,  4, NO_PIN, false, false },  // sol arka
+  {  9,  7, NO_PIN, true,  false },  // sağ ön
+  { 10,  8, NO_PIN, true,  false },  // sağ arka
+};
+#endif
+#endif
+
+// --- 4) İsteğe bağlı donanım -----------------------------------------------------------
+
+// Teker enkoderleri (motorlara takılınca 1 yapın). Pinler A1..A4'tür (PCINT kesmeleri):
+//   sol A → A1, sol B → A2, sağ A → A3, sağ B → A4.  Enkoder beslemesi 5 V ve GND.
+// Açınca DepoGöz'de Ayarlar → Robot → "Enkoder sayımı"nı da girin.
+#ifndef ENCODERS
+#define ENCODERS 0
+#endif
+
+// Batarya gerilimi ölçümü: gerilim bölücünün orta ucu bu analog pine. Yoksa NO_PIN.
+// ÖRNEK: 12 V batarya için 47 kΩ (üst) + 10 kΩ (alt) → oran (47 + 10) / 10 = 5.7.
+// DİKKAT: Arduino pinine 5 V'tan fazlası gelmemeli; bölücüyü ölçüp doğrulamadan bağlamayın.
+#define BATTERY_PIN NO_PIN
+#define BATTERY_DIVIDER 5.7
+
+// Acil stop algılama girişi: butonun/rölenin yardımcı kontağı bu pin ile GND arasına.
+// Kontak AÇILINCA (ESTOP_ACTIVE_LEVEL) kart motorları durdurur ve Jetson'a bildirir.
+// Şu an röle yalnız motor gücünü kesiyor; yazılım bunu göremiyor. Bağlanırsa robot
+// "acil duruş basıldı" bilgisini alır ve konum tahmini bozulmaz. Yoksa NO_PIN.
+#define ESTOP_PIN NO_PIN
+#define ESTOP_ACTIVE_LEVEL HIGH   // INPUT_PULLUP: kontak açıkken HIGH okunur
+
+// --- 5) Davranış -------------------------------------------------------------------------
+
+// Motorun dönmeye başladığı en küçük PWM (0–255). Jetson bağlanınca kendi ayarını yollar
+// (Ayarlar → Robot → "En küçük PWM"); bu yalnız açılış değeridir.
+#define DEFAULT_MIN_PWM 45
+
+// Görev oranı rampası (binde/saniye). 2500: tam güce 0,4 saniyede çıkar.
+#define DEFAULT_RAMP_PER_S 2500
+
+// Bu kadar milisaniye M komutu gelmezse motorlar durur (bekçi).
+#define DEFAULT_TIMEOUT_MS 400
+
+// 1: PWM frekansı ~3,9 kHz (daha sessiz). 0: Arduino varsayılanı (~490 Hz; düşük hızda
+// tork daha iyi). Yalnız 9, 10 (Timer1) ve 3, 11 (Timer2) pinlerini etkiler.
+#define PWM_3K9 0
+
+// 1: sağlaması (*HH) olmayan satırlar reddedilir. 0: Seri Monitör'den elle denemeye izin verir.
+#define REQUIRE_CHECKSUM 0

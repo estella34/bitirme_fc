@@ -1,44 +1,92 @@
 import { create } from "zustand";
-import { api } from "./api";
-import { appendCells, clearLive, robotLive, setLidarPalette, setScan, trailBuf } from "./buffers";
+import { ApiError, api, setUnauthorizedHandler } from "./api";
+import { appendCells, clearLive, clearMap, robotLive, setLidarPalette, setScan, trailBuf } from "./buffers";
 import { SCENE, applyTheme, currentTheme, savedTheme, type ThemeName } from "./theme";
 import type {
+  AuthStatus,
   Capture,
-  DemoStatus,
   FeedEvent,
   LocationState,
+  Mission,
   RobotState,
+  Role,
   Scan,
   Summary,
   Twin,
+  User,
   Warehouse,
 } from "./types";
 
-export type View = "depo" | "kameralar" | "inceleme" | "taramalar" | "okuma";
+export type Page =
+  | "genel"
+  | "ikiz"
+  | "surus"
+  | "taramalar"
+  | "inceleme"
+  | "envanter"
+  | "kameralar"
+  | "cihazlar"
+  | "ayarlar"
+  | "okuma";
+export const PAGES: Page[] = [
+  "genel",
+  "ikiz",
+  "surus",
+  "taramalar",
+  "inceleme",
+  "envanter",
+  "kameralar",
+  "cihazlar",
+  "ayarlar",
+  "okuma",
+];
+export interface Route {
+  page: Page;
+  arg: string | null;
+}
 export type CameraMode = "perspektif" | "ust" | "takip" | "odak";
+export type AuthPhase = "loading" | "setup" | "login" | "password" | "ready";
+
+export interface Toast {
+  id: number;
+  kind: "ok" | "error" | "info";
+  text: string;
+}
+
+const ROLE_RANK: Record<Role, number> = { viewer: 0, operator: 1, admin: 2 };
 
 interface State {
-  view: View;
+  auth: AuthPhase;
+  authStatus: AuthStatus | null;
+  user: User | null;
+  route: Route;
+
   warehouses: Warehouse[];
   warehouseId: number | null;
   twin: Twin | null;
   locations: Record<number, LocationState>;
   summary: Summary | null;
-  demo: DemoStatus;
   events: FeedEvent[];
   selectedId: number | null;
   hoverId: number | null;
   conn: "connecting" | "open" | "closed";
   robot: RobotState | null;
   lastCapture: Capture | null;
+  /** Son biten / süren görev (WebSocket'ten); listeler bunun değişimiyle tazelenir. */
+  lastMission: Mission | null;
   layers: { map: boolean; beam: boolean; trail: boolean };
   camera: { mode: CameraMode; nonce: number };
   /** Bir gözün ayrıntısı yeniden çekilmeli (canlı güncelleme geldi). */
   locationVersion: Record<number, number>;
   error: string | null;
   theme: ThemeName;
+  toasts: Toast[];
 
-  setView: (v: View) => void;
+  boot: () => Promise<void>;
+  signedIn: (user: User) => Promise<void>;
+  signOut: () => Promise<void>;
+  can: (role: Role) => boolean;
+  go: (page: Page, arg?: string | null) => void;
   toggleTheme: () => void;
   select: (id: number | null) => void;
   /** Gözü seçer ve kamerayı ona çevirir (panelden, listeden yapılan seçimler için). */
@@ -46,15 +94,16 @@ interface State {
   hover: (id: number | null) => void;
   toggleLayer: (k: keyof State["layers"]) => void;
   setCamera: (mode: CameraMode) => void;
-  init: () => Promise<void>;
+  loadWarehouses: () => Promise<void>;
   loadWarehouse: (id: number) => Promise<void>;
   refreshSummary: () => void;
-  startDemo: (speed: number) => Promise<void>;
-  stopDemo: () => Promise<void>;
   applyLocation: (loc: LocationState) => void;
+  toast: (kind: Toast["kind"], text: string) => void;
+  dismissToast: (id: number) => void;
 }
 
 let eventSeq = 0;
+let toastSeq = 0;
 let socket: WebSocket | null = null;
 let socketFor: number | null = null;
 let reconnectTimer: number | undefined;
@@ -63,29 +112,81 @@ let summaryTimer: number | undefined;
 let lastRobotUi = 0;
 
 export const useStore = create<State>((set, get) => ({
-  view: viewFromHash(),
+  auth: "loading",
+  authStatus: null,
+  user: null,
+  route: routeFromHash(),
+
   warehouses: [],
   warehouseId: null,
   twin: null,
   locations: {},
   summary: null,
-  demo: { running: false },
   events: [],
   selectedId: null,
   hoverId: null,
   conn: "connecting",
   robot: null,
   lastCapture: null,
+  lastMission: null,
   layers: { map: true, beam: true, trail: true },
   camera: { mode: "perspektif", nonce: 0 },
   locationVersion: {},
   error: null,
   theme: currentTheme(),
+  toasts: [],
 
-  setView: (view) => {
-    if (location.hash !== `#/${view}`) location.hash = `#/${view}`;
-    set({ view });
+  boot: async () => {
+    try {
+      const authStatus = await api.authStatus();
+      set({ authStatus, error: null });
+      if (authStatus.setup_required) {
+        set({ auth: "setup" });
+        return;
+      }
+      try {
+        await get().signedIn(await api.me());
+      } catch (e) {
+        // 401: oturum yok. 403: parola değişikliği bekleniyor (me yine de döner; buraya düşmez).
+        if (e instanceof ApiError && e.status === 0) throw e;
+        set({ auth: "login", user: null });
+      }
+    } catch (e) {
+      set({ error: `Sunucuya ulaşılamadı: ${(e as Error).message}` });
+      window.setTimeout(() => get().boot(), 3000);
+    }
   },
+
+  signedIn: async (user) => {
+    if (user.must_change_password) {
+      set({ user, auth: "password" });
+      return;
+    }
+    set({ user, auth: "ready" });
+    await get().loadWarehouses();
+  },
+
+  signOut: async () => {
+    try {
+      await api.logout();
+    } catch {
+      /* oturum zaten düşmüş olabilir */
+    }
+    disconnect();
+    set({ user: null, auth: "login", twin: null, warehouseId: null, robot: null, events: [] });
+  },
+
+  can: (role) => {
+    const user = get().user;
+    return !!user && ROLE_RANK[user.role] >= ROLE_RANK[role];
+  },
+
+  go: (page, arg = null) => {
+    const hash = `#/${page}${arg ? `/${arg}` : ""}`;
+    if (location.hash !== hash) location.hash = hash;
+    set({ route: { page, arg } });
+  },
+
   toggleTheme: () => {
     const theme: ThemeName = get().theme === "dark" ? "light" : "dark";
     applyTheme(theme, true);
@@ -98,24 +199,32 @@ export const useStore = create<State>((set, get) => ({
   toggleLayer: (k) => set((s) => ({ layers: { ...s.layers, [k]: !s.layers[k] } })),
   setCamera: (mode) => set((s) => ({ camera: { mode, nonce: s.camera.nonce + 1 } })),
 
-  init: async () => {
+  loadWarehouses: async () => {
     try {
       const warehouses = await api.warehouses();
       set({ warehouses, error: null });
-      if (warehouses.length) await get().loadWarehouse(warehouses[0].id);
+      const current = get().warehouseId;
+      const keep = warehouses.find((w) => w.id === current);
+      // Açılışta robotun bulunduğu depo, yoksa ilk depo.
+      let target = keep?.id ?? warehouses[0]?.id;
+      if (!keep) {
+        try {
+          const robot = await api.robotState();
+          if (robot.warehouse_id && warehouses.some((w) => w.id === robot.warehouse_id)) target = robot.warehouse_id;
+        } catch {
+          /* robot çalışma zamanı kapalı */
+        }
+      }
+      if (target != null) await get().loadWarehouse(target);
     } catch (e) {
-      set({ error: `Sunucuya ulaşılamadı: ${(e as Error).message}` });
-      window.setTimeout(() => get().init(), 3000);
+      if (get().auth !== "ready") return;
+      set({ error: `Depo verisi alınamadı: ${(e as Error).message}` });
+      window.setTimeout(() => get().auth === "ready" && get().loadWarehouses(), 3000);
     }
   },
 
   loadWarehouse: async (id) => {
-    const [twin, map, summary, demo] = await Promise.all([
-      api.twin(id),
-      api.map(id),
-      api.summary(id),
-      api.demo(),
-    ]);
+    const [twin, map, summary] = await Promise.all([api.twin(id), api.map(id), api.summary(id)]);
     clearLive();
     appendCells(map.cells, map.resolution);
     trailBuf.points = twin.trail;
@@ -126,8 +235,9 @@ export const useStore = create<State>((set, get) => ({
       twin,
       locations: indexLocations(twin),
       summary,
-      demo,
       robot: twin.robot,
+      selectedId: null,
+      error: null,
     });
     connect(id);
   },
@@ -140,18 +250,27 @@ export const useStore = create<State>((set, get) => ({
     }, 400);
   },
 
-  startDemo: async (speed) => {
-    const demo = await api.demoStart(speed);
-    set({ demo, selectedId: null });
-  },
-  stopDemo: async () => set({ demo: await api.demoStop() }),
-
   applyLocation: (loc) =>
     set((s) => ({
       locations: { ...s.locations, [loc.id]: loc },
       locationVersion: { ...s.locationVersion, [loc.id]: (s.locationVersion[loc.id] ?? 0) + 1 },
     })),
+
+  toast: (kind, text) => {
+    const id = ++toastSeq;
+    set((s) => ({ toasts: [...s.toasts, { id, kind, text }].slice(-4) }));
+    window.setTimeout(() => get().dismissToast(id), kind === "error" ? 7000 : 3500);
+  },
+  dismissToast: (id) => set((s) => ({ toasts: s.toasts.filter((t) => t.id !== id) })),
 }));
+
+setUnauthorizedHandler(() => {
+  const st = useStore.getState();
+  if (st.auth === "ready" || st.auth === "password") {
+    disconnect();
+    useStore.setState({ user: null, auth: "login" });
+  }
+});
 
 function indexLocations(twin: Twin): Record<number, LocationState> {
   const out: Record<number, LocationState> = {};
@@ -159,13 +278,14 @@ function indexLocations(twin: Twin): Record<number, LocationState> {
   return out;
 }
 
-function viewFromHash(): View {
-  const v = location.hash.replace("#/", "");
-  return (["depo", "kameralar", "inceleme", "taramalar", "okuma"] as View[]).includes(v as View)
-    ? (v as View)
-    : "depo";
+function routeFromHash(): Route {
+  const [page, ...rest] = location.hash.replace(/^#\/?/, "").split("/");
+  // Eski adresler: #/depo → dijital ikiz.
+  const alias: Record<string, Page> = { depo: "ikiz", "": "genel" };
+  const resolved = (PAGES as string[]).includes(page) ? (page as Page) : (alias[page] ?? "genel");
+  return { page: resolved, arg: rest.length ? decodeURIComponent(rest.join("/")) : null };
 }
-window.addEventListener("hashchange", () => useStore.setState({ view: viewFromHash() }));
+window.addEventListener("hashchange", () => useStore.setState({ route: routeFromHash() }));
 
 // LiDAR renkleri ilk temaya göre; kullanıcı tema seçmediyse sistem tercihini izle.
 setLidarPalette(SCENE[currentTheme()].lidar);
@@ -185,15 +305,24 @@ type Message =
   | { type: "location"; location: LocationState }
   | { type: "capture"; capture: Capture }
   | { type: "scan"; scan: Scan }
+  | { type: "mission"; mission: Mission }
   | { type: "event"; level: FeedEvent["level"]; text: string; ts: string; location_id?: number }
   | { type: "reset" }
+  | { type: "map_reset" }
   | { type: "twin_changed" };
+
+function disconnect() {
+  window.clearTimeout(reconnectTimer);
+  window.clearInterval(pingTimer);
+  const ws = socket;
+  socket = null;
+  socketFor = null;
+  ws?.close();
+}
 
 function connect(warehouseId: number) {
   if (socket && socketFor === warehouseId && socket.readyState <= WebSocket.OPEN) return;
-  socket?.close();
-  window.clearTimeout(reconnectTimer);
-  window.clearInterval(pingTimer);
+  disconnect();
   socketFor = warehouseId;
   useStore.setState({ conn: "connecting" });
 
@@ -209,9 +338,12 @@ function connect(warehouseId: number) {
     useStore.setState({ conn: "closed" });
     window.clearInterval(pingTimer);
     reconnectTimer = window.setTimeout(async () => {
-      // Kopukluk sırasında kaçan güncellemeler için durumu baştan yükle.
-      const id = useStore.getState().warehouseId;
-      if (id != null) await useStore.getState().loadWarehouse(id).catch(() => connect(id));
+      // Kopukluk sırasında kaçan güncellemeler için durumu baştan yükle. Oturum düştüyse
+      // istek 401 döner ve uygulama giriş ekranına geçer.
+      const st = useStore.getState();
+      if (st.auth !== "ready" || st.warehouseId == null) return;
+      const id = st.warehouseId;
+      await st.loadWarehouse(id).catch(() => useStore.getState().auth === "ready" && connect(id));
     }, 2000);
   };
   ws.onmessage = (ev) => handle(JSON.parse(ev.data) as Message);
@@ -241,6 +373,9 @@ function handle(msg: Message) {
     case "map":
       appendCells(msg.cells, msg.resolution);
       break;
+    case "map_reset":
+      clearMap();
+      break;
     case "location":
       st.applyLocation(msg.location);
       st.refreshSummary();
@@ -251,38 +386,44 @@ function handle(msg: Message) {
       break;
     case "scan":
       st.refreshSummary();
-      api.demo().then((demo) => useStore.setState({ demo }));
+      break;
+    case "mission":
+      useStore.setState({ lastMission: msg.mission });
       break;
     case "event":
       useStore.setState((s) => ({
         events: [
           { id: ++eventSeq, ts: msg.ts, level: msg.level, text: msg.text, location_id: msg.location_id },
           ...s.events,
-        ].slice(0, 80),
+        ].slice(0, 120),
       }));
       break;
     case "reset":
       clearLive();
       if (st.warehouseId != null) {
-        api.twin(st.warehouseId).then((twin) =>
-          useStore.setState({ twin, locations: indexLocations(twin), lastCapture: null }),
-        );
-        api.demo().then((demo) => useStore.setState({ demo }));
+        api
+          .twin(st.warehouseId)
+          .then((twin) => useStore.setState({ twin, locations: indexLocations(twin), lastCapture: null }));
       }
       st.refreshSummary();
       break;
     case "twin_changed":
       if (st.warehouseId != null) {
-        api.twin(st.warehouseId).then((twin) =>
-          useStore.setState({ twin, locations: indexLocations(twin) }),
-        );
+        api.twin(st.warehouseId).then((twin) => useStore.setState({ twin, locations: indexLocations(twin) }));
       }
       st.refreshSummary();
       break;
   }
 }
 
-// Demo ilerlemesini (yüzde) arada bir tazele.
-window.setInterval(() => {
-  if (useStore.getState().demo.running) api.demo().then((demo) => useStore.setState({ demo }));
-}, 1500);
+/** İstek hatasını bildirim olarak gösterir; eylem düğmelerinin ortak sarmalayıcısı. */
+export async function attempt<T>(fn: () => Promise<T>, okText?: string): Promise<T | undefined> {
+  try {
+    const out = await fn();
+    if (okText) useStore.getState().toast("ok", okText);
+    return out;
+  } catch (e) {
+    useStore.getState().toast("error", (e as Error).message);
+    return undefined;
+  }
+}

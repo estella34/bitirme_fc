@@ -20,10 +20,17 @@ def ingest_telemetry(
     mast_mm: float | None = None,
     state: str | None = None,
     points: np.ndarray | None = None,
+    accumulate: bool = True,
+    extra: dict | None = None,
 ) -> dict:
-    """points: robot eksenindeki (N,3) LiDAR noktaları (m). None → yalnız konum güncellemesi."""
+    """points: robot eksenindeki (N,3) LiDAR / derinlik noktaları (m). None → yalnız konum.
+
+    accumulate=False: noktalar kalıcı haritaya eklenmez, yalnız "anlık tarama" olarak
+    gösterilir (konum tahmini güvenilir değilken harita bulanmasın diye).
+    extra: robot durumuna eklenecek alanlar (kip, hız, engel koruması...).
+    """
     store = get_map_store()
-    robot = store.update_robot(warehouse_id, x, y, yaw, mast_mm, state)
+    robot = store.update_robot(warehouse_id, x, y, yaw, mast_mm, state, extra)
     msg: dict = {
         "type": "robot",
         "robot": robot.as_dict(),
@@ -33,7 +40,7 @@ def ingest_telemetry(
     new_cells = 0
     if points is not None and len(points):
         world = robot_to_world(np.asarray(points, dtype=np.float64), x, y, yaw)
-        cells = store.add_world_points(warehouse_id, world)
+        cells = store.add_world_points(warehouse_id, world) if accumulate else ()
         new_cells = len(cells)
         if new_cells:
             broker.publish(
