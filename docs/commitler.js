@@ -1,6 +1,14 @@
 // Bu dosya araclar/commitleri_guncelle.py tarafından üretilir; elle düzenlemeyin.
 window.DEPOGOZ_COMMITLER = [
   {
+    "kisa": "32766a6",
+    "hash": "32766a662d952bc8d4d454f2f88b9b183eb1e290",
+    "yazar": "Ömerhan Sancak",
+    "tarih": "2026-11-15T16:18:41+03:00",
+    "mesaj": "docs: 15 Kasım durumu, K-006–K-010 kararları, proje günlüğü ve ağ testi",
+    "dosya": 14
+  },
+  {
     "kisa": "b415042",
     "hash": "b415042cf2e9ab940e12800cbc7842a1d2003ff2",
     "yazar": "estella34",
