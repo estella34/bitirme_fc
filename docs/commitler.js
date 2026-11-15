@@ -1,6 +1,54 @@
 // Bu dosya araclar/commitleri_guncelle.py tarafından üretilir; elle düzenlemeyin.
 window.DEPOGOZ_COMMITLER = [
   {
+    "kisa": "18a70e4",
+    "hash": "18a70e45924658ba061b374ebdf95845cac7815d",
+    "yazar": "estella34",
+    "tarih": "2026-11-16T02:35:10+03:00",
+    "mesaj": "docs: yeni mimariye göre belgeler, K-011–K-015, devreye alma listesi, devir notu",
+    "dosya": 13
+  },
+  {
+    "kisa": "7426347",
+    "hash": "7426347116193349f4d41c0770f6e7554667435b",
+    "yazar": "estella34",
+    "tarih": "2026-11-16T02:35:10+03:00",
+    "mesaj": "robot: geri gidişte kör hareket sınırı; firmware ve Pi kurulumunda düzeltmeler",
+    "dosya": 14
+  },
+  {
+    "kisa": "90c2b9c",
+    "hash": "90c2b9cf68f8a6c032874b3ed1ff2e2755b3ec3a",
+    "yazar": "estella34",
+    "tarih": "2026-11-16T01:52:49+03:00",
+    "mesaj": "Merge remote-tracking branch 'origin/main' into ozellik/profesyonel-arayuz-robot",
+    "dosya": 0
+  },
+  {
+    "kisa": "2eb37f8",
+    "hash": "2eb37f8b9ddee8aa41d9244e5f9b6c9f11cfb384",
+    "yazar": "estella34",
+    "tarih": "2026-11-16T01:52:49+03:00",
+    "mesaj": "arayüz: tarayıcı doğrulaması düzeltmeleri; pi: kurulum betiği ve servis",
+    "dosya": 21
+  },
+  {
+    "kisa": "69247c4",
+    "hash": "69247c4928f89c08cb20cc14c591a47c59038070",
+    "yazar": "estella34",
+    "tarih": "2026-11-15T20:49:01+03:00",
+    "mesaj": "Profesyonel arayüz, kimlik/yetki, robot yığını, Pi kamera ajanı ve sürüş firmware'i",
+    "dosya": 104
+  },
+  {
+    "kisa": "fb678c1",
+    "hash": "fb678c16a74818a82b176292b747f1fa8228c075",
+    "yazar": "Ömerhan Sancak",
+    "tarih": "2026-11-15T16:18:42+03:00",
+    "mesaj": "docs: commit listesi güncellendi",
+    "dosya": 1
+  },
+  {
     "kisa": "32766a6",
     "hash": "32766a662d952bc8d4d454f2f88b9b183eb1e290",
     "yazar": "Ömerhan Sancak",
