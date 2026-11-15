@@ -11,8 +11,13 @@ Wants=network-online.target
 
 [Service]
 User=depogoz_fc
+# dialout: sürüş kartı (Arduino) ve LiDAR seri portları · input: PS4 kolu (/dev/input/event*)
+# video: Jetson'a doğrudan bağlı kamera (CamArray) ve RealSense
+SupplementaryGroups=dialout input video
 WorkingDirectory=/home/depogoz_fc/bitirme/backend
 Environment=ENVANTER_DATA_DIR=/home/depogoz_fc/depogoz-veri
+# Gerçek donanım ya da simülasyon arayüzden seçilir (Ayarlar → Robot). Zorlamak için sonuna
+# --real ya da --sim ekleyin.
 ExecStart=/home/depogoz_fc/bitirme/backend/.venv/bin/depogoz serve --host 0.0.0.0 --port 8000
 Restart=on-failure
 RestartSec=3

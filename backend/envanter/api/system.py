@@ -65,11 +65,16 @@ def _storage() -> dict:
                 cap_count += 1
             except OSError:
                 pass
-    db = s.data_dir / "envanter.db"
+    # WAL kipinde verinin çoğu -wal dosyasında durabilir; ikisi birlikte sayılır.
+    db_bytes = sum(
+        f.stat().st_size
+        for f in (s.data_dir / "envanter.db", s.data_dir / "envanter.db-wal")
+        if f.exists()
+    )
     usage = shutil.disk_usage(s.data_dir)
     data = {
         "data_dir": str(s.data_dir.resolve()),
-        "db_bytes": db.stat().st_size if db.exists() else 0,
+        "db_bytes": db_bytes,
         "captures_bytes": cap_bytes,
         "captures_files": cap_count,
         "disk_free_bytes": usage.free,

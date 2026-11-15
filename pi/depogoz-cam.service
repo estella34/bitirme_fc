@@ -1,0 +1,22 @@
+# DepoGöz kamera düğümü: Raspberry Pi açılınca kamerayı ağa açar (pi/depogoz_cam.py).
+# Elle kurmak yerine `sudo ./kur.sh cam1` kullanın; kullanıcı adını ve dosyaları o yerleştirir.
+#
+# Durum:   systemctl status depogoz-cam
+# Günlük:  journalctl -u depogoz-cam -n 50
+# Ayarlar: /etc/default/depogoz-cam  (değiştirince: sudo systemctl restart depogoz-cam)
+
+[Unit]
+Description=DepoGöz kamera düğümü
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=pi
+SupplementaryGroups=video
+EnvironmentFile=-/etc/default/depogoz-cam
+ExecStart=/usr/bin/python3 /opt/depogoz-cam/depogoz_cam.py
+Restart=always
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target

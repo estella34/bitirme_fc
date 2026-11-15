@@ -96,24 +96,24 @@ export function DrivePage() {
             <p className="muted">İzleyici rolündesiniz: robotu süremezsiniz ama acil duruşa basabilirsiniz.</p>
           ) : (
             <div className="control">
+              <dl className="readouts">
+                <div>
+                  <dt>Hız</dt>
+                  <dd>{fmtNum(state?.v ?? 0, 2)} m/s</dd>
+                </div>
+                <div>
+                  <dt>Dönüş</dt>
+                  <dd>{fmtNum(((state?.w ?? 0) * 180) / Math.PI, 0)} °/s</dd>
+                </div>
+                <div>
+                  <dt>Güç sol · sağ</dt>
+                  <dd>
+                    %{Math.round((state?.duty?.[0] ?? 0) * 100)} · %{Math.round((state?.duty?.[1] ?? 0) * 100)}
+                  </dd>
+                </div>
+              </dl>
               <Joystick teleop={teleop} disabled={!link.ok || mode === "estop" || mode === "offline"} />
               <div className="control-side">
-                <dl className="readouts">
-                  <div>
-                    <dt>Hız</dt>
-                    <dd>{fmtNum(state?.v ?? 0, 2)} m/s</dd>
-                  </div>
-                  <div>
-                    <dt>Dönüş</dt>
-                    <dd>{fmtNum(((state?.w ?? 0) * 180) / Math.PI, 0)} °/s</dd>
-                  </div>
-                  <div>
-                    <dt>Sol · sağ güç</dt>
-                    <dd>
-                      %{Math.round((state?.duty?.[0] ?? 0) * 100)} · %{Math.round((state?.duty?.[1] ?? 0) * 100)}
-                    </dd>
-                  </div>
-                </dl>
                 <label className="range">
                   <span>
                     Hız sınırı <b>%{Math.round(scale * 100)}</b>

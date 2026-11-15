@@ -730,7 +730,11 @@ class RobotRuntime:
             }
             detail = snap.error or (snap.name if snap.connected else "Kol bağlı değil")
             dev = entry("gamepad", "Oyun kolu (PS4)", snap.connected, True, detail, info)
-            if not snap.connected:
+            if not self.gamepad.available:
+                # Geliştirme bilgisayarı (macOS/Windows): kol robotta değil, tarayıcıda okunur.
+                dev["state"] = "disabled"
+                dev["detail"] = "Robota bağlı kol yalnız Jetson'da (Linux) okunur"
+            elif not snap.connected:
                 dev["state"] = "offline"
             elif sim:
                 dev["state"] = "ok"

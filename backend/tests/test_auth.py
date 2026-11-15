@@ -45,6 +45,8 @@ def test_throttle_locks_and_doubles():
 def test_status_and_setup_only_once(client, anon):
     st = anon.get("/api/auth/status").json()
     assert st["setup_required"] is False and st["site_name"] and st["simulation"] is True
+    assert st["user"] is None  # oturum yok
+    assert client.get("/api/auth/status").json()["user"]["username"] == ADMIN["username"]
     r = anon.post("/api/auth/setup", json={**ADMIN, "username": "baska"})
     assert r.status_code == 409
 

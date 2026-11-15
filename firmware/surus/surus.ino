@@ -23,7 +23,7 @@
 // Seri Monitör'den elle deneme (115200, "Yeni satır"):  E 1  sonra  M 200 200  (tekerler
 // havadayken!). 0,4 sn içinde komut yinelenmezse motorlar durur; bu beklenen davranıştır.
 //
-// Ayrıntılı belge: docs/robot/SURUS_KARTI.md
+// Ayrıntılı belge: firmware/README.md
 
 #include <Arduino.h>
 #include "config.h"

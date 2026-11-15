@@ -1,5 +1,5 @@
 import { create } from "zustand";
-import { ApiError, api, setUnauthorizedHandler } from "./api";
+import { api, setUnauthorizedHandler } from "./api";
 import { appendCells, clearLive, clearMap, robotLive, setLidarPalette, setScan, trailBuf } from "./buffers";
 import { SCENE, applyTheme, currentTheme, savedTheme, type ThemeName } from "./theme";
 import type {
@@ -144,13 +144,8 @@ export const useStore = create<State>((set, get) => ({
         set({ auth: "setup" });
         return;
       }
-      try {
-        await get().signedIn(await api.me());
-      } catch (e) {
-        // 401: oturum yok. 403: parola değişikliği bekleniyor (me yine de döner; buraya düşmez).
-        if (e instanceof ApiError && e.status === 0) throw e;
-        set({ auth: "login", user: null });
-      }
+      if (authStatus.user) await get().signedIn(authStatus.user);
+      else set({ auth: "login", user: null });
     } catch (e) {
       set({ error: `Sunucuya ulaşılamadı: ${(e as Error).message}` });
       window.setTimeout(() => get().boot(), 3000);

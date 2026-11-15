@@ -27,7 +27,7 @@ from ..security import (
 from ..services.audit import audit
 from ..services.inventory import iso
 from ..services.settings_store import store
-from .deps import Principal, client_ip, current_principal
+from .deps import Principal, client_ip, current_principal, resolve_principal
 
 router = APIRouter(prefix="/auth", tags=["kimlik"])
 
@@ -85,10 +85,14 @@ def _start_session(
 
 
 @router.get("/status")
-def auth_status(session: Session = Depends(get_session)) -> dict:
-    """Giriş ekranının oturum açmadan görebildiği tek bilgi."""
+def auth_status(request: Request, session: Session = Depends(get_session)) -> dict:
+    """Giriş ekranının oturum açmadan görebildiği tek bilgi. Geçerli bir oturum varsa
+    kullanıcıyı da döndürür; böylece arayüz açılışta ayrıca 401 alacağı bir istek yapmaz."""
     general = store.general
+    principal = resolve_principal(request, session)
+    user = session.get(User, principal.user_id) if principal and principal.user_id else None
     return {
+        "user": user_dict(user) if user is not None else None,
         "setup_required": not _has_users(session),
         "site_name": general.site_name,
         "organization": general.organization,

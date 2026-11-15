@@ -19,7 +19,10 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { App } from "./App";
 
-createRoot(document.getElementById("root")!).render(
+createRoot(document.getElementById("root")!, {
+  // Yakalanmayan arayüz hatasını bileşen yığınıyla birlikte konsola yaz (sahada hata ayıklama).
+  onUncaughtError: (error, info) => console.error("Arayüz hatası:", error, info.componentStack),
+}).render(
   <StrictMode>
     <App />
   </StrictMode>,

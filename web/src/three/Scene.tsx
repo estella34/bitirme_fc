@@ -8,7 +8,7 @@ import { useStore } from "../store";
 import type { Rack, Warehouse } from "../types";
 import { w } from "./coords";
 import { MapCloud, ScanBeam } from "./MapCloud";
-import { Racks, usePalette } from "./Racks";
+import { LabelProjector, Racks, usePalette } from "./Racks";
 import { Robot, Trail } from "./Robot";
 
 /**
@@ -58,6 +58,7 @@ export function Scene() {
       <MapCloud visible={layers.map} />
       <ScanBeam visible={layers.beam} />
       <Racks />
+      <LabelProjector />
       <Robot />
       <Trail visible={layers.trail} />
       <CameraRig warehouse={warehouse} />

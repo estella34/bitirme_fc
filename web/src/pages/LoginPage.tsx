@@ -267,7 +267,6 @@ function RackArt() {
                     </g>
                   );
                 })}
-                {flagged && <rect className="art-flag" x={bx + 6} y={by + 8} width={bw - 12} height={lh - 20} />}
                 <rect className="art-tag" x={bx + bw / 2 - 20} y={by + lh - 13} width={40} height={10} />
               </g>
             );
@@ -284,6 +283,7 @@ function RackArt() {
             ))}
           </g>
         ))}
+        <rect className="art-flag" x={x0 + 3 * bw + 12} y={y0 + lh + 4} width={bw - 24} height={lh - 26} />
         <rect className="art-floor" x={0} y={H - 44} width={W} height={44} />
         <rect className="art-line" x={0} y={H - 44} width={W} height={7} />
         <rect className="art-scan" x={-80} y={y0 - 50} width={90} height={H - y0 + 6} />

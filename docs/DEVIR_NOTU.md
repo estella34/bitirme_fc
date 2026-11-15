@@ -1,9 +1,9 @@
 # Devir notu: profesyonel arayüz + robot yığını (15 Kasım 2026)
 
 > Bu not, işi devralacak kişi ya da yapay zekâ içindir. **Önce bunu okuyun.**
-> Dal: `ozellik/profesyonel-arayuz-robot` (henüz `main`'e birleştirilmedi).
-> Çalışma yarıda kesildi: arka uç bitti ve test edildi; arayüz yazıldı ama **tarayıcıda denenmedi**;
-> diğer belgeler **henüz güncellenmedi**. Aşağıdaki "Kalan işler" sırayla yapılmalı.
+> Dal: `ozellik/profesyonel-arayuz-robot` (henüz `main`'e birleştirilmedi; birleştirmeden önce kullanıcıya sorun).
+> Durum: arka uç bitti ve test edildi; arayüz tarayıcıda (simülasyonla) sayfa sayfa doğrulandı.
+> **Gerçek donanımda hiçbir şey denenmedi.** Kalan iş belgelerdir: aşağıda "Kalan işler".
 
 ## Donanım (kullanıcının 15 Kasım'da bildirdiği güncel durum)
 
@@ -34,6 +34,7 @@
 | Göz eşleme | Kod → raf gözü: adres etiketi / stok listesi / açık bilgi; çok gözlü kare | `services/association.py`, `services/capture.py` |
 | Firmware | Arduino Uno sürüş kartı; BTS7960 / L298N / PWM+DIR; bekçi, rampa, sağlama | `firmware/surus/` (ayarlar `config.h`) |
 | Arayüz | Giriş ekranı, sol menü, Genel bakış, Sürüş ve görev, Taramalar, Envanter, Kameralar, Cihazlar, Ayarlar | `web/src/` |
+| Kurulum | Pi kurulum betiği ve servisi; Jetson servisine seri port / kol grupları | `pi/kur.sh`, `pi/depogoz-cam.service`, `jetson/depogoz.service` |
 
 Seri protokol `backend/envanter/robot/protocol.py` ve `firmware/surus/surus.ino` başında yazılı.
 Eski "Demo taramayı başlat" kaldırıldı; yerine simülasyonda **tam tur** görevi var.
@@ -47,10 +48,14 @@ Eski "Demo taramayı başlat" kaldırıldı; yerine simülasyonda **tam tur** g�
 - Firmware: `surus.ino`'nun **aynısı** bilgisayarda derlenip Jetson tarafındaki sürücüyle konuşturuldu
   (`backend/tests/test_firmware.py`; üç sürücü türünün pin mantığı dahil).
 - Pi ajanı: sahte kamerayla gerçek HTTP üzerinden uçtan uca (ajan → merkez → kod çözme → mutabakat).
-- Arayüz: TypeScript denetimi temiz, `npm run build` başarılı.
+- Arayüz: TypeScript denetimi temiz, `npm run build` başarılı. Tarayıcıda simülasyonla denendi: giriş ve ilk
+  kurulum, Genel bakış, Dijital ikiz, Sürüş ve görev (klavye / ekran kumandasıyla sürüş, acil dur), Taramalar,
+  Envanter, Kameralar, Cihazlar, Ayarlar (robot, kameralar, depo düzeni, kullanıcılar, denetim, sistem) ve
+  telefon genişliği (375 px, yatay taşma yok).
 
 **Doğrulanmadı (dürüst liste)**
-- **Arayüz tarayıcıda hiç açılmadı.** Görsel düzen, giriş akışı, sürüş ekranı denenmedi. İlk iş bu.
+- Arayüz yalnız simülasyonla ve masaüstü tarayıcıda denendi; Jetson'daki tarayıcıda ve gerçek kameralarla denenmedi.
+- `pi/kur.sh` yalnız sözdizimi denetiminden geçti (`bash -n`); bir Raspberry Pi'de hiç çalıştırılmadı.
 - **Gerçek donanımın hiçbiri denenmedi** (araç yanımızda değildi): Arduino, LiDAR, RealSense, Pi kameralar, PS4 kolu.
 - Firmware **AVR için derlenmedi** (bu Mac'te Rosetta yok; `arduino-cli`'nin derleyicisi Intel). İlk yüklemede derleme hatası çıkabilir.
 - picamera2 ile gerçek IMX519 (odak denetimi için Arducam libcamera paketleri gerekir).
@@ -60,18 +65,25 @@ Eski "Demo taramayı başlat" kaldırıldı; yerine simülasyonda **tam tur** g�
 
 ## Kalan işler (sırayla)
 
-1. **Arayüzü tarayıcıda doğrula:** `.claude/launch.json` → `depogoz-sim` (ya da aşağıdaki komut). İlk kurulum
-   ekranında yönetici oluştur; her sayfayı gez; Genel bakış → "Simülasyon turunu başlat"; Sürüş ekranında
-   klavyeyle sür. Görsel/işlevsel hataları düzelt.
-2. **Belgeleri güncelle** (hâlâ eski düzeni anlatıyorlar): `README.md`, `docs/GUNCEL_DURUM.md`,
-   `docs/CALISMA_REHBERI.md`, `docs/YAZILIM.md`, `docs/KARARLAR.md` (yeni kararlar: Pi kameralar, kimlik,
-   robot yığını + simülasyon, seri protokol, ROS kullanılmaması), `docs/donanim/DONANIM_ENVANTERI.md`.
-3. **Eksik kurulum dosyaları:** `pi/kur.sh` + `pi/depogoz-cam.service` + `docs/pi/KAMERA_DUGUMU.md`
-   (config.txt: `camera_auto_detect=0`, `dtoverlay=imx519`; odak için Arducam `install_pivariety_pkgs.sh`);
-   `firmware/README.md` (yükleme, pin tablosu); `docs/robot/DEVREYE_ALMA.md` (sahada adım adım deneme listesi).
-4. **`jetson/depogoz.service` güncelle:** `SupplementaryGroups=dialout input` (seri port + kol),
-   Jetson'da `pip install -e .` yeniden (yeni bağımlılıklar: `pyserial`, `httpx`; RealSense için `.[realsense]`).
-5. Hafıza/dal: doğrulama bitince `main`'e birleştir (kullanıcıya sor).
+1. **Eksik belgeleri yaz** (koddan bu yollara atıf var, dosyalar henüz yok):
+   - `docs/pi/KAMERA_DUGUMU.md`: Pi 3 + IMX519 kurulumu. `sudo ./kur.sh cam1 [--key ..] [--overlay] [--hostname]`;
+     `config.txt`: `camera_auto_detect=0`, `dtoverlay=imx519`; odak denetimi için Arducam
+     `install_pivariety_pkgs.sh -p libcamera_dev` ve `-p libcamera_apps`; bilgisayar adları `depogoz-cam1..4`;
+     tam çözünürlük alınamazsa `dtoverlay=vc4-kms-v3d,cma-320`; denetim `http://<pi>:8080`.
+   - `firmware/README.md`: yükleme (`arduino-cli compile` / `upload --fqbn arduino:avr:uno firmware/surus`),
+     `config.h`'daki sürücü türü ve pin tablosu, Seri Monitör'den elle deneme, `firmware/host_test` ile kartsız test.
+   - `docs/robot/DEVREYE_ALMA.md`: sahada sırayla deneme listesi (tekerler havada: yön ve en küçük PWM →
+     bekçi / acil duruş → LiDAR → engel koruması → hız ve dönüş verimi ölçümü → kol → kameralar → elle tarama →
+     koridor taraması; tarayıcıdaki kol için HTTPS: `depogoz serve --ssl-certfile .. --ssl-keyfile ..`).
+2. **Eski belgeleri güncelle** (hâlâ CamArray'li, girişsiz, "Demo taramayı başlat"lı düzeni anlatıyorlar):
+   `README.md`, `docs/GUNCEL_DURUM.md`, `docs/CALISMA_REHBERI.md`, `docs/YAZILIM.md` ("Kimlik doğrulama yok"
+   artık yanlış), `docs/KARARLAR.md` (yeni kararlar: Pi kamera düğümleri, kimlik / roller, robot yığını +
+   simülasyon, seri protokol, ROS kullanılmaması), `docs/donanim/DONANIM_ENVANTERI.md`.
+3. **Jetson'da güncelleme:** `git pull`, `backend/.venv/bin/pip install -e .` (yeni bağımlılıklar: `pyserial`,
+   `httpx`; RealSense için `.[realsense]`), `web` derlemesi, `jetson/depogoz.service` yeniden kopyalanır
+   (`SupplementaryGroups=dialout input video` eklendi). İlk yönetici: tarayıcıdaki kurulum ekranı ya da
+   `depogoz create-admin <ad>`.
+4. Doğrulama bitince `main`'e birleştir (önce kullanıcıya sor).
 
 ## Çalıştırma
 
@@ -94,5 +106,5 @@ tarayıcıdaki ilk kurulum ekranından ya da `depogoz create-admin <ad>` ile olu
 
 - Homebrew ile `python@3.11` (eski sanal ortam buna bakıyordu), `uv` ve `arduino-cli` kuruldu;
   `arduino-cli` AVR çekirdeğini `~/Library/Arduino15` altına indirdi (Rosetta olmadan derleyemiyor).
-- `var.nosync/sim/` oluşturuldu (simülasyon verisi; git'e girmez). İçindeki `YEREL_TEST_HESABI.txt`
-  yerel deneme için üretilmiş kullanıcı adı/paroladır; hesap henüz oluşturulmadı.
+- `var.nosync/sim/` oluşturuldu (simülasyon verisi; git'e girmez). Buradaki yerel yönetici hesabı kullanıcıya
+  aittir; parolası hiçbir dosyada yazılı değildir.

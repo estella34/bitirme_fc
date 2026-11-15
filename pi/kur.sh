@@ -1,0 +1,106 @@
+#!/usr/bin/env bash
+# DepoGöz kamera düğümünü bir Raspberry Pi'ye kurar (Raspberry Pi OS Bookworm ya da Bullseye).
+#
+# Kullanım (Pi üzerinde, bu klasörde):
+#   sudo ./kur.sh cam1                 # kimliği cam1 olan düğümü kur ve başlat
+#   sudo ./kur.sh cam2 --key GIZLI     # Jetson'la paylaşılan anahtarı da ayarla
+#   sudo ./kur.sh cam3 --overlay       # config.txt'ye IMX519 satırlarını da ekle (yeniden başlatma ister)
+#   sudo ./kur.sh cam4 --hostname      # bilgisayar adını depogoz-cam4 yap
+#
+# Ne yapar:
+#   1. python3-picamera2 paketini kurar
+#   2. depogoz_cam.py dosyasını /opt/depogoz-cam altına koyar
+#   3. /etc/default/depogoz-cam dosyasına kamera kimliğini (ve anahtarı) yazar
+#   4. depogoz-cam servisini kurar ve açılışta başlayacak şekilde etkinleştirir
+#
+# Ne YAPMAZ: Arducam'ın odak denetimi paketlerini kurmaz (docs/pi/KAMERA_DUGUMU.md §3),
+# ağ ayarlarına dokunmaz. Birden fazla kez çalıştırılabilir.
+
+set -euo pipefail
+
+usage() { sed -n '2,17p' "$0"; exit "${1:-0}"; }
+
+CAM_ID=""
+KEY=""
+OVERLAY=0
+SET_HOSTNAME=0
+while [[ $# -gt 0 ]]; do
+    case "$1" in
+        cam[0-9]*) CAM_ID="$1" ;;
+        --key) KEY="${2:?--key bir değer ister}"; shift ;;
+        --overlay) OVERLAY=1 ;;
+        --hostname) SET_HOSTNAME=1 ;;
+        -h|--help) usage ;;
+        *) echo "Bilinmeyen seçenek: $1" >&2; usage 1 ;;
+    esac
+    shift
+done
+
+[[ -n "$CAM_ID" ]] || { echo "Kamera kimliği gerekli (cam1, cam2, ...)." >&2; usage 1; }
+[[ $EUID -eq 0 ]] || { echo "sudo ile çalıştırın: sudo ./kur.sh $CAM_ID" >&2; exit 1; }
+
+HERE="$(cd "$(dirname "$0")" && pwd)"
+RUN_USER="${SUDO_USER:-pi}"
+log() { printf '\n\033[1;32m==> %s\033[0m\n' "$*"; }
+
+log "Paketler kuruluyor (python3-picamera2)"
+apt-get update
+DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends python3-picamera2 python3-pil
+
+log "Ajan /opt/depogoz-cam altına kopyalanıyor"
+install -D -m 755 "$HERE/depogoz_cam.py" /opt/depogoz-cam/depogoz_cam.py
+
+log "Ayar dosyası: /etc/default/depogoz-cam"
+CONF=/etc/default/depogoz-cam
+touch "$CONF"
+chmod 640 "$CONF"            # anahtar içerebilir: yalnız root ve servis kullanıcısı okusun
+chgrp "$RUN_USER" "$CONF" 2>/dev/null || true
+set_conf() {  # set_conf ANAHTAR DEĞER: satır varsa değiştir, yoksa ekle
+    if grep -q "^$1=" "$CONF"; then
+        sed -i "s|^$1=.*|$1=$2|" "$CONF"
+    else
+        echo "$1=$2" >> "$CONF"
+    fi
+}
+set_conf DEPOGOZ_CAM_ID "$CAM_ID"
+[[ -n "$KEY" ]] && set_conf DEPOGOZ_KEY "$KEY"
+grep -q "^DEPOGOZ_PORT=" "$CONF" || echo "DEPOGOZ_PORT=8080" >> "$CONF"
+
+log "Servis kuruluyor (kullanıcı: $RUN_USER)"
+sed "s/^User=.*/User=$RUN_USER/" "$HERE/depogoz-cam.service" > /etc/systemd/system/depogoz-cam.service
+usermod -aG video "$RUN_USER"
+systemctl daemon-reload
+systemctl enable depogoz-cam
+
+if [[ $SET_HOSTNAME -eq 1 ]]; then
+    log "Bilgisayar adı: depogoz-$CAM_ID"
+    hostnamectl set-hostname "depogoz-$CAM_ID"
+fi
+
+REBOOT=0
+if [[ $OVERLAY -eq 1 ]]; then
+    BOOT=/boot/firmware/config.txt
+    [[ -f "$BOOT" ]] || BOOT=/boot/config.txt
+    log "Kamera ayarı: $BOOT (yedek: $BOOT.depogoz-yedek)"
+    [[ -f "$BOOT.depogoz-yedek" ]] || cp "$BOOT" "$BOOT.depogoz-yedek"
+    if grep -q "^camera_auto_detect=" "$BOOT"; then
+        sed -i "s/^camera_auto_detect=.*/camera_auto_detect=0/" "$BOOT"
+    else
+        echo "camera_auto_detect=0" >> "$BOOT"
+    fi
+    if ! grep -q "^dtoverlay=imx519" "$BOOT"; then
+        grep -q "^\[all\]" "$BOOT" || echo "[all]" >> "$BOOT"
+        echo "dtoverlay=imx519" >> "$BOOT"
+    fi
+    REBOOT=1
+fi
+
+if [[ $REBOOT -eq 1 ]]; then
+    log "Bitti. Kamera ayarının etkinleşmesi için yeniden başlatın: sudo reboot"
+else
+    systemctl restart depogoz-cam
+    sleep 3
+    systemctl --no-pager --lines=5 status depogoz-cam || true
+    IP="$(hostname -I | awk '{print $1}')"
+    log "Bitti. Denetim: tarayıcıda http://$IP:8080  ·  DepoGöz'de Cihazlar sayfasında $CAM_ID görünmeli"
+fi

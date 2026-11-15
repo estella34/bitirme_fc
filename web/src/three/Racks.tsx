@@ -1,12 +1,13 @@
-import { Edges, Html } from "@react-three/drei";
+import { Edges } from "@react-three/drei";
 import { useFrame, type ThreeEvent } from "@react-three/fiber";
-import { createContext, memo, useContext, useEffect, useMemo, useRef, type ReactElement, type RefObject } from "react";
-import { type Group, MeshBasicMaterial, MeshStandardMaterial, type Object3D } from "three";
-import { STATUS, hash01 } from "../format";
+import { memo, useEffect, useMemo, type ReactElement } from "react";
+import { MeshBasicMaterial, MeshStandardMaterial, Vector3 } from "three";
+import { hash01 } from "../format";
 import { useStore } from "../store";
 import { SCENE, type ScenePalette } from "../theme";
 import type { LocationState, Rack } from "../types";
 import { deg, w } from "./coords";
+import { anchors } from "./labels";
 
 const BEAM_H = 0.07;
 const DECK_Z = 0.09; // kolinin oturduğu yükseklik (göz tabanına göre)
@@ -49,13 +50,6 @@ function applyPalette(p: ScenePalette) {
 }
 applyPalette(SCENE.dark);
 
-/**
- * Etiket gizleme: raf tabelaları ve göz etiketleri HTML olduğu için derinlik testine girmez.
- * drei Html'in `occlude` özelliği, bu gruptaki raf/koli geometrisine ışın atıp arkada kalan
- * etiketi gizler. Kenar çizgileri (Edges) ışın hedefi değildir; aksi hâlde çizgi eşiği
- * yüzünden etiketler gereksiz yere kaybolur.
- */
-const OccluderContext = createContext<RefObject<Group | null> | null>(null);
 const noRaycast = () => null;
 
 /** Etkin temanın 3B paleti. */
@@ -93,23 +87,39 @@ export function Racks() {
     if (!reduced) mat.missing.opacity = 0.12 + 0.16 * (0.5 + 0.5 * Math.sin(clock.elapsedTime * 3.2));
   });
 
-  const occluders = useRef<Group>(null);
   if (!racks) return null;
   return (
-    <OccluderContext.Provider value={occluders}>
-      <group ref={occluders}>
-        {racks.map((r) => (
-          <RackModel key={r.id} rack={r} />
-        ))}
-      </group>
-    </OccluderContext.Provider>
+    <group>
+      {racks.map((r) => (
+        <RackModel key={r.id} rack={r} />
+      ))}
+    </group>
   );
 }
 
-function useOccluders(): RefObject<Object3D>[] | undefined {
-  const ref = useContext(OccluderContext);
-  // Grup, etiketlerden önce bağlanır; ilk karede ref doludur.
-  return ref ? [ref as RefObject<Object3D>] : undefined;
+const projected = new Vector3();
+
+/**
+ * HTML etiketlerini (components/SceneLabels.tsx) her karede sahnedeki konumlarına taşır.
+ * Kameranın arkasında kalan etiket gizlenir; yakındaki etiket uzaktakinin üstünde durur.
+ */
+export function LabelProjector() {
+  useFrame(({ camera, size }) => {
+    for (const { pos, el } of anchors.values()) {
+      projected.set(pos[0], pos[1], pos[2]).project(camera);
+      const visible = projected.z > -1 && projected.z < 1 && Math.abs(projected.x) < 1.3 && Math.abs(projected.y) < 1.3;
+      if (!visible) {
+        if (el.style.display !== "none") el.style.display = "none";
+        continue;
+      }
+      const x = (projected.x * 0.5 + 0.5) * size.width;
+      const y = (-projected.y * 0.5 + 0.5) * size.height;
+      el.style.display = "";
+      el.style.transform = `translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,0)`;
+      el.style.zIndex = String(Math.round((1 - projected.z) * 1e5));
+    }
+  });
+  return null;
 }
 
 const RackModel = memo(function RackModel({ rack }: { rack: Rack }) {
@@ -117,7 +127,6 @@ const RackModel = memo(function RackModel({ rack }: { rack: Rack }) {
   const height = rack.levels * rack.level_height_m + 0.12;
   const d = rack.depth_m;
   const locIds = useMemo(() => rack.locations.map((l) => l.id), [rack.locations]);
-  const occlude = useOccluders();
 
   const frame = useMemo(() => {
     const parts: ReactElement[] = [];
@@ -158,14 +167,6 @@ const RackModel = memo(function RackModel({ rack }: { rack: Rack }) {
   return (
     <group position={w(rack.x, rack.y, 0)} rotation-y={deg(rack.yaw_deg)}>
       {frame}
-      <Html
-        position={[0.05, height + 0.3, 0]}
-        zIndexRange={[5, 0]}
-        occlude={occlude}
-        style={{ pointerEvents: "none" }}
-      >
-        <div className="rack-sign">{rack.code}</div>
-      </Html>
       {locIds.map((id) => (
         <LocationCell key={id} id={id} rack={rack} />
       ))}
@@ -180,7 +181,6 @@ function LocationCell({ id, rack }: { id: number; rack: Rack }) {
   const select = useStore((s) => s.select);
   const hover = useStore((s) => s.hover);
   const palette = usePalette();
-  const occlude = useOccluders();
   if (!loc) return null;
 
   const bay = rack.bay_width_m;
@@ -233,21 +233,6 @@ function LocationCell({ id, rack }: { id: number; rack: Rack }) {
           <Edges color={selected ? palette.beam : palette.hover} threshold={10} renderOrder={2} raycast={noRaycast} />
         )}
       </mesh>
-      {(selected || hovered) && (
-        <Html
-          // Üstteki kirişin önünde ve biraz üstünde: kirişin içine düşerse ışın onu gizler.
-          position={[cx, base + lh + 0.06, 0.14]}
-          center
-          zIndexRange={[6, 0]}
-          occlude={occlude}
-          style={{ pointerEvents: "none" }}
-        >
-          <div className={`cell-tag${selected ? " is-selected" : ""}`}>
-            <b>{loc.code}</b>
-            <i style={{ background: loc.status ? STATUS[loc.status].color : STATUS.pending.color }} />
-          </div>
-        </Html>
-      )}
     </group>
   );
 }

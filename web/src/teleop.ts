@@ -13,7 +13,7 @@
  *
  * Not: Tarayıcılar Gamepad API'sini yalnız güvenli bağlamda (https ya da localhost) açabilir.
  * Jetson'a http://<ip>:8000 ile bağlanınca kol görünmüyorsa: kolu doğrudan Jetson'a bağlayın
- * ya da sunucuyu HTTPS ile başlatın (docs/robot/SURUS.md).
+ * ya da sunucuyu HTTPS ile başlatın (docs/robot/DEVREYE_ALMA.md).
  */
 import type { TeleopState } from "./types";
 

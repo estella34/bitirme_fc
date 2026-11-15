@@ -1,6 +1,7 @@
 import { Suspense, lazy, useEffect } from "react";
 import { Overlay } from "./components/Overlay";
 import { SceneBoundary } from "./components/SceneBoundary";
+import { SceneLabels } from "./components/SceneLabels";
 import { SidePanel } from "./components/SidePanel";
 import { CameraPage } from "./pages/CameraPage";
 import { DecodePage } from "./pages/DecodePage";
@@ -70,6 +71,7 @@ function TwinPage() {
         ) : (
           <p className="stage-msg">Depo verisi bekleniyor…</p>
         )}
+        {hasTwin && <SceneLabels />}
         {hasTwin && <Overlay />}
       </div>
       <SidePanel />

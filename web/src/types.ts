@@ -15,6 +15,8 @@ export interface User {
 }
 
 export interface AuthStatus {
+  /** Geçerli oturum varsa kullanıcı; yoksa null. */
+  user: User | null;
   setup_required: boolean;
   site_name: string;
   organization: string;
