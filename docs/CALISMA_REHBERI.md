@@ -1,6 +1,6 @@
 # DepoGöz: çalışma rehberi (ekip için)
 
-> Son güncelleme: 29 Ekim 2026 (§8 kamera bağlantısı 15 Kasım'da güncellendi). Genel durum özeti: [GUNCEL_DURUM.md](GUNCEL_DURUM.md).
+> Son güncelleme: 16 Kasım 2026 (yeni arayüz, robot yazılımı ve Pi kamera düğümleri için §1, §4–§8 güncellendi). Genel durum özeti: [GUNCEL_DURUM.md](GUNCEL_DURUM.md).
 > Bu dosya, Jetson'a bağlanıp proje üzerinde çalışmak için gereken her şeyi anlatıyor.
 > **Şifreler burada yok**; ayrıca söylenir.
 
@@ -13,7 +13,8 @@
 - **DepoGöz sunucusu:**
   - Jetson'da `depogoz` adlı systemd servisi olarak çalışıyor, açılışta kendiliğinden başlıyor.
   - Port **8000**.
-- **Arayüz:** Tarayıcıda `http://<jetson-ip>:8000`.
+- **Arayüz:** Tarayıcıda `http://<jetson-ip>:8000`. **Giriş gerekir**; hiç kullanıcı yokken ilk kurulum ekranı yönetici hesabını oluşturur. Parola unutulursa Jetson'da `cd ~/bitirme/backend && .venv/bin/depogoz reset-password KULLANICI_ADI`.
+- **Yazılımın bütünü:** [YAZILIM.md](YAZILIM.md). **Robotu sahada devreye alma:** [robot/DEVREYE_ALMA.md](robot/DEVREYE_ALMA.md). **Pi kamera düğümleri:** [pi/KAMERA_DUGUMU.md](pi/KAMERA_DUGUMU.md).
 
 ## 2. Ağ ve IP adresleri
 
@@ -77,8 +78,13 @@ Kodun ana kaynağı GitHub deposu. Önerilen akış:
    ```
 3. **Python (arka uç) değiştiyse:**
    ```bash
-   cd ~/bitirme/backend && .venv/bin/python -m pytest -q     # testler (31+ test)
+   cd ~/bitirme/backend && .venv/bin/pip install -e ".[realsense]"   # bağımlılık değiştiyse (pyserial, httpx, pyrealsense2)
+   .venv/bin/python -m pytest -q                                      # testler (160+ test, ~1 dk)
    sudo systemctl restart depogoz
+   ```
+   Servis dosyası (`jetson/depogoz.service`) değiştiyse yeniden kopyalayın:
+   ```bash
+   sudo cp ~/bitirme/jetson/depogoz.service /etc/systemd/system/ && sudo systemctl daemon-reload && sudo systemctl restart depogoz
    ```
 4. **Arayüz (web/) değiştiyse:** Arayüz Jetson'da derleniyor. Node.js `~/.local/node` altında kurulu.
    ```bash
@@ -93,9 +99,12 @@ Kodun ana kaynağı GitHub deposu. Önerilen akış:
 
 | Klasör | İçerik |
 |---|---|
-| `backend/` | Sunucu (Python 3.10, FastAPI, SQLite): kod okuma (zxing-cpp), mutabakat, kamera, demo simülasyonu. Jetson'da sanal ortamı `backend/.venv`. |
-| `web/` | Arayüz (React + three.js): 3B dijital ikiz, Kameralar, İnceleme, Taramalar, Okuma testi |
+| `backend/` | Sunucu (Python 3.10, FastAPI, SQLite): kimlik ve yetki, kod okuma (zxing-cpp), mutabakat, robot denetimi (sürüş, engel koruması, görevler), simülasyon. Jetson'da sanal ortamı `backend/.venv`. |
+| `web/` | Arayüz (React + three.js): Genel bakış, Dijital ikiz, Sürüş ve görev, Taramalar, İnceleme, Envanter, Kameralar, Cihazlar, Okuma testi, Ayarlar |
+| `pi/` | Raspberry Pi kamera ajanı (`depogoz_cam.py`), kurulum betiği (`kur.sh`) ve servis dosyası |
+| `firmware/` | Arduino Uno sürüş kartı firmware'i (`surus/`; ayarlar `config.h`) |
 | `jetson/` | Jetson kurulum betikleri (`scripts/kurulum_sonrasi.sh`, `saglik_kontrolu.sh`) ve `depogoz.service` |
+| `araclar/` | Ağ testi (`ag_testi/`), proje günlüğü için commit listesi üreticisi |
 | `mekanik/` | Teleskopik direk tasarımları (OpenSCAD), STL ve A1 baskı tablaları (.3mf) |
 | `docs/` | Kararlar, Jetson kurulum rehberi, malzeme ve alışveriş listeleri |
 
@@ -106,12 +115,27 @@ Jetson'da veri (veritabanı ve fotoğraflar) `~/depogoz-veri` altında durur.
 .venv/bin/depogoz print-sheet -o test.pdf     # yazdırılabilir A4 barkod/QR test sayfası
 .venv/bin/depogoz benchmark --code KL-992104  # hasarlı QR okuma dayanıklılık testi
 .venv/bin/depogoz demo-world                  # demo deposunu veritabanına ekle
+.venv/bin/depogoz ports                       # takılı USB seri aygıtlar (sürüş kartı, LiDAR)
+.venv/bin/depogoz users                       # kullanıcılar
+.venv/bin/depogoz create-admin AD             # yönetici oluştur (parolayı sorar)
+.venv/bin/depogoz reset-password AD           # parolayı değiştir, açık oturumları kapat
 ```
 Test sayfası arayüzden de alınabilir: `http://<ip>:8000/api/test-sheet` (PDF) ya da `?format=png`.
 
 ## 6. Kameralar
 
-### CSI kameralar (Arducam CamArray + 4 × IMX519 16 MP)
+### Raf kameraları: Raspberry Pi düğümleri (güncel düzen, K-009 / K-011)
+- **Bağlantı:** 4 × Arducam IMX519, her biri CSI ile kendi Raspberry Pi 3'üne. Pi'ler Ethernet ile TP-Link router'a, router Jetson'a.
+- **Yazılım:** Her Pi'de `depogoz-cam` servisi (`pi/depogoz_cam.py`) kamerayı ağa açar; Jetson kareyi çeker ve çözer. Kurulum, ağ ve sorun giderme: [pi/KAMERA_DUGUMU.md](pi/KAMERA_DUGUMU.md).
+- **Görüntüye bakmak:** DepoGöz → **Kameralar** ya da doğrudan `http://<pi-adresi>:8080`.
+- **Hızlı kontrol:**
+  ```bash
+  curl http://<pi-adresi>:8080/api/status         # ajan yanıt veriyor mu
+  ssh <kullanıcı>@<pi-adresi> 'systemctl status depogoz-cam; rpicam-hello --list-cameras'
+  ```
+- ⚠️ Gerçek kamerayla henüz denenmedi. Kit (B0388) kameraları HAT olmadan çalışmayabilir (S-006).
+
+### Eski düzen: CSI kameralar Jetson'da (Arducam CamArray + 4 × IMX519 16 MP)
 - **Bağlantı:** 4 kamera → CamArray adaptörü (UC-512 Rev D2) → tek yassı kablo → Jetson'ın kamera girişi.
 - **Güç:** Adaptörün 6 delikli soketi Jetson'ın 40 pinli başlığının **1–6 numaralı pinlerine** takılır. Adaptördeki **3.3V** yazısı **1 numaralı pine** gelmeli.
 - ⚠️ **Adaptör ile Jetson arasındaki kablonun yönü önemli.** Ters takılınca kameralar kontrol komutlarına cevap veriyor ama **görüntü gelmiyor**.
@@ -135,9 +159,9 @@ Test sayfası arayüzden de alınabilir: `http://<ip>:8000/api/test-sheet` (PDF)
 
 ### Intel RealSense D435 (derinlik kamerası)
 - **Doğru giriş:** Jetson'ın **USB-A (USB 3.2)** girişlerinden birine, **USB 3 destekli** kabloyla takılmalı. USB-C girişi USB 2.0 hızında; orada bağlantı yavaş ve kopuyor.
-- **Python kütüphanesi:** `pyrealsense2` pip'ten kuruluyor; Jetson için hazır paketi var, denendi.
-- **Kalan adım:** Normal kullanıcının kameraya erişebilmesi için udev kuralı eklenecek (sudo gerekiyor). Henüz yapılmadı.
-- **Amaç:** Henüz kararlaştırılmadı. Rafa mesafe ölçmek, koli saymak ya da engel algılamak için kullanılabilir.
+- **Python kütüphanesi:** `pyrealsense2` pip'ten kuruluyor; Jetson için hazır paketi var, denendi. DepoGöz'de isteğe bağlı bağımlılık: `pip install -e ".[realsense]"`.
+- **Kalan adım:** Sunucunun kameraya erişebilmesi için udev kuralı eklenecek (sudo gerekiyor). Komutlar: [robot/DEVREYE_ALMA.md](robot/DEVREYE_ALMA.md) §7.
+- **Amaç (15 Kasım):** Robotun önünde engel koruması (LiDAR'ın göremediği alçak ve yüksek engeller) ve sürüş ekranındaki ön görüş. Yazılım hazır, gerçek kamerayla denenmedi.
 
 ## 7. Bilinen tuzaklar (önemli)
 
@@ -149,6 +173,8 @@ Test sayfası arayüzden de alınabilir: `http://<ip>:8000/api/test-sheet` (PDF)
    - Snap sistemi `snapd 24724` sürümünde sabitlendi; yeni sürüm Chromium'u açtırmıyordu.
 4. **`pkill -f "..."` komutunu SSH ile verirken dikkat.** Desen, komutun kendi satırına da uyuyor ve SSH oturumunu öldürüyor. `pkill -x <ad>` kullanın.
 5. **SSH'tan kapatma ve servis yeniden başlatma şifre ister.** `ssh -t` ile verin (bkz. 3. bölüm).
+   - **Sürüş kartı, LiDAR ya da kol "bağlı değil" görünüyorsa** önce servis dosyasına bakın: sunucunun `dialout` (seri port), `input` (kol) ve `video` gruplarında çalışması gerekir. Güncel `jetson/depogoz.service` bunu sağlar; eski kopya kuruluysa yeniden kopyalayın (§4).
+   - **Seri port adları değişir** (`/dev/ttyACM0` bugün Arduino, yarın LiDAR olabilir). DepoGöz kartları USB kimliğinden bulur; elle port yazmayın, `depogoz ports` ile bakın.
 6. **Firmware** 36.4.7. Açılış bölümü küçük olduğu için otomatik firmware güncellemesi yer bulamıyor; gerekirse NVIDIA'nın elle yöntemiyle yapılıyor (Jetson'da `/opt/ota_package/t23x/TEGRA_BL_3767_super.Cap`).
 7. **Güç butonu** (ONPOW, radyatörün altındaki buton başlığına bağlı) açar ama kendi başına kapatmaz:
    - GNOME güç tuşunu üstüne alıyor (`systemd-inhibit --list` → `gsd-media-keys ... handle-power-key`). Bu yüzden `logind.conf`'taki `HandlePowerKey` işlemiyor; GNOME'un ayarında da "kapat" seçeneği yok (`gsettings ... power-button-action` yalnız `nothing/suspend/hibernate/interactive` alır).
@@ -170,15 +196,17 @@ Test sayfası arayüzden de alınabilir: `http://<ip>:8000/api/test-sheet` (PDF)
   - Motor: 5840-31ZY enkoderli 12 V 40 RPM, sonsuz vida (kendini kilitliyor).
   - Sürücü: BTS7960. İp: 1,2 mm Dyneema.
   - Liste: `docs/donanim/ALISVERIS_LISTESI.md`.
-- **Hareket eden kameralar için plan:** CSI kablosu uzayıp kısalan direkte çalışmaz. Karar açık (K-009):
+- **Direk şu an sabit kullanılıyor** (15 Kasım); kameralar sabit yüksekliklerde. Aşağıdaki teleskopik direk planı sonraya kaldı.
+- **Kameraların bağlantısı (K-009, 15 Kasım'da karara bağlandı):** CSI kablosu uzayıp kısalan direkte çalışmaz.
   - ~~3 Pi Zero + USB ağ bağlantısı~~: 17 Ekim'de elendi (tek çekirdek, Wi-Fi yok, SD kart sorunları).
-  - **Güncel öneri (5 Kasım):** 4 × Raspberry Pi 3, kameralar CSI ile Pi'lere; Pi'ler ve Orin TP-Link router'a Ethernet ile. Router'ın WAN portu test aracıyla sınanacak: `araclar/ag_testi/README.md`.
+  - **Seçilen düzen:** 4 × Raspberry Pi 3, kameralar CSI ile Pi'lere; Pi'ler ve Orin TP-Link router'a Ethernet ile. Donanım bu düzende bağlandı; yazılımı §6'da. Router'ın WAN portu test aracıyla sınanacak: `araclar/ag_testi/README.md`.
   - ⚠️ Kitteki (B0388) kameralar HAT olmadan Pi'ye bağlanamayabilir; önce bir Pi'de `rpicam-hello --list-cameras`.
-- **ESP32:** Direk kontrolcüsü olarak düşünülüyor: motor, enkoder, limit anahtarları, akım koruması, LED. Ara rapor "Arduino sınıfı kart" diyor; karar K-010.
-- **Sıradaki işler:**
-  1. CamArray bağlantısını düzeltmek.
-  2. QR okuma testi (0,5 / 1 / 1,5 m).
-  3. Pi 3 + kamera denemesi ve ağ testi (K-009).
-  4. Direğin montajı ve motor braketi.
-  5. RealSense'in kullanım amacı.
-  6. Robot şasesi ve LiDAR.
+- **Taban kontrolcüsü:** motor sürücülerinin üstündeki Arduino Uno (K-014; firmware `firmware/surus`).
+- **ESP32:** Direk kontrolcüsü olarak düşünülüyor: motor, enkoder, limit anahtarları, akım koruması, LED. Ara rapor "Arduino sınıfı kart" diyor; karar K-010 (teleskopik direğe geçilince).
+- **Sıradaki işler** (güncel liste [GUNCEL_DURUM.md](GUNCEL_DURUM.md)'de):
+  1. Yeni yazılımı Jetson'a çekmek ve robotu sırayla devreye almak: [robot/DEVREYE_ALMA.md](robot/DEVREYE_ALMA.md).
+  2. Pi 3 + kamera denemesi (S-006), ajan kurulumu ve ağ testi.
+  3. QR okuma testi (0,5 / 1 / 1,5 m).
+  4. LiDAR ve motor sürücü modellerini belirlemek.
+  5. K-013 kararı (yazılan robot katmanı ile ROS 2 + Nav2).
+  6. Direğin montajı ve motor braketi.

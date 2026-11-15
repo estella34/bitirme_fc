@@ -6,8 +6,13 @@ Yeni kararı en üste ekleyin. Durum: `açık` (henüz verilmedi), `kabul`, `de�
 
 | No | Tarih | Konu | Durum |
 |---|---|---|---|
-| K-010 | 2026-11-15 | Direk ve taban kontrolcüsü | açık |
-| K-009 | 2026-11-05 | Hareket eden kameraların Jetson'a bağlanması | açık |
+| K-015 | 2026-11-15 | Kodun raf gözüne bağlanması ve konumsuz tarama | kabul |
+| K-014 | 2026-11-15 | Sürüş kartı: Arduino Uno + satır tabanlı seri protokol | kabul |
+| K-013 | 2026-11-16 | Robot denetim katmanı sunucunun içinde; ROS 2 ile ilişkisi | açık |
+| K-012 | 2026-11-15 | Kimlik doğrulama ve yetki | kabul |
+| K-011 | 2026-11-15 | Kamera düğümleri: Pi'de HTTP ajanı, kareyi Jetson çeker | kabul |
+| K-010 | 2026-11-15 | Direk ve taban kontrolcüsü | açık (taban: K-014) |
+| K-009 | 2026-11-15 | Hareket eden kameraların Jetson'a bağlanması | kabul |
 | K-008 | 2026-11-02 | Robot yazılımı: ROS 2 Humble + Nav2 | kabul |
 | K-007 | 2026-11-02 | Barkod/QR çözücü | kabul |
 | K-006 | 2026-10-07 | Kamera dizisi ve dikey mekanizma | kabul |
@@ -19,9 +24,89 @@ Yeni kararı en üste ekleyin. Durum: `açık` (henüz verilmedi), `kabul`, `de�
 
 ---
 
+## K-015 — Kodun raf gözüne bağlanması ve konumsuz tarama
+
+**Durum:** kabul (15 Kasım 2026; gerçek rafta doğrulanacak)
+
+**Sorun:** Robot bir kare çektiğinde içindeki koli kodlarının hangi göze ait olduğu bilinmeli. Enkoder takılı değil, IMU yok, harita tabanlı konumlama henüz yok (K-013): gerçek robot depodaki yerini güvenilir bilmiyor.
+
+**Karar:** Kod şu sırayla göze bağlanır:
+1. Görevin açıkça bildirdiği göz (konuma dayalı tur, elle "bu göze işle").
+2. Aynı karede okunan **raf adres etiketi**: gözün kirişine yapıştırılan, göz kodunu (`A01-2-3`) taşıyan QR. Etiketler arayüzden basılır.
+3. Kodun **stok listesinde** kayıtlı olduğu göz.
+
+Hiçbiri sonuç vermezse okuma "konumsuz" saklanır: görüntü ve kod durur, stok kaydına kesin bilgi olarak işlenmez. Gerçek robotta ilk otonom kip **koridor taraması**dır: robot LiDAR ile rafın ön yüzüne sabit mesafede ilerler, adım adım durup çeker; depodaki konumunu bilmesi gerekmez.
+
+**Gerekçe:** Konumlama olmadan da doğru göze işleme sağlar. Adres etiketi yanlış göze konmuş koliyi de yakalar; stok listesi yöntemi kolinin kayıtlı yerinde durduğunu varsaydığı için yakalayamaz. Gerçek depolarda kirişlerde adres etiketi zaten bulunur.
+
+**Elenen:** Yalnız robot konumuna dayalı eşleme (açık çevrim konum kayar; yanlış göze yazma riski).
+
+**Ayrıntı:** `backend/envanter/services/association.py`, `backend/envanter/robot/missions.py`, `docs/YAZILIM.md`.
+
+## K-014 — Sürüş kartı: Arduino Uno + satır tabanlı seri protokol
+
+**Durum:** kabul (15 Kasım 2026; firmware karta henüz yüklenmedi). K-010'un taban kısmını kapatır.
+
+**Karar:** Taban kontrolcüsü, motor sürücülerinin üstündeki mevcut Arduino Uno'dur. İki sürücü sol ve sağ tarafı sürer (dört motor, direksiyonsuz: skid-steer). Jetson ile kart USB seri üzerinden konuşur: 115200 baud, ASCII satırlar, isteğe bağlı XOR sağlama. Kart yalnız sol/sağ görev oranını uygular; kinematik, hız sınırları ve engel koruması Jetson'dadır. Durdurma üç katmanlıdır (denetim döngüsü, seri sürücü, karttaki bekçi). Sürücü kartının modeli bilinmediği için firmware üç türü destekler (BTS7960, L298N türü, PWM + DIR).
+
+**Gerekçe:** K-008'deki "USB seri ve basit metin protokolü" ile uyumlu. Seri Monitör'den elle denenebilir. Firmware'in aynı kaynağı bilgisayarda derlenip Jetson tarafındaki sürücüyle birlikte test edilebiliyor.
+
+**Elenen:** rosserial / micro-ROS (Uno'nun belleği dar, ROS bağımlılığı getirir), ikili protokol (elle hata ayıklaması zor), hız denetimini kartta yapmak (enkoder takılı değil).
+
+**Ayrıntı:** `firmware/README.md`, `backend/envanter/robot/protocol.py`.
+
+## K-013 — Robot denetim katmanı sunucunun içinde; ROS 2 ile ilişkisi
+
+**Durum:** açık. Uygulama `ozellik/profesyonel-arayuz-robot` dalında hazır; K-008 ile nasıl birleşeceğine ekipçe karar verilecek ve Ara Rapor 2 buna göre yazılacak.
+
+**Sorun:** K-008 robot yazılımı için ROS 2 Humble + Nav2 diyor (Ara Rapor 1). 15–16 Kasım'da, araç elde değilken, sürüş, güvenlik ve görev katmanı FastAPI sunucusunun içinde, ROS kullanmadan yazıldı ve simülasyonda test edildi. İki yaklaşım örtüşüyor.
+
+**Dalda yapılan (ROS'suz):** 20 Hz denetim döngüsü (`backend/envanter/robot/runtime.py`); arayüzden, klavyeden ve PS4 koluyla elle sürüş; üç katmanlı bekçi; LiDAR ve derinlik kamerasıyla engel koruması; yazılımsal acil duruş; görevler (elle tarama, LiDAR ile koridor taraması); cihaz sürücüleri (Arduino, Hokuyo SCIP 2.0, RPLIDAR, RealSense) ve hepsinin sanal karşılığı (simülasyon).
+
+**Yapılmayan (K-008'in asıl kapsamı):** Harita tabanlı konumlama ve raflar arası otonom gezinme (SLAM Toolbox, AMCL, Nav2). Gerçek robotta konum, verilen komuttan açık çevrim tahmindir; "tam tur" görevi bu yüzden yalnız simülasyonda açıktır.
+
+**Seçenekler:**
+- **(a) Katmanlı:** Mevcut çalışma zamanı sürüşü, güvenliği ve taramayı tutar; ROS 2 yalnız konumlama ve rota için eklenir. Seri port tek süreçte kalır. Gereken köprü henüz yok: sunucuda sürekli konum girişi ve hız komutu için uçlar yazılmalı (şu an yalnız operatörün elle konum düzeltmesi var: `POST /api/robot/pose`).
+- **(b) ROS 2 sürer:** Seri port, LiDAR ve gezinme ROS düğümlerinde. Sunucu `ENVANTER_ROBOT_ENABLED=false` ile yalnız envanter + arayüz olarak çalışır; ROS tarafı `POST /api/robot/telemetry` ve tarama uçlarını kullanır (bu kip bugün de çalışıyor). Arayüzdeki sürüş, engel koruması ve görev ekranları devre dışı kalır; karşılıkları ROS'ta yeniden yazılır.
+- **(c) ROS'suz devam:** Enkoderler takılır, konumlama sunucuya eklenir; K-008 Ara Rapor 2'de değiştirilir.
+
+**Öneri (dalı yazan oturumdan, bağlayıcı değil):** (a). Çalışan ve test edilmiş güvenlik katmanı korunur; Nav2 yalnız eksik olan işi üstlenir.
+
+## K-012 — Kimlik doğrulama ve yetki
+
+**Durum:** kabul (15 Kasım 2026)
+
+**Sorun:** Arayüz girişsizdi; robotu süren ve envanteri değiştiren uçlar ağdaki herkese açıktı. Sistem gerçek depoda denenecek.
+
+**Karar:**
+- Kullanıcı adı ve parola. Parola özeti scrypt (N=2^15, r=8, p=3), yalnız Python standart kütüphanesiyle.
+- Oturum: sunucuda saklanan rastgele belirteç (veritabanında yalnız özeti durur), `HttpOnly` + `SameSite=Lax` çerez. Oturumlar tek tek kapatılabilir.
+- Roller: izleyici < operatör < yönetici. Acil duruşa izleyici dahil herkes basabilir; kaldırmak operatör işidir.
+- Makineler için API anahtarı (`X-API-Key`).
+- Hatalı giriş sınırı ve katlanarak uzayan kilit; çerezli değişiklik isteklerinde köken (Origin) denetimi; güvenlik başlıkları ve içerik güvenlik politikası; denetim kaydı.
+- İlk açılışta kurulum ekranı yönetici hesabını oluşturur; komut satırından `depogoz create-admin` ve `depogoz reset-password`.
+
+**Gerekçe:** Jetson'da ek derlenmiş paket gerektirmez; internetsiz depo ağında çalışır.
+
+**Elenen:** JWT (iptali zor, bu ölçekte yararı yok), harici kimlik sağlayıcı (internetsiz ağda çalışmaz), yalnız ağa güvenmek (önceki durum).
+
+**Sınır:** Varsayılan bağlantı HTTP'dir; parola yerel ağda şifresiz gider. HTTPS için `depogoz serve --ssl-certfile … --ssl-keyfile …`.
+
+## K-011 — Kamera düğümleri: Pi'de HTTP ajanı, kareyi Jetson çeker
+
+**Durum:** kabul (15 Kasım 2026; gerçek kamerayla henüz denenmedi). K-009'da seçilen düzenin yazılım tarafı.
+
+**Karar:** Her Raspberry Pi 3'te tek dosyalık bir ajan çalışır (`pi/depogoz_cam.py`, tek bağımlılığı picamera2): canlı önizleme, tam çözünürlüklü çekim ve odak denetimi sunar. Kod çözme ve mutabakat Jetson'da yapılır. Bağlantıyı hep Jetson açar; Pi'ler UDP duyurusuyla bulunur ya da adresleri elle yazılır. Sunucudaki kamera merkezi üç türü tek arayüzde toplar: Pi düğümü, Jetson'daki CamArray kanalı (eski düzen; hâlâ destekleniyor) ve simülasyondaki sanal kamera.
+
+**Gerekçe:** Pi 3, 16 MP karede kod çözmek için yavaş. Çekme (pull) modeli NAT'lı router'da da çalışır (ağ testindeki `NAT_CEKME` durumu). Ajan tek dosya olduğu için dört Pi'ye kurmak ve güncellemek kolay.
+
+**Elenen:** RTSP / H.264 video akışı (sıkıştırma kod okumayı zorlaştırır, tam çözünürlük vermez), Pi'de kod çözme (yavaş; dört yerde güncelleme), ROS 2 görüntü aktarımı (K-013 açıkken ek bağımlılık).
+
+**Ayrıntı:** `docs/pi/KAMERA_DUGUMU.md`.
+
 ## K-010 — Direk ve taban kontrolcüsü
 
-**Durum:** açık
+**Durum:** açık (direk kontrolcüsü). **Taban karara bağlandı:** mevcut Arduino Uno, `firmware/surus` ile (K-014). Direk 15 Kasım itibarıyla sabit kullanılıyor; teleskopik direğe geçilince kontrolcü seçilecek.
 
 **Sorun:** Ara rapor hareket kontrolcüsü için "Arduino sınıfı kart ve motor sürücüleri" diyor. Çalışma rehberi ise direk kontrolcüsü olarak ESP32'yi yazıyor (motor, enkoder, limit anahtarları, akım koruması, LED). Elde Arduino var.
 
@@ -31,7 +116,9 @@ Yeni kararı en üste ekleyin. Durum: `açık` (henüz verilmedi), `kabul`, `de�
 
 ## K-009 — Hareket eden kameraların Jetson'a bağlanması
 
-**Durum:** açık
+**Durum:** kabul (15 Kasım 2026): **4 × Raspberry Pi 3 + Ethernet.** Emre'nin bildirdiğine göre kameralar CSI ile Pi 3'lere, Pi'ler Ethernet ile router'a, router Jetson'a bağlandı. Yazılım tarafı K-011. Açık kalanlar: kit kameralarının HAT'siz çalışıp çalışmadığı (S-006) ve router'ın beşinci portu (`araclar/ag_testi`). Direk şimdilik sabit; teleskopik direğe geçilince kablo düzenine yeniden bakılacak.
+
+Karar öncesi durum:
 
 **Sorun:** CSI kablosu en fazla ~2 m (Türkiye'de bulunan en uzun 200 cm) ve uzayıp kısalan direkte güvenilir değil. Kitteki kablolar 30 cm.
 
@@ -54,7 +141,7 @@ Yeni kararı en üste ekleyin. Durum: `açık` (henüz verilmedi), `kabul`, `de�
 
 **Elenen:** ROS 1 Noetic (desteği bitti), Cartographer ve GMapping (ROS 2 için daha az bakım).
 
-**Açık nokta:** Mevcut FastAPI sunucusu (K-004) ile ROS 2 düğümlerinin nasıl konuşacağı henüz yazılmadı.
+**Açık nokta:** Mevcut FastAPI sunucusu (K-004) ile ROS 2 düğümlerinin nasıl konuşacağı henüz yazılmadı. 16 Kasım: sürüş, güvenlik ve tarama katmanı sunucunun içinde ROS'suz yazıldı; ikisinin ilişkisi **K-013**'te açık karar olarak duruyor.
 
 ## K-007 — Barkod/QR çözücü
 
