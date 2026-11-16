@@ -16,6 +16,7 @@ from . import (
     live,
     missions,
     robot,
+    ros,
     scans,
     system,
     tools,
@@ -31,6 +32,7 @@ protected.include_router(warehouses.router)
 protected.include_router(scans.router)
 protected.include_router(missions.router)
 protected.include_router(robot.router)
+protected.include_router(ros.router)
 protected.include_router(cameras.router)
 protected.include_router(camera.router)
 protected.include_router(devices.router)

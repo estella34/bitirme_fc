@@ -71,6 +71,10 @@ window.DEPOGOZ = {
   ],
 
   gunluk: [
+    { tarih: "2026-11-16", tur: "karar", kisi: "Ömerhan", asama: "I",
+      baslik: "ROS 2 ile devam (K-013: katmanlı); LiDAR Hokuyo UTM-30LX",
+      metin: "LiDAR'ın etiketi okundu: Hokuyo UTM-30LX (270°, 30 m, 12 V besleme). Ayarlar ve sanal LiDAR buna göre düzenlendi. ROS'suz devam edilmeyecek: sunucu donanımı ve güvenliği tutuyor, konumlama (AMCL) ve gezinme (Nav2) ROS 2 Humble'da; aralarına köprü düğümü yazıldı (ros2/src/depogoz_ros). WSL'de gerçek AMCL + Nav2 sanal robotu konumladı ve ilk hedefe götürdü; tam tur henüz baştan sona koşulmadı, gerçek donanımda hiçbir şey denenmedi. Dal: ozellik/ros2-utm30lx (main'de değil).",
+      etiketler: ["ros2", "lidar", "konumlama"] },
     { tarih: "2026-11-16", tur: "ilerleme", kisi: "Ömerhan", asama: "I",
       baslik: "Konumlama yazıldı (LiDAR + depo düzeni), dal: ozellik/konumlama",
       metin: "Monte Carlo konumlama (parçacık süzgeci) sunucuya eklendi; harita depo düzeninden kuruluyor. Konum güvenilmezse tam tur duruyor; gerçek robotta tam tur ayrı izinle açılıyor (varsayılan kapalı). Simülasyonun gerçekçi konum kipinde tam tur: 72 göz, 7/7 anomali, 0 yanlış alarm, 0 çarpışma, konum hatası 0,2 m'nin altında. Gerçek donanımda denenmedi; arayüz ve bazı belgeler henüz güncellenmedi (docs/DEVIR_NOTU.md eki). main'e alınmadı.",

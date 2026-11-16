@@ -125,7 +125,7 @@ def sim_robot_estimated():
     init_db()
     ensure_demo_world()
     store.invalidate()
-    store.update("localization", {"sim_realistic": True})
+    store.update("localization", {"sim_realistic": True, "mode": "builtin"})
     rt = RobotRuntime(None)
     hub = CameraHub(world_getter=lambda: rt.world)
     rt.hub = hub

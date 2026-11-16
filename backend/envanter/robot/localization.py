@@ -188,6 +188,7 @@ class LayoutMap:
         if bounds is not None:
             x, y = np.meshgrid(gx, gy)
             inside |= (x < 0) | (x > bounds[0]) | (y < 0) | (y > bounds[1])
+        self.inside = inside  # gövdelerin içi ve (duvar varsa) deponun dışı
         # Yüzeye yakın hücreler dolu sayılmaz: küçük konum hatası ceza doğurmasın.
         self.solid = inside & (dist > SOLID_CORE_M)
 

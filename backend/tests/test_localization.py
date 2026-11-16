@@ -300,7 +300,7 @@ def test_estimated_pose_is_corrected_by_lidar(sim_robot_estimated):
 
 def test_without_localization_pose_drifts_and_tour_is_refused(sim_robot_estimated):
     rt = sim_robot_estimated
-    store.update("localization", {"enabled": False})
+    store.update("localization", {"mode": "off"})
     rt._teardown()
     rt.build()
     for _ in range(3):

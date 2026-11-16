@@ -8,7 +8,7 @@ Yeni kararı en üste ekleyin. Durum: `açık` (henüz verilmedi), `kabul`, `de�
 |---|---|---|---|
 | K-015 | 2026-11-15 | Kodun raf gözüne bağlanması ve konumsuz tarama | kabul |
 | K-014 | 2026-11-15 | Sürüş kartı: Arduino Uno + satır tabanlı seri protokol | kabul |
-| K-013 | 2026-11-16 | Robot denetim katmanı sunucunun içinde; ROS 2 ile ilişkisi | açık |
+| K-013 | 2026-11-16 | Robot denetim katmanı sunucunun içinde; ROS 2 ile ilişkisi | kabul: (a) katmanlı |
 | K-012 | 2026-11-15 | Kimlik doğrulama ve yetki | kabul |
 | K-011 | 2026-11-15 | Kamera düğümleri: Pi'de HTTP ajanı, kareyi Jetson çeker | kabul |
 | K-010 | 2026-11-15 | Direk ve taban kontrolcüsü | açık (taban: K-014) |
@@ -60,6 +60,8 @@ Hiçbiri sonuç vermezse okuma "konumsuz" saklanır: görüntü ve kod durur, st
 **Durum:** açık. Uygulama depoda hazır (16 Kasım'da `main`'e alındı); K-008 ile nasıl birleşeceğine ekipçe karar verilecek ve Ara Rapor 2 buna göre yazılacak.
 
 **16 Kasım eki (Ömerhan'ın oturumu, karar değil öneri):** Emre otonomluk ve ROS tarafını Ömerhan'a bıraktı. `ozellik/konumlama` dalında konumlama sunucunun içine, ROS'suz yazıldı ve simülasyonda doğrulandı (`robot/localization.py`). Bu, (c) seçeneğinin yazılım kısmıdır; (a) için de engel değildir. **Öneri: (c).** Gerekçe: yöntem Ara Rapor 1'de anılan Monte Carlo konumlama ailesindendir (AMCL), yani raporda değişecek olan yöntem değil çatıdır (ROS 2 / Nav2 yerine kendi denetim katmanımız). Ömerhan onaylayınca durum `kabul` yapılacak ve K-008 `değişti → K-013` olacak.
+
+**Karar (16 Kasım 2026, Ömerhan):** ROS'suz devam edilmeyecek; **(a) katmanlı** seçildi. Donanım, engel koruması ve görevler sunucuda kalır; harita, konumlama (AMCL) ve gezinme (Nav2) ROS 2 Humble'da. Köprü: `ros2/src/depogoz_ros` ve `backend/envanter/robot/ros.py` (dal `ozellik/ros2-utm30lx`). Sunucunun içindeki süzgeç yalnız ROS'suz deneme için yedek. Yukarıdaki (c) önerisi geçersizdir. Simülasyonda AMCL + Nav2 ile ilk hedefe gidildi; tam tur henüz baştan sona koşulmadı.
 
 **Sorun:** K-008 robot yazılımı için ROS 2 Humble + Nav2 diyor (Ara Rapor 1). 15–16 Kasım'da, araç elde değilken, sürüş, güvenlik ve görev katmanı FastAPI sunucusunun içinde, ROS kullanmadan yazıldı ve simülasyonda test edildi. İki yaklaşım örtüşüyor.
 

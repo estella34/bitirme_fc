@@ -6,9 +6,11 @@
           sabit mesafede ilerler, adım adım durup çeker, raf bitince durur. Robotun depodaki
           konumunu bilmesi gerekmez: yalnız rafa göre *göreli* ölçüm kullanır.
   tour    Tam tur. Depodaki bütün rafları sırayla dolaşır, her gözün önünde durur. Dünya
-          konumuna dayanır; bu yüzden güvenilir konumlama ister (`localization.py`). Konum
-          güvenilmez olursa görev durur; operatör konumu düzeltip sürdürür. Gerçek robotta
-          ayrıca Ayarlar → Konumlama'daki izin gerekir (sahada doğrulanana kadar kapalı).
+          konumuna dayanır; bu yüzden güvenilir konumlama ister. Konumu ROS 2 (AMCL) verir
+          ve gözler arasındaki yolu Nav2 sürer (`_navigate_to`); ROS'suz yedek kipte robot
+          hedefe düz çizgide gider (`_drive_to`). Konum güvenilmez olursa görev durur;
+          operatör konumu düzeltip sürdürür. Gerçek robotta ayrıca Ayarlar → Konumlama'daki
+          izin gerekir (sahada doğrulanana kadar kapalı).
 
 Görev mantığı Python üreteçleriyle yazılır: üreteç her denetim döngüsünde bir hız isteği
 (`Cmd`) verir, `yield from` ile alt davranışları (dön, git, bekle, çek) sırayla çağırır.
@@ -53,6 +55,8 @@ from .kinematics import clamp, wrap_angle
 log = logging.getLogger("depogoz.gorev")
 
 BLOCKED_TIMEOUT_S = 10.0
+NAV_RETRIES = 2  # Nav2 bir hedefi bu kadar kez daha dener, sonra görev düşer
+NAV_SILENT_S = 3.0  # köprüden bu kadar süre haber gelmezse gezinme bırakılır
 POSE_KINDS = {"tour"}  # dünya konumuna dayanan görevler
 KIND_TR = {"manual": "Elle tarama", "aisle": "Koridor taraması", "tour": "Tam tur"}
 
@@ -146,6 +150,11 @@ class MissionRunner:
                         "Ayarlar → Konumlama'dan açılır. Koridor taramasını ya da elle taramayı "
                         "kullanın."
                     )
+                if not rt.simulated and store.localization.mode == "ros" and not rt.nav_ready():
+                    raise MissionError(
+                        "ROS 2 / Nav2 hazır değil: Jetson'da “ros2 launch depogoz_ros "
+                        "gezinme.launch.py” çalışmalı (Cihazlar sayfasında ROS 2 satırına bakın)."
+                    )
                 if not rt.pose_reliable:
                     raise MissionError(
                         f"Tam tur güvenilir konumlama ister. {rt.pose_problem()}. Robotu "
@@ -199,6 +208,7 @@ class MissionRunner:
             a = self._active
             if a is not None and not a.paused:
                 a.paused, a.pause_reason = True, reason
+                self.rt.ros.clear_goal()  # Nav2 sürüyorsa bıraksın
                 self._save(a, MissionStatus.PAUSED, reason, force=True)
                 broker.event(a.warehouse_id, f"Görev duraklatıldı: {reason}", "warn")
 
@@ -310,6 +320,7 @@ class MissionRunner:
     ) -> None:
         self._active = None
         a.gen.close()
+        self.rt.ros.clear_goal()
         result = {**(result or {}), "captures": a.captures, "codes": a.codes, "errors": a.errors}
         scan_status = {
             MissionStatus.COMPLETED: ScanStatus.COMPLETED,
@@ -398,6 +409,43 @@ class MissionRunner:
             v = min(rc.auto_speed_mps, 0.9 * dist + 0.04) * max(0.2, math.cos(err))
             blocked = self._guard(v, blocked)
             yield Cmd(v, clamp(2.0 * err, -rc.auto_turn_rps, rc.auto_turn_rps), "moving")
+
+    def _navigate_to(self, x: float, y: float, yaw: float) -> Generator[Cmd, None, None]:
+        """Hedefe ROS 2 / Nav2 ile gider. Hedefi köprüye verir; Nav2'nin hız komutunu görevin
+        isteği olarak geri verir (hız sınırı, engel koruması ve ivme yine denetim döngüsünde).
+        Nav2 yol bulamazsa birkaç kez yeniden dener; köprü susarsa görev düşer."""
+        link = self.rt.ros
+        failures = 0
+        while True:
+            goal = link.set_goal(x, y, yaw)
+            silent_since: float | None = None
+            while True:
+                st = link.nav_status(goal)
+                status = st["status"] if st else None
+                if status == "succeeded":
+                    link.clear_goal()
+                    return
+                if status in ("aborted", "rejected"):
+                    failures += 1
+                    if failures > NAV_RETRIES:
+                        link.clear_goal()
+                        raise MissionError(
+                            f"Nav2 hedefe ulaşamadı ({st['detail'] or status}): yol kapalı olabilir"
+                        )
+                    break
+                if status == "canceled" or (link.outbox()["goal"] or {}).get("id") != goal:
+                    break  # duraklatıldı ya da köprü yeniden başladı: hedefi yeniden ver
+                if link.connected():
+                    silent_since = None
+                else:
+                    now = time.monotonic()
+                    silent_since = now if silent_since is None else silent_since
+                    if now - silent_since > NAV_SILENT_S:
+                        link.clear_goal()
+                        raise MissionError("ROS 2 köprüsü yanıt vermiyor: gezinme durdu")
+                v, w = link.command(goal) or (0.0, 0.0)
+                state = "moving" if abs(v) > 0.02 else "turning" if abs(w) > 0.05 else "settling"
+                yield Cmd(v, w, state)
 
     def _rack_line(self, sign: int) -> tuple[float, float] | None:
         """LiDAR'dan robotun `sign` (+1 sol, −1 sağ) yanındaki raf yüzüne doğru uydurur.
@@ -555,6 +603,7 @@ class MissionRunner:
             cx, cy = waypoint(nxt, bays(nxt)[-1])
 
         home = (rt.x, rt.y, rt.yaw)
+        nav = rt.nav_ready()  # yolu Nav2 mi sürecek, yoksa düz çizgide mi gidilecek
         total = sum(r.positions for r in racks)
         done = 0
         cameras = [d.node for d in rt.hub.devices.values() if d.node.side == side]
@@ -562,7 +611,10 @@ class MissionRunner:
             heading = math.radians(rack.yaw_deg) + (0.0 if left else math.pi)
             for pos in bays(rack):
                 a.message = f"{rack.code} rafı, {pos}. göz"
-                yield from self._drive_to(*waypoint(rack, pos))
+                if nav:
+                    yield from self._navigate_to(*waypoint(rack, pos), heading)
+                else:
+                    yield from self._drive_to(*waypoint(rack, pos))
                 yield from self._rotate_to(heading)
                 yield from self._wait(cfg.settle_ms / 1000)
                 hints = {}
@@ -575,7 +627,10 @@ class MissionRunner:
                 a.progress = done / total * 0.97
 
         a.message = "Başlangıç noktasına dönüyor"
-        yield from self._drive_to(home[0], home[1])
+        if nav:
+            yield from self._navigate_to(*home)
+        else:
+            yield from self._drive_to(home[0], home[1])
         yield from self._rotate_to(home[2])
         return self._scenario_result(a)
 

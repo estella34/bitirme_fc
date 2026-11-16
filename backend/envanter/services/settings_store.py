@@ -222,13 +222,20 @@ class GamepadSettings(_Section):
 
 
 class LocalizationSettings(_Section):
-    """Konumlama: LiDAR taramasını depo düzeniyle eşleştirip konum tahminini düzeltir.
-    Gerçek robotta tam tur buna dayanır. Ayrıntı: `robot/localization.py`."""
+    """Konumlama: robotun depodaki yerini bilmesi. Gerçek robotta tam tur buna dayanır.
 
-    enabled: bool = True
+    Karar (K-013): konumlama ve gezinme ROS 2 ile yapılır (AMCL + Nav2; `robot/ros.py` ve
+    `ros2/depogoz_ros`). Sunucunun içindeki parçacık süzgeci (`robot/localization.py`) ROS'un
+    kurulu olmadığı geliştirme bilgisayarlarında denemek için yedek olarak durur."""
+
+    # ros: map→odom dönüşümü ROS 2'den (AMCL) gelir; tam turda yolu Nav2 sürer.
+    # builtin: sunucunun içindeki parçacık süzgeci (yedek; ROS gerekmez, Nav2 yok).
+    # off: konum yalnız odometriden tahmin edilir (kayar).
+    mode: Literal["ros", "builtin", "off"] = "ros"
     # Deponun genişlik × uzunluk dikdörtgeni dış duvar olarak haritaya katılsın mı? Girilen
     # ölçüler gerçek duvarlara karşılık gelmiyorsa (rafların durduğu alan odadan küçükse) kapatın.
     use_walls: bool = True
+    # Aşağıdaki süzgeç ayarları yalnız "builtin" kipinde kullanılır.
     particles: int = Field(400, ge=100, le=3000)
     # Her turdan kullanılan ışın sayısı (eşit aralıklı).
     beams: int = Field(72, ge=16, le=360)
@@ -238,10 +245,12 @@ class LocalizationSettings(_Section):
     match_distance_m: float = Field(0.15, ge=0.03, le=1.0)
     # Konumun güvenilir sayılması için noktaların en az bu oranı haritaya uymalı.
     min_match: float = Field(0.5, ge=0.1, le=0.95)
-    # Güvenilir sayılan en büyük belirsizlik (parçacıkların dağılımı).
+    # Güvenilir sayılan en büyük belirsizlik (her iki kipte: AMCL'nin bildirdiği ya da
+    # süzgecin parçacık dağılımı).
     max_sigma_xy_m: float = Field(0.25, ge=0.02, le=2.0)
     max_sigma_yaw_deg: float = Field(8.0, ge=0.5, le=45)
-    # Tarama haritayla bu kadar süre tutmazsa konum "kayıp" sayılır.
+    # Tarama haritayla (ya da AMCL'nin belirsizliği eşikle) bu kadar süre tutmazsa konum
+    # güvenilmez sayılır. Kısa süreli sapmalar (dönüş anları) görevi durdurmasın diye.
     lost_after_s: float = Field(2.0, ge=0.2, le=30)
     # Haritayla eşleşen tarama olmadan (açık alan) en çok bu kadar yol gidilir.
     max_blind_m: float = Field(2.0, ge=0.2, le=20)

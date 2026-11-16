@@ -25,6 +25,32 @@
 2. `YAZILIM.md`, `DURUM_VE_PLAN.md` (§3, §5.2 madde 1–2), `GUNCEL_DURUM.md` ve `robot/DEVREYE_ALMA.md` (konumlamayı sahada doğrulama adımları) henüz güncellenmedi.
 3. K-013 kararı (aşağıdaki öneriyle) ve Ara Rapor 2.
 
+## Ek 2 (16 Kasım, Ömerhan'ın oturumu): UTM-30LX ve ROS 2, dal `ozellik/ros2-utm30lx`
+
+> Ömerhan'ın kararı: **ROS'suz devam edilmeyecek** (K-013 → (a) katmanlı). LiDAR'ın etiketi okundu: **Hokuyo UTM-30LX** (CODE UUTM001, Aralık 2013). Bu dal `ozellik/konumlama`nın üstündedir; **`main`'de değildir**, birleştirmeden önce kullanıcıya sorun.
+
+**Yapılan**
+- **LiDAR:** varsayılanlar UTM-30LX'e göre (270°, 0,1–30 m), sanal LiDAR da öyle (1081 ışın, 25 ms). Sürücü zaten modele özgü sabit taşımıyordu; sahte UTM-30LX ile test eklendi. Sensör USB'den beslenmez: **12 V DC** ister (kahverengi +12 V, mavi 0 V, ~1 A); yeşil/beyaz kullanılmaz. 6S bataryadan doğrudan beslemeyin.
+- **Sunucu ucu:** `backend/envanter/robot/ros.py`, `api/ros.py` (`/api/ros/config|map|state|update`). Sunucu LiDAR turunu, odometriyi (`odom` ekseni), hedefi ve depo düzeninden haritayı verir; ROS map→odom (AMCL), hız komutu (Nav2) ve hedef durumunu geri yollar. Donanım, engel koruması, acil duruş ve görevler sunucuda kalır. Ayar: `localization.mode` = `ros` (varsayılan) | `builtin` (ROS'suz yedek süzgeç) | `off`.
+- **ROS 2 paketi:** `ros2/src/depogoz_ros` (köprü düğümü `kopru`; `kopru`, `haritalama`, `gezinme` başlatıcıları; `config/nav2.yaml`, `slam.yaml`, `gezinme_bt.xml`). Kurulum: `sudo bash ros2/kur.sh` (Ubuntu 22.04: Jetson ya da WSL), sonra `cd ros2 && colcon build --symlink-install`. Köprü operatör yetkili API anahtarı ister (`api_key:=` ya da `DEPOGOZ_API_KEY`).
+- **Deneme betiği:** `ros2/deneme/sim_tur.py` (simülasyonda tam turu başlatıp izler).
+
+**Doğrulanan**
+- Windows (Python 3.12): LiDAR değişikliğinden sonra tam koşu 174 geçti, 10 atlandı. ROS ucu testleri (`tests/test_ros.py`) 17 geçti; uzun süren `test_tour_is_driven_by_nav_commands` son değişiklikten (belirsizlik toleransı) önce geçmişti, sonra yeniden koşulmadı.
+- WSL Ubuntu 22.04 + Python 3.10 (Jetson'a eş): tam koşu 200 geçti, 1 kaldı (`test_robot_api.py::test_mission_lifecycle_over_api`; tek başına geçiyor, sıraya bağlı; nedeni bulunmadı). Firmware testleri burada koştu.
+- WSL'de gerçek ROS 2 Humble + AMCL + Nav2, sanal robotla ("gerçekçi konum" kipi): paket derlendi, bütün Nav2 düğümleri etkinleşti, AMCL sanal robotu ~1–4 cm hatayla konumladı, Nav2 robotu başlangıçtan ilk raf gözünün önüne götürdü.
+
+**Doğrulanmayan / yarım kalan**
+- **Tam tur ROS ile baştan sona koşulmadı.** İlk denemede görev, dönüşte AMCL'nin yön belirsizliği bir an eşiği aşınca durakladı. İki düzeltme yapıldı ama **yeniden denenmedi**: kısa süreli aşıma tolerans (`ros.py`, `lost_after_s`) ve AMCL'nin `alpha1–4` değerlerinin düşürülmesi (`nav2.yaml`).
+- `haritalama.launch.py` (slam_toolbox) hiç çalıştırılmadı. Harita dosyasıyla (`harita:=`) gezinme denenmedi.
+- Gerçek UTM-30LX, gerçek robot, Jetson: hiçbiri denenmedi.
+- Arayüz: Konumlama ayar bölümü ve ROS durumu hâlâ yok (Ek 1'deki madde geçerli). `ros2/README.md` yazılmadı. `YAZILIM.md`, `DURUM_VE_PLAN.md`, `GUNCEL_DURUM.md`, `DEVREYE_ALMA.md`, `DONANIM_ENVANTERI.md` (LiDAR modeli) güncellenmedi.
+
+**Devam etmek için (WSL deneme ortamı Ömerhan'ın bilgisayarında kurulu: dağıtım `depogoz-ros`)**
+1. Sunucu: `ENVANTER_DATA_DIR=... depogoz serve --port 8000 --sim`, Ayarlar'dan (ya da API ile) `localization.sim_realistic = true`.
+2. `ros2 launch depogoz_ros gezinme.launch.py api_key:=dg_...`
+3. `python3 ros2/deneme/sim_tur.py --key dg_...` ve sonucu bu nota yazın.
+
 ## Sırayla okunacaklar
 
 1. Bu dosya.

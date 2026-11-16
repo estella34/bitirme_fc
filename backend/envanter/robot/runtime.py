@@ -19,12 +19,16 @@ Konum (pose) kaynağı:
   enkoder  teker enkoderleri (takılınca; Ayarlar → Robot → enkoder sayımı)
   komut    enkoder yokken: karta uygulanan görev oranından açık çevrim tahmin. Kayar.
 
-Konumlama (Ayarlar → Konumlama, `localization.py`): "enkoder" ve "komut" tahminleri kayar;
-LiDAR taraması depo düzeniyle eşleştirilerek sürekli düzeltilir. Konumlama "güvenilir"
-dediği sürece konuma dayalı görev (tam tur) çalışabilir; kaybederse görev durur ve operatör
-"Konumu ayarla" ile düzeltir. Simülasyonda varsayılan olarak gerçek konum kullanılır;
-"gerçekçi konum" ayarı açılırsa sanal robot da gerçek robotun yolundan geçer (kayan tahmin +
-konumlama).
+Konumlama (Ayarlar → Konumlama): "enkoder" ve "komut" tahminleri kayar; LiDAR ile sürekli
+düzeltilmeleri gerekir. Bunu ROS 2 yapar (K-013): köprü düğümü LiDAR turunu ve odometriyi
+ROS'a taşır, AMCL'nin map→odom dönüşümünü geri getirir (`ros.py`); tam turda yolu Nav2
+planlar ve hız komutu buraya görev isteği olarak gelir. ROS'suz yedek: `localization.py`.
+Konum "güvenilir" olduğu sürece konuma dayalı görev (tam tur) çalışabilir; değilse görev
+durur ve operatör "Konumu ayarla" ile düzeltir. Simülasyonda varsayılan olarak gerçek konum
+kullanılır; "gerçekçi konum" ayarı açılırsa sanal robot da gerçek robotun yolundan geçer
+(kayan tahmin + konumlama).
+
+`odom`: hiç düzeltilmeyen, bu yüzden hiç sıçramayan odometri konumu (ROS'un odom ekseni).
 
 Döngü `step(dt)` ile elle de ilerletilebilir: testler iş parçacığı başlatmadan, sanal saatle
 görevleri saniyeler içinde uçtan uca çalıştırır.
@@ -59,6 +63,7 @@ from .lidar import Lidar, open_lidar
 from .lidar.sim import SimLidar
 from .localization import LayoutMap, Localizer, shift_points
 from .missions import MissionRunner
+from .ros import RosLink
 from .safety import REAR_VISIBLE_SPAN_DEG, SafetyState, evaluate
 from .world import SimWorld
 
@@ -96,6 +101,7 @@ class RobotRuntime:
         self.depth: DepthCamera | None = None
         self.gamepad: GamepadReader | None = None
         self.localizer: Localizer | None = None
+        self.ros = RosLink()
         self.chassis = Chassis(0.4, 0.6, 0.65)
         self.warehouse_id: int | None = None
         self.missions = MissionRunner(self)
@@ -103,6 +109,9 @@ class RobotRuntime:
         # durum
         self.t = 0.0  # sanal saat (sn)
         self.x = self.y = self.yaw = 0.0
+        self.odom: tuple[float, float, float] = (0.0, 0.0, 0.0)
+        self.odom_twist = (0.0, 0.0)  # odometrinin ölçtüğü gövde hızı (v, ω)
+        self.scan_seq = 0  # işlenen LiDAR turlarının sayacı (ROS köprüsü bununla bekler)
         self.v = self.w = 0.0  # ivme sınırından geçmiş, uygulanan istek
         self.mode = "offline"
         self.state = "offline"
@@ -196,6 +205,17 @@ class RobotRuntime:
             self.lidar = open_lidar(store.lidar)
             self.depth = RealSenseDepth(store.depth) if store.depth.enabled else None
             self._load_pose()
+        pose = (self.x, self.y, self.yaw)
+        self.odom = pose if self._sim_truth and self.world is not None else (0.0, 0.0, 0.0)
+        self.odom_twist = (0.0, 0.0)
+        self.ros.limits = (
+            lc.max_sigma_xy_m,
+            math.radians(lc.max_sigma_yaw_deg),
+            lc.lost_after_s,
+        )
+        if lc.mode == "ros":
+            # Bilinen son konum, köprü bağlanınca AMCL'ye başlangıç konumu olarak gider.
+            self.ros.set_initial_pose(pose, self.odom)
         self.gamepad = GamepadReader(store.gamepad) if store.gamepad.enabled else None
         self._build_localizer()
         for dev in (self.drive, self.lidar, self.depth, self.gamepad):
@@ -217,7 +237,7 @@ class RobotRuntime:
         lc = store.localization
         self._loc_scan, self._loc_was_tracking = None, False
         if (
-            not lc.enabled
+            lc.mode != "builtin"
             or self.lidar is None
             or self.warehouse_id is None
             or (self.world is not None and self._sim_truth)
@@ -289,10 +309,16 @@ class RobotRuntime:
         """Dünya konumuna dayalı görevler (tam tur) için yeterli mi?"""
         if self.pose_source == "sim":
             return True
+        lc = store.localization
+        if lc.mode == "ros":
+            return self.ros.localized()
         return self.localizer is not None and self.localizer.reliable
 
     def pose_problem(self) -> str:
         """Konum neden güvenilir değil (operatöre gösterilen açıklama)."""
+        lc = store.localization
+        if lc.mode == "ros":
+            return self.ros.problem()
         loc = self.localizer
         if loc is None:
             return (
@@ -301,6 +327,18 @@ class RobotRuntime:
             )
         st = loc.status()
         return f"{st['label']}: {st['reason'] or 'tarama haritayla henüz eşleşmedi'}"
+
+    def nav_ready(self) -> bool:
+        """Tam turda yolu ROS 2 / Nav2 mi sürecek? (kip "ros" ve köprü + Nav2 hazır)"""
+        return store.localization.mode == "ros" and self.ros.nav_ready()
+
+    def latest_scan(self):
+        """Son LiDAR turu, sensörün kendi ekseninde (ROS köprüsü için). Eskiyse None."""
+        self.lidar_xy()
+        scan = self._scan_cache[0]
+        if scan is None or time.monotonic() - scan.stamp > SENSOR_STALE_S:
+            return None
+        return scan
 
     def drive_ready(self) -> bool:
         return self._drive_state.connected
@@ -329,6 +367,7 @@ class RobotRuntime:
         a = a + math.radians(lc.yaw_deg)
         pts = np.column_stack([r * np.cos(a) + lc.x_m, r * np.sin(a) + lc.y_m])
         self._scan_cache = (scan, pts)
+        self.scan_seq += 1
         return pts
 
     def depth_xyz(self) -> np.ndarray | None:
@@ -441,6 +480,9 @@ class RobotRuntime:
             # sanal robotu yerinden oynatmaz.
             if self.world is not None and self._sim_truth:
                 self.world.set_pose(self.x, self.y, self.yaw)
+                self.odom = (self.x, self.y, self.yaw)
+            if store.localization.mode == "ros":
+                self.ros.set_initial_pose((self.x, self.y, self.yaw), self.odom)
             if self.localizer is not None:
                 self.localizer.reset(self.x, self.y, self.yaw)
                 self._loc_was_tracking = False
@@ -572,12 +614,24 @@ class RobotRuntime:
     def _odometry(self, ds: DriveState, dt: float) -> None:
         rc = store.robot
         if self.world is not None and self._sim_truth:
+            prev = self.odom
             self.x, self.y, self.yaw = self.world.pose()
+            self.odom = (self.x, self.y, self.yaw)
+            if dt > 0:
+                step = math.hypot(self.x - prev[0], self.y - prev[1])
+                ahead = math.cos(self.yaw) * (self.x - prev[0]) + math.sin(self.yaw) * (
+                    self.y - prev[1]
+                )
+                self.odom_twist = (
+                    math.copysign(step, ahead) / dt,
+                    wrap_angle(self.yaw - prev[2]) / dt,
+                )
             self.pose_source = "sim"
             return
         if not ds.connected:
             self.pose_source = "yok"
             self._enc = None
+            self.odom_twist = (0.0, 0.0)
             return
         d = dth = 0.0  # bu adımdaki ileri yol (m) ve dönüş (rad)
         if rc.encoder_ticks_per_rev:
@@ -596,7 +650,18 @@ class RobotRuntime:
             d, dth = v * dt, w * dt
             self.pose_source = "komut"
         self.x, self.y, self.yaw = integrate(self.x, self.y, self.yaw, d, dth, 1.0)
-        self._localize(d, dth, dt)
+        self.odom = integrate(*self.odom, d, dth, 1.0)
+        if dt > 0:
+            self.odom_twist = (d / dt, dth / dt)
+        mode = store.localization.mode
+        if mode == "ros":
+            # AMCL'nin map→odom dönüşümü + kendi odometrimiz. Dönüşüm hiç gelmediyse konum
+            # yalnız odometriyle ilerler (güvenilmez; `pose_reliable` bunu bildirir).
+            pose = self.ros.map_pose(self.odom)
+            if pose is not None:
+                self.x, self.y, self.yaw = pose
+        elif mode == "builtin":
+            self._localize(d, dth, dt)
 
     def _localize(self, d: float, dth: float, dt: float) -> None:
         """Odometri artışını konumlamaya verir; yeni LiDAR turu geldiyse tahmini günceller ve
@@ -673,7 +738,9 @@ class RobotRuntime:
             "battery_low": self._battery_warned,
             "pose_source": self.pose_source,
             "pose_reliable": self.pose_reliable,
+            "localization_mode": store.localization.mode,
             "localization": self.localizer.status() if self.localizer is not None else None,
+            "ros": self.ros.status() if store.localization.mode == "ros" else None,
             "pose_error": self.pose_error(),
             "sim": self.simulated,
             "sim_speed": self.sim_speed,
