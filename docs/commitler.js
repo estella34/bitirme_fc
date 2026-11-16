@@ -1,6 +1,46 @@
 // Bu dosya araclar/commitleri_guncelle.py tarafından üretilir; elle düzenlemeyin.
 window.DEPOGOZ_COMMITLER = [
   {
+    "kisa": "f33ffd5",
+    "hash": "f33ffd5195e5e3c25db344f71dbdc9b725a85b7f",
+    "yazar": "Ömerhan Sancak",
+    "tarih": "2026-11-16T17:18:54+03:00",
+    "mesaj": "docs: konumlama dalı için devir notu eki, K-013 önerisi ve günlük kaydı",
+    "dosya": 3
+  },
+  {
+    "kisa": "bdcd987",
+    "hash": "bdcd9877d1c0af454d95f2451bdca30551a00f79",
+    "yazar": "Ömerhan Sancak",
+    "tarih": "2026-11-16T17:17:59+03:00",
+    "mesaj": "robot: LiDAR + depo düzeniyle konumlama; tam tur konuma güvenince çalışır",
+    "dosya": 7
+  },
+  {
+    "kisa": "433b363",
+    "hash": "433b36363a337cdc32687b62c19847257b8043e5",
+    "yazar": "Ömerhan Sancak",
+    "tarih": "2026-11-16T17:17:59+03:00",
+    "mesaj": "lidar: tarama hızı hesabında sıfıra bölme (kaba saat çözünürlüğünde sürücü kopuyordu)",
+    "dosya": 1
+  },
+  {
+    "kisa": "75be208",
+    "hash": "75be208b9367234dac804a3bd12350ab20435ef6",
+    "yazar": "Ömerhan Sancak",
+    "tarih": "2026-11-16T16:59:44+03:00",
+    "mesaj": "testler: Windows'ta firmware testleri atlanır; sistem bilgisi getloadavg olmadan da çalışır",
+    "dosya": 2
+  },
+  {
+    "kisa": "259cea5",
+    "hash": "259cea565ca9fcba4c54513c6044bc7f9906d615",
+    "yazar": "estella34",
+    "tarih": "2026-11-16T12:53:51+03:00",
+    "mesaj": "docs: commit listesi güncellendi",
+    "dosya": 1
+  },
+  {
     "kisa": "b449db9",
     "hash": "b449db9a7f9207aba62ce3b8c4cbf1ddfa999958",
     "yazar": "estella34",
