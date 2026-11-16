@@ -1,6 +1,30 @@
 // Bu dosya araclar/commitleri_guncelle.py tarafından üretilir; elle düzenlemeyin.
 window.DEPOGOZ_COMMITLER = [
   {
+    "kisa": "5898daf",
+    "hash": "5898daf71f24dea2f68d1f9d6ff1f00830054ff6",
+    "yazar": "Ömerhan Sancak",
+    "tarih": "2026-11-16T18:21:31+03:00",
+    "mesaj": "ros2: UTM-30LX için ROS 2 köprüsü, AMCL + Nav2 başlatıcıları (K-013: katmanlı)",
+    "dosya": 29
+  },
+  {
+    "kisa": "5327ddc",
+    "hash": "5327ddcb5107e56a8040ae99dd81eaa9e1e7c4f8",
+    "yazar": "Ömerhan Sancak",
+    "tarih": "2026-11-16T18:01:29+03:00",
+    "mesaj": "lidar: Hokuyo UTM-30LX'e göre varsayılanlar, sanal LiDAR ve sürücü testi",
+    "dosya": 4
+  },
+  {
+    "kisa": "76bc13e",
+    "hash": "76bc13e8bbfecb0953a31b2cb31694dcf9a87e6d",
+    "yazar": "Ömerhan Sancak",
+    "tarih": "2026-11-16T17:18:54+03:00",
+    "mesaj": "docs: commit listesi güncellendi",
+    "dosya": 1
+  },
+  {
     "kisa": "f33ffd5",
     "hash": "f33ffd5195e5e3c25db344f71dbdc9b725a85b7f",
     "yazar": "Ömerhan Sancak",
