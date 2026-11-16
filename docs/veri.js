@@ -72,6 +72,11 @@ window.DEPOGOZ = {
 
   gunluk: [
     { tarih: "2026-11-16", tur: "not", kisi: "Emre", asama: "J",
+      baslik: "Durum, olabilecek sorunlar ve yapılacaklar tek belgede",
+      metin: "docs/DURUM_VE_PLAN.md: ne durumdayız, ne yaptık, robot ne kadar otonom, 34 maddelik risk listesi (belirti ve önlemle), araç eldeyken yapılacaklar ve araç olmadan kod tarafında yapılabilecekler. Otonomluk özeti: elle sürüş ve bir raf boyunca otonom koridor taraması gerçek robot için hazır (denenmedi); bütün depoyu kendi dolaşan tam tur yalnız simülasyonda, çünkü gerçek robotta konumlama yok. Kod tarafındaki bir numaralı iş: LiDAR + depo düzeniyle konumlama.",
+      etiketler: ["belge", "plan", "risk"],
+      baglantilar: [{ ad: "Durum ve plan", url: "DURUM_VE_PLAN.md" }] },
+    { tarih: "2026-11-16", tur: "not", kisi: "Emre", asama: "J",
       baslik: "Yeni yazılım gerçek donanımda henüz denenmedi; devreye alma listesi hazır",
       metin: "Araç elde değilken yazılan her şey simülasyonda ve testlerle doğrulandı (arka uçta 163 test; arayüz tarayıcıda sayfa sayfa). Sürüş kartı, LiDAR, RealSense, Pi kameralar ve PS4 kolunun hiçbiri gerçek donanımda denenmedi; firmware AVR için derlenmedi. Sahada sırayla yapılacak denemeler ve doldurulacak kayıt tablosu docs/robot/DEVREYE_ALMA.md içinde. Dal: ozellik/profesyonel-arayuz-robot.",
       etiketler: ["robot", "belge", "risk"],

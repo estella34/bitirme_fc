@@ -20,7 +20,7 @@ Projenin yapay zekâ katkısı, kendi depo görüntülerimizle fine-tune edilen 
 | I | Taban, LiDAR, navigasyon | **devam ediyor**: elle sürüş, engel koruması ve koridor taraması yazıldı, simülasyonda test edildi; donanımda denenmedi ([devreye alma](docs/robot/DEVREYE_ALMA.md)). ROS 2 Nav2 (K-008) ile ilişkisi açık (K-013) |
 | J | Bütünleştirme ve testler | bekliyor; final raporu 15 Ocak 2027 |
 
-Son güncelleme: 16 Kasım 2026. İşi devralan (kişi ya da yapay zekâ) için: [docs/DEVIR_NOTU.md](docs/DEVIR_NOTU.md) · özet: [docs/GUNCEL_DURUM.md](docs/GUNCEL_DURUM.md) · tarih sırasıyla her şey: [proje günlüğü](docs/index.html) · kararlar: [docs/KARARLAR.md](docs/KARARLAR.md) · aşamaların ilk tanımı: [docs/YOL_HARITASI.md](docs/YOL_HARITASI.md)
+Son güncelleme: 16 Kasım 2026. İşi devralan (kişi ya da yapay zekâ) için: [docs/DEVIR_NOTU.md](docs/DEVIR_NOTU.md) · durum, olabilecek sorunlar ve yapılacaklar: [docs/DURUM_VE_PLAN.md](docs/DURUM_VE_PLAN.md) · özet: [docs/GUNCEL_DURUM.md](docs/GUNCEL_DURUM.md) · tarih sırasıyla her şey: [proje günlüğü](docs/index.html) · kararlar: [docs/KARARLAR.md](docs/KARARLAR.md) · aşamaların ilk tanımı: [docs/YOL_HARITASI.md](docs/YOL_HARITASI.md)
 
 ## Hızlı başlangıç
 
@@ -57,6 +57,7 @@ Ayrıntılar: [docs/YAZILIM.md](docs/YAZILIM.md) · robotu sahada devreye alma: 
 │   └── host_test/              # firmware'i bilgisayarda derleyip test etmek için Arduino benzetimi
 ├── docs/
 │   ├── DEVIR_NOTU.md           # işi devralan için: ne yapıldı, ne doğrulandı, ne kaldı
+│   ├── DURUM_VE_PLAN.md        # durum, otonomluk, olabilecek sorunlar, yapılacaklar
 │   ├── PROJE_BRIFINGI.md       # projeye yeni katılan için tam bağlam
 │   ├── YOL_HARITASI.md         # aşamalar, çıktılar, metrikler
 │   ├── MEKANIZMA_TASLAGI.md    # dikey kamera mekanizması taslağı

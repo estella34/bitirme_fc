@@ -8,11 +8,12 @@
 ## Sırayla okunacaklar
 
 1. Bu dosya.
-2. [GUNCEL_DURUM.md](GUNCEL_DURUM.md): proje nerede, donanım nasıl bağlı, sıradaki işler.
-3. [YAZILIM.md](YAZILIM.md): mimari, kipler, yetkiler, API, kod haritası, bilinen sınırlar.
-4. [robot/DEVREYE_ALMA.md](robot/DEVREYE_ALMA.md): araç eldeyken yapılacak sıralı denemeler.
-5. [KARARLAR.md](KARARLAR.md): özellikle K-009 ve K-011–K-015. **K-013 açık** ve önemli.
-6. Gerektikçe: [pi/KAMERA_DUGUMU.md](pi/KAMERA_DUGUMU.md), [../firmware/README.md](../firmware/README.md), [CALISMA_REHBERI.md](CALISMA_REHBERI.md) (Jetson'a bağlanma, tuzaklar).
+2. [DURUM_VE_PLAN.md](DURUM_VE_PLAN.md): robot ne kadar otonom, neler ters gidebilir, neler yapılacak (araç gerektirenler ve araç olmadan kod tarafında yapılabilecekler ayrı).
+3. [GUNCEL_DURUM.md](GUNCEL_DURUM.md): proje nerede, donanım nasıl bağlı, sıradaki işler.
+4. [YAZILIM.md](YAZILIM.md): mimari, kipler, yetkiler, API, kod haritası, bilinen sınırlar.
+5. [robot/DEVREYE_ALMA.md](robot/DEVREYE_ALMA.md): araç eldeyken yapılacak sıralı denemeler.
+6. [KARARLAR.md](KARARLAR.md): özellikle K-009 ve K-011–K-015. **K-013 açık** ve önemli.
+7. Gerektikçe: [pi/KAMERA_DUGUMU.md](pi/KAMERA_DUGUMU.md), [../firmware/README.md](../firmware/README.md), [CALISMA_REHBERI.md](CALISMA_REHBERI.md) (Jetson'a bağlanma, tuzaklar).
 
 ## Donanım (kullanıcının 15 Kasım'da bildirdiği durum)
 
@@ -71,7 +72,7 @@ Eski "Demo taramayı başlat" kaldırıldı; yerine simülasyon kipi ve **Genel 
 3. **K-013 kararı:** yazılan ROS'suz denetim katmanı ile Ara Rapor 1'deki ROS 2 + Nav2 (K-008) nasıl birleşecek? Ekipçe verilecek; Ara Rapor 2 (7 Aralık) buna göre yazılacak.
 4. **`main`'e birleştirme:** kullanıcı onayıyla.
 5. Donanım iyileştirmeleri (yazılım tarafı hazır): enkoderleri takmak (`ENCODERS 1` + Ayarlar → Enkoder sayımı), acil stop rölesinin yardımcı kontağını Arduino'ya bağlamak (`ESTOP_PIN`), batarya gerilim bölücüsü (`BATTERY_PIN`).
-6. Henüz yazılmamış olanlar: harita tabanlı konumlama ve gezinme; gerçek robotta "görünen koli sayısı" (koli tespit modeli, yol haritası H); teleskopik direk kontrolü (K-010); YOLO etiket dedektörü ve OCR yedeği (A1/A2).
+6. **Kod tarafında araç olmadan yapılabilecekler** öncelik sırasıyla [DURUM_VE_PLAN.md](DURUM_VE_PLAN.md) §5.2'de. En önemlisi: **LiDAR + depo düzeniyle konumlama**; gerçek robotta tam otonom turun tek yazılım eksiği budur (bugün gerçek robotta otonomluk bir raf boyuncadır: koridor taraması). Diğerleri: açık çerçeveli rafta raf takibi, engelden dolanma, WeChat QR yedeği (K-007'de kararı var, kodda yok), görünen koli sayısı, tekilleştirme, teleskopik direk kontrolü (K-010), YOLO dedektör ve OCR (A1/A2).
 
 ## Çalıştırma
 

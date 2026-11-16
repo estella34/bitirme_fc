@@ -1,7 +1,7 @@
 # DepoGöz: güncel durum (16 Kasım 2026)
 
 > İlk sürümü 7 Ekim'de Emre yazdı; 15 Kasım'da Ömerhan'ın oturumlarındaki gelişmeler, 16 Kasım'da robot yazılımı ve yeni arayüz (dal `ozellik/profesyonel-arayuz-robot`) eklendi.
-> Tarih sırasıyla her şey: [proje günlüğü](index.html) (içerik `docs/veri.js`). Kararlar: [KARARLAR.md](KARARLAR.md). İşi devralan için: [DEVIR_NOTU.md](DEVIR_NOTU.md).
+> Tarih sırasıyla her şey: [proje günlüğü](index.html) (içerik `docs/veri.js`). Kararlar: [KARARLAR.md](KARARLAR.md). İşi devralan için: [DEVIR_NOTU.md](DEVIR_NOTU.md). Olabilecek sorunlar ve yapılacakların tamamı: [DURUM_VE_PLAN.md](DURUM_VE_PLAN.md).
 
 Proje: rafları kamerayla tarayıp koli etiketlerini (QR/barkod) okuyan, eksik ya da yanlış koliyi 3B "dijital ikiz" üzerinde gösteren depo envanter robotu. Beyin Jetson Orin Nano; kameralar robotun üstündeki direkte.
 
@@ -14,6 +14,7 @@ Proje: rafları kamerayla tarayıp koli etiketlerini (QR/barkod) okuyan, eksik y
 | Eski kamera düzeni (CamArray, Jetson'da) | ⚠️ 7 Ekim'de çalıştı; 13 Ekim'den beri algılanmıyor (S-004). Yazılımda hâlâ destekleniyor ama ana yol artık Pi düğümleri |
 | DepoGöz yazılımı (sunucu + web arayüzü) | ✅ Yeniden kuruldu: giriş ve roller, ayarlar, cihazlar, sürüş, görevler, envanter. Simülasyonda uçtan uca test edildi (tarayıcıda da). Jetson'a henüz çekilmedi |
 | Robot: sürüş, engel koruması, tarama görevleri | 🟡 Yazıldı ve simülasyonda test edildi (K-013, K-014). **Gerçek donanımda hiçbir parçası denenmedi** (S-008). Sıralı deneme listesi: [robot/DEVREYE_ALMA.md](robot/DEVREYE_ALMA.md) |
+| Otonomluk | 🟡 Elle sürüş ve **bir raf boyunca otonom tarama** (koridor taraması) gerçek robot için hazır. **Bütün depoyu kendi dolaşması (tam tur) yalnız simülasyonda**: gerçek robotta konumlama yok. Ayrıntı: [DURUM_VE_PLAN.md](DURUM_VE_PLAN.md) §3 |
 | Sürüş kartı firmware'i (Arduino Uno) | 🟡 Yazıldı; bilgisayarda derlenip sürücüyle test edildi. AVR için derlenmedi, karta yüklenmedi ([firmware/README.md](../firmware/README.md)) |
 | Harita tabanlı gezinme (ROS 2 + Nav2, K-008) | ⬜ Başlanmadı. Yazılan robot katmanıyla ilişkisi açık karar (K-013) |
 | Direk | 🟡 Şimdilik **sabit** kullanılıyor; kameralar sabit yüksekliklerde. Teleskopik direk (K-006): plastik parçalar basıldı, metal parçalar alınacak |

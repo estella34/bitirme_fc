@@ -2,7 +2,7 @@
 
 Depo raflarını kamerayla tarayıp koli etiketlerini okuyan envanter robotu (lisans bitirme projesi). Kullanıcılar Türkçe yazar; yanıtlar, belgeler, arayüz metinleri ve commit mesajları Türkçedir.
 
-**İşe başlamadan önce [docs/DEVIR_NOTU.md](docs/DEVIR_NOTU.md) dosyasını okuyun.** Ne yapıldığını, neyin doğrulanıp neyin doğrulanmadığını ve sıradaki işleri orada bulursunuz. Sonra [docs/GUNCEL_DURUM.md](docs/GUNCEL_DURUM.md) ve [docs/YAZILIM.md](docs/YAZILIM.md).
+**İşe başlamadan önce [docs/DEVIR_NOTU.md](docs/DEVIR_NOTU.md) dosyasını okuyun.** Ne yapıldığını, neyin doğrulanıp neyin doğrulanmadığını ve sıradaki işleri orada bulursunuz. Sonra [docs/DURUM_VE_PLAN.md](docs/DURUM_VE_PLAN.md) (otonomluk durumu, riskler, kod tarafında yapılabilecekler), [docs/GUNCEL_DURUM.md](docs/GUNCEL_DURUM.md) ve [docs/YAZILIM.md](docs/YAZILIM.md).
 
 ## Yapı
 
