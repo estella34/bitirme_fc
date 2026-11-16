@@ -88,7 +88,7 @@ def _host() -> dict:
     out: dict = {"load1": None, "cpu_temp_c": None, "mem_total_bytes": None, "mem_free_bytes": None}
     try:
         out["load1"] = round(os.getloadavg()[0], 2)
-    except OSError:
+    except (AttributeError, OSError):  # Windows'ta getloadavg yok
         pass
     temps = []
     for zone in Path("/sys/devices/virtual/thermal").glob("thermal_zone*/temp"):

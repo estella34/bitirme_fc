@@ -1,8 +1,9 @@
 """Firmware döngüde: karta yüklenecek surus.ino'nun AYNISI bilgisayarda derlenip çalıştırılır
 (firmware/host_test) ve Jetson tarafındaki sürücüyle konuşturulur.
 
-C++ derleyicisi yoksa bu testler atlanır. Kapsamadığı: gerçek PWM donanımı ve AVR'ye özgü
-kısımlar (enkoder kesmeleri).
+C++ derleyicisi yoksa bu testler atlanır. Windows'ta da atlanır: koşum takımı (main.cpp) ve
+buradaki boru okuma POSIX'e özgüdür (fcntl, select); Linux, macOS ve Jetson'da çalışır.
+Kapsamadığı: gerçek PWM donanımı ve AVR'ye özgü kısımlar (enkoder kesmeleri).
 """
 
 import json
@@ -22,7 +23,10 @@ from envanter.services.settings_store import RobotSettings
 HOST = Path(__file__).resolve().parents[2] / "firmware" / "host_test"
 CXX = shutil.which(os.environ.get("CXX", "c++")) or shutil.which("g++") or shutil.which("clang++")
 
-pytestmark = pytest.mark.skipif(CXX is None, reason="C++ derleyicisi yok")
+pytestmark = pytest.mark.skipif(
+    CXX is None or os.name == "nt",
+    reason="C++ derleyicisi yok ya da Windows (koşum takımı POSIX ister)",
+)
 
 
 @pytest.fixture(scope="module")
