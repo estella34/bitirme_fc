@@ -155,7 +155,10 @@ class ThreadedLidar:
             self._scan = Scan(angles, ranges, now)
             self._stamps = [t for t in self._stamps if now - t < 2.0] + [now]
             if len(self._stamps) > 1:
-                self._hz = (len(self._stamps) - 1) / (self._stamps[-1] - self._stamps[0])
+                # Saat çözünürlüğü kaba olabilir (Windows ~16 ms): iki tur aynı ana düşerse bölme.
+                span = self._stamps[-1] - self._stamps[0]
+                if span > 0:
+                    self._hz = (len(self._stamps) - 1) / span
             self._error = None
 
     # Alt sınıflar doldurur -----------------------------------------------------------------
