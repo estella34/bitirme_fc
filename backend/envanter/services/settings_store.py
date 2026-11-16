@@ -109,11 +109,13 @@ class LidarSettings(_Section):
     z_m: float = Field(0.25, ge=0, le=3)
     yaw_deg: float = Field(0.0, ge=-180, le=180)
     upside_down: bool = False
-    min_range_m: float = Field(0.08, ge=0.0, le=2.0)
-    max_range_m: float = Field(8.0, gt=0.5, le=60.0)
+    # Varsayılanlar robottaki Hokuyo UTM-30LX'e göredir (270°, 0,1–30 m). Sensör daha dar ya
+    # da kısa menzilliyse (ör. URG-04LX: 240°, 5,6 m) kendi sınırları zaten uygulanır.
+    min_range_m: float = Field(0.10, ge=0.0, le=2.0)
+    max_range_m: float = Field(30.0, gt=0.5, le=60.0)
     # Sensörün kendi ekseninde kullanılacak açı aralığı (robot gövdesini görmesin diye).
     # 300° ve üstünde LiDAR arkayı da görüyor sayılır; altında geri gidiş "kör"dür (yavaş).
-    fov_deg: float = Field(240.0, gt=10, le=360)
+    fov_deg: float = Field(270.0, gt=10, le=360)
     # Noktalar dijital ikizdeki kalıcı haritaya eklensin mi? Konum tahmini kaydığında harita
     # bulanır; o durumda kapatın (anlık tarama yine görünür) ve haritayı sıfırlayın.
     build_map: bool = True

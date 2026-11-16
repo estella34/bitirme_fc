@@ -1,5 +1,5 @@
-"""Sanal 2B LiDAR: simülasyon dünyasında ışın izler. Hokuyo URG-04LX'e benzetilmiştir
-(240°, 0,35° adım, 5,6 m, 10 Hz); gerçek sürücülerle aynı `Scan` yapısını üretir."""
+"""Sanal 2B LiDAR: simülasyon dünyasında ışın izler. Robottaki Hokuyo UTM-30LX'e
+benzetilmiştir (270°, 0,25° adım, 30 m, 40 Hz); gerçek sürücülerle aynı `Scan` yapısını üretir."""
 
 from __future__ import annotations
 
@@ -11,10 +11,10 @@ from ...services.settings_store import LidarSettings
 from ..world import SimWorld
 from .base import Scan
 
-PERIOD_S = 0.1
-RAYS = 683
-MAX_RANGE_M = 5.6
-MAX_FOV = math.radians(240)
+PERIOD_S = 0.025
+RAYS = 1081
+MAX_RANGE_M = 30.0
+MAX_FOV = math.radians(270)
 
 
 class SimLidar:
@@ -66,5 +66,5 @@ class SimLidar:
             "age_s": round(time.monotonic() - scan.stamp, 2) if scan else None,
             "points": int((scan.ranges == scan.ranges).sum()) if scan else 0,
             "error": None,
-            "model": "Sanal LiDAR (URG-04LX benzeri)",
+            "model": "Sanal LiDAR (UTM-30LX benzeri)",
         }

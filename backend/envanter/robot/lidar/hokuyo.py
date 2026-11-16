@@ -1,5 +1,11 @@
-"""Hokuyo 2B LiDAR sürücüsü (SCIP 2.0): URG-04LX / URG-04LX-UG01 / UBG / UTM-30LX (USB),
+"""Hokuyo 2B LiDAR sürücüsü (SCIP 2.0): UTM-30LX / URG-04LX / URG-04LX-UG01 / UBG (USB),
 UST-10LX / UST-20LX (Ethernet, tcp://adres:10940).
+
+Robottaki sensör UTM-30LX'tir (etiket: TYPE UTM-30LX, CODE UUTM001, Aralık 2013):
+270° görüş, 0,25° adım (1081 ölçüm), 0,1–30 m, 40 tur/sn (25 ms). Veri USB'den gelir ama
+sensör USB'den BESLENMEZ: ayrı kablodan 12 V DC ister (kahverengi +12 V, mavi 0 V; en çok
+~1 A). Yeşil ve beyaz teller eşzamanlama çıkışıdır, kullanılmaz. Sürücü modele özgü hiçbir
+sabit taşımaz: açı aralığını, menzili ve tur hızını sensörün PP yanıtından okur.
 
 SCIP 2.0 satır tabanlı bir metin protokolüdür:
   istek   : <KOMUT><parametreler> LF
@@ -133,7 +139,9 @@ class HokuyoLidar(ThreadedLidar):
             transport.write(b"QT\n")  # önceki oturumdan akış kaldıysa durdur
             time.sleep(0.1)
             scip.reset()
-            try:  # eski URG-04LX'ler SCIP 1.1'de açılır; 2.0'daysa zararsız bir hata döner
+            # Eski URG-04LX'ler SCIP 1.1'de açılır. Yalnız 2.0 konuşan modeller (UTM-30LX)
+            # bu komuta zararsız bir hata döner.
+            try:
                 scip.request("SCIP2.0", timeout=0.8)
             except (ScipError, TimeoutError):
                 scip.reset()

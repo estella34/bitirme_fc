@@ -36,7 +36,9 @@ def test_scip_encoding_spec_vectors():
 class FakeHokuyo:
     """URG-04LX-UG01 gibi yanıt veren sahte cihaz (SCIP 2.0)."""
 
-    AMIN, AMAX, AFRT, ARES, DMIN, DMAX = 44, 725, 384, 1024, 20, 5600
+    AMIN, AMAX, AFRT, ARES, DMIN, DMAX, SCAN = 44, 725, 384, 1024, 20, 5600, 6000
+    MODEL = "URG-04LX-UG01"
+    KNOWS_SCIP_SWITCH = True
 
     def __init__(self, distances_mm, corrupt_scans=0):
         self.distances = distances_mm
@@ -75,21 +77,23 @@ class FakeHokuyo:
         self.out += b"\n"
 
     def _handle(self, cmd):
-        if cmd == b"SCIP2.0":
+        if cmd == b"SCIP2.0" and self.KNOWS_SCIP_SWITCH:
             self.out += b"SCIP2.0\n0\n\n"
         elif cmd == b"VV":
             self._reply(cmd, b"00", [
                 b"VEND:Hokuyo Automatic Co.,Ltd.;",
-                b"PROD:SOKUIKI Sensor URG-04LX-UG01(Simple-URG);",
+                b"PROD:SOKUIKI Sensor " + self.MODEL.encode() + b"(Simple-URG);",
                 b"FIRM:3.4.03(17/Dec./2012);",
                 b"PROT:SCIP 2.0;",
                 b"SERI:H1234567;",
             ])  # fmt: skip
         elif cmd == b"PP":
             self._reply(cmd, b"00", [
-                b"MODL:URG-04LX-UG01(Hokuyo Automatic Co.,Ltd.);",
-                b"DMIN:20;", b"DMAX:5600;", b"ARES:1024;", b"AMIN:44;", b"AMAX:725;",
-                b"AFRT:384;", b"SCAN:6000;",
+                b"MODL:" + self.MODEL.encode() + b"(Hokuyo Automatic Co.,Ltd.);",
+                *(
+                    f"{k}:{getattr(self, k)};".encode()
+                    for k in ("DMIN", "DMAX", "ARES", "AMIN", "AMAX", "AFRT", "SCAN")
+                ),
             ])  # fmt: skip
         elif cmd == b"BM":
             self._reply(cmd, b"02" if self.laser else b"00")
@@ -172,6 +176,50 @@ def test_hokuyo_driver_reads_scans(monkeypatch):
     finally:
         lidar.stop()
     assert dev.commands[-1] == "QT" and dev.closed and not dev.laser
+
+
+class FakeUtm30lx(FakeHokuyo):
+    """Robottaki sensör: UTM-30LX. 1081 adım, 0,25°, 270°, 60 m'ye kadar değer, 40 tur/sn.
+    Yalnız SCIP 2.0 konuşur: "SCIP2.0" geçiş komutunu tanımaz."""
+
+    AMIN, AMAX, AFRT, ARES, DMIN, DMAX, SCAN = 0, 1080, 540, 1440, 23, 60000, 2400
+    MODEL = "UTM-30LX"
+    KNOWS_SCIP_SWITCH = False
+
+
+def test_hokuyo_driver_reads_utm30lx(monkeypatch):
+    d = np.full(1081, 12000)
+    d[540] = 25000  # tam ön, 25 m: 2 karakterlik kodlamaya (4095 mm) sığmayan değer
+    d[900] = 4500  # +90° (sol)
+    d[180] = 31000  # −90° (sağ): ayarlardaki 30 m sınırının dışı
+    d[100] = 5  # hata kodu (DMIN = 23'ün altı)
+    dev = FakeUtm30lx(d)
+    monkeypatch.setattr(HokuyoLidar, "_transport", lambda self, device: dev)
+    lidar = HokuyoLidar(LidarSettings(port="sahte"))  # varsayılan ayarlar UTM-30LX'e göre
+    lidar.start()
+    try:
+        wait_for(lambda: lidar.latest() is not None)
+        scan: Scan = lidar.latest()
+        assert len(scan.angles) == 1081
+        assert math.degrees(scan.angles[0]) == pytest.approx(-135.0)
+        assert math.degrees(scan.angles[-1]) == pytest.approx(135.0)
+        assert math.degrees(scan.angles[1] - scan.angles[0]) == pytest.approx(0.25)
+        assert scan.angles[540] == pytest.approx(0.0)
+        assert scan.ranges[540] == pytest.approx(25.0)
+        assert scan.ranges[900] == pytest.approx(4.5) and scan.angles[900] == pytest.approx(
+            math.pi / 2
+        )
+        assert math.isnan(scan.ranges[180]) and math.isnan(scan.ranges[100])
+        assert np.nanmax(scan.ranges) == pytest.approx(25.0)
+        st = lidar.status()
+        assert st["connected"] and st["model"] == "UTM-30LX"
+        assert st["fov_deg"] == pytest.approx(270.0) and st["range_m"] == [0.023, 60.0]
+        assert lidar._period == pytest.approx(0.025)  # 2400 dev/dk = 40 tur/sn
+        assert dev.commands[:5] == ["QT", "SCIP2.0", "VV", "PP", "BM"]
+        assert "GD0000108001" in dev.commands
+    finally:
+        lidar.stop()
+    assert dev.commands[-1] == "QT" and not dev.laser
 
 
 def test_hokuyo_recovers_from_corrupt_line(monkeypatch):
