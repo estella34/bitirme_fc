@@ -1,6 +1,22 @@
 // Bu dosya araclar/commitleri_guncelle.py tarafından üretilir; elle düzenlemeyin.
 window.DEPOGOZ_COMMITLER = [
   {
+    "kisa": "79ec9fc",
+    "hash": "79ec9fccaffde1d2f84019a95d6bd80d3b2ddc80",
+    "yazar": "estella34",
+    "tarih": "2026-11-16T12:40:33+03:00",
+    "mesaj": "docs: durum, otonomluk, olabilecek sorunlar ve yapılacaklar tek belgede",
+    "dosya": 6
+  },
+  {
+    "kisa": "eb7b873",
+    "hash": "eb7b8739d2753a90ed5ac2c615ce5ba2c477257a",
+    "yazar": "estella34",
+    "tarih": "2026-11-16T02:36:10+03:00",
+    "mesaj": "docs: commit listesi güncellendi",
+    "dosya": 1
+  },
+  {
     "kisa": "4f51a2a",
     "hash": "4f51a2a9490b47394d385a7d82c117ad5143088a",
     "yazar": "estella34",
