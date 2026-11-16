@@ -112,6 +112,36 @@ def sim_robot():
     set_hub(None)
 
 
+@pytest.fixture
+def sim_robot_estimated():
+    """`sim_robot` gibi, ama "gerçekçi konum" kipinde: sanal robotun tekerleri kayar, konum
+    gerçek robottaki gibi komuttan tahmin edilir ve LiDAR konumlamasıyla düzeltilir."""
+    from envanter.db import init_db
+    from envanter.robot.cameras import CameraHub, set_hub
+    from envanter.robot.runtime import RobotRuntime, set_runtime
+    from envanter.services.demo import ensure_demo_world
+    from envanter.services.settings_store import store
+
+    init_db()
+    ensure_demo_world()
+    store.invalidate()
+    store.update("localization", {"sim_realistic": True})
+    rt = RobotRuntime(None)
+    hub = CameraHub(world_getter=lambda: rt.world)
+    rt.hub = hub
+    rt.build()
+    set_runtime(rt)
+    set_hub(hub)
+    for _ in range(3):
+        rt.step(0.05)
+    yield rt
+    rt.missions.stop("test")
+    rt._teardown()
+    set_runtime(None)
+    set_hub(None)
+    store.reset("localization")
+
+
 def run_until(rt, done, *, max_s: float = 3000.0, dt: float = 0.05) -> None:
     """Sanal saati `done()` doğru olana kadar ilerletir."""
     t_end = rt.t + max_s

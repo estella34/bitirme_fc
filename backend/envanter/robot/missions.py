@@ -6,7 +6,9 @@
           sabit mesafede ilerler, adım adım durup çeker, raf bitince durur. Robotun depodaki
           konumunu bilmesi gerekmez: yalnız rafa göre *göreli* ölçüm kullanır.
   tour    Tam tur. Depodaki bütün rafları sırayla dolaşır, her gözün önünde durur. Dünya
-          konumuna dayanır; bu yüzden güvenilir konumlama ister (şimdilik simülasyon).
+          konumuna dayanır; bu yüzden güvenilir konumlama ister (`localization.py`). Konum
+          güvenilmez olursa görev durur; operatör konumu düzeltip sürdürür. Gerçek robotta
+          ayrıca Ayarlar → Konumlama'daki izin gerekir (sahada doğrulanana kadar kapalı).
 
 Görev mantığı Python üreteçleriyle yazılır: üreteç her denetim döngüsünde bir hız isteği
 (`Cmd`) verir, `yield from` ile alt davranışları (dön, git, bekle, çek) sırayla çağırır.
@@ -51,6 +53,7 @@ from .kinematics import clamp, wrap_angle
 log = logging.getLogger("depogoz.gorev")
 
 BLOCKED_TIMEOUT_S = 10.0
+POSE_KINDS = {"tour"}  # dünya konumuna dayanan görevler
 KIND_TR = {"manual": "Elle tarama", "aisle": "Koridor taraması", "tour": "Tam tur"}
 
 
@@ -136,11 +139,18 @@ class MissionRunner:
                     raise MissionError("Sürüş kartı bağlı değil")
                 if store.safety.lidar_required_for_auto and rt.lidar_xy() is None:
                     raise MissionError("LiDAR verisi yok: otonom görev başlatılamaz")
-            if kind == "tour" and not rt.pose_reliable:
-                raise MissionError(
-                    "Tam tur güvenilir konumlama ister; gerçek robotta henüz yok. "
-                    "Koridor taramasını ya da elle taramayı kullanın."
-                )
+            if kind == "tour":
+                if not rt.simulated and not store.localization.allow_real_tour:
+                    raise MissionError(
+                        "Gerçek robotta tam tur kapalı: konumlama sahada doğrulandıktan sonra "
+                        "Ayarlar → Konumlama'dan açılır. Koridor taramasını ya da elle taramayı "
+                        "kullanın."
+                    )
+                if not rt.pose_reliable:
+                    raise MissionError(
+                        f"Tam tur güvenilir konumlama ister. {rt.pose_problem()}. Robotu "
+                        "bilinen bir yere koyup “Konumu ayarla” ile bildirin."
+                    )
             if not rt.hub.devices:
                 raise MissionError("Etkin kamera yok (Ayarlar → Kameralar)")
 
@@ -199,6 +209,10 @@ class MissionRunner:
                 return
             if self.rt.estop:
                 raise MissionError("Acil duruş etkin: önce kaldırın")
+            if a.kind in POSE_KINDS and not self.rt.pose_reliable:
+                raise MissionError(
+                    f"{self.rt.pose_problem()}. Önce “Konumu ayarla” ile konumu düzeltin."
+                )
             a.paused, a.pause_reason = False, None
             self._save(a, MissionStatus.RUNNING, "Sürüyor", force=True)
             broker.event(a.warehouse_id, "Görev sürüyor")
@@ -251,6 +265,9 @@ class MissionRunner:
                 return None
             if manual_active and a.kind != "manual" and not a.paused:
                 self.pause("Operatör sürüşü devraldı")
+            if a.kind in POSE_KINDS and not a.paused and not self.rt.pose_reliable:
+                # Konumunu bilmeyen robot raflar arasında kendi başına gezmemeli.
+                self.pause(f"Konum güvenilir değil ({self.rt.pose_problem()})")
             if a.paused:
                 return None
             try:

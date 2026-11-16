@@ -10,6 +10,8 @@ arayüzden girilirse aynı görev önce burada prova edilebilir.
 Modelin kapsamı (bilinçli sadeleştirmeler):
 - Robot bir daire (yarıçap `ROBOT_RADIUS`) kabul edilir; engele değerse ilerlemez.
 - Motor: görev oranı → teker hızı, birinci dereceden gecikmeyle. Zemin düz, yük sabit.
+  `set_motion_error(True)` ile tekerler kayar: robot, komutun ve enkoderin söylediğinden az
+  ilerler ve az döner (konumlamayı denemek için; varsayılan kapalı).
 - 2B LiDAR raf gövdelerini dolu dikdörtgen görür (gerçek raf açık çerçevedir).
 - Kamera, baktığı tek raf gözünü görür (gerçek kamera komşu gözleri de görebilir).
 """
@@ -47,6 +49,9 @@ ROBOT_RADIUS = 0.34
 MOTOR_TAU_S = 0.12  # teker hızının komutu izleme zaman sabiti
 RAMP_PER_S = 2.5  # görev oranı rampası (firmware ile aynı: 2500 ‰/sn)
 BATTERY_FULL_V = 12.4
+# "Gerçekçi konum" kipinde tekerlerin kayması: gerçek hız / tekerin gösterdiği hız, ve
+# adımdan adıma değişen gürültü (oran). Skid-steer dönüşte ilerlemeye göre çok daha fazla kayar.
+SLIP_LINEAR, SLIP_TURN, SLIP_NOISE = 0.94, 0.85, 0.05
 
 # Derinlik kamerası (D435 benzeri) sanal ızgarası.
 DEPTH_W, DEPTH_H = 64, 36
@@ -101,6 +106,8 @@ class SimWorld:
         self.lidar_z = lidar_z
         self.warehouse_id = warehouse_id
         self.rng = np.random.default_rng(7)
+        self.rng_motion = np.random.default_rng(11)  # ayrı: LiDAR gürültü dizisi değişmesin
+        self.slip: tuple[float, float, float] | None = None  # (ilerleme, dönüş, gürültü)
 
         # Sanal saat (sn). Fizik adımıyla ilerler; simülasyon hızlandırılınca duvar saatinden
         # hızlı akar. Dünyadaki bütün süreler (bekçi, sensör periyotları) buna göredir.
@@ -231,6 +238,12 @@ class SimWorld:
             self.x, self.y, self.yaw = x, y, yaw
             self.wheel = [0.0, 0.0]
 
+    def set_motion_error(self, realistic: bool) -> None:
+        """Tekerlerin kaymasını açar/kapatır. Açıkken robotun gerçek hareketi odometrinin
+        (komut ya da enkoder) bildirdiğinden sapar; konum tahmini gerçek robottaki gibi kayar."""
+        with self._lock:
+            self.slip = (SLIP_LINEAR, SLIP_TURN, SLIP_NOISE) if realistic else None
+
     def pose(self) -> tuple[float, float, float]:
         with self._lock:
             return self.x, self.y, self.yaw
@@ -251,6 +264,10 @@ class SimWorld:
                 self.wheel[i] += (goal - self.wheel[i]) * alpha
                 self.odo[i] += self.wheel[i] * dt
             v, w = body_velocity(self.wheel[0], self.wheel[1], self.chassis)
+            if self.slip is not None:
+                kv, kw, noise = self.slip
+                v *= kv * (1 + self.rng_motion.normal(0, noise))
+                w *= kw * (1 + self.rng_motion.normal(0, noise))
             nx, ny, nyaw = integrate(self.x, self.y, self.yaw, v, w, dt)
             if self._blocked(nx, ny):
                 if not self._blocked(self.x, self.y) or self._clearance(nx, ny) < self._clearance(

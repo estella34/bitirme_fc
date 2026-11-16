@@ -219,6 +219,40 @@ class GamepadSettings(_Section):
     precision_scale: float = Field(0.3, ge=0.05, le=1)
 
 
+class LocalizationSettings(_Section):
+    """Konumlama: LiDAR taramasını depo düzeniyle eşleştirip konum tahminini düzeltir.
+    Gerçek robotta tam tur buna dayanır. Ayrıntı: `robot/localization.py`."""
+
+    enabled: bool = True
+    # Deponun genişlik × uzunluk dikdörtgeni dış duvar olarak haritaya katılsın mı? Girilen
+    # ölçüler gerçek duvarlara karşılık gelmiyorsa (rafların durduğu alan odadan küçükse) kapatın.
+    use_walls: bool = True
+    particles: int = Field(400, ge=100, le=3000)
+    # Her turdan kullanılan ışın sayısı (eşit aralıklı).
+    beams: int = Field(72, ge=16, le=360)
+    # Ölçüm ile harita arasında hoş görülen sapma (m): düzenin giriş hatası + sensör gürültüsü.
+    hit_sigma_m: float = Field(0.08, ge=0.02, le=0.5)
+    # Bir tarama noktası haritadaki yüzeye bundan yakınsa "uyuyor" sayılır.
+    match_distance_m: float = Field(0.15, ge=0.03, le=1.0)
+    # Konumun güvenilir sayılması için noktaların en az bu oranı haritaya uymalı.
+    min_match: float = Field(0.5, ge=0.1, le=0.95)
+    # Güvenilir sayılan en büyük belirsizlik (parçacıkların dağılımı).
+    max_sigma_xy_m: float = Field(0.25, ge=0.02, le=2.0)
+    max_sigma_yaw_deg: float = Field(8.0, ge=0.5, le=45)
+    # Tarama haritayla bu kadar süre tutmazsa konum "kayıp" sayılır.
+    lost_after_s: float = Field(2.0, ge=0.2, le=30)
+    # Haritayla eşleşen tarama olmadan (açık alan) en çok bu kadar yol gidilir.
+    max_blind_m: float = Field(2.0, ge=0.2, le=20)
+    # Başlangıç konumunun (son kayıt ya da "Konumu ayarla") çevresindeki arama genişliği.
+    init_sigma_xy_m: float = Field(0.30, ge=0.02, le=2.0)
+    init_sigma_yaw_deg: float = Field(10.0, ge=0.5, le=60)
+    # Gerçek robotta tam tur. Konumlama sahada doğrulanana kadar kapalı kalmalı.
+    allow_real_tour: bool = False
+    # Simülasyonda da gerçek konumu kullanma: sanal robotun tekerleri kayar, konum gerçek
+    # robottaki gibi komuttan tahmin edilip LiDAR ile düzeltilir (konumlamayı denemek için).
+    sim_realistic: bool = False
+
+
 class SecuritySettings(_Section):
     session_idle_minutes: int = Field(720, ge=5, le=60 * 24 * 30)
     session_max_days: int = Field(30, ge=1, le=365)
@@ -236,6 +270,7 @@ SECTIONS: dict[str, type[_Section]] = {
     "cameras": CameraSettings,
     "scan": ScanSettings,
     "gamepad": GamepadSettings,
+    "localization": LocalizationSettings,
     "security": SecuritySettings,
 }
 
@@ -311,6 +346,10 @@ class SettingsStore:
     @property
     def gamepad(self) -> GamepadSettings:
         return self.get("gamepad")  # type: ignore[return-value]
+
+    @property
+    def localization(self) -> LocalizationSettings:
+        return self.get("localization")  # type: ignore[return-value]
 
     @property
     def security(self) -> SecuritySettings:

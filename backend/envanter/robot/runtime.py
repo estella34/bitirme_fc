@@ -17,8 +17,14 @@ Kipler:
 Konum (pose) kaynağı:
   sim      simülasyon dünyasının gerçek konumu
   enkoder  teker enkoderleri (takılınca; Ayarlar → Robot → enkoder sayımı)
-  komut    enkoder yokken: karta uygulanan görev oranından açık çevrim tahmin. Kayar; dijital
-           ikizdeki robot simgesi yaklaşıktır, operatör "Konumu ayarla" ile düzeltir.
+  komut    enkoder yokken: karta uygulanan görev oranından açık çevrim tahmin. Kayar.
+
+Konumlama (Ayarlar → Konumlama, `localization.py`): "enkoder" ve "komut" tahminleri kayar;
+LiDAR taraması depo düzeniyle eşleştirilerek sürekli düzeltilir. Konumlama "güvenilir"
+dediği sürece konuma dayalı görev (tam tur) çalışabilir; kaybederse görev durur ve operatör
+"Konumu ayarla" ile düzeltir. Simülasyonda varsayılan olarak gerçek konum kullanılır;
+"gerçekçi konum" ayarı açılırsa sanal robot da gerçek robotun yolundan geçer (kayan tahmin +
+konumlama).
 
 Döngü `step(dt)` ile elle de ilerletilebilir: testler iş parçacığı başlatmadan, sanal saatle
 görevleri saniyeler içinde uçtan uca çalıştırır.
@@ -51,6 +57,7 @@ from .gamepad import GamepadReader, PadCommand
 from .kinematics import Chassis, body_velocity, clamp, integrate, mix, slew, wrap_angle
 from .lidar import Lidar, open_lidar
 from .lidar.sim import SimLidar
+from .localization import LayoutMap, Localizer, shift_points
 from .missions import MissionRunner
 from .safety import REAR_VISIBLE_SPAN_DEG, SafetyState, evaluate
 from .world import SimWorld
@@ -63,7 +70,10 @@ SENSOR_STALE_S = 0.7
 HOLD_S = 1.0  # arayüzden sürüşte denetim bu kadar süre komut gelmezse bırakılır
 POSE_SAVE_PERIOD_S = 5.0
 MAP_DEPTH_POINTS = 700
-REBUILD_SECTIONS = {"robot", "lidar", "depth", "gamepad", "general"}
+REBUILD_SECTIONS = {"robot", "lidar", "depth", "gamepad", "general", "localization"}
+POSE_GAIN = 0.5  # konumlama tahminine her güncellemede yaklaşma oranı (yumuşak düzeltme)
+POSE_SNAP_M = 0.5  # tahmin bundan uzaktaysa (ilk oturma) konum doğrudan alınır
+SCAN_LAG_MAX_S = 0.3
 
 
 class RobotError(RuntimeError):
@@ -85,6 +95,7 @@ class RobotRuntime:
         self.lidar: Lidar | None = None
         self.depth: DepthCamera | None = None
         self.gamepad: GamepadReader | None = None
+        self.localizer: Localizer | None = None
         self.chassis = Chassis(0.4, 0.6, 0.65)
         self.warehouse_id: int | None = None
         self.missions = MissionRunner(self)
@@ -106,6 +117,9 @@ class RobotRuntime:
         self._web: dict | None = None
         self._holder: tuple[str, str, float] | None = None  # (istemci, kullanıcı, son komut)
         self._enc: tuple[int, int] | None = None
+        self._sim_truth = True  # simülasyonda konum sanal dünyadan mı alınıyor
+        self._loc_scan: object = None  # konumlamanın işlediği son LiDAR turu
+        self._loc_was_tracking = False
         self._scan_cache: tuple[object, np.ndarray | None] = (None, None)
         self._rear_visible = False  # son LiDAR turu arkayı da kapsıyor mu
         self._drive_state = DriveState()
@@ -165,9 +179,14 @@ class RobotRuntime:
         self.chassis = Chassis(rc.track_width_m, rc.max_speed_mps, rc.turn_efficiency)
         self.warehouse_id = self._resolve_warehouse()
         simulate = store.simulation
+        lc = store.localization
         self.world = None
+        self.localizer = None
+        self._sim_truth = True
         if simulate and self.warehouse_id is not None:
             self.world = SimWorld(self.warehouse_id, self.chassis, store.lidar.z_m)
+            self._sim_truth = not lc.sim_realistic
+            self.world.set_motion_error(lc.sim_realistic)
             self.drive = SimDrive(self.world, rc)
             self.lidar = SimLidar(self.world, store.lidar) if store.lidar.driver != "off" else None
             self.depth = SimDepth(self.world, store.depth) if store.depth.enabled else None
@@ -178,6 +197,7 @@ class RobotRuntime:
             self.depth = RealSenseDepth(store.depth) if store.depth.enabled else None
             self._load_pose()
         self.gamepad = GamepadReader(store.gamepad) if store.gamepad.enabled else None
+        self._build_localizer()
         for dev in (self.drive, self.lidar, self.depth, self.gamepad):
             if dev is not None:
                 dev.start()
@@ -191,6 +211,23 @@ class RobotRuntime:
             "simülasyon" if self.world else "gerçek donanım",
             self.warehouse_id,
         )
+
+    def _build_localizer(self) -> None:
+        """Konumlamayı kurar: depo düzeninden harita + başlangıç konumunun çevresinde arama."""
+        lc = store.localization
+        self._loc_scan, self._loc_was_tracking = None, False
+        if (
+            not lc.enabled
+            or self.lidar is None
+            or self.warehouse_id is None
+            or (self.world is not None and self._sim_truth)
+        ):
+            return
+        try:
+            self.localizer = Localizer(LayoutMap.from_db(self.warehouse_id, lc.use_walls), lc)
+            self.localizer.reset(self.x, self.y, self.yaw)
+        except (LookupError, ValueError) as e:
+            log.warning("Konumlama kurulamadı: %s", e)
 
     def _teardown(self) -> None:
         for dev in (self.gamepad, self.depth, self.lidar, self.drive):
@@ -250,7 +287,20 @@ class RobotRuntime:
     @property
     def pose_reliable(self) -> bool:
         """Dünya konumuna dayalı görevler (tam tur) için yeterli mi?"""
-        return self.pose_source == "sim"
+        if self.pose_source == "sim":
+            return True
+        return self.localizer is not None and self.localizer.reliable
+
+    def pose_problem(self) -> str:
+        """Konum neden güvenilir değil (operatöre gösterilen açıklama)."""
+        loc = self.localizer
+        if loc is None:
+            return (
+                "Konumlama kapalı ya da kurulamadı (Ayarlar → Konumlama; LiDAR ve depo düzeni "
+                "gerekir)"
+            )
+        st = loc.status()
+        return f"{st['label']}: {st['reason'] or 'tarama haritayla henüz eşleşmedi'}"
 
     def drive_ready(self) -> bool:
         return self._drive_state.connected
@@ -387,8 +437,13 @@ class RobotRuntime:
         """Robotun haritadaki konumunu elle düzeltir (açık çevrim tahmin kaydığında)."""
         with self._lock:
             self.x, self.y, self.yaw = float(x), float(y), wrap_angle(float(yaw))
-            if self.world is not None:
+            # Gerçekçi konum kipinde bu, gerçek robottaki gibi yalnız *tahmini* düzeltir;
+            # sanal robotu yerinden oynatmaz.
+            if self.world is not None and self._sim_truth:
                 self.world.set_pose(self.x, self.y, self.yaw)
+            if self.localizer is not None:
+                self.localizer.reset(self.x, self.y, self.yaw)
+                self._loc_was_tracking = False
         self._save_pose(force=True)
         audit(
             actor,
@@ -516,7 +571,7 @@ class RobotRuntime:
 
     def _odometry(self, ds: DriveState, dt: float) -> None:
         rc = store.robot
-        if self.world is not None:
+        if self.world is not None and self._sim_truth:
             self.x, self.y, self.yaw = self.world.pose()
             self.pose_source = "sim"
             return
@@ -524,20 +579,64 @@ class RobotRuntime:
             self.pose_source = "yok"
             self._enc = None
             return
+        d = dth = 0.0  # bu adımdaki ileri yol (m) ve dönüş (rad)
         if rc.encoder_ticks_per_rev:
             per_tick = math.pi * rc.wheel_diameter_m / rc.encoder_ticks_per_rev
             if self._enc is not None:
                 dl = (ds.enc_left - self._enc[0]) * per_tick
                 dr = (ds.enc_right - self._enc[1]) * per_tick
                 if abs(dl) < 1.0 and abs(dr) < 1.0:  # sayaç sıfırlanması / taşma: bu adımı atla
-                    v, w = body_velocity(dl, dr, self.chassis)
-                    self.x, self.y, self.yaw = integrate(self.x, self.y, self.yaw, v, w, 1.0)
+                    d, dth = body_velocity(dl, dr, self.chassis)
             self._enc = (ds.enc_left, ds.enc_right)
             self.pose_source = "enkoder"
+        else:
+            v, w = body_velocity(
+                ds.left * rc.max_speed_mps, ds.right * rc.max_speed_mps, self.chassis
+            )
+            d, dth = v * dt, w * dt
+            self.pose_source = "komut"
+        self.x, self.y, self.yaw = integrate(self.x, self.y, self.yaw, d, dth, 1.0)
+        self._localize(d, dth, dt)
+
+    def _localize(self, d: float, dth: float, dt: float) -> None:
+        """Odometri artışını konumlamaya verir; yeni LiDAR turu geldiyse tahmini günceller ve
+        konumu ona doğru yumuşakça düzeltir."""
+        loc = self.localizer
+        if loc is None:
             return
-        v, w = body_velocity(ds.left * rc.max_speed_mps, ds.right * rc.max_speed_mps, self.chassis)
-        self.x, self.y, self.yaw = integrate(self.x, self.y, self.yaw, v, w, dt)
-        self.pose_source = "komut"
+        loc.accumulate(d, dth)
+        pts = self.lidar_xy()
+        scan = self._scan_cache[0]
+        if pts is None or scan is None or scan is self._loc_scan:
+            return
+        self._loc_scan = scan
+        if self.world is None and dt > 0:
+            # Gerçek LiDAR'ın turu biraz eskidir: o andan bugüne yapılan hareketi hesaba kat.
+            lag = clamp(time.monotonic() - scan.stamp, 0.0, SCAN_LAG_MAX_S)
+            pts = shift_points(pts, d / dt * lag, dth / dt * lag)
+        loc.update(pts, self.t, self.pose_source)
+        if not loc.tracking:
+            self._loc_was_tracking = False
+            return
+        ex, ey, eyaw = loc.estimate
+        if not self._loc_was_tracking or math.hypot(ex - self.x, ey - self.y) > POSE_SNAP_M:
+            self.x, self.y, self.yaw = ex, ey, eyaw
+        else:
+            self.x += POSE_GAIN * (ex - self.x)
+            self.y += POSE_GAIN * (ey - self.y)
+            self.yaw = wrap_angle(self.yaw + POSE_GAIN * wrap_angle(eyaw - self.yaw))
+        self._loc_was_tracking = True
+
+    def pose_error(self) -> dict | None:
+        """Simülasyonun gerçekçi konum kipinde: tahmin ile sanal robotun gerçek konumu arasındaki
+        fark (konumlamanın ne kadar iyi çalıştığını görmek ve sınamak için)."""
+        if self.world is None or self._sim_truth:
+            return None
+        tx, ty, tyaw = self.world.pose()
+        return {
+            "xy_m": round(math.hypot(self.x - tx, self.y - ty), 3),
+            "yaw_deg": round(math.degrees(abs(wrap_angle(self.yaw - tyaw))), 2),
+        }
 
     def _watch(self, ds: DriveState, rc) -> None:
         """Batarya ve sanal çarpışma uyarıları."""
@@ -574,6 +673,8 @@ class RobotRuntime:
             "battery_low": self._battery_warned,
             "pose_source": self.pose_source,
             "pose_reliable": self.pose_reliable,
+            "localization": self.localizer.status() if self.localizer is not None else None,
+            "pose_error": self.pose_error(),
             "sim": self.simulated,
             "sim_speed": self.sim_speed,
             "drive": ds.connected,
