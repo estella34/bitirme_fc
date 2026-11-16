@@ -71,6 +71,10 @@ window.DEPOGOZ = {
   ],
 
   gunluk: [
+    { tarih: "2026-11-16", tur: "ilerleme", kisi: "Ömerhan", asama: "I",
+      baslik: "Konumlama yazıldı (LiDAR + depo düzeni), dal: ozellik/konumlama",
+      metin: "Monte Carlo konumlama (parçacık süzgeci) sunucuya eklendi; harita depo düzeninden kuruluyor. Konum güvenilmezse tam tur duruyor; gerçek robotta tam tur ayrı izinle açılıyor (varsayılan kapalı). Simülasyonun gerçekçi konum kipinde tam tur: 72 göz, 7/7 anomali, 0 yanlış alarm, 0 çarpışma, konum hatası 0,2 m'nin altında. Gerçek donanımda denenmedi; arayüz ve bazı belgeler henüz güncellenmedi (docs/DEVIR_NOTU.md eki). main'e alınmadı.",
+      etiketler: ["konumlama", "otonom", "lidar"] },
     { tarih: "2026-11-16", tur: "not", kisi: "Emre", asama: "J",
       baslik: "Durum, olabilecek sorunlar ve yapılacaklar tek belgede",
       metin: "docs/DURUM_VE_PLAN.md: ne durumdayız, ne yaptık, robot ne kadar otonom, 34 maddelik risk listesi (belirti ve önlemle), araç eldeyken yapılacaklar ve araç olmadan kod tarafında yapılabilecekler. Otonomluk özeti: elle sürüş ve bir raf boyunca otonom koridor taraması gerçek robot için hazır (denenmedi); bütün depoyu kendi dolaşan tam tur yalnız simülasyonda, çünkü gerçek robotta konumlama yok. Kod tarafındaki bir numaralı iş: LiDAR + depo düzeniyle konumlama.",

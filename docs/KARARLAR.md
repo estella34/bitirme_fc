@@ -59,6 +59,8 @@ Hiçbiri sonuç vermezse okuma "konumsuz" saklanır: görüntü ve kod durur, st
 
 **Durum:** açık. Uygulama depoda hazır (16 Kasım'da `main`'e alındı); K-008 ile nasıl birleşeceğine ekipçe karar verilecek ve Ara Rapor 2 buna göre yazılacak.
 
+**16 Kasım eki (Ömerhan'ın oturumu, karar değil öneri):** Emre otonomluk ve ROS tarafını Ömerhan'a bıraktı. `ozellik/konumlama` dalında konumlama sunucunun içine, ROS'suz yazıldı ve simülasyonda doğrulandı (`robot/localization.py`). Bu, (c) seçeneğinin yazılım kısmıdır; (a) için de engel değildir. **Öneri: (c).** Gerekçe: yöntem Ara Rapor 1'de anılan Monte Carlo konumlama ailesindendir (AMCL), yani raporda değişecek olan yöntem değil çatıdır (ROS 2 / Nav2 yerine kendi denetim katmanımız). Ömerhan onaylayınca durum `kabul` yapılacak ve K-008 `değişti → K-013` olacak.
+
 **Sorun:** K-008 robot yazılımı için ROS 2 Humble + Nav2 diyor (Ara Rapor 1). 15–16 Kasım'da, araç elde değilken, sürüş, güvenlik ve görev katmanı FastAPI sunucusunun içinde, ROS kullanmadan yazıldı ve simülasyonda test edildi. İki yaklaşım örtüşüyor.
 
 **Dalda yapılan (ROS'suz):** 20 Hz denetim döngüsü (`backend/envanter/robot/runtime.py`); arayüzden, klavyeden ve PS4 koluyla elle sürüş; üç katmanlı bekçi; LiDAR ve derinlik kamerasıyla engel koruması; yazılımsal acil duruş; görevler (elle tarama, LiDAR ile koridor taraması); cihaz sürücüleri (Arduino, Hokuyo SCIP 2.0, RPLIDAR, RealSense) ve hepsinin sanal karşılığı (simülasyon).

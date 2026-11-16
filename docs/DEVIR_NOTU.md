@@ -5,6 +5,26 @@
 
 **Tek cümleyle:** Girişli yeni arayüz, robot denetim katmanı (sürüş, engel koruması, görevler), simülasyon, Pi kamera ajanı ve sürüş kartı firmware'i yazıldı ve simülasyonda uçtan uca doğrulandı; **gerçek donanımda hiçbir şey denenmedi** ve sıradaki iş budur.
 
+## Ek (16 Kasım, Ömerhan'ın oturumu): konumlama, dal `ozellik/konumlama`
+
+> Emre otonomluk ve ROS tarafını Ömerhan'a bıraktı. Bu çalışma **`main`'de değil**, `ozellik/konumlama` dalındadır; birleştirmeden önce kullanıcıya sorun.
+
+**Yapılan (arka uç):**
+- `backend/envanter/robot/localization.py`: LiDAR taramasını depo düzeniyle eşleştiren Monte Carlo konumlama (parçacık süzgeci; AMCL ile aynı aile). Harita raf tabanlarından ve dış duvarlardan kurulur. Yalnız izleme yapar: başlangıç konumu son kayıttan ya da "Konumu ayarla"dan gelir.
+- Çalışma zamanı konumu tahmine yumuşakça çeker. Durumlar: `init / ok / weak / lost`. Konum güvenilmezse tam tur durur; operatör konumu düzeltmeden sürdürülemez.
+- Gerçek robotta tam tur ayrı izinle açılır: ayar `localization.allow_real_tour`, varsayılan **kapalı**.
+- Simülasyonda "gerçekçi konum" kipi (`localization.sim_realistic`): tekerler kayar, konum gerçek robottaki gibi komuttan tahmin edilip yalnız LiDAR ile düzeltilir. Varsayılan simülasyon değişmedi.
+- Küçük düzeltmeler: Windows'ta kalan 11 test (firmware testleri atlanıyor, `/api/system` hatası giderildi), LiDAR tarama hızı hesabında sıfıra bölme.
+
+**Doğrulanan (yalnız simülasyon, Windows + Python 3.12):** 172 test geçti, 10 firmware testi Windows'ta atlandı. Gerçekçi kipte tam tur: 72 göz, 7/7 anomali, 0 yanlış alarm, 0 çarpışma, en kötü konum hatası 0,2 m'nin altında. Konumlama kapalıyken aynı sürüşte hata 0,5 m'yi aşıyor.
+
+**Doğrulanmayan:** gerçek LiDAR, açık çerçeveli gerçek raf, yanlış ölçüyle girilmiş depo düzeni, Jetson'daki işlemci yükü, Python 3.10'da test koşusu.
+
+**Kalan (bu daldan devam):**
+1. **Arayüz yapılmadı:** Ayarlar'da "Konumlama" bölümü yok (`web/src/pages/settings/sections.ts` ve `SettingsPage.tsx` menüsü), konumlama durumu gösterilmiyor (`public_state.localization`, `pose_error`; `types.ts`, `Overlay.tsx`, `OverviewPage.tsx`), `DrivePage.tsx` ve `format.ts` içindeki "gerçek robotta henüz yok" metinleri eski. Ayarlar şimdilik yalnız API ile değişir: `PUT /api/settings/localization`.
+2. `YAZILIM.md`, `DURUM_VE_PLAN.md` (§3, §5.2 madde 1–2), `GUNCEL_DURUM.md` ve `robot/DEVREYE_ALMA.md` (konumlamayı sahada doğrulama adımları) henüz güncellenmedi.
+3. K-013 kararı (aşağıdaki öneriyle) ve Ara Rapor 2.
+
 ## Sırayla okunacaklar
 
 1. Bu dosya.
