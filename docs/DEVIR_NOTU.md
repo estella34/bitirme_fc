@@ -74,6 +74,8 @@ Eski "Demo taramayı başlat" kaldırıldı; yerine simülasyon kipi ve **Genel 
 5. Donanım iyileştirmeleri (yazılım tarafı hazır): enkoderleri takmak (`ENCODERS 1` + Ayarlar → Enkoder sayımı), acil stop rölesinin yardımcı kontağını Arduino'ya bağlamak (`ESTOP_PIN`), batarya gerilim bölücüsü (`BATTERY_PIN`).
 6. **Kod tarafında araç olmadan yapılabilecekler** öncelik sırasıyla [DURUM_VE_PLAN.md](DURUM_VE_PLAN.md) §5.2'de. En önemlisi: **LiDAR + depo düzeniyle konumlama**; gerçek robotta tam otonom turun tek yazılım eksiği budur (bugün gerçek robotta otonomluk bir raf boyuncadır: koridor taraması). Diğerleri: açık çerçeveli rafta raf takibi, engelden dolanma, WeChat QR yedeği (K-007'de kararı var, kodda yok), görünen koli sayısı, tekilleştirme, teleskopik direk kontrolü (K-010), YOLO dedektör ve OCR (A1/A2).
 
+> **Not (16 Kasım):** Konumlama bilerek yazılmadı. Emre şimdilik istemedi; K-013 kararıyla birlikte ekipçe ele alınacak. Devralan kişi buradan devam eder.
+
 ## Çalıştırma
 
 ```bash
