@@ -78,7 +78,7 @@ window.DEPOGOZ = {
       baglantilar: [{ ad: "Durum ve plan", url: "DURUM_VE_PLAN.md" }] },
     { tarih: "2026-11-16", tur: "not", kisi: "Emre", asama: "J",
       baslik: "Yeni yazılım gerçek donanımda henüz denenmedi; devreye alma listesi hazır",
-      metin: "Araç elde değilken yazılan her şey simülasyonda ve testlerle doğrulandı (arka uçta 163 test; arayüz tarayıcıda sayfa sayfa). Sürüş kartı, LiDAR, RealSense, Pi kameralar ve PS4 kolunun hiçbiri gerçek donanımda denenmedi; firmware AVR için derlenmedi. Sahada sırayla yapılacak denemeler ve doldurulacak kayıt tablosu docs/robot/DEVREYE_ALMA.md içinde. Dal: ozellik/profesyonel-arayuz-robot.",
+      metin: "Araç elde değilken yazılan her şey simülasyonda ve testlerle doğrulandı (arka uçta 163 test; arayüz tarayıcıda sayfa sayfa). Sürüş kartı, LiDAR, RealSense, Pi kameralar ve PS4 kolunun hiçbiri gerçek donanımda denenmedi; firmware AVR için derlenmedi. Sahada sırayla yapılacak denemeler ve doldurulacak kayıt tablosu docs/robot/DEVREYE_ALMA.md içinde. Çalışma ozellik/profesyonel-arayuz-robot dalında yapıldı ve 16 Kasım'da main'e alındı.",
       etiketler: ["robot", "belge", "risk"],
       baglantilar: [{ ad: "Devreye alma listesi", url: "robot/DEVREYE_ALMA.md" }, { ad: "Devir notu", url: "DEVIR_NOTU.md" }] },
     { tarih: "2026-11-16", tur: "sorun", kisi: "Emre", asama: "I",

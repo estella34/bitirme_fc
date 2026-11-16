@@ -1,7 +1,7 @@
 # Devir notu (16 Kasım 2026)
 
 > Bu not, işi devralacak kişi ya da yapay zekâ içindir. **Önce bunu okuyun.**
-> Dal: `ozellik/profesyonel-arayuz-robot`. `main`'deki 15 Kasım belge güncellemeleri bu dala alındı; dal henüz `main`'e birleştirilmedi. **Birleştirmeden önce kullanıcıya sorun.**
+> Bu çalışma `ozellik/profesyonel-arayuz-robot` dalında yapıldı ve 16 Kasım'da kullanıcının isteğiyle **`main`'e alındı** (önce `main`'deki 15 Kasım belge güncellemeleri dala birleştirildi, sonra `main` ileri sarıldı). Yeni iş yine ayrı bir dalda yapılır; `main`'e almadan önce kullanıcıya sorun.
 
 **Tek cümleyle:** Girişli yeni arayüz, robot denetim katmanı (sürüş, engel koruması, görevler), simülasyon, Pi kamera ajanı ve sürüş kartı firmware'i yazıldı ve simülasyonda uçtan uca doğrulandı; **gerçek donanımda hiçbir şey denenmedi** ve sıradaki iş budur.
 
@@ -70,7 +70,7 @@ Eski "Demo taramayı başlat" kaldırıldı; yerine simülasyon kipi ve **Genel 
 1. **Sahada devreye alma:** [robot/DEVREYE_ALMA.md](robot/DEVREYE_ALMA.md). Önce Jetson'ı güncelle, firmware'i yükle, tekerler havadayken yönleri ve dört bekçi testini yap. Her adımın sonucunu o dosyanın sonundaki tabloya yaz.
 2. **Bilinmeyenleri kapat:** LiDAR modeli (`lsusb`), motor sürücü modeli (firmware `config.h`), kit kameralarının Pi'de çalışıp çalışmadığı (S-006), router'ın beşinci portu (`araclar/ag_testi`). Sonuçları [donanim/DONANIM_ENVANTERI.md](donanim/DONANIM_ENVANTERI.md)'ye işle.
 3. **K-013 kararı:** yazılan ROS'suz denetim katmanı ile Ara Rapor 1'deki ROS 2 + Nav2 (K-008) nasıl birleşecek? Ekipçe verilecek; Ara Rapor 2 (7 Aralık) buna göre yazılacak.
-4. **`main`'e birleştirme:** kullanıcı onayıyla.
+4. **Jetson'da `main`'i çekmek:** `main` artık yeni yazılımı içeriyor. Jetson'da `git pull` yeterli değildir; bağımlılıklar, arayüz derlemesi ve servis dosyası adımları da yapılmalı ([robot/DEVREYE_ALMA.md](robot/DEVREYE_ALMA.md) §1). Yapılmazsa sunucu açılmayabilir ya da cihazlar "bağlı değil" görünür.
 5. Donanım iyileştirmeleri (yazılım tarafı hazır): enkoderleri takmak (`ENCODERS 1` + Ayarlar → Enkoder sayımı), acil stop rölesinin yardımcı kontağını Arduino'ya bağlamak (`ESTOP_PIN`), batarya gerilim bölücüsü (`BATTERY_PIN`).
 6. **Kod tarafında araç olmadan yapılabilecekler** öncelik sırasıyla [DURUM_VE_PLAN.md](DURUM_VE_PLAN.md) §5.2'de. En önemlisi: **LiDAR + depo düzeniyle konumlama**; gerçek robotta tam otonom turun tek yazılım eksiği budur (bugün gerçek robotta otonomluk bir raf boyuncadır: koridor taraması). Diğerleri: açık çerçeveli rafta raf takibi, engelden dolanma, WeChat QR yedeği (K-007'de kararı var, kodda yok), görünen koli sayısı, tekilleştirme, teleskopik direk kontrolü (K-010), YOLO dedektör ve OCR (A1/A2).
 

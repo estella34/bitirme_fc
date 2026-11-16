@@ -34,10 +34,8 @@ Ayar değiştirmek **yönetici** hesabı ister; sürmek ve görev başlatmak iç
 ## 1. Jetson'ı güncelle
 
 ```bash
-cd ~/bitirme && git fetch origin && git checkout ozellik/profesyonel-arayuz-robot && git pull
+cd ~/bitirme && git fetch origin && git checkout main && git pull origin main
 ```
-
-(Dal `main`'e birleştirildiyse `git checkout main && git pull`.)
 
 ```bash
 cd ~/bitirme/backend && .venv/bin/pip install -e ".[realsense]"

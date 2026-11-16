@@ -1,6 +1,6 @@
 # DepoGöz: güncel durum (16 Kasım 2026)
 
-> İlk sürümü 7 Ekim'de Emre yazdı; 15 Kasım'da Ömerhan'ın oturumlarındaki gelişmeler, 16 Kasım'da robot yazılımı ve yeni arayüz (dal `ozellik/profesyonel-arayuz-robot`) eklendi.
+> İlk sürümü 7 Ekim'de Emre yazdı; 15 Kasım'da Ömerhan'ın oturumlarındaki gelişmeler, 16 Kasım'da robot yazılımı ve yeni arayüz eklendi (`ozellik/profesyonel-arayuz-robot` dalında yapıldı, aynı gün `main`'e alındı).
 > Tarih sırasıyla her şey: [proje günlüğü](index.html) (içerik `docs/veri.js`). Kararlar: [KARARLAR.md](KARARLAR.md). İşi devralan için: [DEVIR_NOTU.md](DEVIR_NOTU.md). Olabilecek sorunlar ve yapılacakların tamamı: [DURUM_VE_PLAN.md](DURUM_VE_PLAN.md).
 
 Proje: rafları kamerayla tarayıp koli etiketlerini (QR/barkod) okuyan, eksik ya da yanlış koliyi 3B "dijital ikiz" üzerinde gösteren depo envanter robotu. Beyin Jetson Orin Nano; kameralar robotun üstündeki direkte.

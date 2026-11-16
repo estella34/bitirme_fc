@@ -57,7 +57,7 @@ Hiçbiri sonuç vermezse okuma "konumsuz" saklanır: görüntü ve kod durur, st
 
 ## K-013 — Robot denetim katmanı sunucunun içinde; ROS 2 ile ilişkisi
 
-**Durum:** açık. Uygulama `ozellik/profesyonel-arayuz-robot` dalında hazır; K-008 ile nasıl birleşeceğine ekipçe karar verilecek ve Ara Rapor 2 buna göre yazılacak.
+**Durum:** açık. Uygulama depoda hazır (16 Kasım'da `main`'e alındı); K-008 ile nasıl birleşeceğine ekipçe karar verilecek ve Ara Rapor 2 buna göre yazılacak.
 
 **Sorun:** K-008 robot yazılımı için ROS 2 Humble + Nav2 diyor (Ara Rapor 1). 15–16 Kasım'da, araç elde değilken, sürüş, güvenlik ve görev katmanı FastAPI sunucusunun içinde, ROS kullanmadan yazıldı ve simülasyonda test edildi. İki yaklaşım örtüşüyor.
 
