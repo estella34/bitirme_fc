@@ -11,15 +11,19 @@
 //                   Yön, hangi PWM girişinin sürüldüğüyle belirlenir.
 //   STYLE_L298N     L298N / L293D / TB6612 türü. Kanal başına IN1, IN2 (yön) ve EN (PWM).
 //   STYLE_PWM_DIR   Tek PWM + tek yön pini (Cytron MD10C / MDD10A, DRV8871 kartları vb.).
+//   STYLE_VNH5019   Pololu Dual VNH5019 Motor Driver Shield (Arduino'nun üstüne oturan kart;
+//                   uçları M1A M1B GND VIN GND M2A M2B). Pinler kartta sabittir; aşağıdaki
+//                   tabloyu değiştirmeyin. DepoGöz robotundaki kart budur (19 Kasım 2026).
 //
 // Sürücünün modelini bilmiyorsanız kartın üstündeki yazıya ve giriş pinlerinin adlarına bakın.
 
 #define STYLE_BTS7960 1
 #define STYLE_L298N   2
 #define STYLE_PWM_DIR 3
+#define STYLE_VNH5019 4
 
 #ifndef DRIVER_STYLE
-#define DRIVER_STYLE STYLE_BTS7960
+#define DRIVER_STYLE STYLE_VNH5019
 #endif
 
 // --- 2) Kanal sayısı -----------------------------------------------------------------
@@ -48,7 +52,22 @@ struct Channel {
   bool invert;    // true: bu kanalın yönünü ters çevir
 };
 
-#if DRIVER_STYLE == STYLE_BTS7960
+#if DRIVER_STYLE == STYLE_VNH5019
+// Pololu Dual VNH5019 kartının sabit pinleri: M1INA 2, M1INB 4, M1PWM 9 · M2INA 7, M2INB 8,
+// M2PWM 10. EN/DIAG uçları (M1: 6, M2: 12) kartta yukarı çekilidir; firmware bunları yalnız
+// okur: sürücü arıza görürse ucu LOW'a çeker (aşırı ısı, kısa devre, düşük gerilim) ve
+// telemetride "arıza" bayrağı yanar. Akım ölçüm uçları A0 (M1) ve A1 (M2)'dir.
+// Hangi motor çiftinin M1, hangisinin M2'ye bağlı olduğu bilinmiyor: M1'i SOL kabul ettik.
+// İleri komutunda araç dönüyorsa DepoGöz'de Ayarlar → Robot → "Sol ve sağı değiştir".
+// Kart yalnız 2 kanallıdır. Motor beslemesi (VIN) 5,5–24 V; dolu 6S batarya 25,2 V'tur.
+#define VNH_DIAG_LEFT  6
+#define VNH_DIAG_RIGHT 12
+const Channel CHANNELS[MOTOR_CHANNELS] = {
+  {  2,  4,  9, false, false },   // SOL = M1:  INA, INB, PWM
+  {  7,  8, 10, true,  false },   // SAĞ = M2:  INA, INB, PWM
+};
+
+#elif DRIVER_STYLE == STYLE_BTS7960
 // R_EN ve L_EN'i birbirine bağlayıp tek pine getirin. Kartta 5 V'a sabitlenmişse NO_PIN yazın.
 // Sol sürücünün iki PWM'i aynı zamanlayıcıda (9, 10 → Timer1), sağınki de (3, 11 → Timer2):
 // iki taraf aynı PWM frekansında çalışır.
@@ -95,6 +114,9 @@ const Channel CHANNELS[MOTOR_CHANNELS] = {
 // Açınca DepoGöz'de Ayarlar → Robot → "Enkoder sayımı"nı da girin.
 #ifndef ENCODERS
 #define ENCODERS 0
+#endif
+#if ENCODERS && DRIVER_STYLE == STYLE_VNH5019
+#error "VNH5019 karti A0-A1'i akim olcumune ayirir; enkoder pinleri (A1-A4) cakisir"
 #endif
 #if ENCODERS && DRIVER_STYLE == STYLE_L298N && MOTOR_CHANNELS == 4
 #error "L298N 4 kanal duzeni A0-A2 pinlerini kullanir; enkoder (A1-A4) ile birlikte olmaz"

@@ -120,6 +120,9 @@ def board(build):
     boards = []
 
     def start(*flags: str) -> Board:
+        # Varsayılan kart artık VNH5019; eski testler BTS7960 pin düzenini sınar.
+        if not any(f.startswith("-DDRIVER_STYLE") for f in flags):
+            flags = ("-DDRIVER_STYLE=1", *flags)
         boards.append(Board(build(*flags)))
         return boards[-1]
 
@@ -299,3 +302,26 @@ def test_real_driver_talks_to_real_firmware(board):
         assert drive.state().left == 0
     finally:
         drive.stop()
+
+
+def test_vnh5019_shield_pins_and_fault(board):
+    """Robottaki kart: Pololu Dual VNH5019 (M1 = sol: 2, 4, 9 · M2 = sağ: 7, 8, 10)."""
+    b = board("-DDRIVER_STYLE=4")
+    assert "style=4" in b.boot[0] and "motors=2" in b.boot[0]
+    b.write(b"#set 6 1\n#set 12 1\n")  # EN/DIAG uçları kartta yukarı çekili
+    b.send("E 1")
+    for _ in range(4):
+        b.send("M 1000 -1000")
+        b.lines(0.1)
+    pins = b.pins()
+    # Sol ileri: INA (2) yüksek, INB (4) alçak, PWM (9) tam. Sağ geri: INA (7) alçak, INB (8) yüksek.
+    assert (pins["dig"][2], pins["dig"][4], pins["pwm"][9]) == (1, 0, 255)
+    assert (pins["dig"][7], pins["dig"][8], pins["pwm"][10]) == (0, 1, 255)
+    assert not b.telemetry().fault
+    # Sürücü arıza görünce EN/DIAG ucunu LOW'a çeker: telemetride arıza bayrağı yanar.
+    b.write(b"#set 12 0\n")
+    assert b.telemetry(0.2).fault
+    b.send("S")
+    b.lines(0.05)
+    pins = b.pins()
+    assert (pins["dig"][2], pins["dig"][4], pins["pwm"][9]) == (0, 0, 255)  # fren

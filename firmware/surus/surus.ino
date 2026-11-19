@@ -34,6 +34,11 @@
 #if MOTOR_CHANNELS != 2 && MOTOR_CHANNELS != 4
 #error "MOTOR_CHANNELS 2 ya da 4 olmali"
 #endif
+#if DRIVER_STYLE == STYLE_VNH5019 && MOTOR_CHANNELS != 2
+#error "VNH5019 karti 2 kanallidir; MOTOR_CHANNELS 2 kullanin"
+#endif
+// L298N ve VNH5019 aynı mantıkla sürülür: iki yön girişi + bir PWM (enable) girişi.
+#define IN_IN_PWM (DRIVER_STYLE == STYLE_L298N || DRIVER_STYLE == STYLE_VNH5019)
 #if DRIVER_STYLE == STYLE_BTS7960 && MOTOR_CHANNELS == 4
 #error "BTS7960 ile 4 kanal Uno'da olmaz (8 PWM pini gerekir); MOTOR_CHANNELS 2 kullanin"
 #endif
@@ -122,6 +127,15 @@ static bool estopActive() {
 #endif
 }
 
+// Sürücü kartının arıza ucu (yalnız VNH5019): LOW = arıza.
+static bool driverFault() {
+#if DRIVER_STYLE == STYLE_VNH5019
+  return digitalRead(VNH_DIAG_LEFT) == LOW || digitalRead(VNH_DIAG_RIGHT) == LOW;
+#else
+  return false;
+#endif
+}
+
 static uint16_t batteryMilliVolts() {
 #if BATTERY_PIN != NO_PIN
   // 10 bit ADC, 5 V referans. Gürültüyü azaltmak için dört örneğin ortalaması.
@@ -147,7 +161,7 @@ static void writeChannel(const Channel &c, int16_t permille) {
 #if DRIVER_STYLE == STYLE_BTS7960
   analogWrite(c.a, forward ? pwm : 0);
   analogWrite(c.b, forward ? 0 : pwm);
-#elif DRIVER_STYLE == STYLE_L298N
+#elif IN_IN_PWM
   digitalWrite(c.a, (pwm && forward) ? HIGH : LOW);
   digitalWrite(c.b, (pwm && !forward) ? HIGH : LOW);
   analogWrite(c.en, pwm ? pwm : 255);   // 0'da EN açık + iki giriş LOW = fren
@@ -161,7 +175,7 @@ static void coastChannel(const Channel &c) {
 #if DRIVER_STYLE == STYLE_BTS7960
   analogWrite(c.a, 0);
   analogWrite(c.b, 0);
-#elif DRIVER_STYLE == STYLE_L298N
+#elif IN_IN_PWM
   digitalWrite(c.a, LOW);
   digitalWrite(c.b, LOW);
   analogWrite(c.en, 0);
@@ -171,12 +185,12 @@ static void coastChannel(const Channel &c) {
 }
 
 static void setEnablePins(bool on) {
-#if DRIVER_STYLE != STYLE_L298N
+#if !IN_IN_PWM
   for (uint8_t i = 0; i < MOTOR_CHANNELS; i++) {
     if (CHANNELS[i].en != NO_PIN) digitalWrite(CHANNELS[i].en, on ? HIGH : LOW);
   }
 #else
-  (void)on;   // L298N'de EN pini PWM'dir; writeChannel / coastChannel yönetir
+  (void)on;   // L298N / VNH5019'da EN pini PWM'dir; writeChannel / coastChannel yönetir
 #endif
 }
 
@@ -351,6 +365,10 @@ void setup() {
 #if ESTOP_PIN != NO_PIN
   pinMode(ESTOP_PIN, INPUT_PULLUP);
 #endif
+#if DRIVER_STYLE == STYLE_VNH5019
+  pinMode(VNH_DIAG_LEFT, INPUT);    // kartta yukarı çekili; yalnız okunur
+  pinMode(VNH_DIAG_RIGHT, INPUT);
+#endif
 #if PWM_3K9
   TCCR1B = (TCCR1B & 0xF8) | 0x02;   // Timer1 (9, 10): ön bölücü 8 → ~3,9 kHz
   TCCR2B = (TCCR2B & 0xF8) | 0x02;   // Timer2 (3, 11): ön bölücü 8 → ~3,9 kHz
@@ -378,6 +396,7 @@ void loop() {
       target[0] = target[1] = 0;
       watchdogTripped = true;
     }
+    fault = driverFault();
     if (estopActive()) {
       stopNow();
     } else {
