@@ -63,6 +63,24 @@ PROFILES: dict[str, dict[str, dict[str, int]]] = {
 }  # fmt: skip
 
 
+def kernel_driver(path: str, sys_root: str = "/sys/class/input") -> str | None:
+    """Olay aygıtını süren çekirdek sürücüsünün adı (ör. "hid-generic", "playstation")."""
+    link = os.path.join(sys_root, os.path.basename(path), "device", "device", "driver")
+    try:
+        return os.path.basename(os.path.realpath(link)) if os.path.exists(link) else None
+    except OSError:
+        return None
+
+
+def resolve_profile(setting: str, driver: str | None) -> str:
+    """ "auto": PS4'e özel çekirdek sürücüsü (hid-sony / hid-playstation) varsa "ds4", kol genel
+    HID sürücüsüyle okunuyorsa "ds4_generic". JetPack 6 çekirdeğinde özel sürücü yok: Jetson'da
+    Bluetooth'lu PS4 kolu "ds4_generic" düzeniyle gelir (19 Kasım 2026'da görüldü)."""
+    if setting != "auto":
+        return setting
+    return "ds4_generic" if driver == "hid-generic" else "ds4"
+
+
 def _ioc_read(type_char: str, nr: int, size: int) -> int:
     return (2 << 30) | (size << 16) | (ord(type_char) << 8) | nr
 
@@ -258,7 +276,8 @@ class GamepadReader:
             self._stop.wait(1.0)
 
     def _session(self, fd: int, path: str, name: str, beat_fd: int | None) -> None:
-        profile = PROFILES[self.cfg.profile]
+        chosen = resolve_profile(self.cfg.profile, kernel_driver(path))
+        profile = PROFILES[chosen]
         axis_name = {code: n for n, code in profile["axes"].items()}
         button_name = {code: n for n, code in profile["buttons"].items()}
         ranges: dict[int, tuple[int, int]] = {}

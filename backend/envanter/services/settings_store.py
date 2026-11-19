@@ -211,7 +211,8 @@ class GamepadSettings(_Section):
     device: str = "auto"  # ya da /dev/input/eventN
     # ds4: Linux oyun kolu düzeni (hid-sony / hid-playstation; Xbox kolları da buna uyar)
     # ds4_generic: özel sürücü yokken (hid-generic) DualShock 4'ün ham düzeni
-    profile: Literal["ds4", "ds4_generic"] = "ds4"
+    # auto: kolu okuyan çekirdek sürücüsüne göre seçilir (Jetson'da genelde ds4_generic)
+    profile: Literal["auto", "ds4", "ds4_generic"] = "auto"
     deadzone: float = Field(0.12, ge=0, le=0.5)
     # 0: doğrusal, 1: tamamen kübik. Küçük hareketlerde hassasiyet için.
     expo: float = Field(0.45, ge=0, le=1)

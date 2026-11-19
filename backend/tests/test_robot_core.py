@@ -224,3 +224,19 @@ def test_realsense_presence_is_checked_without_the_library(tmp_path, monkeypatch
     assert realsense_on_usb(str(tmp_path)) is True
     monkeypatch.setattr(_sys, "platform", "darwin")
     assert realsense_on_usb(str(tmp_path)) is None
+
+
+def test_pad_profile_auto_follows_kernel_driver(tmp_path):
+    from envanter.robot.gamepad import kernel_driver, resolve_profile
+
+    assert resolve_profile("auto", "hid-generic") == "ds4_generic"  # Jetson + Bluetooth
+    assert resolve_profile("auto", "playstation") == "ds4"
+    assert resolve_profile("auto", None) == "ds4"
+    assert resolve_profile("ds4", "hid-generic") == "ds4"  # elle seçim ezilmez
+    drv = tmp_path / "drivers" / "hid-generic"
+    drv.mkdir(parents=True)
+    dev = tmp_path / "input" / "event5" / "device" / "device"
+    dev.mkdir(parents=True)
+    (dev / "driver").symlink_to(drv)
+    assert kernel_driver("/dev/input/event5", str(tmp_path / "input")) == "hid-generic"
+    assert kernel_driver("/dev/input/event9", str(tmp_path / "input")) is None

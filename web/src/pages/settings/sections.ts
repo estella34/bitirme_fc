@@ -240,6 +240,7 @@ export const SECTIONS: SectionDef[] = [
         label: "Tuş düzeni",
         hint: "Cihazlar → Kol testi'nde tuşlar yanlış yanıyorsa değiştirin.",
         options: [
+          { value: "auto", label: "Otomatik (önerilen)" },
           { value: "ds4", label: "PS4 (Linux oyun kolu sürücüsü)" },
           { value: "ds4_generic", label: "PS4 (genel HID sürücüsü)" },
         ],
