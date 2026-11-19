@@ -201,3 +201,26 @@ def test_pad_profiles_cover_same_controls():
         assert set(profile["buttons"]) == names
         assert {"lx", "ly", "rx", "ry", "l2", "r2"} <= set(profile["axes"])
         assert len(set(profile["buttons"].values())) == len(profile["buttons"])
+
+
+def test_realsense_presence_is_checked_without_the_library(tmp_path, monkeypatch):
+    """Takılı değilken pyrealsense2 hiç çağrılmamalı (çağrısı bütün süreci 15 sn dondurur)."""
+    import sys as _sys
+
+    from envanter.robot.depth import realsense_on_usb
+
+    monkeypatch.setattr(_sys, "platform", "linux")
+
+    def dev(name, vid, product):
+        d = tmp_path / name
+        d.mkdir()
+        (d / "idVendor").write_text(vid + "\n")
+        (d / "product").write_text(product + "\n")
+
+    dev("1-2.1", "2a03", "Arduino Uno")
+    dev("1-2.4", "15d1", "URG-Series")
+    assert realsense_on_usb(str(tmp_path)) is False
+    dev("2-1", "8086", "Intel(R) RealSense(TM) Depth Camera 435")
+    assert realsense_on_usb(str(tmp_path)) is True
+    monkeypatch.setattr(_sys, "platform", "darwin")
+    assert realsense_on_usb(str(tmp_path)) is None

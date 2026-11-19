@@ -7,12 +7,19 @@ Renkli akış (varsa) sürüş ekranındaki "ön görüş" içindir.
 
 `pyrealsense2` isteğe bağlıdır; kurulu değilse ya da kamera takılı değilse cihaz
 "çevrimdışı" görünür, sistemin geri kalanı çalışır.
+
+Dikkat: pyrealsense2'nin çağrıları Python'un genel kilidini (GIL) bırakmaz. Kamera takılı
+değilken `pipeline.start()` ~15 sn, `wait_for_frames()` zaman aşımı kadar bütün süreci
+dondurur (19 Kasım 2026'da Jetson'da görüldü: sürüş kartı bağlantısı 15 sn'de bir koptu,
+arayüz dondu). Bu yüzden kamera önce USB'de aranır (sysfs, kilitsiz) ve kareler
+bekleyerek değil `poll_for_frames()` ile alınır.
 """
 
 from __future__ import annotations
 
 import logging
 import math
+import sys
 import threading
 import time
 from dataclasses import dataclass
@@ -27,6 +34,31 @@ from .world import SimWorld
 log = logging.getLogger("depogoz.derinlik")
 
 PROCESS_PERIOD_S = 0.16  # nokta bulutu en çok ~6 Hz üretilir
+FRAME_STALL_S = 3.0  # bu kadar süre kare gelmezse akış yeniden kurulur
+INTEL_VID = "8086"
+_USB_ROOT = "/sys/bus/usb/devices"
+
+
+def realsense_on_usb(root: str = _USB_ROOT) -> bool | None:
+    """USB'de Intel RealSense takılı mı? Linux dışında bilinemez: None."""
+    import glob
+    import os
+
+    if not sys.platform.startswith("linux") or not os.path.isdir(root):
+        return None
+    for dev in glob.glob(os.path.join(root, "*")):
+        try:
+            with open(os.path.join(dev, "idVendor")) as f:
+                if f.read().strip() != INTEL_VID:
+                    continue
+            with open(os.path.join(dev, "product")) as f:
+                if "realsense" in f.read().lower():
+                    return True
+        except OSError:
+            continue
+    return False
+
+
 TARGET_POINTS = 2500
 
 
@@ -195,6 +227,12 @@ class RealSenseDepth(_Base):
                 self._error = "pyrealsense2 kurulu değil (pip install pyrealsense2)"
             return
         while not self._stop.is_set():
+            if realsense_on_usb() is False:  # takılı değil: kütüphaneyi hiç çağırma
+                with self._lock:
+                    self._connected, self._frame = False, None
+                    self._error = "RealSense USB'de görünmüyor (takılı mı?)"
+                self._stop.wait(2.0)
+                continue
             pipeline = rs.pipeline()
             started = False
             try:
@@ -231,10 +269,17 @@ class RealSenseDepth(_Base):
                     }
                 log.info("RealSense bağlandı: %s", self._info)
                 last, t0, n = 0.0, time.monotonic(), 0
+                got = time.monotonic()
                 while not self._stop.is_set():
-                    frames = pipeline.wait_for_frames(3000)
-                    n += 1
+                    frames = pipeline.poll_for_frames()  # beklemez: süreci dondurmaz
                     now = time.monotonic()
+                    if not frames:
+                        if now - got > FRAME_STALL_S:
+                            raise RuntimeError("RealSense'ten kare gelmiyor")
+                        time.sleep(0.01)
+                        continue
+                    got = now
+                    n += 1
                     if now - t0 >= 2.0:
                         self._fps, t0, n = n / (now - t0), now, 0
                     if now - last < PROCESS_PERIOD_S:
