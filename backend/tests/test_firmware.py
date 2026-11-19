@@ -325,3 +325,32 @@ def test_vnh5019_shield_pins_and_fault(board):
     b.lines(0.05)
     pins = b.pins()
     assert (pins["dig"][2], pins["dig"][4], pins["pwm"][9]) == (0, 0, 255)  # fren
+
+
+def test_driver_reenables_board_after_spontaneous_reset(board):
+    """Kart oturumda yeniden başlarsa (gerilim düşmesi) motorlar kapalı açılır; sürücü bunu
+    görüp yeniden etkinleştirmeli (19 Kasım 2026: %100 hızda araç birkaç saniye sonra duruyordu)."""
+    b = board()
+    drive = SerialDrive(
+        RobotSettings(drive_port="firmware", simulation=False), opener=lambda device, baud: b
+    )
+    drive.start()
+    try:
+        end = time.monotonic() + 8
+        while not (drive.state().connected and drive.state().enabled):
+            assert time.monotonic() < end, drive.state()
+            time.sleep(0.02)
+        time.sleep(3.2)  # el sıkışmanın ilk saniyeleri geçsin
+        b.write(b"#reboot\n")  # saat sıfırlanır, kart kimliğini yeniden yollar
+        b.send("E 0")  # gerçek kart açılışta motorları kapalı başlatır
+        end = time.monotonic() + 3
+        seen_disabled = False
+        while time.monotonic() < end:
+            st = drive.state()
+            seen_disabled |= not st.enabled
+            if seen_disabled and st.enabled and drive.resets >= 1:
+                break
+            time.sleep(0.02)
+        assert drive.resets >= 1 and drive.state().enabled and drive.state().connected
+    finally:
+        drive.stop()

@@ -121,6 +121,12 @@ class SerialDrive:
         self._target_at = 0.0
         self._halt = False
         self._reset_enc = False
+        # Kart oturum sırasında yeniden başlarsa (gerilim düşmesi vb.) motorları kapalı açar:
+        # ayarları ve "etkin" komutunu yeniden yollamak için.
+        self._resync = False
+        self._session_t0 = 0.0
+        self._prev_ms: int | None = None
+        self._prev_flags: int | None = None
         self._last_rx = 0.0
         self._stop = threading.Event()
         self._thread: threading.Thread | None = None
@@ -242,6 +248,8 @@ class SerialDrive:
             conn.write(protocol.cmd_config("minpwm", self.cfg.min_pwm))
             conn.write(protocol.cmd_config("timeout", self.cfg.command_timeout_ms))
             conn.write(protocol.cmd_enable(True))
+            self._prev_ms = self._prev_flags = None
+            self._session_t0 = time.monotonic()
             with self._lock:
                 self._state = DriveState(
                     connected=True,
@@ -289,6 +297,11 @@ class SerialDrive:
                     target, fresh = self._target, now - self._target_at < timeout_s
                     halt, self._halt = self._halt, False
                     reset_enc, self._reset_enc = self._reset_enc, False
+                    resync, self._resync = self._resync, False
+                if resync:
+                    conn.write(protocol.cmd_config("minpwm", self.cfg.min_pwm))
+                    conn.write(protocol.cmd_config("timeout", self.cfg.command_timeout_ms))
+                    conn.write(protocol.cmd_enable(True))
                 if halt:
                     conn.write(protocol.CMD_STOP)
                 if reset_enc:
@@ -306,12 +319,39 @@ class SerialDrive:
             if time.monotonic() - self._last_rx > RX_TIMEOUT_S:
                 raise TimeoutError("Sürüş kartından veri gelmiyor")
 
+    resets = 0  # oturumda görülen kendiliğinden yeniden başlama sayısı
+
+    def _watch_flags(self, tel: protocol.Telemetry) -> None:
+        """Kartın yeniden başlamasını ve arıza / bekçi bayraklarının değişimini kaydeder."""
+        prev_ms, prev_flags = self._prev_ms, self._prev_flags
+        self._prev_ms, self._prev_flags = tel.ms, tel.flags
+        if prev_ms is not None and tel.ms + 1000 < prev_ms:  # sayaç geri gitti: yeniden başladı
+            log.warning("Sürüş kartı yeniden başladı (sayaç %d → %d ms)", prev_ms, tel.ms)
+            with self._lock:
+                self._resync = True
+                self.resets += 1
+        if prev_flags is None:
+            return
+        changed = prev_flags ^ tel.flags
+        if changed & protocol.FLAG_FAULT:
+            if tel.fault:
+                log.warning("Motor sürücü ARIZA bildirdi (aşırı akım / ısı / düşük gerilim)")
+            else:
+                log.info("Motor sürücü arızası kalktı")
+        if changed & protocol.FLAG_WATCHDOG and tel.watchdog:
+            log.warning("Sürüş kartı bekçisi tetiklendi: Jetson'dan komut gecikti")
+        if changed & protocol.FLAG_ENABLED and not tel.enabled and not self._resync:
+            log.warning("Sürüş kartı motorları devreden çıkardı; yeniden etkinleştiriliyor")
+            with self._lock:
+                self._resync = True
+
     def _handle(self, line: bytes) -> None:
         payload, ok = protocol.unframe(line)
         if not ok or not payload:
             return
         tel = protocol.parse_telemetry(payload)
         if tel is not None:
+            self._watch_flags(tel)
             left, right = self._from_wire(tel.left, tel.right)
             enc_l, enc_r = self._from_wire(tel.enc_left, tel.enc_right)
             with self._lock:
@@ -328,6 +368,14 @@ class SerialDrive:
             log.warning("Sürüş kartı: %s", payload)
             with self._lock:
                 self._state.error = payload
-        elif payload.startswith(("OK", "PONG", "ID")):
+        elif payload.startswith("ID") and time.monotonic() - self._session_t0 > 3.0:
+            # Oturum sürerken kimlik satırı: kart kendiliğinden yeniden başladı. (İlk saniyeler
+            # el sıkışmadaki "I" sorgusunun geç gelen yanıtı olabilir.)
+            log.warning("Sürüş kartı yeniden başladı (güç düşmesi?); yeniden etkinleştiriliyor")
+            with self._lock:
+                self._last_rx = time.monotonic()
+                self._resync = True
+                self.resets += 1
+        elif payload.startswith(("OK", "PONG")):
             with self._lock:
                 self._last_rx = time.monotonic()

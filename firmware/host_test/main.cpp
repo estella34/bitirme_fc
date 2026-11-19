@@ -6,6 +6,7 @@
 //   #set <pin> <0|1>   digitalRead'in döndüreceği değeri ayarla (acil stop girişi testi)
 //   #adc <pin> <değer> analogRead'in döndüreceği değeri ayarla (batarya testi)
 //   #skip <ms>         saati ileri al (bekçi zaman aşımını beklemeden sınamak için)
+//   #reboot            kartın kendiliğinden yeniden başlaması: saat sıfırlanır, setup() yeniden
 
 #include <fcntl.h>
 #include <unistd.h>
@@ -25,13 +26,14 @@ HostSerial Serial;
 static std::deque<char> rx;        // firmware'in okuyacağı baytlar
 static std::string pending;        // stdin'den gelen, henüz satır olmamış baytlar
 static unsigned long skipped_ms = 0;
+static unsigned long reboot_ms = 0;   // #reboot anındaki saat: millis() yeniden sıfırdan sayar
 static bool input_closed = false;
 static const auto started = std::chrono::steady_clock::now();
 
 unsigned long millis() {
   auto dt = std::chrono::steady_clock::now() - started;
   return (unsigned long)std::chrono::duration_cast<std::chrono::milliseconds>(dt).count() +
-         skipped_ms;
+         skipped_ms - reboot_ms;
 }
 
 void pinMode(uint8_t pin, uint8_t mode) {
@@ -67,6 +69,9 @@ static void host_command(const std::string &cmd) {
     host_digital[a] = b;
   } else if (sscanf(cmd.c_str(), "#adc %d %d", &a, &b) == 2 && a >= 0 && a < HOST_PINS) {
     host_adc[a] = b;
+  } else if (cmd == "#reboot") {   // kartın kendiliğinden yeniden başlaması (sayaç sıfırlanır)
+    reboot_ms += millis();
+    setup();
   } else if (sscanf(cmd.c_str(), "#skip %d", &a) == 1 && a > 0) {
     skipped_ms += (unsigned long)a;
   }
