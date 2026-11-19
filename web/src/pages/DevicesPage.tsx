@@ -238,7 +238,7 @@ function PadTester({ device }: { device: Device }) {
   const names: [string, string][] = [
     ["ly", "Sol çubuk ↕ (ileri-geri, yukarı +)"],
     ["rx", "Sağ çubuk ↔ (dönüş)"],
-    ["lx", "Sol çubuk ↔"],
+    ["lx", "Sol çubuk ↔ (dönüş)"],
     ["ry", "Sağ çubuk ↕ (yukarı +)"],
     ["l2", "L2 (hassas kip)"],
     ["r2", "R2"],

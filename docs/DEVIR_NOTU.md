@@ -5,6 +5,34 @@
 
 **Tek cümleyle:** Girişli yeni arayüz, robot denetim katmanı (sürüş, engel koruması, görevler), simülasyon, Pi kamera ajanı ve sürüş kartı firmware'i yazıldı ve simülasyonda uçtan uca doğrulandı; **gerçek donanımda hiçbir şey denenmedi** ve sıradaki iş budur.
 
+## Ek 3 (19 Kasım, Emre robotun başında): ilk donanım denemesi
+
+> Ek 1 ve Ek 2'deki dallar 19 Kasım'da `main`'e alındı; artık tek `main` var.
+
+**Bağlantı:** Jetson, Mac'e Ethernet ile bağlandı; Mac'in İnternet Paylaşımı açık. Jetson `192.168.2.2` (`depogoz.local`). GitHub deposu gizli olduğu için Jetson `git pull` yapamıyor: kod Mac'ten SSH ile itiliyor (`git push ssh://depogoz_fc@192.168.2.2/home/depogoz_fc/bitirme main:refs/remotes/mac/main`, Jetson'da `git merge --ff-only mac/main`). Jetson'da `arduino-cli` `~/.local/bin` altında; Node `~/.local/node/bin` altında.
+
+**Belirlenen donanım** (ayrıntı: `donanim/DONANIM_ENVANTERI.md`): motor sürücü **Pololu Dual VNH5019** kalkanı (Arduino'nun üstünde), Arduino **orijinal Uno**, LiDAR **Hokuyo UTM-30LX**, PS4 kolu Bluetooth ile Jetson'a eşli. Batarya 6S (anma 22,2 V, ölçülen ~24 V); araya regülatör konmuş, çıkışı ölçülmedi.
+
+**Çalışan (gerçek donanımda doğrulandı):**
+- Firmware Jetson'da derlenip Arduino'ya yüklendi; kart kendini `style=4` (VNH5019) olarak tanıtıyor, sunucu bağlanıyor.
+- **Motorlar dört teker de dönüyor** (tekerler havada, klavyeyle ve kolla). LiDAR ve kol sunucuya bağlı.
+
+**Bulunup düzeltilen hatalar:**
+1. Motorlar dönmüyor, röle tık tık ediyordu → firmware ~490 Hz PWM veriyordu; hocanın eski kodu (Pololu kütüphanesi) 20 kHz kullanıyordu. VNH5019 için 20 kHz yapıldı (`PWM_20K`).
+2. Sürüş kartı 15 sn'de bir kopuyor, arayüz donuyordu → takılı olmayan RealSense için `pipeline.start()` GIL'i bırakmadan 15 sn bekliyordu. Kamera önce sysfs'ten aranıyor; kareler `poll_for_frames()` ile alınıyor.
+3. Kolun tuşları kayıktı → Jetson çekirdeğinde PS4 sürücüsü yok (hid-generic). Tuş düzeni artık otomatik seçiliyor.
+4. Kol testi ekranı 1,5 sn gecikmeliydi → kol bağlıyken 150 ms'de bir yenileniyor.
+5. Dönüş yalnız sağ çubuktaydı; sol çubuğun sağ-solu da dönüş yapıyor (Jetson'a **henüz yüklenmedi**, bir sonraki açılışta `git merge` + `sudo systemctl restart depogoz`).
+
+**Açık kalanlar (sırayla):**
+1. **LiDAR robotun kendi gövdesini ~5 cm'de engel görüyor**; engel koruması ileri hareketi kesiyor. Denemede elle sürüşteki engel koruması **kapatıldı** (Ayarlar → Engel koruması). Yere indirmeden önce: LiDAR montaj değerleri ve "En yakın" (min_range) ayarlanıp koruma **yeniden açılmalı**.
+2. Kolla sürüşte robotun "gidip durması": kayıtta kol verisi kesintisiz; kısa çubuk itişlerinde ivme sınırı (0,6 m/s²) yüzünden robot hızlanamadan komut bitiyor. Bir de deneme sırasında **○ (acil dur)** basılmış ve robot kilitlenmiş; OPTIONS ya da arayüzdeki şeritten kaldırılır. Uzun basılı tutarak yeniden denenmeli.
+3. Yönler: M1 = sol varsayıldı; ileri komutunda araç dönerse **Sol ve sağı değiştir**.
+4. Regülatör çıkış gerilimi (kalkan Arduino'yu VIN'den besliyor; Uno 20 V üstüne dayanmaz).
+5. Rölenin B tuşu ne yapıyor; röle kumandayla güvenilir kesiyor mu (A ile kapatma her seferinde denenmeli).
+6. Jetson'ın USB çoğaltıcısında `1-2.2` (ve bir ara `1-2.1`) girişi aygıt tanımadı (`error -71`); Arduino çalışan girişte.
+7. Sonra: hız ve dönüş ölçümü, RealSense, kameralar (Pi), yere indirip yavaş sürüş ([robot/DEVREYE_ALMA.md](robot/DEVREYE_ALMA.md)).
+
 ## Ek (16 Kasım, Ömerhan'ın oturumu): konumlama, dal `ozellik/konumlama`
 
 > Emre otonomluk ve ROS tarafını Ömerhan'a bıraktı. Bu çalışma `ozellik/konumlama` dalında yapıldı; 19 Kasım'da `main`'e alındı.

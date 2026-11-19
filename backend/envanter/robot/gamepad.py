@@ -7,7 +7,7 @@ aygıtları (`/dev/input/eventN`) ise her zaman var. Ek paket gerekmez (yalnız 
 Tuş düzeni (varsayılan "ds4" profili):
   L1 (basılı tut)   hareket izni (ölü adam anahtarı)
   sol çubuk ↕       ileri / geri
-  sağ çubuk ↔       dönüş
+  sol ya da sağ çubuk ↔   dönüş (hangisi daha çok itildiyse; tek elle de sürülür)
   L2                hassas kip (hız düşer)
   ○                 ACİL DUR (kilitlenir)
   OPTIONS           acil duruşu kaldır
@@ -146,7 +146,10 @@ def pad_command(
 ) -> PadCommand:
     """Adlı eksen/tuş durumundan sürüş isteği çıkarır (donanımsız, test edilebilir)."""
     forward = shape_axis(-axes.get("ly", 0.0), cfg.deadzone, cfg.expo)  # çubuk yukarı = eksi
-    turn = shape_axis(-axes.get("rx", 0.0), cfg.deadzone, cfg.expo)  # sağa itmek = saat yönü = −ω
+    # Dönüş sağ çubuktan ya da sol çubuğun sağ-solundan: hangisi daha çok itildiyse o.
+    # (Robotun başında sol çubuğu dört yöne kullanmak doğal geliyor; 19 Kasım 2026.)
+    rx, lx = axes.get("rx", 0.0), axes.get("lx", 0.0)
+    turn = shape_axis(-(rx if abs(rx) >= abs(lx) else lx), cfg.deadzone, cfg.expo)  # sağ = −ω
     precision = buttons.get("l2", False) or axes.get("l2", -1.0) > 0.0
     if precision:
         forward *= cfg.precision_scale

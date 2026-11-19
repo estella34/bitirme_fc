@@ -24,7 +24,7 @@ window.DEPOGOZ = {
     ekip: ["Emre Erçin", "Ömerhan Sancak"],
     // GitHub deposu "kullanici/depo" biçiminde. Boş bırakılırsa bağlantılar gizlenir.
     github: "estella34/bitirme_fc",
-    sonGuncelleme: "2026-11-16"
+    sonGuncelleme: "2026-11-19"
   },
 
   asamalar: [
@@ -71,6 +71,11 @@ window.DEPOGOZ = {
   ],
 
   gunluk: [
+    { tarih: "2026-11-19", tur: "ilerleme", kisi: "Emre", asama: "I",
+      baslik: "Robotun başında ilk deneme: motorlar döndü",
+      metin: "Firmware Jetson'da derlenip Arduino'ya yüklendi; dört motor tekerler havadayken klavye ve PS4 koluyla döndü. Donanım belirlendi: Pololu Dual VNH5019 motor kalkanı, orijinal Arduino Uno, Hokuyo UTM-30LX, Bluetooth'lu PS4 kolu. Bulunan hatalar: motorlar ~490 Hz PWM'de tıklayıp kalkamıyordu (20 kHz'e geçildi); takılı olmayan RealSense sunucuyu 15 sn donduruyordu; kolun tuşları Jetson'daki genel sürücü yüzünden kayıktı. Açık: LiDAR robotun kendi gövdesini engel görüyor (elle sürüşte koruma geçici kapalı), regülatör gerilimi, röle kumandasının güvenilirliği.",
+      etiketler: ["robot", "motor", "firmware", "donanım"],
+      baglantilar: [{ ad: "Devir notu", url: "DEVIR_NOTU.md" }] },
     { tarih: "2026-11-19", tur: "karar", kisi: "Emre", asama: "J",
       baslik: "Konumlama ve ROS 2 dalları main'e alındı; tek main'den ilerleniyor",
       metin: "Ömerhan'ın ozellik/ros2-utm30lx dalı (konumlama, UTM-30LX ayarları, ROS 2 köprüsü) main'e ileri sarma ile alındı; Emre'nin işleri bozulmadı. macOS + Python 3.11'de 202 test geçti. Aynı gün robotun başında motor denemelerine başlanıyor.",

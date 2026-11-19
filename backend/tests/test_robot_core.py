@@ -240,3 +240,16 @@ def test_pad_profile_auto_follows_kernel_driver(tmp_path):
     (dev / "driver").symlink_to(drv)
     assert kernel_driver("/dev/input/event5", str(tmp_path / "input")) == "hid-generic"
     assert kernel_driver("/dev/input/event9", str(tmp_path / "input")) is None
+
+
+def test_pad_turns_with_either_stick():
+    from envanter.robot.gamepad import pad_command
+
+    cfg = GamepadSettings()
+    held = {"l1": True}
+    assert pad_command({"lx": 1.0}, held, cfg).w == pytest.approx(-1.0)  # sol çubuk sağa = sağa dön
+    assert pad_command({"rx": -1.0}, held, cfg).w == pytest.approx(1.0)
+    both = pad_command({"lx": 0.3, "rx": -1.0}, held, cfg)  # daha çok itilen kazanır
+    assert both.w == pytest.approx(1.0)
+    assert pad_command({"lx": 1.0}, {}, cfg).w == 0.0  # L1 yoksa hareket yok
+

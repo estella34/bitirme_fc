@@ -4,7 +4,7 @@ Eldeki her parçanın model kodunu, elektrik değerlerini ve durumunu burada tut
 
 **Durum değerleri:** `elde` · `takılı` · `sipariş` · `planlanan` · `arızalı`
 
-> Son güncelleme: 16 Kasım 2026. Araç üzerindeki parçalar Emre'nin 15 Kasım'daki bildirimine göre işlendi; model kodlarının çoğu hâlâ `?`. **Yazılım ayarı model koduna bağlı olan iki parça var: LiDAR ve motor sürücü kartı.** İkisinin etiketini okuyup buraya yazmak ilk iş.
+> Son güncelleme: 19 Kasım 2026 (robotun başında: LiDAR, Arduino, motor sürücü ve kol belirlendi). Araç üzerindeki parçalar Emre'nin 15 Kasım'daki bildirimine göre işlendi; model kodlarının çoğu hâlâ `?`. **Yazılım ayarı model koduna bağlı olan iki parça var: LiDAR ve motor sürücü kartı.** İkisinin etiketini okuyup buraya yazmak ilk iş.
 
 ## Hesaplama ve depolama
 
@@ -24,7 +24,7 @@ Eldeki her parçanın model kodunu, elektrik değerlerini ve durumunu burada tut
 |---|---|---|---|---|---|
 | Raf kamerası × 4 | Arducam IMX519, 16 MP, otomatik odak (B0388 kitinden mi, tek modül mü ?) | CSI → Raspberry Pi 3 | takılı | | Kit kameraları HAT'siz çalışmayabilir (S-006): `rpicam-hello --list-cameras` ile denenecek |
 | Çoklu kamera kartı | Arducam CamArray HAT UC-512 Rev D2 | CSI + I2C → Jetson | elde | | Eski düzen; 13 Ekim'den beri algılanmıyor (S-004) |
-| 2B LiDAR | **?** ("siyah, kafası turuncumsu, 5–10 yıllık") | USB (?) | takılı (önde) | | Büyük olasılıkla Hokuyo URG serisi. Jetson'da `lsusb`: `15d1:` Hokuyo, `10c4:ea60` RPLIDAR adaptörü. Görüş açısı, menzil ve besleme gerilimi yazılacak |
+| 2B LiDAR | **Hokuyo UTM-30LX** (seri H1304463, firmware 1.20.02; etiket CODE UUTM001) | USB (veri) + **ayrı 12 V DC** besleme | takılı (önde), çalışıyor | | 270°, 0,1–30 m. 19 Kasım'da Jetson'da bağlandı (`/dev/ttyACM0`). Robotun kendi gövdesini ~5 cm'de engel görüyor: montaj/yakın mesafe ayarı yapılacak |
 | Derinlik kamerası | Intel RealSense D435 | USB 3 (USB-A girişi) | takılı (önde) | | Engel koruması ve ön görüş. udev kuralı kurulacak (DEVREYE_ALMA §7) |
 | Aydınlatma (LED) | ? | ? V | planlanan | | Kısa pozlama için gerekli |
 
@@ -32,14 +32,14 @@ Eldeki her parçanın model kodunu, elektrik değerlerini ve durumunu burada tut
 
 | Parça | Model / parça kodu | Elektrik değerleri | Durum | Fotoğraf | Not |
 |---|---|---|---|---|---|
-| Arduino | Uno (özgün mü klon mu ?) | 5 V (USB) | takılı | | Motor sürücülerinin üstünde. Firmware: `firmware/surus`. Klon ise USB çipi CH340 olabilir |
-| Motor sürücü kartı × 2 | **?** | ? V / ? A | takılı | | Biri sol, biri sağ tarafı sürer. Giriş pinlerinin adları (`RPWM/LPWM`, `IN1/IN2/EN` ya da `PWM/DIR`) firmware ayarını belirler: `firmware/README.md` §2 |
+| Arduino | **Orijinal Arduino Uno Rev3** (Arduino Srl, USB 2a03:0043) | 5 V (USB) + kalkandan VIN | takılı, çalışıyor | | Firmware `firmware/surus` yüklü (19 Kasım). Jetson'ın USB çoğaltıcısındaki bir giriş (1-2.2) bu kartı tanımıyor; çalışan girişe takılı |
+| Motor sürücü kartı | **Pololu Dual VNH5019 Motor Driver Shield** (ASH02A0J3624) | VIN 5,5–24 V, 2 kanal | takılı (Arduino'nun üstünde), çalışıyor | | M1 = sol, M2 = sağ (tahmin; ters ise Ayarlar → Sol ve sağı değiştir). 20 kHz PWM ile sürülmeli; ~490 Hz'te motorlar tıklayıp kalkamadı. Kart Arduino'yu VIN'den de besliyor |
 | Sürüş motoru × 4 | ? | ? V | takılı | | Redüktör oranı, yüksüz devir ve akım yazılacak. Tekerler sağa sola dönmüyor (skid-steer) |
 | Teker × 4 | ? | — | takılı | | **Çap** ve sol-sağ **iz genişliği** ölçülüp yazılacak (Ayarlar → Robot ve sürüş) |
 | Enkoder | ? | 5 V (?) | elde, takılı değil | | Takılınca: darbe/tur değeri, `ENCODERS 1` |
 | IMU | — | | yok | | |
-| Acil durdurma | Uzaktan kumandalı röle + üstte anahtar | ? | takılı | | Yalnız motor gücünü kesiyor; yazılım göremiyor (S-011). Boş yardımcı kontak var mı ? |
-| Oyun kolu | Sony DualShock 4 (PS4) | USB / Bluetooth | elde | | Elle sürüş |
+| Acil durdurma | Uzaktan kumandalı röle (A ve B tuşlu kumanda) + üstte anahtar | ? | takılı | | A: aç/kapa. Röle bir süre kendi kendine açılıyordu; B'ye basınca düzeldi (B'nin işlevi bilinmiyor). Yazılım röleyi göremiyor (S-011) |
+| Oyun kolu | Sony DualShock 4 (PS4), Bluetooth A0:AB:51:8E:00:A6 | Bluetooth (Jetson'la eşli) | çalışıyor | | Jetson çekirdeğinde PS4 sürücüsü yok: genel HID sürücüsüyle okunuyor (tuş düzeni `ds4_generic`, otomatik seçilir) |
 | Batarya | 6S LiPo (ara rapora göre), kapasite ? | 22,2 V anma / 25,2 V dolu, ? Ah | ? | | Sürücülerin gerilim sınırıyla karşılaştırılacak |
 | Gerilim dönüştürücüler | ? | ? | takılı | | Hangi hattı (Jetson 19 V, Pi 5 V, sensörler) hangisinin beslediği yazılacak |
 | Araç ölçüleri | — | — | — | | Genişlik, boy, yerden yükseklik ve ağırlık ölçülecek (Ayarlar → Engel koruması → Robotun ölçüleri) |

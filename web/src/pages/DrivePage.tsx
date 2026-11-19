@@ -135,7 +135,7 @@ export function DrivePage() {
                   </li>
                   <li className={pad.connected ? "ok" : undefined}>
                     {pad.connected
-                      ? `Kol bağlı: L1 basılı tut, sol çubuk ileri-geri, sağ çubuk dönüş`
+                      ? `Kol bağlı: L1 basılı tut, sol çubuk ileri-geri, sol ya da sağ çubuk dönüş`
                       : pad.available
                         ? "Bilgisayara PS4 kolu bağlarsanız bir tuşuna basın; L1 basılıyken sürer"
                         : "Tarayıcı bu adreste kola izin vermiyor (HTTPS ya da localhost gerekir); kolu Jetson'a bağlayın"}
