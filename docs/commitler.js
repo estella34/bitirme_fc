@@ -1,6 +1,70 @@
 // Bu dosya araclar/commitleri_guncelle.py tarafından üretilir; elle düzenlemeyin.
 window.DEPOGOZ_COMMITLER = [
   {
+    "kisa": "9610e7f",
+    "hash": "9610e7ff978bda1a3d3aff9702c63fcdc5358250",
+    "yazar": "estella34",
+    "tarih": "2026-11-19T21:49:01+03:00",
+    "mesaj": "kol: sol çubuğun sağ-solu da dönüş; docs: 19 Kasım saha denemesi",
+    "dosya": 8
+  },
+  {
+    "kisa": "17a42b7",
+    "hash": "17a42b752b20a49ceb9de01fb71ac28a67e239b4",
+    "yazar": "estella34",
+    "tarih": "2026-11-19T21:16:39+03:00",
+    "mesaj": "firmware: VNH5019'da 20 kHz PWM (Pololu kütüphanesiyle aynı)",
+    "dosya": 2
+  },
+  {
+    "kisa": "28efbcb",
+    "hash": "28efbcb4c75327aaa3d443f5322ad0a8559fe48f",
+    "yazar": "estella34",
+    "tarih": "2026-11-19T21:05:47+03:00",
+    "mesaj": "arayüz: Kol testi'nde çubukların yukarısı artı gösterilir",
+    "dosya": 1
+  },
+  {
+    "kisa": "6a7d300",
+    "hash": "6a7d300022eb899e6fdb4a2f554371a2bb628f7f",
+    "yazar": "estella34",
+    "tarih": "2026-11-19T21:04:26+03:00",
+    "mesaj": "arayüz: Kol testi kol bağlıyken canlı (150 ms) güncellenir",
+    "dosya": 1
+  },
+  {
+    "kisa": "f7f6e5d",
+    "hash": "f7f6e5d99e3c2db5dfb61f2cd6bcd0b181f851f8",
+    "yazar": "estella34",
+    "tarih": "2026-11-19T21:02:14+03:00",
+    "mesaj": "kol: tuş düzeni otomatik seçilir (Jetson'da PS4 kolu genel HID sürücüsüyle gelir)",
+    "dosya": 4
+  },
+  {
+    "kisa": "47c5a51",
+    "hash": "47c5a51e80d62c9e68927640271af5f25c276aa8",
+    "yazar": "estella34",
+    "tarih": "2026-11-19T20:59:15+03:00",
+    "mesaj": "derinlik: RealSense takılı değilken süreç 15 sn donuyordu",
+    "dosya": 2
+  },
+  {
+    "kisa": "6285f8f",
+    "hash": "6285f8f7bbcc40de040daee205affb0adb8e1c6a",
+    "yazar": "estella34",
+    "tarih": "2026-11-19T20:40:23+03:00",
+    "mesaj": "firmware: Pololu Dual VNH5019 kalkanı (robottaki kart); arıza ucu telemetride",
+    "dosya": 3
+  },
+  {
+    "kisa": "9f7a09b",
+    "hash": "9f7a09b6d95bc7f89f30b5cb0dff8da495858b1f",
+    "yazar": "estella34",
+    "tarih": "2026-11-19T20:19:24+03:00",
+    "mesaj": "docs: commit listesi güncellendi",
+    "dosya": 1
+  },
+  {
     "kisa": "2e2b795",
     "hash": "2e2b7954586c75a3b887e9e0e854381cac54b140",
     "yazar": "estella34",
