@@ -164,14 +164,67 @@ function SafetyBadge({ state }: { state: TeleopState | null }) {
   return <Badge tone="ok">Yol açık</Badge>;
 }
 
+/**
+ * Ön kameradan kareleri tek tek çeker (saniyede ~6).
+ *
+ * Neden akış (multipart MJPEG) değil: kamera bir an kopunca ya da Wi-Fi takılınca akış biter,
+ * Safari bunu hata olarak bildirmez ve görüntü sayfa yenilenene kadar siyah kalırdı. Kare kare
+ * çekmede başarısız bir istek yalnız o kareyi kaçırır; sonraki istek görüntüyü geri getirir.
+ */
+function useFrontFrame(view: "color" | "depth", enabled: boolean): { src: string | null; lost: boolean } {
+  const [src, setSrc] = useState<string | null>(null);
+  const [lost, setLost] = useState(false);
+  useEffect(() => {
+    if (!enabled) {
+      setSrc(null);
+      return;
+    }
+    let alive = true;
+    let url: string | null = null;
+    let misses = 0;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const tick = async () => {
+      let wait = 160;
+      if (document.hidden) {
+        wait = 1000; // sekme arkadayken kamera ve ağ boşuna yorulmasın
+      } else {
+        try {
+          const res = await fetch(`/api/robot/front.jpg?view=${view}&w=640`, {
+            credentials: "same-origin",
+            cache: "no-store",
+          });
+          if (!res.ok) throw new Error(String(res.status));
+          const next = URL.createObjectURL(await res.blob());
+          if (!alive) {
+            URL.revokeObjectURL(next);
+            return;
+          }
+          if (url) URL.revokeObjectURL(url);
+          url = next;
+          setSrc(next);
+          misses = 0;
+          setLost(false);
+        } catch {
+          misses += 1;
+          if (misses >= 6) setLost(true); // ~1 sn kare gelmedi
+          wait = misses >= 6 ? 1000 : 250;
+        }
+      }
+      if (alive) timer = setTimeout(tick, wait);
+    };
+    void tick();
+    return () => {
+      alive = false;
+      clearTimeout(timer);
+      if (url) URL.revokeObjectURL(url);
+    };
+  }, [view, enabled]);
+  return { src, lost };
+}
+
 function FrontView({ hasDepth }: { hasDepth: boolean }) {
   const [view, setView] = useState<"color" | "depth">("color");
-  const [failed, setFailed] = useState(false);
-  const [key, setKey] = useState(0);
-  useEffect(() => {
-    setFailed(false);
-    setKey((k) => k + 1);
-  }, [view, hasDepth]);
+  const { src, lost } = useFrontFrame(view, hasDepth);
   return (
     <Card
       className="front-card"
@@ -189,13 +242,12 @@ function FrontView({ hasDepth }: { hasDepth: boolean }) {
       }
     >
       <div className="viewport">
-        {hasDepth && !failed ? (
-          <img
-            key={key}
-            src={`/api/robot/front/stream?view=${view}&w=640&fps=6&k=${key}`}
-            alt="Robotun önündeki derinlik kamerasının görüntüsü"
-            onError={() => setFailed(true)}
-          />
+        {hasDepth && src && !lost ? (
+          <img src={src} alt="Robotun önündeki derinlik kamerasının görüntüsü" />
+        ) : hasDepth ? (
+          <p className="viewport-msg">
+            {src ? "Görüntü kesildi, yeniden bağlanıyor…" : "Görüntü bekleniyor…"}
+          </p>
         ) : (
           <p className="viewport-msg">
             Derinlik kamerasından görüntü yok.

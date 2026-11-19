@@ -24,7 +24,7 @@ window.DEPOGOZ = {
     ekip: ["Emre Erçin", "Ömerhan Sancak"],
     // GitHub deposu "kullanici/depo" biçiminde. Boş bırakılırsa bağlantılar gizlenir.
     github: "estella34/bitirme_fc",
-    sonGuncelleme: "2026-11-19"
+    sonGuncelleme: "2026-11-20"
   },
 
   asamalar: [
@@ -71,6 +71,11 @@ window.DEPOGOZ = {
   ],
 
   gunluk: [
+    { tarih: "2026-11-20", tur: "ilerleme", kisi: "Emre", asama: "I",
+      baslik: "RealSense takıldı; ön görüş kare kare çekiliyor",
+      metin: "RealSense D435 Jetson'da USB 3.2 ile tanındı, derinlik görüntüsü geldi (el yaklaşınca renk değişiyor). Sürüş sayfasındaki ön görüş Safari'de ara sıra siyah kalıyor, sayfa yenilenince geliyordu: akış kopunca tarayıcı hata bildirmiyordu. Görüntü artık saniyede ~6 kare tek tek çekiliyor, kopunca kendiliğinden geri geliyor. Aynı gün tekerler bir kez sol, bir kez sağ tarafta durdu; sürücü kartı arıza bildirmedi (gevşek kablo şüphesi, doğrulanmadı). Mac'in İnternet Paylaşımı takılınca Jetson'a Ethernet'ten ulaşılamadı; paylaşımı kapatıp açmak çözdü. Dört motorda enkoder var; VNH5019 A0–A1'i kullandığı için enkoder pinleri A2–A5'e taşınacak (sonraki iş).",
+      etiketler: ["robot", "realsense", "arayüz"],
+      baglantilar: [{ ad: "Devir notu", url: "DEVIR_NOTU.md" }] },
     { tarih: "2026-11-19", tur: "ilerleme", kisi: "Emre", asama: "I",
       baslik: "Robotun başında ilk deneme: motorlar döndü",
       metin: "Firmware Jetson'da derlenip Arduino'ya yüklendi; dört motor tekerler havadayken klavye ve PS4 koluyla döndü. Donanım belirlendi: Pololu Dual VNH5019 motor kalkanı, orijinal Arduino Uno, Hokuyo UTM-30LX, Bluetooth'lu PS4 kolu. Bulunan hatalar: motorlar ~490 Hz PWM'de tıklayıp kalkamıyordu (20 kHz'e geçildi); takılı olmayan RealSense sunucuyu 15 sn donduruyordu; kolun tuşları Jetson'daki genel sürücü yüzünden kayıktı. Açık: LiDAR robotun kendi gövdesini engel görüyor (elle sürüşte koruma geçici kapalı), regülatör gerilimi, röle kumandasının güvenilirliği.",

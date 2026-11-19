@@ -29,8 +29,16 @@
 - **Güç kesmesi:** tekerler havada, motor gücü %55'e kadar sorunsuz; **%58'de birkaç saniye sonra tekerler duruyor**, yazılım %58 göndermeye devam ediyor (arıza, bekçi ya da kart sıfırlanması kaydı yok). Bırakınca tekerler bir an daha dönüyor. En olası sebep: batarya ile kalkan arasındaki **regülatörün akım sınırı** (modeli bilinmiyor). Kol, Sürüş ekranındaki "Hız sınırı"nı değil **Ayarlar → Elle sürüş hızı**nı kullanır: 0,35 m/s = %58. **Geçici önlem: elle sürüş hızı 0,30 m/s (%50).** Yerde akım artacağı için eşik düşebilir. Kalıcı çözüm: motor beslemesini akıma yetecek hâle getirmek (regülatörün modeli öğrenilecek).
 - Sunucu artık kartın kendiliğinden yeniden başlamasını, sürücü arızasını ve bekçiyi günlüğe yazıyor; kart sıfırlanırsa motorları yeniden açıyor.
 
+**20 Kasım (gece, Emre robotun başında):**
+- **RealSense D435 takıldı**: USB 3.2'de tanındı, derinlik ve renkli görüntü geliyor (el yaklaşınca renk değişiyor). Montaj değerleri girilmedi (varsayılan x 0,30 · z 0,20 m · eğim 0°).
+- Ön görüş Safari'de ara sıra siyah kalıyor, sayfa yenilenince geliyordu (akış kopunca tarayıcı hata bildirmiyor). Arayüz artık kareleri tek tek çekiyor (`front.jpg`, ~6/sn) ve kopunca kendiliğinden toparlanıyor. Gerçek robotta **Emre'nin denemesi bekleniyor**.
+- Tekerler bir kez sol, bir kez sağ tarafta durdu, sonra düzeldi. Sürücü arızası, kart sıfırlanması ya da bekçi kaydı yok. Gevşek motor kablosu şüphesi var, doğrulanmadı.
+- Engel koruması **yeniden açık**, elle sürüşte de (0,25 m'de dur, 0,9 m'de yavaşla). LiDAR montaj değerleri hâlâ varsayılan. RealSense takıldıktan sonra robot önünde 0,24 m'de engel gördü; LiDAR kameranın kendisini ya da tutucusunu görüyor olabilir. Bu doğrulanmadı.
+- Mac'in İnternet Paylaşımı takılınca Jetson adres alıyor ama cevap vermiyor ("Host is down"). Paylaşımı kapatıp açmak çözdü.
+- **Dört motorda enkoder var.** VNH5019 kalkanı A0–A1'i akım ölçümüne ayırdığı için `config.h`'deki enkoder pinleri (A1–A4) çakışıyor; A2–A5'e taşınmalı (sonraki iş, motor ve enkoder modeli öğrenilecek).
+
 **Açık kalanlar (sırayla):**
-1. **LiDAR robotun kendi gövdesini ~5 cm'de engel görüyor**; engel koruması ileri hareketi kesiyor. Denemede elle sürüşteki engel koruması **kapatıldı** (Ayarlar → Engel koruması). Yere indirmeden önce: LiDAR montaj değerleri ve "En yakın" (min_range) ayarlanıp koruma **yeniden açılmalı**.
+1. **LiDAR montaj değerleri** (Ayarlar → LiDAR) ve RealSense montaj değerleri ölçülüp girilmeli. 19 Kasım'da LiDAR gövdeyi ~5 cm'de görüyordu ve koruma kapatılmıştı; 20 Kasım'da koruma yeniden açık. Önde 0,24 m'de görülen nesne kamera tutucusu mu, kontrol edilmeli.
 2. Kolla sürüşte robotun "gidip durması": kayıtta kol verisi kesintisiz; kısa çubuk itişlerinde ivme sınırı (0,6 m/s²) yüzünden robot hızlanamadan komut bitiyor. Bir de deneme sırasında **○ (acil dur)** basılmış ve robot kilitlenmiş; OPTIONS ya da arayüzdeki şeritten kaldırılır. Uzun basılı tutarak yeniden denenmeli.
 3. Yönler: M1 = sol varsayıldı; ileri komutunda araç dönerse **Sol ve sağı değiştir**.
 4. Regülatör çıkış gerilimi (kalkan Arduino'yu VIN'den besliyor; Uno 20 V üstüne dayanmaz).
