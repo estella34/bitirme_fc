@@ -236,10 +236,10 @@ function PadTester({ device }: { device: Device }) {
     );
   }
   const names: [string, string][] = [
-    ["ly", "Sol çubuk ↕ (ileri-geri)"],
+    ["ly", "Sol çubuk ↕ (ileri-geri, yukarı +)"],
     ["rx", "Sağ çubuk ↔ (dönüş)"],
     ["lx", "Sol çubuk ↔"],
-    ["ry", "Sağ çubuk ↕"],
+    ["ry", "Sağ çubuk ↕ (yukarı +)"],
     ["l2", "L2 (hassas kip)"],
     ["r2", "R2"],
   ];
@@ -261,7 +261,9 @@ function PadTester({ device }: { device: Device }) {
         <div className="pad-test">
           <div className="pad-axes">
             {names.map(([key, label]) => {
-              const v = info.axes?.[key] ?? 0;
+              // Kollar yukarıyı eksi bildirir; ekranda yukarı = artı gösterilir (sürüşte de öyle yorumlanır).
+              const raw = info.axes?.[key] ?? 0;
+              const v = key === "ly" || key === "ry" ? -raw : raw;
               return (
                 <div key={key} className="axis">
                   <span>{label}</span>
