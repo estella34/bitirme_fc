@@ -31,7 +31,7 @@
 
 **20 Kasım (gece, Emre robotun başında):**
 - **RealSense D435 takıldı**: USB 3.2'de tanındı, derinlik ve renkli görüntü geliyor (el yaklaşınca renk değişiyor). Montaj değerleri girilmedi (varsayılan x 0,30 · z 0,20 m · eğim 0°).
-- Ön görüş Safari'de ara sıra siyah kalıyor, sayfa yenilenince geliyordu (akış kopunca tarayıcı hata bildirmiyor). Arayüz artık kareleri tek tek çekiyor (`front.jpg`, ~6/sn) ve kopunca kendiliğinden toparlanıyor. Gerçek robotta **Emre'nin denemesi bekleniyor**.
+- Ön görüş Safari'de ara sıra siyah kalıyor, sayfa yenilenince geliyordu (akış kopunca tarayıcı hata bildirmiyor). Arayüz artık kareleri tek tek çekiyor (`front.jpg`, ~6/sn) ve kopunca kendiliğinden toparlanıyor; Emre Safari'de denedi, **düzgün geliyor**.
 - Tekerler bir kez sol, bir kez sağ tarafta durdu, sonra düzeldi. Sürücü arızası, kart sıfırlanması ya da bekçi kaydı yok. Gevşek motor kablosu şüphesi var, doğrulanmadı.
 - Engel koruması **yeniden açık**, elle sürüşte de (0,25 m'de dur, 0,9 m'de yavaşla). LiDAR montaj değerleri hâlâ varsayılan. RealSense takıldıktan sonra robot önünde 0,24 m'de engel gördü; LiDAR kameranın kendisini ya da tutucusunu görüyor olabilir. Bu doğrulanmadı.
 - Mac'in İnternet Paylaşımı takılınca Jetson adres alıyor ama cevap vermiyor ("Host is down"). Paylaşımı kapatıp açmak çözdü.
