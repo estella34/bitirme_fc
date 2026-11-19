@@ -41,7 +41,7 @@ Eldeki her parçanın model kodunu, elektrik değerlerini ve durumunu burada tut
 | Acil durdurma | Uzaktan kumandalı röle (A ve B tuşlu kumanda) + üstte anahtar | ? | takılı | | A: aç/kapa. Röle bir süre kendi kendine açılıyordu; B'ye basınca düzeldi (B'nin işlevi bilinmiyor). Yazılım röleyi göremiyor (S-011) |
 | Oyun kolu | Sony DualShock 4 (PS4), Bluetooth A0:AB:51:8E:00:A6 | Bluetooth (Jetson'la eşli) | çalışıyor | | Jetson çekirdeğinde PS4 sürücüsü yok: genel HID sürücüsüyle okunuyor (tuş düzeni `ds4_generic`, otomatik seçilir) |
 | Batarya | 6S LiPo (ara rapora göre), kapasite ? | 22,2 V anma / 25,2 V dolu, ? Ah | ? | | Sürücülerin gerilim sınırıyla karşılaştırılacak |
-| Gerilim dönüştürücüler | ? | ? | takılı | | Hangi hattı (Jetson 19 V, Pi 5 V, sensörler) hangisinin beslediği yazılacak |
+| Gerilim dönüştürücüler | ? | ? | takılı | | Hangi hattı (Jetson 19 V, Pi 5 V, sensörler) hangisinin beslediği yazılacak. **Motor hattındaki regülatör** (batarya → kalkan VIN) akıma yetmiyor: tekerler havadayken %58 güçte kesiyor (19 Kasım). Modeli ve akım sınırı öğrenilecek |
 | Araç ölçüleri | — | — | — | | Genişlik, boy, yerden yükseklik ve ağırlık ölçülecek (Ayarlar → Engel koruması → Robotun ölçüleri) |
 
 ## Dikey eksen

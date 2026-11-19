@@ -24,6 +24,11 @@
 4. Kol testi ekranı 1,5 sn gecikmeliydi → kol bağlıyken 150 ms'de bir yenileniyor.
 5. Dönüş yalnız sağ çubuktaydı; sol çubuğun sağ-solu da dönüş yapıyor (Jetson'a **henüz yüklenmedi**, bir sonraki açılışta `git merge` + `sudo systemctl restart depogoz`).
 
+**Aynı gün, ikinci oturum:**
+- Kol düzgün sürüyor (sol çubukla dönüş yüklendi). Deneme sırasında iki kez koldan ○ ile acil duruş kaydı var; ○ acil durdur, OPTIONS kaldırır.
+- **Güç kesmesi:** tekerler havada, motor gücü %55'e kadar sorunsuz; **%58'de birkaç saniye sonra tekerler duruyor**, yazılım %58 göndermeye devam ediyor (arıza, bekçi ya da kart sıfırlanması kaydı yok). Bırakınca tekerler bir an daha dönüyor. En olası sebep: batarya ile kalkan arasındaki **regülatörün akım sınırı** (modeli bilinmiyor). Kol, Sürüş ekranındaki "Hız sınırı"nı değil **Ayarlar → Elle sürüş hızı**nı kullanır: 0,35 m/s = %58. **Geçici önlem: elle sürüş hızı 0,30 m/s (%50).** Yerde akım artacağı için eşik düşebilir. Kalıcı çözüm: motor beslemesini akıma yetecek hâle getirmek (regülatörün modeli öğrenilecek).
+- Sunucu artık kartın kendiliğinden yeniden başlamasını, sürücü arızasını ve bekçiyi günlüğe yazıyor; kart sıfırlanırsa motorları yeniden açıyor.
+
 **Açık kalanlar (sırayla):**
 1. **LiDAR robotun kendi gövdesini ~5 cm'de engel görüyor**; engel koruması ileri hareketi kesiyor. Denemede elle sürüşteki engel koruması **kapatıldı** (Ayarlar → Engel koruması). Yere indirmeden önce: LiDAR montaj değerleri ve "En yakın" (min_range) ayarlanıp koruma **yeniden açılmalı**.
 2. Kolla sürüşte robotun "gidip durması": kayıtta kol verisi kesintisiz; kısa çubuk itişlerinde ivme sınırı (0,6 m/s²) yüzünden robot hızlanamadan komut bitiyor. Bir de deneme sırasında **○ (acil dur)** basılmış ve robot kilitlenmiş; OPTIONS ya da arayüzdeki şeritten kaldırılır. Uzun basılı tutarak yeniden denenmeli.
