@@ -39,9 +39,11 @@ export function DevicesPage() {
       .then((d) => (setData(d), setError(null)))
       .catch((e) => setError((e as Error).message));
   useEffect(() => void load(), []);
-  useInterval(load, 1500);
-
   const pad = data?.devices.find((d) => d.id === "gamepad");
+  // Kol bağlıyken Kol testi canlı görünsün diye sık sorulur; yoksa seyrek.
+  const padLive = pad != null && pad.state !== "offline" && pad.state !== "disabled";
+  useInterval(load, padLive ? 150 : 1500);
+
   const offline = data?.devices.filter((d) => d.state === "offline").length ?? 0;
 
   return (
