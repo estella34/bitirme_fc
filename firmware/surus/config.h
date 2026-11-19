@@ -152,5 +152,12 @@ const Channel CHANNELS[MOTOR_CHANNELS] = {
 // tork daha iyi). Yalnız 9, 10 (Timer1) ve 3, 11 (Timer2) pinlerini etkiler.
 #define PWM_3K9 0
 
+// 1: 9 ve 10 numaralı pinlerde 20 kHz PWM (Timer1). Pololu'nun VNH5019 kütüphanesi de böyle
+// sürer; motor sessiz ve düzgün döner. Arduino varsayılanı (~490 Hz) bu kartla motorları
+// tıklatıyor ve kalkışta zorluyordu (19 Kasım 2026, robotta). VNH5019'da varsayılan açık.
+#ifndef PWM_20K
+#define PWM_20K (DRIVER_STYLE == STYLE_VNH5019)
+#endif
+
 // 1: sağlaması (*HH) olmayan satırlar reddedilir. 0: Seri Monitör'den elle denemeye izin verir.
 #define REQUIRE_CHECKSUM 0

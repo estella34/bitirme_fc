@@ -149,6 +149,23 @@ static uint16_t batteryMilliVolts() {
 
 // --- motor çıkışı --------------------------------------------------------------------
 
+// 20 kHz yalnız gerçek kartta (AVR yazmaçları); bilgisayardaki testte analogWrite kullanılır.
+#if PWM_20K && defined(__AVR__)
+#define USE_PWM_20K 1
+#else
+#define USE_PWM_20K 0
+#endif
+
+// PWM yaz (0..255). 20 kHz açıkken 9 ve 10'a analogWrite ÇAĞRILMAZ: analogWrite(…, 0)
+// pini zamanlayıcıdan koparır ve sonraki yazmalar etkisiz kalır.
+static void pwmWrite(uint8_t pin, uint8_t value) {
+#if USE_PWM_20K
+  if (pin == 9) { OCR1A = (uint16_t)value * 400 / 255; return; }
+  if (pin == 10) { OCR1B = (uint16_t)value * 400 / 255; return; }
+#endif
+  analogWrite(pin, value);
+}
+
 // Görev oranını (binde, işaretli) kanalın pinlerine yazar. 0 → fren (sürücü etkinken
 // motor uçları kısa devre edilir; robot olduğu yerde durur).
 static void writeChannel(const Channel &c, int16_t permille) {
@@ -164,7 +181,7 @@ static void writeChannel(const Channel &c, int16_t permille) {
 #elif IN_IN_PWM
   digitalWrite(c.a, (pwm && forward) ? HIGH : LOW);
   digitalWrite(c.b, (pwm && !forward) ? HIGH : LOW);
-  analogWrite(c.en, pwm ? pwm : 255);   // 0'da EN açık + iki giriş LOW = fren
+  pwmWrite(c.en, pwm ? pwm : 255);      // 0'da EN açık + iki giriş LOW = fren
 #else
   digitalWrite(c.b, forward ? HIGH : LOW);
   analogWrite(c.a, pwm);
@@ -178,7 +195,7 @@ static void coastChannel(const Channel &c) {
 #elif IN_IN_PWM
   digitalWrite(c.a, LOW);
   digitalWrite(c.b, LOW);
-  analogWrite(c.en, 0);
+  pwmWrite(c.en, 0);
 #else
   analogWrite(c.a, 0);
 #endif
@@ -369,7 +386,14 @@ void setup() {
   pinMode(VNH_DIAG_LEFT, INPUT);    // kartta yukarı çekili; yalnız okunur
   pinMode(VNH_DIAG_RIGHT, INPUT);
 #endif
-#if PWM_3K9
+#if USE_PWM_20K
+  // Timer1: faz ve frekans doğru PWM, TOP = ICR1 = 400, ön bölücü 1 → 16 MHz / 800 = 20 kHz.
+  TCCR1A = 0b10100000;               // COM1A1, COM1B1: 9 ve 10 PWM çıkışı
+  TCCR1B = 0b00010001;               // WGM13, CS10
+  ICR1 = 400;
+  OCR1A = 0;
+  OCR1B = 0;
+#elif PWM_3K9
   TCCR1B = (TCCR1B & 0xF8) | 0x02;   // Timer1 (9, 10): ön bölücü 8 → ~3,9 kHz
   TCCR2B = (TCCR2B & 0xF8) | 0x02;   // Timer2 (3, 11): ön bölücü 8 → ~3,9 kHz
 #endif
