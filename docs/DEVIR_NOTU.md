@@ -7,7 +7,7 @@
 
 ## Ek (16 Kasım, Ömerhan'ın oturumu): konumlama, dal `ozellik/konumlama`
 
-> Emre otonomluk ve ROS tarafını Ömerhan'a bıraktı. Bu çalışma **`main`'de değil**, `ozellik/konumlama` dalındadır; birleştirmeden önce kullanıcıya sorun.
+> Emre otonomluk ve ROS tarafını Ömerhan'a bıraktı. Bu çalışma `ozellik/konumlama` dalında yapıldı; 19 Kasım'da `main`'e alındı.
 
 **Yapılan (arka uç):**
 - `backend/envanter/robot/localization.py`: LiDAR taramasını depo düzeniyle eşleştiren Monte Carlo konumlama (parçacık süzgeci; AMCL ile aynı aile). Harita raf tabanlarından ve dış duvarlardan kurulur. Yalnız izleme yapar: başlangıç konumu son kayıttan ya da "Konumu ayarla"dan gelir.
@@ -27,7 +27,7 @@
 
 ## Ek 2 (16 Kasım, Ömerhan'ın oturumu): UTM-30LX ve ROS 2, dal `ozellik/ros2-utm30lx`
 
-> Ömerhan'ın kararı: **ROS'suz devam edilmeyecek** (K-013 → (a) katmanlı). LiDAR'ın etiketi okundu: **Hokuyo UTM-30LX** (CODE UUTM001, Aralık 2013). Bu dal `ozellik/konumlama`nın üstündedir; **`main`'de değildir**, birleştirmeden önce kullanıcıya sorun.
+> Ömerhan'ın kararı: **ROS'suz devam edilmeyecek** (K-013 → (a) katmanlı). LiDAR'ın etiketi okundu: **Hokuyo UTM-30LX** (CODE UUTM001, Aralık 2013). Bu dal `ozellik/konumlama`nın üstündedir; 19 Kasım'da Emre'nin isteğiyle `main`'e alındı (ileri sarma, 202 test geçti). Bundan sonra tek `main` üzerinden ilerlenir.
 
 **Yapılan**
 - **LiDAR:** varsayılanlar UTM-30LX'e göre (270°, 0,1–30 m), sanal LiDAR da öyle (1081 ışın, 25 ms). Sürücü zaten modele özgü sabit taşımıyordu; sahte UTM-30LX ile test eklendi. Sensör USB'den beslenmez: **12 V DC** ister (kahverengi +12 V, mavi 0 V, ~1 A); yeşil/beyaz kullanılmaz. 6S bataryadan doğrudan beslemeyin.

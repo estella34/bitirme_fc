@@ -71,6 +71,10 @@ window.DEPOGOZ = {
   ],
 
   gunluk: [
+    { tarih: "2026-11-19", tur: "karar", kisi: "Emre", asama: "J",
+      baslik: "Konumlama ve ROS 2 dalları main'e alındı; tek main'den ilerleniyor",
+      metin: "Ömerhan'ın ozellik/ros2-utm30lx dalı (konumlama, UTM-30LX ayarları, ROS 2 köprüsü) main'e ileri sarma ile alındı; Emre'nin işleri bozulmadı. macOS + Python 3.11'de 202 test geçti. Aynı gün robotun başında motor denemelerine başlanıyor.",
+      etiketler: ["depo", "ros"] },
     { tarih: "2026-11-16", tur: "karar", kisi: "Ömerhan", asama: "I",
       baslik: "ROS 2 ile devam (K-013: katmanlı); LiDAR Hokuyo UTM-30LX",
       metin: "LiDAR'ın etiketi okundu: Hokuyo UTM-30LX (270°, 30 m, 12 V besleme). Ayarlar ve sanal LiDAR buna göre düzenlendi. ROS'suz devam edilmeyecek: sunucu donanımı ve güvenliği tutuyor, konumlama (AMCL) ve gezinme (Nav2) ROS 2 Humble'da; aralarına köprü düğümü yazıldı (ros2/src/depogoz_ros). WSL'de gerçek AMCL + Nav2 sanal robotu konumladı ve ilk hedefe götürdü; tam tur henüz baştan sona koşulmadı, gerçek donanımda hiçbir şey denenmedi. Dal: ozellik/ros2-utm30lx (main'de değil).",
