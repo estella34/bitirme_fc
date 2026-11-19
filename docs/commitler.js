@@ -1,6 +1,22 @@
 // Bu dosya araclar/commitleri_guncelle.py tarafından üretilir; elle düzenlemeyin.
 window.DEPOGOZ_COMMITLER = [
   {
+    "kisa": "2e2b795",
+    "hash": "2e2b7954586c75a3b887e9e0e854381cac54b140",
+    "yazar": "estella34",
+    "tarih": "2026-11-19T20:19:23+03:00",
+    "mesaj": "docs: konumlama ve ROS 2 dalları main'e alındı",
+    "dosya": 2
+  },
+  {
+    "kisa": "016fe49",
+    "hash": "016fe4948206d421bd7cf18a7fbcf3bdf19f1161",
+    "yazar": "Ömerhan Sancak",
+    "tarih": "2026-11-16T18:21:32+03:00",
+    "mesaj": "docs: commit listesi güncellendi",
+    "dosya": 1
+  },
+  {
     "kisa": "5898daf",
     "hash": "5898daf71f24dea2f68d1f9d6ff1f00830054ff6",
     "yazar": "Ömerhan Sancak",
