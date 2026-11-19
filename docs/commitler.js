@@ -1,6 +1,30 @@
 // Bu dosya araclar/commitleri_guncelle.py tarafından üretilir; elle düzenlemeyin.
 window.DEPOGOZ_COMMITLER = [
   {
+    "kisa": "b6da160",
+    "hash": "b6da16006ba3af21153c5e1693e0e43d59a31bb1",
+    "yazar": "estella34",
+    "tarih": "2026-11-19T23:46:56+03:00",
+    "mesaj": "docs: motor hattında güç kesmesi (%58), kolun hız ayarı, geçici sınır",
+    "dosya": 2
+  },
+  {
+    "kisa": "eb20ffe",
+    "hash": "eb20ffe1513036eb96c0248e99b92f7a2add8ce4",
+    "yazar": "estella34",
+    "tarih": "2026-11-19T23:36:35+03:00",
+    "mesaj": "sürüş: kart kendiliğinden yeniden başlarsa yeniden etkinleştirilir; arıza ve bekçi kayda geçer",
+    "dosya": 3
+  },
+  {
+    "kisa": "0ca925b",
+    "hash": "0ca925b78f20f4d8bd09d09fddbedc7836a14a86",
+    "yazar": "estella34",
+    "tarih": "2026-11-19T21:49:01+03:00",
+    "mesaj": "docs: commit listesi güncellendi",
+    "dosya": 1
+  },
+  {
     "kisa": "9610e7f",
     "hash": "9610e7ff978bda1a3d3aff9702c63fcdc5358250",
     "yazar": "estella34",
