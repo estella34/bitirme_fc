@@ -1,6 +1,22 @@
 // Bu dosya araclar/commitleri_guncelle.py tarafından üretilir; elle düzenlemeyin.
 window.DEPOGOZ_COMMITLER = [
   {
+    "kisa": "8508023",
+    "hash": "85080234923a3f20a09874c4bbe08e972c07c8a0",
+    "yazar": "estella34",
+    "tarih": "2026-11-20T15:06:57+03:00",
+    "mesaj": "sürüş: motor gücüne üst sınır ayarı (yay korunur); telefonda Sürüşe başla düğmesi",
+    "dosya": 9
+  },
+  {
+    "kisa": "c9f85a4",
+    "hash": "c9f85a42ddf2781ce55e83c5d601886e9cf9023a",
+    "yazar": "estella34",
+    "tarih": "2026-11-20T14:54:57+03:00",
+    "mesaj": "docs: commit listesi güncellendi",
+    "dosya": 1
+  },
+  {
     "kisa": "10973d6",
     "hash": "10973d6126b21f24b26989dff39e4e9cb5aa5a35",
     "yazar": "estella34",
