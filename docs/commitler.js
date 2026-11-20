@@ -1,6 +1,22 @@
 // Bu dosya araclar/commitleri_guncelle.py tarafından üretilir; elle düzenlemeyin.
 window.DEPOGOZ_COMMITLER = [
   {
+    "kisa": "50f3556",
+    "hash": "50f3556d51a5149a24bd07a2c34a454395c181f6",
+    "yazar": "estella34",
+    "tarih": "2026-11-20T15:29:24+03:00",
+    "mesaj": "sürüş: motor akımı ölçümü ve sürüş kaydı; PS4 kolunda sol çubuk ileri-geri, sağ dönüş, ok tuşları",
+    "dosya": 18
+  },
+  {
+    "kisa": "1c02b0e",
+    "hash": "1c02b0ecae328dbd2edffde5e530a3177a96867f",
+    "yazar": "estella34",
+    "tarih": "2026-11-20T15:06:57+03:00",
+    "mesaj": "docs: commit listesi güncellendi",
+    "dosya": 1
+  },
+  {
     "kisa": "8508023",
     "hash": "85080234923a3f20a09874c4bbe08e972c07c8a0",
     "yazar": "estella34",
