@@ -16,7 +16,7 @@ Eldeki her parçanın model kodunu, elektrik değerlerini ve durumunu burada tut
 | microSD kart | ? | — | takılı | | Yedek açılış girişi (`sdkart`) |
 | Raspberry Pi 3 × 4 | Model B mi B+ mı ? | 5 V / en az 2,5 A (her biri) | takılı | | Kamera düğümleri `cam1`…`cam4`. B: 100 Mbps, B+: gigabit Ethernet |
 | Raspberry Pi'lerin beslemesi | ? | 5 V / ? A | ? | | Dört Pi için toplam en az 10 A; dönüştürücü modeli yazılacak |
-| Router / modem | TP-Link, model ? | ? | takılı | | 4 LAN + 1 WAN. Alt etiketindeki model ve donanım sürümü yazılacak; beşinci port için `araclar/ag_testi` |
+| Router / modem | TP-Link Archer C7 v2 | ? | takılı | | 20 Kasım'da sıfırlanıp **OpenWrt 25.12.6** yüklendi. Adresi `192.168.1.1`, adres dağıtıyor (DHCP). Mavi (WAN) port da LAN'a alındı: **5 port aynı ağ**, donanımda gigabit; Jetson mavi portta 1 Gbit ile doğrulandı. Wi-Fi kapalı. Yönetici şifresi Emre'de (depoda yok) |
 
 ## Kameralar ve sensörler
 

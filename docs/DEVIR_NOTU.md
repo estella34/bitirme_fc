@@ -38,6 +38,12 @@
 - **Tam ekran sürüş** (`web/src/pages/drive/`): sürmeye başlayınca açılır, 10 sn sürülmeyince ya da Esc ile kapanır; Sürüş sayfasında "Tam ekran sür" düğmesi ve "Sürünce tam ekrana geç" anahtarı var. Kamera üstündeki yol çizgileri Ayarlar → Derinlik kamerası montaj değerleriyle hesaplanır (ölçülmedi, varsayılan). LiDAR görünümü kat planı gibi: açık zemin = görülen boş alan, çizgi = duvar/engel, koyu = görülmeyen. Yalnız simülasyonda denendi; **Jetson'a yüklenmedi** (kapalıydı): açılınca `git merge --ff-only mac/main` + `npm run build`.
 - **Dört motorda enkoder var.** VNH5019 kalkanı A0–A1'i akım ölçümüne ayırdığı için `config.h`'deki enkoder pinleri (A1–A4) çakışıyor; A2–A5'e taşınmalı (sonraki iş, motor ve enkoder modeli öğrenilecek).
 
+**20 Kasım (öğleden sonra): ağ**
+- Modem **TP-Link Archer C7 v2** (TP-Link yazılımı 3.13.34, 2013). Şifresi bilinmediği için sıfırlandı. Bu yazılımda mavi (WAN) portu LAN yapma seçeneği olmadığından **OpenWrt 25.12.6** yüklendi (`...archer-c7-v2-squashfs-factory.bin`, sağlama doğrulandı). Mavi port anahtarlama çipinde LAN VLAN'ına alındı, `wan`/`wan6` arayüzleri silindi; önceki ayar modemde `/etc/config/network.ilk`. Yönetici şifresi Emre'de; Wi-Fi kapalı.
+- Ağ: modem `192.168.1.1` (DHCP). Jetson `192.168.1.112` (mavi port, 1 Gbit, doğrulandı), Mac `192.168.1.x`. Jetson'a `ssh depogoz_fc@depogoz.local`. Jetson ayrıca telefonun erişim noktasına Wi-Fi ile bağlı.
+- Mac'te **İnternet Paylaşımı kapatılmalı** (modemle aynı kabloda ikinci DHCP sunucusu olur) ve Ağ ayarlarında **Wi-Fi servis sırasında en üstte** olmalı; yoksa interneti olmayan modem Mac'in internetini keser.
+- Eski Mac paylaşımlı düzen (`192.168.2.2`) artık kullanılmıyor; Jetson'a kod yine `git push ssh://depogoz_fc@depogoz.local/...` ile gönderilir.
+
 **Açık kalanlar (sırayla):**
 1. **LiDAR montaj değerleri** (Ayarlar → LiDAR) ve RealSense montaj değerleri ölçülüp girilmeli. 19 Kasım'da LiDAR gövdeyi ~5 cm'de görüyordu ve koruma kapatılmıştı; 20 Kasım'da koruma yeniden açık. Önde 0,24 m'de görülen nesne kamera tutucusu mu, kontrol edilmeli.
 2. Kolla sürüşte robotun "gidip durması": kayıtta kol verisi kesintisiz; kısa çubuk itişlerinde ivme sınırı (0,6 m/s²) yüzünden robot hızlanamadan komut bitiyor. Bir de deneme sırasında **○ (acil dur)** basılmış ve robot kilitlenmiş; OPTIONS ya da arayüzdeki şeritten kaldırılır. Uzun basılı tutarak yeniden denenmeli.

@@ -72,6 +72,11 @@ window.DEPOGOZ = {
 
   gunluk: [
     { tarih: "2026-11-20", tur: "ilerleme", kisi: "Emre", asama: "I",
+      baslik: "Modem OpenWrt'ye geçti; beş port da aynı ağda",
+      metin: "Robot ağının modemi TP-Link Archer C7 v2 çıktı (2013 yazılımı, şifresi bilinmiyordu). Sıfırlandı; TP-Link yazılımında mavi (WAN) portu LAN yapma seçeneği olmadığından OpenWrt 25.12.6 yüklendi ve mavi port LAN'a alındı. Jetson mavi portta 1 Gbit ile adres aldı. Böylece Jetson ve dört Pi switch'siz, kabloyla aynı ağa bağlanabilecek. Mac'te İnternet Paylaşımı kapatıldı, Wi-Fi servis sırasında üste alındı.",
+      etiketler: ["ağ", "donanım", "router"],
+      baglantilar: [{ ad: "Devir notu", url: "DEVIR_NOTU.md" }] },
+    { tarih: "2026-11-20", tur: "ilerleme", kisi: "Emre", asama: "I",
       baslik: "Tam ekran sürüş ve kat planı gibi LiDAR görünümü",
       metin: "Sürüş ekranına tam ekran sürücü kipi eklendi: kamera tüm ekranı kaplar, üstünde robotun gövde kenarlarının önümüzdeki 2 m'de izleyeceği yol çizgileri (kamera montaj değerleriyle izdüşürülür), park sensörü gibi engel bandı, köşede çevre haritası, hız ve motor gücü. Klavyeden ya da robottaki koldan sürmeye başlayınca kendiliğinden açılır, 10 sn sürülmeyince ya da Esc ile kapanır; tarayıcının gerçek tam ekranı F ile. LiDAR artık nokta bulutu değil: görülen boş zemin açık renk, duvar ve engeller kalın çizgi, görülmeyen yer koyu. Simülasyonda masaüstü ve telefon boyutunda denendi; gerçek robotta denenmedi.",
       etiketler: ["arayüz", "sürüş", "lidar"] },

@@ -120,7 +120,7 @@ Hiçbiri sonuç vermezse okuma "konumsuz" saklanır: görüntü ve kod durur, st
 
 ## K-009 — Hareket eden kameraların Jetson'a bağlanması
 
-**Durum:** kabul (15 Kasım 2026): **4 × Raspberry Pi 3 + Ethernet.** Emre'nin bildirdiğine göre kameralar CSI ile Pi 3'lere, Pi'ler Ethernet ile router'a, router Jetson'a bağlandı. Yazılım tarafı K-011. Açık kalanlar: kit kameralarının HAT'siz çalışıp çalışmadığı (S-006) ve router'ın beşinci portu (`araclar/ag_testi`). Direk şimdilik sabit; teleskopik direğe geçilince kablo düzenine yeniden bakılacak.
+**Durum:** kabul (15 Kasım 2026): **4 × Raspberry Pi 3 + Ethernet.** Emre'nin bildirdiğine göre kameralar CSI ile Pi 3'lere, Pi'ler Ethernet ile router'a, router Jetson'a bağlandı. Yazılım tarafı K-011. Açık kalanlar: kit kameralarının HAT'siz çalışıp çalışmadığı (S-006). Router'ın beşinci portu 20 Kasım'da çözüldü: modem (Archer C7 v2) OpenWrt'ye geçirildi, mavi port LAN'a alındı; Jetson mavi portta 1 Gbit ile çalıştı. Direk şimdilik sabit; teleskopik direğe geçilince kablo düzenine yeniden bakılacak.
 
 Karar öncesi durum:
 
