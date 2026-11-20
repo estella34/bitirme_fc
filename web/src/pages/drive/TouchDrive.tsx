@@ -1,28 +1,39 @@
 /**
- * Dokunmatik sürüş, araç gibi: sol başparmak gaz pedalı (yukarı ileri, aşağı geri), sağ başparmak
- * direksiyon (sağa-sola çevrilir). İkisi aynı anda kullanılabilir. Parmak kalkınca ikisi de
- * ortaya döner ve robot durur: ölü adam anahtarı parmağın kendisidir.
+ * Dokunmatik sürüş, iş makinesi kolları gibi (robot sol/sağ çift sürüşlü, araba değil):
+ *   sol kol   dikey yön kolu: yukarı ileri, aşağı geri, ortada N (nötr) çentiği
+ *   sağ kol   yatay dönüş kolu: sola çekince sol tekerler geri, sağlar ileri (yerinde de döner)
+ * İkisi aynı anda kullanılabilir. Kol tutulan yerden itibaren hareket eder (dokunulan yere
+ * sıçramaz); parmak kalkınca yaylı gibi N'ye döner ve robot durur. Ölü adam anahtarı parmaktır.
+ *
+ * Ekran dikeyken tam ekran 90° döndürülür (Cockpit); o zaman parmak hareketi de döndürülür.
  */
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import type { Teleop } from "../../teleop";
 
 const DEAD = 0.08;
-const WHEEL_DEG = 110; // direksiyonun en çok döndüğü açı
+const KNOB = 30; // kolun topuzunun yarı boyu (px): yol bu kadar kısalır
 
 const dead = (v: number) => (Math.abs(v) < DEAD ? 0 : (v - Math.sign(v) * DEAD) / (1 - DEAD));
 const clamp = (v: number) => Math.max(-1, Math.min(1, v));
 
-export function TouchDrive({ teleop, disabled }: { teleop: Teleop; disabled: boolean }) {
+/** Parmağın kolun kendi eksenindeki yeri: ekran döndürülmüşse koordinatları da döndürür. */
+function local(e: ReactPointerEvent<HTMLElement>, rotated: boolean) {
+  const r = e.currentTarget.getBoundingClientRect();
+  if (!rotated) return { x: e.clientX - r.left, y: e.clientY - r.top, w: r.width, h: r.height };
+  // 90° saat yönünde döndürülmüş öğe: yerel x ekranda aşağı, yerel y ekranda sola gider.
+  return { x: e.clientY - r.top, y: r.right - e.clientX, w: r.height, h: r.width };
+}
+
+export function TouchDrive({ teleop, disabled, rotated }: { teleop: Teleop; disabled: boolean; rotated: boolean }) {
   const [throttle, setThrottle] = useState(0);
-  const [steer, setSteer] = useState(0);
-  const held = useRef({ pedal: false, wheel: false, v: 0, w: 0 });
-  const startX = useRef(0);
+  const [yaw, setYaw] = useState(0);
+  const held = useRef({ lever: false, yaw: false, v: 0, w: 0 });
+  const start = useRef({ ly: 0, yx: 0 });
 
   const push = () => {
     const h = held.current;
-    teleop.stick = { v: h.v, w: h.w, active: h.pedal || h.wheel };
+    teleop.stick = { v: h.v, w: h.w, active: h.lever || h.yaw };
   };
-  // Pedal ve direksiyon dururken sıfırlanır; sayfa kapanınca robot durur.
   useEffect(
     () => () => {
       teleop.stick = { v: 0, w: 0, active: false };
@@ -31,105 +42,98 @@ export function TouchDrive({ teleop, disabled }: { teleop: Teleop; disabled: boo
   );
   useEffect(() => {
     if (!disabled) return;
-    held.current = { pedal: false, wheel: false, v: 0, w: 0 };
+    held.current = { lever: false, yaw: false, v: 0, w: 0 };
     setThrottle(0);
-    setSteer(0);
+    setYaw(0);
     push();
   }, [disabled]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const pedal = {
+  const lever = {
     down(e: ReactPointerEvent<HTMLDivElement>) {
       if (disabled) return;
       e.currentTarget.setPointerCapture(e.pointerId);
-      held.current.pedal = true;
-      pedal.move(e);
+      start.current.ly = local(e, rotated).y;
+      held.current.lever = true;
+      push();
     },
     move(e: ReactPointerEvent<HTMLDivElement>) {
-      if (!held.current.pedal) return;
-      const r = e.currentTarget.getBoundingClientRect();
-      const t = clamp(-((e.clientY - (r.top + r.height / 2)) / (r.height / 2 - 28)));
+      if (!held.current.lever) return;
+      const p = local(e, rotated);
+      const t = clamp((start.current.ly - p.y) / (p.h / 2 - KNOB));
       setThrottle(t);
       held.current.v = dead(t);
       push();
     },
     up() {
-      held.current.pedal = false;
+      held.current.lever = false;
       held.current.v = 0;
       setThrottle(0);
       push();
     },
   };
 
-  const wheel = {
+  const turn = {
     down(e: ReactPointerEvent<HTMLDivElement>) {
       if (disabled) return;
       e.currentTarget.setPointerCapture(e.pointerId);
-      startX.current = e.clientX;
-      held.current.wheel = true;
-      wheel.move(e);
+      start.current.yx = local(e, rotated).x;
+      held.current.yaw = true;
+      push();
     },
     move(e: ReactPointerEvent<HTMLDivElement>) {
-      if (!held.current.wheel) return;
-      const r = e.currentTarget.getBoundingClientRect();
-      // Tutulan yerden sağa-sola kaydırma direksiyonu çevirir (genişliğin yarısı = tam kilit).
-      const s = clamp((e.clientX - startX.current) / (r.width / 2));
-      setSteer(s);
-      held.current.w = -dead(s); // sağa çevirmek: saat yönü, w eksi
+      if (!held.current.yaw) return;
+      const p = local(e, rotated);
+      const s = clamp((p.x - start.current.yx) / (p.w / 2 - KNOB));
+      setYaw(s);
+      held.current.w = -dead(s); // sağa çekmek: saat yönünde dönüş (w eksi)
       push();
     },
     up() {
-      held.current.wheel = false;
+      held.current.yaw = false;
       held.current.w = 0;
-      setSteer(0);
+      setYaw(0);
       push();
     },
   };
 
+  const handlers = (h: typeof lever) => ({
+    onPointerDown: h.down,
+    onPointerMove: h.move,
+    onPointerUp: h.up,
+    onPointerCancel: h.up,
+    onLostPointerCapture: h.up,
+  });
+
   return (
     <div className={`touch-drive${disabled ? " is-disabled" : ""}`}>
       <div
-        className={`td-pedal${held.current.pedal ? " is-held" : ""}`}
+        className={`lever lever-v${held.current.lever ? " is-held" : ""}`}
         role="slider"
-        aria-label="Gaz: yukarı ileri, aşağı geri"
+        aria-label="Yön kolu: yukarı ileri, aşağı geri"
         aria-valuemin={-100}
         aria-valuemax={100}
         aria-valuenow={Math.round(throttle * 100)}
-        onPointerDown={pedal.down}
-        onPointerMove={pedal.move}
-        onPointerUp={pedal.up}
-        onPointerCancel={pedal.up}
-        onLostPointerCapture={pedal.up}
+        {...handlers(lever)}
       >
-        <span className="td-cap td-top">İLERİ</span>
-        <span className="td-cap td-bottom">GERİ</span>
-        <i
-          className="td-fill"
-          style={{ height: `${Math.abs(throttle) * 50}%`, [throttle >= 0 ? "bottom" : "top"]: "50%" }}
-        />
-        <b className="td-knob" style={{ top: `calc(50% - ${throttle} * (50% - 28px))` }} />
+        <span className="lever-mark lever-top">▲ İLERİ</span>
+        <span className="lever-n">N</span>
+        <span className="lever-mark lever-bottom">GERİ ▼</span>
+        <b className="lever-knob" style={{ top: `calc(50% - ${throttle} * (50% - ${KNOB}px))` }} />
       </div>
 
       <div
-        className={`td-wheel${held.current.wheel ? " is-held" : ""}`}
+        className={`lever lever-h${held.current.yaw ? " is-held" : ""}`}
         role="slider"
-        aria-label="Direksiyon: sağa ya da sola kaydırın"
+        aria-label="Dönüş kolu: sola ya da sağa çekin"
         aria-valuemin={-100}
         aria-valuemax={100}
-        aria-valuenow={Math.round(steer * 100)}
-        onPointerDown={wheel.down}
-        onPointerMove={wheel.move}
-        onPointerUp={wheel.up}
-        onPointerCancel={wheel.up}
-        onLostPointerCapture={wheel.up}
+        aria-valuenow={Math.round(yaw * 100)}
+        {...handlers(turn)}
       >
-        <svg viewBox="-60 -60 120 120" style={{ transform: `rotate(${steer * WHEEL_DEG}deg)` }} aria-hidden="true">
-          <circle r="52" fill="none" stroke="currentColor" strokeWidth="9" />
-          <circle r="11" fill="currentColor" />
-          <path d="M-48 4 L-11 4 M11 4 L48 4 M0 11 L0 48" stroke="currentColor" strokeWidth="8" strokeLinecap="round" />
-          <circle cx="0" cy="-52" r="5" fill="#f2791c" />
-        </svg>
-        <span className="td-cap td-left">SOL</span>
-        <span className="td-cap td-right">SAĞ</span>
+        <span className="lever-mark lever-left">◄ SOL</span>
+        <span className="lever-n">N</span>
+        <span className="lever-mark lever-right">SAĞ ►</span>
+        <b className="lever-knob" style={{ left: `calc(50% + ${yaw} * (50% - ${KNOB}px))` }} />
       </div>
     </div>
   );

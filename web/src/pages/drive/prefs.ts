@@ -6,8 +6,15 @@ export const PREF = {
   touch: "depogoz.drive.touch",
 } as const;
 
-/** Hız sınırı kademeleri: hız ayarının (Ayarlar → Robot) bu oranı kadar sürülür. */
-export const SPEED_STEPS = [0.25, 0.5, 0.75, 1] as const;
+/**
+ * Hız kipleri: elle sürüş hızının (Ayarlar → Robot) bu oranı. 0,30 m/s ayarında 0,10 / 0,20 / 0,30.
+ * Robottaki kol da aynı kipi kullanır.
+ */
+export const SPEED_MODES = [
+  { scale: 1 / 3, label: "Hassas", hint: "raf hizalama, yanaşma" },
+  { scale: 2 / 3, label: "Normal", hint: "koridor" },
+  { scale: 1, label: "Hızlı", hint: "boş alanda taşıma" },
+] as const;
 
 function read(key: string): string | null {
   try {
@@ -36,7 +43,7 @@ export function writeFlag(key: string, value: boolean): void {
 
 export function readScale(): number {
   const v = Number(read(PREF.scale));
-  return SPEED_STEPS.includes(v as (typeof SPEED_STEPS)[number]) ? v : 0.5;
+  return SPEED_MODES.find((m) => Math.abs(m.scale - v) < 1e-6)?.scale ?? SPEED_MODES[1].scale;
 }
 
 export function writeScale(value: number): void {

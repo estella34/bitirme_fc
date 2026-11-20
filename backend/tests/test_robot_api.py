@@ -377,3 +377,42 @@ def test_settings_change_rebuilds_runtime(client, sim_robot):
         store.unsubscribe(rt._on_settings)
         client.post("/api/settings/safety/reset")
         client.post("/api/settings/robot/reset")
+
+
+def test_pad_speed_follows_ui_speed_step(client, sim_robot):
+    """Robottaki kol, arayüzde seçilen hız kademesiyle sınırlanır; bozuk değer bağlantıyı düşürmez."""
+    from envanter.robot.gamepad import PadCommand
+
+    rt = sim_robot
+    pad = PadCommand(connected=True, deadman=True, v=1.0, w=-1.0)
+    assert rt._manual_input(0.0, pad)[:2] == (1.0, -1.0)  # varsayılan: tam elle sürüş hızı
+    with client.websocket_connect("/api/robot/teleop") as ws:
+        ws.receive_json()
+        ws.send_json({"t": "pad_scale", "v": 0.25})
+        deadline = time.monotonic() + 3
+        while rt.pad_scale != 0.25:
+            assert time.monotonic() < deadline
+            time.sleep(0.01)
+        ws.send_json({"t": "pad_scale", "v": "nan"})
+        ws.send_json({"t": "pad_scale", "v": 5})
+        deadline = time.monotonic() + 3
+        while rt.pad_scale != 1.0:
+            assert time.monotonic() < deadline
+            time.sleep(0.01)
+        ws.send_json({"t": "pad_scale", "v": 0.5})
+        while ws.receive_json().get("pad_scale") != 0.5:
+            assert time.monotonic() < deadline + 3
+    v, w, source = rt._manual_input(0.0, pad)
+    assert (v, w, source) == (0.5, -0.5, "kol")
+
+
+def test_teleop_answers_ping(client, sim_robot):
+    with client.websocket_connect("/api/robot/teleop") as ws:
+        ws.send_json({"t": "ping", "c": 41})
+        deadline = time.monotonic() + 3
+        while True:
+            msg = ws.receive_json()
+            if msg["t"] == "pong":
+                break
+            assert time.monotonic() < deadline
+        assert msg["c"] == 41

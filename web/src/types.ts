@@ -132,6 +132,7 @@ export interface RobotState {
   duty?: [number, number];
   mission?: MissionLive | null;
   limits?: { speed: number; turn: number };
+  pad_scale?: number;
   warehouse_id?: number | null;
 }
 

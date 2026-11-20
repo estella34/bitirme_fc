@@ -11,9 +11,10 @@ export function useFrontFrame(
   view: "color" | "depth",
   enabled: boolean,
   width = 640,
-): { src: string | null; lost: boolean } {
+): { src: string | null; lost: boolean; fps: number } {
   const [src, setSrc] = useState<string | null>(null);
   const [lost, setLost] = useState(false);
+  const [fps, setFps] = useState(0);
   useEffect(() => {
     if (!enabled) {
       setSrc(null);
@@ -22,6 +23,8 @@ export function useFrontFrame(
     let alive = true;
     let url: string | null = null;
     let misses = 0;
+    let frames = 0;
+    let since = performance.now();
     let timer: ReturnType<typeof setTimeout> | undefined;
     const tick = async () => {
       let wait = 160;
@@ -44,6 +47,13 @@ export function useFrontFrame(
           setSrc(next);
           misses = 0;
           setLost(false);
+          frames += 1;
+          const now = performance.now();
+          if (now - since >= 2000) {
+            setFps(Math.round((frames * 1000) / (now - since)));
+            frames = 0;
+            since = now;
+          }
         } catch {
           misses += 1;
           if (misses >= 6) setLost(true); // ~1 sn kare gelmedi
@@ -59,5 +69,5 @@ export function useFrontFrame(
       if (url) URL.revokeObjectURL(url);
     };
   }, [view, enabled, width]);
-  return { src, lost };
+  return { src, lost, fps: lost ? 0 : fps };
 }

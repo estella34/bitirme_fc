@@ -197,8 +197,11 @@ async def teleop(websocket: WebSocket, principal: Principal = Depends(current_pr
     """Arayüzden sürüş kanalı.
 
     İstemci → sunucu:  {"t":"cmd","v":0.4,"w":-0.2,"dm":true}   v, w ∈ [−1, 1]; dm = ölü adam
+                       {"t":"pad_scale","v":0.5}   robottaki kolun hız oranı (0,1–1)
                        {"t":"estop"}
+                       {"t":"ping","c":7}   bağlantı gecikmesi ölçümü
     Sunucu → istemci:  {"t":"state", ...durum..., "control": bool, "scan": [x0, y0, ...]}
+                       {"t":"pong","c":7}
 
     Komutlar ~15 Hz yinelenmelidir; kesilirse robot kendiliğinden durur. İzleyici rolü
     bağlanıp durumu görebilir ama komutları yok sayılır.
@@ -212,6 +215,11 @@ async def teleop(websocket: WebSocket, principal: Principal = Depends(current_pr
     client = secrets.token_hex(4)
     can_drive = principal.at_least(Role.OPERATOR)
     control = {"mine": False, "holder": None}
+    send_lock = asyncio.Lock()  # durum ve pong aynı anda yazılmasın
+
+    async def send(text: str) -> None:
+        async with send_lock:
+            await websocket.send_text(text)
 
     async def sender() -> None:
         n = 0
@@ -225,7 +233,7 @@ async def teleop(websocket: WebSocket, principal: Principal = Depends(current_pr
             if n % 2 == 0:
                 msg["scan"] = rt.lidar_preview()
             n += 1
-            await websocket.send_text(json.dumps(msg, separators=(",", ":")))
+            await send(json.dumps(msg, separators=(",", ":")))
             await asyncio.sleep(1 / TELEOP_STATE_HZ)
 
     task = asyncio.create_task(sender())
@@ -237,6 +245,10 @@ async def teleop(websocket: WebSocket, principal: Principal = Depends(current_pr
                 await run_in_threadpool(
                     rt.emergency_stop, principal.username, "Sürüş ekranından acil dur"
                 )
+            elif kind == "ping":
+                await send(json.dumps({"t": "pong", "c": msg.get("c")}))
+            elif kind == "pad_scale" and can_drive:
+                rt.set_pad_scale(float(msg.get("v", 1.0)))
             elif kind == "cmd" and can_drive:
                 res = rt.teleop(
                     client,

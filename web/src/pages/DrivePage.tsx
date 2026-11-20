@@ -60,6 +60,7 @@ export function DrivePage() {
 
   useEffect(() => {
     teleop.scale = scale;
+    teleop.setPadScale(scale); // robottaki kol da aynı hız kipiyle sürer
   }, [teleop, scale]);
   useInterval(() => setPad(teleop.pad()), 1000);
 

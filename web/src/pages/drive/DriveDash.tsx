@@ -3,7 +3,7 @@ import { fmtNum } from "../../format";
 import type { PadInfo } from "../../teleop";
 import type { TeleopState } from "../../types";
 import { Button } from "../../ui";
-import { SPEED_STEPS } from "./prefs";
+import { SPEED_MODES } from "./prefs";
 
 export function SpeedSteps({
   value,
@@ -17,18 +17,18 @@ export function SpeedSteps({
   dark?: boolean;
 }) {
   return (
-    <div className={`speed-steps${dark ? " is-dark" : ""}`} role="radiogroup" aria-label="Hız sınırı">
-      {SPEED_STEPS.map((s, i) => (
+    <div className={`speed-steps${dark ? " is-dark" : ""}`} role="radiogroup" aria-label="Hız kipi">
+      {SPEED_MODES.map((m) => (
         <button
-          key={s}
+          key={m.label}
           type="button"
           role="radio"
-          aria-checked={value === s}
-          title={`En çok ${fmtNum(maxSpeed * s, 2)} m/s`}
-          onClick={() => onChange(s)}
+          aria-checked={Math.abs(value - m.scale) < 1e-6}
+          title={`${m.label}: ${m.hint}`}
+          onClick={() => onChange(m.scale)}
         >
-          <b>{i + 1}</b>
-          <small>%{Math.round(s * 100)}</small>
+          <b>{m.label}</b>
+          <small>{fmtNum(maxSpeed * m.scale, 2)} m/s</small>
         </button>
       ))}
     </div>
@@ -87,7 +87,7 @@ export function DriveDash({
       {canDrive ? (
         <>
           <div className="dash-steps">
-            <span className="dash-label">Hız sınırı</span>
+            <span className="dash-label">Hız kipi · robottaki kol da uyar</span>
             <SpeedSteps value={scale} onChange={onScale} maxSpeed={maxSpeed} />
           </div>
           <Button variant="primary" className="dash-go" onClick={onOpen}>

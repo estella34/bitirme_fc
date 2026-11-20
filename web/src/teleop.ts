@@ -21,6 +21,12 @@ const SEND_HZ = 15;
 const DEADZONE = 0.12;
 const EXPO = 0.45;
 const PRECISION = 0.3;
+/**
+ * Araba gibi dönüş: ileri giderken dönüş hızı azaltılır, robot geniş bir yay çizer. Tam gazda
+ * dönüş, yerinde dönüşün %45'i kadardır. Gaz yokken (yalnız sağ ya da sol) yerinde tam döner.
+ */
+const ARC_BLEND = 0.55;
+const arc = (v: number, w: number) => w * (1 - ARC_BLEND * Math.min(1, Math.abs(v)));
 
 export interface DriveInput {
   v: number; // [−1, 1] ileri +
@@ -65,6 +71,14 @@ export class Teleop {
   stick: { v: number; w: number; active: boolean } = { v: 0, w: 0, active: false };
   /** Bu arayüzden şu an sürülüyor mu (son gönderimde). Okumak yan etkisizdir. */
   driving = false;
+  /** Ölü adam şu an basılı mı (tuş, dokunmatik ya da bilgisayardaki kol). */
+  deadman = false;
+  /** Son ölçülen bağlantı gecikmesi (ms, gidiş-dönüş); ölçülmediyse null. */
+  latencyMs: number | null = null;
+  private padScale: number | null = null;
+  private pingAt = new Map<number, number>();
+  private pingN = 0;
+  private pingTimer: number | undefined;
   onState: (s: TeleopState) => void = () => {};
   onStatus: (connected: boolean, error?: string) => void = () => {};
   onCapture: () => void = () => {};
@@ -85,11 +99,31 @@ export class Teleop {
     window.addEventListener("blur", this.releaseAll);
     document.addEventListener("visibilitychange", this.releaseAll);
     this.timer = window.setInterval(this.tick, 1000 / SEND_HZ);
+    this.pingTimer = window.setInterval(this.ping, 1000);
   }
+
+  /** Robottaki kolun hız oranını bildirir (bağlantı kurulunca da yeniden gönderilir). */
+  setPadScale(v: number): void {
+    this.padScale = v;
+    if (this.ws?.readyState === WebSocket.OPEN) this.ws.send(JSON.stringify({ t: "pad_scale", v }));
+  }
+
+  private ping = (): void => {
+    const ws = this.ws;
+    if (!ws || ws.readyState !== WebSocket.OPEN) {
+      this.latencyMs = null;
+      return;
+    }
+    const c = ++this.pingN;
+    this.pingAt.set(c, performance.now());
+    if (this.pingAt.size > 5) this.pingAt.delete(this.pingAt.keys().next().value as number);
+    ws.send(JSON.stringify({ t: "ping", c }));
+  };
 
   stop(): void {
     this.closed = true;
     window.clearInterval(this.timer);
+    window.clearInterval(this.pingTimer);
     window.clearTimeout(this.retry);
     window.removeEventListener("keydown", this.keyDown);
     window.removeEventListener("keyup", this.keyUp);
@@ -120,7 +154,8 @@ export class Teleop {
     const pad = this.readPad();
     if (pad) return pad;
     if (this.stick.active) {
-      return { v: this.stick.v * this.scale, w: this.stick.w * this.scale, deadman: true, source: "kumanda" };
+      const { v, w } = this.stick;
+      return { v: v * this.scale, w: arc(v, w) * this.scale, deadman: true, source: "kumanda" };
     }
     let v = 0;
     let w = 0;
@@ -135,7 +170,7 @@ export class Teleop {
       const slow = this.keys.has("ShiftLeft") || this.keys.has("ShiftRight") ? PRECISION : 1;
       return {
         v: Math.sign(v) * this.scale * slow,
-        w: Math.sign(w) * this.scale * slow,
+        w: arc(Math.sign(v), Math.sign(w)) * this.scale * slow,
         deadman: true,
         source: "klavye",
       };
@@ -172,10 +207,20 @@ export class Teleop {
     const proto = location.protocol === "https:" ? "wss" : "ws";
     const ws = new WebSocket(`${proto}://${location.host}/api/robot/teleop`);
     this.ws = ws;
-    ws.onopen = () => this.onStatus(true);
+    ws.onopen = () => {
+      this.onStatus(true);
+      if (this.padScale != null) ws.send(JSON.stringify({ t: "pad_scale", v: this.padScale }));
+    };
     ws.onmessage = (ev) => {
       const msg = JSON.parse(ev.data);
       if (msg.t === "state") this.onState(msg as TeleopState);
+      else if (msg.t === "pong") {
+        const at = this.pingAt.get(msg.c);
+        if (at != null) {
+          this.latencyMs = Math.round(performance.now() - at);
+          this.pingAt.delete(msg.c);
+        }
+      }
       else if (msg.t === "error") this.onStatus(false, msg.text);
     };
     ws.onclose = () => {
@@ -189,10 +234,12 @@ export class Teleop {
     const ws = this.ws;
     if (!ws || ws.readyState !== WebSocket.OPEN) {
       this.driving = false;
+      this.deadman = false;
       return;
     }
     // input() kol tuşlarının basılma anlarını tüketir (○ acil dur); yalnız burada çağrılır.
     const inp = this.input();
+    this.deadman = inp.deadman;
     this.driving = inp.deadman && (Math.abs(inp.v) > 0.01 || Math.abs(inp.w) > 0.01);
     // Bırakıldıktan sonra bir kez "dur" yolla; boştayken hattı meşgul etme.
     if (!inp.deadman && !this.wasDeadman) return;

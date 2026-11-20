@@ -72,6 +72,10 @@ window.DEPOGOZ = {
 
   gunluk: [
     { tarih: "2026-11-20", tur: "ilerleme", kisi: "Emre", asama: "I",
+      baslik: "Tam ekran sürüş endüstriyel kumanda paneline çevrildi",
+      metin: "Tam ekran sürüş araba oyunu görünümünden forklift/transpalet kumanda paneline geçirildi: mat antrasit yüzey, mantar acil stop, LINK (gidiş-dönüş gecikmesi), DEADMAN ve CAM (kare/sn) göstergeleri, sol üstte çevre haritası, sağ üstte hız ve %58 güç sınırı çizgili çift yönlü tork barları, altta sol-ön/ön/sağ-ön yakınlık yayları. Kamera üstündeki çizgiler ince; gerçek fren eşikleri (0,90 m yavaşla, 0,25 m dur) kesikli çizilir. Hız üç kip: Hassas / Normal / Hızlı (elle sürüş hızının 1/3, 2/3, tamamı); robottaki PS4 kolu da arayüzde seçilen kipe uyar. Dokunmatikte direksiyon yerine iş makinesi kolları: dikey yön kolu ve yatay dönüş kolu (N'ye yaylı). İleri ile dönüş birlikteyse robot geniş yay çizer, yalnız dönüşte yerinde döner. Telefon dikey tutulunca panel yan çevrilir. Simülasyonda masaüstü, telefon yatay ve dikeyde denendi; 209 test geçti. Gerçek robotta denenmedi.",
+      etiketler: ["arayüz", "sürüş", "telefon", "kol"] },
+    { tarih: "2026-11-20", tur: "ilerleme", kisi: "Emre", asama: "I",
       baslik: "Sürüş sayfası yeniden düzenlendi; telefondan gaz ve direksiyonla sürüş",
       metin: "Gerçek robotta tam ekran sürüş ve LiDAR görünümü denendi; renkli ön görüş 848x480'e çıkarıldı. Sürüş sayfası: ortada büyük ön kamera (yol çizgileriyle), altında dört raf kamerası ve gösterge paneli (hız, motor gücü, 4 kademeli hız sınırı, etkin kumanda); sağda çevre haritası ve görev. Hız kademesi tarayıcıda hatırlanıyor. Tam ekranda dokunmatik kumanda: sol başparmak gaz pedalı, sağ başparmak direksiyon; parmak kalkınca robot durur. Elle açılan tam ekran kendiliğinden kapanmıyor. Simülasyonda masaüstü, telefon dikey ve yatayda denendi; gerçek telefonla robotta denenmedi.",
       etiketler: ["arayüz", "sürüş", "telefon"] },

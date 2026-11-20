@@ -124,6 +124,9 @@ class RobotRuntime:
         self.battery_v: float | None = None
         self._battery_warned = False
         self._web: dict | None = None
+        # Robottaki kolun hız oranı: arayüzdeki hız kademesinden gelir (son seçen arayüz geçerli).
+        # Sunucu yeniden başlayınca 1'e döner, yani kol yine en çok "Elle sürüş hızı" ile gider.
+        self.pad_scale = 1.0
         self._holder: tuple[str, str, float] | None = None  # (istemci, kullanıcı, son komut)
         self._enc: tuple[int, int] | None = None
         self._sim_truth = True  # simülasyonda konum sanal dünyadan mı alınıyor
@@ -438,6 +441,14 @@ class RobotRuntime:
             }
             return {"control": self._holder is not None, "holder": actor if self._holder else None}
 
+    def set_pad_scale(self, value: float) -> float:
+        """Robottaki kolun hız oranını ayarlar (0,1–1); elle sürüş hızının üstüne çıkamaz."""
+        with self._lock:
+            if not math.isfinite(value):  # bozuk mesaj sürüş bağlantısını düşürmesin
+                return self.pad_scale
+            self.pad_scale = clamp(float(value), 0.1, 1.0)
+            return self.pad_scale
+
     def release(self, client: str) -> None:
         with self._lock:
             if self._holder is not None and self._holder[0] == client:
@@ -513,7 +524,7 @@ class RobotRuntime:
 
     def _manual_input(self, wall: float, pad: PadCommand) -> tuple[float, float, str] | None:
         if pad.connected and pad.deadman:
-            return pad.v, pad.w, "kol"
+            return pad.v * self.pad_scale, pad.w * self.pad_scale, "kol"
         web = self._web
         if web and web["dm"] and wall - web["at"] < store.robot.command_timeout_ms / 1000:
             return web["v"], web["w"], "web"
@@ -751,6 +762,7 @@ class RobotRuntime:
             "duty": [round(ds.left, 3), round(ds.right, 3)],
             "mission": self.missions.current(),
             "limits": {"speed": rc.manual_speed_mps, "turn": rc.manual_turn_rps},
+            "pad_scale": self.pad_scale,
             "warehouse_id": self.warehouse_id,
         }
 
