@@ -1822,29 +1822,17 @@ button.loctag:hover {
   color: var(--muted);
   font-size: 13px;
 }
-.drive-grid {
+.drive-layout {
   display: grid;
-  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr) minmax(300px, 0.8fr);
-  grid-template-areas:
-    "front lidar mission"
-    "strip control mission";
+  grid-template-columns: minmax(0, 1fr) minmax(320px, 400px);
   gap: 16px;
   align-items: start;
 }
-.front-card {
-  grid-area: front;
-}
-.lidar-card {
-  grid-area: lidar;
-}
-.strip-card {
-  grid-area: strip;
-}
-.control-card {
-  grid-area: control;
-}
-.mission-card {
-  grid-area: mission;
+.drive-main,
+.drive-side {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
 }
 .viewport {
   position: relative;
@@ -1853,13 +1841,13 @@ button.loctag:hover {
   background: #05090f;
   overflow: hidden;
 }
-.viewport img {
+.viewport img,
+.viewport .ck-guides {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
-  object-fit: cover;
-  image-rendering: pixelated;
+  object-fit: contain;
 }
 .viewport-msg {
   position: absolute;
@@ -1878,7 +1866,7 @@ button.loctag:hover {
 .lidar {
   display: block;
   width: 100%;
-  aspect-ratio: 16 / 13.2;
+  aspect-ratio: 1;
   border-radius: 8px;
   background: var(--bg);
 }
@@ -2127,13 +2115,282 @@ button.loctag:hover {
   height: 100%;
   background: #35d49a;
 }
-.ck-joy {
-  position: absolute;
-  right: 16px;
-  bottom: 200px;
+.ck-btn.is-on {
+  border-color: #f2791c;
+  color: #f2791c;
 }
-.ck-joy:empty {
-  display: none;
+
+/* Hız kademeleri (sürüş sayfası ve tam ekran) */
+.speed-steps {
+  display: inline-grid;
+  grid-auto-flow: column;
+  gap: 4px;
+  padding: 3px;
+  border: 1px solid var(--line-2);
+  border-radius: 10px;
+  background: var(--bg);
+}
+.speed-steps button {
+  display: grid;
+  justify-items: center;
+  min-width: 48px;
+  padding: 5px 8px 4px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+}
+.speed-steps button b {
+  font: 800 18px/1 var(--display);
+}
+.speed-steps button small {
+  font: 11px var(--mono);
+}
+.speed-steps button[aria-checked="true"] {
+  background: var(--beam);
+  color: var(--beam-ink);
+}
+.speed-steps button:focus-visible {
+  outline: 2px solid var(--beam);
+  outline-offset: 1px;
+}
+.speed-steps.is-dark {
+  border-color: #2c4360;
+  background: #101a28;
+}
+.speed-steps.is-dark button {
+  min-width: 40px;
+  padding: 4px 6px 3px;
+  color: #b9c7d6;
+}
+.speed-steps.is-dark button[aria-checked="true"] {
+  background: #f2791c;
+  color: #1a0d02;
+}
+
+/* Kamera altındaki gösterge paneli */
+.dash {
+  display: grid;
+  grid-template-columns: auto minmax(160px, 1fr) auto auto;
+  align-items: center;
+  gap: 14px 28px;
+  padding: 16px 20px;
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+  background: var(--panel);
+}
+.dash-speed {
+  display: grid;
+  grid-template-columns: auto auto;
+  align-items: baseline;
+  column-gap: 6px;
+}
+.dash-speed b {
+  font: 500 40px/1 var(--mono);
+  font-variant-numeric: tabular-nums;
+}
+.dash-speed small {
+  color: var(--muted);
+  font-size: 13px;
+}
+.dash-speed span {
+  grid-column: 1 / -1;
+  margin-top: 4px;
+  color: var(--muted);
+  font-size: 12.5px;
+}
+.dash-power {
+  display: grid;
+  gap: 8px;
+}
+.dash-duty {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr) 38px;
+  align-items: center;
+  gap: 8px;
+  color: var(--muted);
+  font: 12px var(--mono);
+}
+.dash-duty > i {
+  height: 8px;
+  border-radius: 4px;
+  background: var(--panel-3);
+  overflow: hidden;
+}
+.dash-duty > i > i {
+  display: block;
+  height: 100%;
+  background: var(--ok);
+  transition: width 0.12s;
+}
+.dash-duty > i > i.is-high {
+  background: var(--warn);
+}
+.dash-duty b {
+  font-weight: 500;
+  text-align: right;
+}
+.dash-label {
+  display: block;
+  margin-bottom: 6px;
+  color: var(--faint);
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.dash-inputs {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+.dash-inputs .dash-label {
+  margin: 0;
+}
+.dash-inputs ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.dash-inputs li {
+  white-space: nowrap;
+  padding: 3px 9px;
+  border: 1px solid var(--line-2);
+  border-radius: 999px;
+  color: var(--faint);
+  font-size: 12px;
+}
+.dash-inputs li.is-ready {
+  color: var(--muted);
+}
+.dash-inputs li.is-on {
+  border-color: var(--ok);
+  color: var(--ok-text);
+}
+.dash-inputs small {
+  margin-left: auto;
+  color: var(--faint);
+  font-size: 11.5px;
+}
+.dash-go {
+  min-height: 44px;
+}
+.viewport-badge {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+}
+
+/* Dokunmatik sürüş: sol gaz pedalı, sağ direksiyon */
+.touch-drive {
+  position: absolute;
+  inset: auto 0 0 0;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  padding: 0 20px calc(18px + env(safe-area-inset-bottom));
+  pointer-events: none;
+}
+.touch-drive.is-disabled {
+  opacity: 0.4;
+}
+.td-pedal,
+.td-wheel {
+  position: relative;
+  pointer-events: auto;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  background: rgba(4, 7, 12, 0.72);
+  border: 1px solid #2c4360;
+}
+.td-pedal {
+  width: 92px;
+  height: min(42vh, 300px);
+  border-radius: 46px;
+  overflow: hidden;
+}
+.td-fill {
+  position: absolute;
+  left: 0;
+  right: 0;
+  background: rgba(53, 212, 154, 0.25);
+}
+.td-knob {
+  position: absolute;
+  left: 50%;
+  width: 72px;
+  height: 52px;
+  border-radius: 26px;
+  transform: translate(-50%, -50%);
+  background: #f2791c;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.5);
+}
+.td-pedal.is-held,
+.td-wheel.is-held {
+  border-color: #f2791c;
+}
+.td-wheel {
+  display: grid;
+  place-items: center;
+  width: min(44vw, 220px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  color: #e4ecf5;
+}
+.td-wheel svg {
+  width: 82%;
+  height: 82%;
+  transition: transform 0.05s linear;
+}
+.td-cap {
+  position: absolute;
+  color: #8ea3bb;
+  font: 600 11px var(--sans);
+  letter-spacing: 0.1em;
+  pointer-events: none;
+}
+.td-top {
+  top: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+}
+.td-bottom {
+  bottom: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+}
+.td-left {
+  left: 4px;
+  bottom: -18px;
+}
+.td-right {
+  right: 4px;
+  bottom: -18px;
+}
+.td-wheel {
+  margin-bottom: 14px;
+}
+
+/* Dokunmatik kumanda açıkken köşeler kumandaya yer açar */
+.cockpit.has-touch .ck-radar {
+  top: 74px;
+  bottom: auto;
+  width: clamp(150px, 18vw, 240px);
+}
+.cockpit.has-touch .ck-speed {
+  top: 74px;
+  bottom: auto;
+}
+.cockpit.has-touch .ck-band {
+  bottom: calc(18px + env(safe-area-inset-bottom));
 }
 @media (max-width: 760px) {
   .ck-top {
@@ -2164,11 +2421,56 @@ button.loctag:hover {
   .ck-band-bars i {
     width: 22px;
   }
-  .ck-joy {
-    right: 8px;
-    bottom: 96px;
-    transform: scale(0.8);
-    transform-origin: bottom right;
+  .ck-fs {
+    display: none !important;
+  }
+  .cockpit.has-touch .ck-radar {
+    top: 112px;
+    width: 120px;
+  }
+  .cockpit.has-touch .ck-speed {
+    top: 112px;
+  }
+  .cockpit.has-touch .ck-band {
+    bottom: calc(min(42vh, 300px) + 30px);
+  }
+}
+@media (max-height: 500px) {
+  /* telefon yatay */
+  .ck-top {
+    padding: 6px 10px;
+  }
+  .ck-pill {
+    display: none;
+  }
+  .td-pedal {
+    height: 64vh;
+  }
+  .td-wheel {
+    width: 34vh;
+    min-width: 150px;
+  }
+  .cockpit.has-touch .ck-radar {
+    display: none;
+  }
+  .cockpit.has-touch .ck-speed {
+    top: 60px;
+    padding: 6px 10px;
+  }
+  .cockpit.has-touch .ck-band {
+    bottom: 10px;
+  }
+}
+@media (max-width: 1100px) {
+  .dash {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+  .dash-steps,
+  .dash-go {
+    grid-column: 1 / -1;
+  }
+  .dash-inputs small {
+    margin-left: 0;
   }
 }
 .control {
@@ -3197,13 +3499,9 @@ button.loctag:hover {
 }
 
 /* --- dar ekran ------------------------------------------------------------ */
-@media (max-width: 1320px) {
-  .drive-grid {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    grid-template-areas:
-      "front lidar"
-      "control mission"
-      "strip strip";
+@media (max-width: 1100px) {
+  .drive-layout {
+    grid-template-columns: 1fr;
   }
 }
 @media (max-width: 1100px) {
@@ -3334,16 +3632,8 @@ button.loctag:hover {
     padding: 3px 8px 3px 6px;
   }
   .decode-result,
-  .cards,
-  .drive-grid,
-  .control {
+  .cards {
     grid-template-columns: 1fr;
-  }
-  .drive-grid {
-    grid-template-areas: "front" "control" "lidar" "mission" "strip";
-  }
-  .control {
-    justify-items: center;
   }
   .strip {
     grid-template-columns: repeat(2, minmax(0, 1fr));

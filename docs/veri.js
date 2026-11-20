@@ -72,6 +72,10 @@ window.DEPOGOZ = {
 
   gunluk: [
     { tarih: "2026-11-20", tur: "ilerleme", kisi: "Emre", asama: "I",
+      baslik: "Sürüş sayfası yeniden düzenlendi; telefondan gaz ve direksiyonla sürüş",
+      metin: "Gerçek robotta tam ekran sürüş ve LiDAR görünümü denendi; renkli ön görüş 848x480'e çıkarıldı. Sürüş sayfası: ortada büyük ön kamera (yol çizgileriyle), altında dört raf kamerası ve gösterge paneli (hız, motor gücü, 4 kademeli hız sınırı, etkin kumanda); sağda çevre haritası ve görev. Hız kademesi tarayıcıda hatırlanıyor. Tam ekranda dokunmatik kumanda: sol başparmak gaz pedalı, sağ başparmak direksiyon; parmak kalkınca robot durur. Elle açılan tam ekran kendiliğinden kapanmıyor. Simülasyonda masaüstü, telefon dikey ve yatayda denendi; gerçek telefonla robotta denenmedi.",
+      etiketler: ["arayüz", "sürüş", "telefon"] },
+    { tarih: "2026-11-20", tur: "ilerleme", kisi: "Emre", asama: "I",
       baslik: "Modem OpenWrt'ye geçti; beş port da aynı ağda",
       metin: "Robot ağının modemi TP-Link Archer C7 v2 çıktı (2013 yazılımı, şifresi bilinmiyordu). Sıfırlandı; TP-Link yazılımında mavi (WAN) portu LAN yapma seçeneği olmadığından OpenWrt 25.12.6 yüklendi ve mavi port LAN'a alındı. Jetson mavi portta 1 Gbit ile adres aldı. Böylece Jetson ve dört Pi switch'siz, kabloyla aynı ağa bağlanabilecek. Mac'te İnternet Paylaşımı kapatıldı, Wi-Fi servis sırasında üste alındı.",
       etiketler: ["ağ", "donanım", "router"],

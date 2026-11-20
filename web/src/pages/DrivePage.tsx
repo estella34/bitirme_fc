@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { api } from "../api";
 import { MISSION_KIND, MODE, ROBOT_STATE, fmtNum } from "../format";
 import { EstopButton } from "../shell/Shell";
@@ -6,30 +6,12 @@ import { attempt, useStore } from "../store";
 import { Teleop, type PadInfo } from "../teleop";
 import type { CameraInfo, MissionKind, TeleopState } from "../types";
 import { Badge, Button, Card, Field, NumberInput, Select, Switch, Tabs, useInterval } from "../ui";
-import { Cockpit, IDLE_CLOSE_MS, type CamMount } from "./drive/Cockpit";
+import { Cockpit, Guides, IDLE_CLOSE_MS, type CamMount } from "./drive/Cockpit";
+import { DriveDash } from "./drive/DriveDash";
+import { PREF, readFlag, readScale, writeFlag, writeScale } from "./drive/prefs";
 import { SurroundView } from "./drive/SurroundView";
 import { SAFETY_DEFAULT, type SafetyCfg } from "./drive/surroundings";
 import { useFrontFrame } from "./drive/useFrontFrame";
-
-const AUTO_KEY = "depogoz.drive.autoCockpit";
-const COARSE = typeof window !== "undefined" && window.matchMedia?.("(pointer: coarse)").matches;
-
-function readFlag(key: string, fallback: boolean): boolean {
-  try {
-    const v = localStorage.getItem(key);
-    return v == null ? fallback : v === "1";
-  } catch {
-    return fallback;
-  }
-}
-
-function writeFlag(key: string, value: boolean): void {
-  try {
-    localStorage.setItem(key, value ? "1" : "0");
-  } catch {
-    /* gizli pencere: tercih bu oturumla sınırlı kalır */
-  }
-}
 
 /** Sürüş ve görev: robotu elle sürmek, çevresini görmek ve tarama görevlerini yönetmek. */
 export function DrivePage() {
@@ -39,16 +21,17 @@ export function DrivePage() {
   const [state, setState] = useState<TeleopState | null>(null);
   const [link, setLink] = useState<{ ok: boolean; error?: string }>({ ok: false });
   const [pad, setPad] = useState<PadInfo>({ available: true, connected: false, name: null });
-  const [scale, setScale] = useState(0.6);
+  const [scale, setScale] = useState(readScale);
   const [safety, setSafety] = useState<SafetyCfg>(SAFETY_DEFAULT);
   const [lidar, setLidar] = useState({ x: 0.25, y: 0 });
   const [cam, setCam] = useState<CamMount>({ x: 0.3, y: 0, z: 0.2, pitch: 0 });
   const scan = useRef<number[]>([]);
   const [cockpit, setCockpit] = useState(false);
-  const [autoCockpit, setAutoCockpit] = useState(() => readFlag(AUTO_KEY, true));
+  const [autoCockpit, setAutoCockpit] = useState(() => readFlag(PREF.autoCockpit, true));
   const [idleMs, setIdleMs] = useState(0);
   const lastDrive = useRef(0);
   const wasDriving = useRef(false);
+  const autoOpened = useRef(false); // kendiliğinden açıldıysa sürülmeyince kendiliğinden kapanır
 
   useEffect(() => {
     teleop.onState = (s) => {
@@ -95,16 +78,24 @@ export function DrivePage() {
     const now = performance.now();
     if (driving) {
       lastDrive.current = now;
-      if (!wasDriving.current && autoCockpit) setCockpit(true);
+      if (!wasDriving.current && autoCockpit && !cockpit) {
+        autoOpened.current = true;
+        setCockpit(true);
+      }
     }
     wasDriving.current = driving;
     const idle = driving ? 0 : now - lastDrive.current;
     setIdleMs(idle);
-    if (cockpit && autoCockpit && idle >= IDLE_CLOSE_MS) setCockpit(false);
+    if (cockpit && autoOpened.current && idle >= IDLE_CLOSE_MS) setCockpit(false);
   }, 150);
   const openCockpit = () => {
+    autoOpened.current = false; // elle açılan ekran Esc ya da Çık ile kapanır
     lastDrive.current = performance.now();
     setCockpit(true);
+  };
+  const changeScale = (v: number) => {
+    setScale(v);
+    writeScale(v);
   };
 
   return (
@@ -128,12 +119,11 @@ export function DrivePage() {
           </p>
         </div>
         <div className="drive-actions">
-          <Button onClick={openCockpit}>Tam ekran sür</Button>
           <Switch
             checked={autoCockpit}
             onChange={(v) => {
               setAutoCockpit(v);
-              writeFlag(AUTO_KEY, v);
+              writeFlag(PREF.autoCockpit, v);
             }}
             label="Sürünce tam ekrana geç"
           />
@@ -149,83 +139,32 @@ export function DrivePage() {
           safety={safety}
           lidar={lidar}
           cam={cam}
-          idleMs={autoCockpit ? idleMs : 0}
-          joystick={
-            canDrive && COARSE ? (
-              <Joystick teleop={teleop} disabled={!link.ok || mode === "estop" || mode === "offline"} />
-            ) : null
-          }
+          idleMs={autoOpened.current ? idleMs : 0}
+          teleop={teleop}
+          canDrive={canDrive}
+          scale={scale}
+          onScale={changeScale}
           onClose={() => setCockpit(false)}
         />
       )}
 
-      <div className="drive-grid">
-        <FrontView hasDepth={!!state?.depth && !cockpit} />
-        <Card className="lidar-card" title="LiDAR" aside={<SafetyBadge state={state} />}>
-          <SurroundView className="lidar" scan={scan} state={state} safety={safety} lidar={lidar} range={5} originY={0.74} />
-          <p className="lidar-legend">
-            <span className="lg-floor" /> LiDAR'ın gördüğü boş zemin
-            <span className="lg-wall" /> duvar, raf, engel
-            <span className="lg-unknown" /> görülmeyen yer
-          </p>
-        </Card>
-        <CameraStrip />
-        <Card className="control-card" title="Kumanda">
-          {!canDrive ? (
-            <p className="muted">İzleyici rolündesiniz: robotu süremezsiniz ama acil duruşa basabilirsiniz.</p>
-          ) : (
-            <div className="control">
-              <dl className="readouts">
-                <div>
-                  <dt>Hız</dt>
-                  <dd>{fmtNum(state?.v ?? 0, 2)} m/s</dd>
-                </div>
-                <div>
-                  <dt>Dönüş</dt>
-                  <dd>{fmtNum(((state?.w ?? 0) * 180) / Math.PI, 0)} °/s</dd>
-                </div>
-                <div>
-                  <dt>Güç sol · sağ</dt>
-                  <dd>
-                    %{Math.round((state?.duty?.[0] ?? 0) * 100)} · %{Math.round((state?.duty?.[1] ?? 0) * 100)}
-                  </dd>
-                </div>
-              </dl>
-              <Joystick teleop={teleop} disabled={!link.ok || mode === "estop" || mode === "offline"} />
-              <div className="control-side">
-                <label className="range">
-                  <span>
-                    Hız sınırı <b>%{Math.round(scale * 100)}</b>
-                    <small>
-                      en çok {fmtNum((state?.limits?.speed ?? 0.35) * scale, 2)} m/s
-                    </small>
-                  </span>
-                  <input type="range" min={0.1} max={1} step={0.05} value={scale} onChange={(e) => setScale(Number(e.target.value))} />
-                </label>
-                <ul className="keys">
-                  <li>
-                    <kbd>W</kbd>
-                    <kbd>A</kbd>
-                    <kbd>S</kbd>
-                    <kbd>D</kbd> ya da ok tuşları: sür (basılı tut)
-                  </li>
-                  <li>
-                    <kbd>Shift</kbd> hassas kip · <kbd>Boşluk</kbd> acil dur
-                  </li>
-                  <li className={pad.connected ? "ok" : undefined}>
-                    {pad.connected
-                      ? `Kol bağlı: L1 basılı tut, sol çubuk ileri-geri, sol ya da sağ çubuk dönüş`
-                      : pad.available
-                        ? "Bilgisayara PS4 kolu bağlarsanız bir tuşuna basın; L1 basılıyken sürer"
-                        : "Tarayıcı bu adreste kola izin vermiyor (HTTPS ya da localhost gerekir); kolu Jetson'a bağlayın"}
-                  </li>
-                  {state?.pad && <li className="ok">Robota bağlı kol etkin (önceliği vardır)</li>}
-                </ul>
-              </div>
-            </div>
-          )}
-        </Card>
-        <MissionPanel state={state} />
+      <div className="drive-layout">
+        <div className="drive-main">
+          <FrontView hasDepth={!!state?.depth && !cockpit} state={state} safety={safety} cam={cam} />
+          <CameraStrip />
+          <DriveDash state={state} scale={scale} onScale={changeScale} pad={pad} canDrive={canDrive} onOpen={openCockpit} />
+        </div>
+        <div className="drive-side">
+          <Card className="lidar-card" title="Çevre" aside={<SafetyBadge state={state} />}>
+            <SurroundView className="lidar" scan={scan} state={state} safety={safety} lidar={lidar} range={4} originY={0.66} />
+            <p className="lidar-legend">
+              <span className="lg-floor" /> boş zemin
+              <span className="lg-wall" /> duvar, raf, engel
+              <span className="lg-unknown" /> görülmeyen
+            </p>
+          </Card>
+          <MissionPanel state={state} />
+        </div>
       </div>
     </main>
   );
@@ -243,7 +182,17 @@ function SafetyBadge({ state }: { state: TeleopState | null }) {
   return <Badge tone="ok">Yol açık</Badge>;
 }
 
-function FrontView({ hasDepth }: { hasDepth: boolean }) {
+function FrontView({
+  hasDepth,
+  state,
+  safety,
+  cam,
+}: {
+  hasDepth: boolean;
+  state: TeleopState | null;
+  safety: SafetyCfg;
+  cam: CamMount;
+}) {
   const [view, setView] = useState<"color" | "depth">("color");
   const { src, lost } = useFrontFrame(view, hasDepth);
   return (
@@ -264,7 +213,13 @@ function FrontView({ hasDepth }: { hasDepth: boolean }) {
     >
       <div className="viewport">
         {hasDepth && src && !lost ? (
-          <img src={src} alt="Robotun önündeki derinlik kamerasının görüntüsü" />
+          <>
+            <img src={src} alt="Robotun önündeki kameranın görüntüsü" />
+            <Guides state={state} safety={safety} cam={cam} view={view} />
+            <div className="viewport-badge">
+              <SafetyBadge state={state} />
+            </div>
+          </>
         ) : hasDepth ? (
           <p className="viewport-msg">
             {src ? "Görüntü kesildi, yeniden bağlanıyor…" : "Görüntü bekleniyor…"}
@@ -277,61 +232,6 @@ function FrontView({ hasDepth }: { hasDepth: boolean }) {
         )}
       </div>
     </Card>
-  );
-}
-
-/** Ekran kumandası: basılı tutup sürükle; bırakınca robot durur. */
-function Joystick({ teleop, disabled }: { teleop: Teleop; disabled: boolean }) {
-  const ref = useRef<HTMLDivElement>(null);
-  const [knob, setKnob] = useState<[number, number]>([0, 0]);
-  const [active, setActive] = useState(false);
-
-  const update = (e: ReactPointerEvent) => {
-    const el = ref.current;
-    if (!el) return;
-    const r = el.getBoundingClientRect();
-    const radius = r.width / 2;
-    let dx = (e.clientX - (r.left + radius)) / radius;
-    let dy = (e.clientY - (r.top + radius)) / radius;
-    const mag = Math.hypot(dx, dy);
-    if (mag > 1) {
-      dx /= mag;
-      dy /= mag;
-    }
-    setKnob([dx, dy]);
-    const dead = (v: number) => (Math.abs(v) < 0.1 ? 0 : v);
-    teleop.stick = { v: dead(-dy), w: dead(-dx), active: true };
-  };
-  const release = () => {
-    setActive(false);
-    setKnob([0, 0]);
-    teleop.stick = { v: 0, w: 0, active: false };
-  };
-  useEffect(() => release, []); // eslint-disable-line react-hooks/exhaustive-deps
-
-  return (
-    <div
-      ref={ref}
-      className={`joystick${active ? " is-active" : ""}${disabled ? " is-disabled" : ""}`}
-      role="application"
-      aria-label="Ekran kumandası: basılı tutup sürükleyin"
-      onPointerDown={(e) => {
-        if (disabled) return;
-        e.currentTarget.setPointerCapture(e.pointerId);
-        setActive(true);
-        update(e);
-      }}
-      onPointerMove={(e) => active && update(e)}
-      onPointerUp={release}
-      onPointerCancel={release}
-      onLostPointerCapture={release}
-    >
-      <span className="joy-n">İleri</span>
-      <span className="joy-s">Geri</span>
-      <span className="joy-w">Sol</span>
-      <span className="joy-e">Sağ</span>
-      <i style={{ transform: `translate(${knob[0] * 50}%, ${knob[1] * 50}%)` }} />
-    </div>
   );
 }
 
@@ -370,7 +270,7 @@ function CameraStrip() {
               {c.online ? (
                 <img src={api.cameraSnapshotUrl(c.id, tick)} alt={`${c.name} görüntüsü`} />
               ) : (
-                <p>{c.error ?? "Bağlı değil"}</p>
+                <p title={c.error ?? undefined}>Bağlı değil</p>
               )}
               <figcaption>
                 {c.name}

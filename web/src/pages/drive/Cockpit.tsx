@@ -8,13 +8,17 @@
  * Sürüş tuşlarıyla gerçek tam ekrana geçilmez: geçiş anında tuş bırakma olayı kaybolursa robot
  * yürümeye devam edebilirdi.
  */
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState } from "react";
 import { MODE, fmtNum } from "../../format";
 import { EstopButton } from "../../shell/Shell";
+import type { Teleop } from "../../teleop";
 import type { TeleopState } from "../../types";
 import { Tabs } from "../../ui";
+import { SpeedSteps } from "./DriveDash";
+import { PREF, readFlag, touchScreen, writeFlag } from "./prefs";
 import { SurroundView } from "./SurroundView";
 import type { SafetyCfg } from "./surroundings";
+import { TouchDrive } from "./TouchDrive";
 import { useFrontFrame } from "./useFrontFrame";
 
 export interface CamMount {
@@ -54,7 +58,7 @@ function projector(cam: CamMount, view: "color" | "depth") {
 }
 
 /** Robotun gövde kenarlarının önümüzdeki 2 m'de izleyeceği yol, kamera görüntüsünün üstünde. */
-function Guides({
+export function Guides({
   state,
   safety,
   cam,
@@ -180,7 +184,10 @@ export function Cockpit({
   lidar,
   cam,
   idleMs,
-  joystick,
+  teleop,
+  canDrive,
+  scale,
+  onScale,
   onClose,
 }: {
   state: TeleopState | null;
@@ -190,7 +197,10 @@ export function Cockpit({
   lidar: { x: number; y: number };
   cam: CamMount;
   idleMs: number;
-  joystick: ReactNode;
+  teleop: Teleop;
+  canDrive: boolean;
+  scale: number;
+  onScale: (v: number) => void;
   onClose: () => void;
 }) {
   const [view, setView] = useState<"color" | "depth">("color");
@@ -198,6 +208,8 @@ export function Cockpit({
   const { src, lost } = useFrontFrame(view, hasDepth, 1280);
   const root = useRef<HTMLDivElement>(null);
   const [fs, setFs] = useState(false);
+  const [touch, setTouch] = useState(() => readFlag(PREF.touch, touchScreen()));
+  const showTouch = canDrive && touch;
   const closeRef = useRef(onClose);
   closeRef.current = onClose;
 
@@ -242,10 +254,17 @@ export function Cockpit({
   const mode = state?.mode ?? "offline";
   const duty = state?.duty ?? [0, 0];
   const left = Math.ceil((IDLE_CLOSE_MS - idleMs) / 1000);
-  const source = state?.source === "kol" ? "Robottaki kol" : state?.source === "web" ? "Bu ekran" : null;
+  const source = state?.source === "kol" ? "Robottaki kol" : state?.source === "web" ? "Arayüz" : null;
+  const blocked = !link.ok || mode === "estop" || mode === "offline";
 
   return (
-    <div ref={root} className="cockpit" role="dialog" aria-modal="true" aria-label="Tam ekran sürüş">
+    <div
+      ref={root}
+      className={`cockpit${showTouch ? " has-touch" : ""}`}
+      role="dialog"
+      aria-modal="true"
+      aria-label="Tam ekran sürüş"
+    >
       <div className="ck-stage">
         {hasDepth && src && !lost ? (
           <>
@@ -275,6 +294,20 @@ export function Cockpit({
           <span className={`ck-pill ${state.battery_low ? "is-bad" : ""}`}>Batarya {fmtNum(state.battery_v, 1)} V</span>
         )}
         <span className="ck-grow" />
+        {canDrive && <SpeedSteps value={scale} onChange={onScale} maxSpeed={state?.limits?.speed ?? 0.35} dark />}
+        {canDrive && (
+          <button
+            type="button"
+            className={`ck-btn${touch ? " is-on" : ""}`}
+            aria-pressed={touch}
+            onClick={() => {
+              setTouch(!touch);
+              writeFlag(PREF.touch, !touch);
+            }}
+          >
+            Dokunmatik
+          </button>
+        )}
         <Tabs
           label="Görüntü türü"
           value={view}
@@ -284,7 +317,7 @@ export function Cockpit({
             { id: "depth", label: "Derinlik" },
           ]}
         />
-        <button type="button" className="ck-btn" onClick={() => toggleFsRef.current()}>
+        <button type="button" className="ck-btn ck-fs" onClick={() => toggleFsRef.current()}>
           {fs ? "Pencereye dön" : "Tarayıcıyı tam ekran yap"} <kbd>F</kbd>
         </button>
         <EstopButton />
@@ -322,7 +355,7 @@ export function Cockpit({
         </div>
       </div>
 
-      <div className="ck-joy">{joystick}</div>
+      {showTouch && <TouchDrive teleop={teleop} disabled={blocked} />}
     </div>
   );
 }
