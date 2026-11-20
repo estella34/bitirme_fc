@@ -71,6 +71,10 @@ window.DEPOGOZ = {
   ],
 
   gunluk: [
+    { tarih: "2026-11-20", tur: "sorun", kisi: "Emre", asama: "I",
+      baslik: "Akım kaydı: güç kesmesi yok, robotu engel koruması yavaşlatıyor",
+      metin: "İlk akım kaydında güç kesmesi görülmedi; düz ileri ~1,1 A, yerinde dönüş ~1,9 A, kalkışta anlık 10–17 A. Engel koruması kayıt boyunca önde 0,4–0,6 m'de hayalet engel gördüğü için ileri hız ~0,08 m/s'ye kısılıyordu; dönüş kısılmadığından ileri+sağ yerinde dönüşe yaklaşıyordu. Yavaşlamada dönüş de aynı oranda kısılacak şekilde düzeltildi; hayalet engelin kaynağı (büyük olasılıkla derinlik kamerası zemini görüyor) bulunacak.",
+      etiketler: ["robot", "güvenlik", "motor"] },
     { tarih: "2026-11-20", tur: "ilerleme", kisi: "Emre", asama: "I",
       baslik: "Motor akımı ölçümü ve sürüş kaydı; PS4 kolunda ok tuşları",
       metin: "Güç kesmesini ölçerek bulmak için firmware (1.1.0) VNH5019 kalkanının akım çıkışlarını (A0/A1, ~140 mV/A) okuyup telemetriye ekliyor; ek kablo gerekmiyor. Sunucu akımı arayüze veriyor (tork barlarında amper) ve gerçek robotta hareket varken saniyede 10 satırlık sürüş kaydı (surus_kaydi.csv) tutuyor. PS4 kolu: sol çubuk ileri-geri, sağ çubuk dönüş, ok tuşları WASD gibi. Firmware sanal kartta sınandı (100 ADC adımı ≈ 3,49 A); gerçek karta yükleme ve ölçüm robot başında yapılacak.",

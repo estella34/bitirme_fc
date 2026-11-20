@@ -585,6 +585,11 @@ class RobotRuntime:
         safety = evaluate(tv, lidar_xy, depth_xyz, sc, self._rear_visible)
         if sc.enabled and (mode == "auto" or (mode == "manual" and sc.protect_manual)):
             if safety.level in ("slow", "stop"):
+                if mode == "manual" and safety.level == "slow" and abs(tv) > 1e-3:
+                    # İleri + dönüş birlikteyse dönüşü de aynı oranda yavaşlat: yay korunur.
+                    # Yoksa ileri hız kısılıp dönüş kalınca robot yerinde döner gibi olurdu
+                    # (20 Kasım: önde hep ~0,5 m engel görülürken ileri+sağ = iç teker duruyor).
+                    tw *= safety.scale
                 tv *= safety.scale
             elif safety.level == "blind":  # sensörlerin görmediği yöne yalnız yavaşça
                 tv = clamp(tv, -sc.blind_speed_mps, sc.blind_speed_mps)
@@ -619,7 +624,7 @@ class RobotRuntime:
                 duty=(ds.left, ds.right),
                 current=ds.current,
                 peak=ds.current_peak,
-                level=safety.level,
+                level=safety.level if not safety.source else f"{safety.level}:{safety.source}",
                 front_m=safety.front_m,
                 fault=ds.fault,
                 watchdog=ds.watchdog,

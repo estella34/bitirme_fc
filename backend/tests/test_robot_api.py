@@ -416,3 +416,24 @@ def test_teleop_answers_ping(client, sim_robot):
                 break
             assert time.monotonic() < deadline
         assert msg["c"] == 41
+
+
+def test_obstacle_slowdown_keeps_turn_arc(sim_robot, monkeypatch):
+    """Engel koruması ileri hızı kısınca elle sürüşte dönüş de aynı oranda kısılır (yay korunur);
+    yalnız dönüş isteğine (yerinde dönüş) dokunulmaz."""
+    from envanter.robot import runtime as rtmod
+    from envanter.robot.safety import SafetyState
+    from envanter.services.settings_store import store
+
+    rt = sim_robot
+    monkeypatch.setattr(rtmod, "evaluate", lambda *a, **k: SafetyState(level="slow", scale=0.5, front_m=0.5))
+    rc = store.robot
+    for _ in range(60):
+        rt.teleop("c1", "yonetici", 1.0, -1.0, True)
+        rt.step(0.05)
+    assert rt.v == pytest.approx(0.5 * rc.manual_speed_mps, rel=0.05)
+    assert rt.w == pytest.approx(-0.5 * rc.manual_turn_rps, rel=0.05)
+    for _ in range(60):
+        rt.teleop("c1", "yonetici", 0.0, -1.0, True)
+        rt.step(0.05)
+    assert rt.w == pytest.approx(-rc.manual_turn_rps, rel=0.05)
