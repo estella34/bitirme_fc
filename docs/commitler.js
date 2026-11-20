@@ -1,6 +1,22 @@
 // Bu dosya araclar/commitleri_guncelle.py tarafından üretilir; elle düzenlemeyin.
 window.DEPOGOZ_COMMITLER = [
   {
+    "kisa": "3762d97",
+    "hash": "3762d9789178b46555766e277dee7360d51ba705",
+    "yazar": "estella34",
+    "tarih": "2026-11-20T15:44:22+03:00",
+    "mesaj": "güvenlik: engel yavaşlatmasında elle sürüşte dönüş de kısılır, yay korunur; kayda engel kaynağı",
+    "dosya": 4
+  },
+  {
+    "kisa": "3ef2007",
+    "hash": "3ef20076f0ddfd88511b1050e4972b0330519809",
+    "yazar": "estella34",
+    "tarih": "2026-11-20T15:29:25+03:00",
+    "mesaj": "docs: commit listesi güncellendi",
+    "dosya": 1
+  },
+  {
     "kisa": "50f3556",
     "hash": "50f3556d51a5149a24bd07a2c34a454395c181f6",
     "yazar": "estella34",
