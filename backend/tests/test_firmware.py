@@ -136,7 +136,7 @@ def test_boot_banner_and_basic_replies(board):
     first = b.boot + b.lines(0.2)
     payload, ok = protocol.unframe(first[0])
     assert ok and protocol.parse_ident(payload) == {
-        "name": "depogoz-surus", "version": "1.1.0", "style": "1", "enc": "0", "motors": "2",
+        "name": "depogoz-surus", "version": "1.1.1", "style": "1", "enc": "0", "motors": "2",
     }  # fmt: skip
     assert all(protocol.unframe(x)[1] for x in first)  # her satırın sağlaması doğru
     b.send("P")
@@ -288,7 +288,7 @@ def test_real_driver_talks_to_real_firmware(board):
         while not (drive.state().connected and drive.state().enabled):
             assert time.monotonic() < end, drive.state()
             time.sleep(0.02)
-        assert drive.state().firmware == "depogoz-surus 1.1.0"
+        assert drive.state().firmware == "depogoz-surus 1.1.1"
         for _ in range(25):
             drive.set(0.6, 0.6)
             time.sleep(0.03)
@@ -325,6 +325,24 @@ def test_vnh5019_shield_pins_and_fault(board):
     b.lines(0.05)
     pins = b.pins()
     assert (pins["dig"][2], pins["dig"][4], pins["pwm"][9]) == (0, 0, 255)  # fren
+
+
+def test_pwm_20k_compare_value_does_not_overflow(board):
+    """20 kHz PWM: 0..255 → 0..400. AVR'de int 16 bit olduğundan çarpım 32 bitte yapılmalı;
+    eskiden 163'ün üstü sarıyordu ve görev oranı ~%57'yi geçince motor gücü kesiliyordu."""
+    b = board("-DDRIVER_STYLE=4")
+    got = {}
+    for v in (0, 1, 100, 163, 164, 200, 254, 255):
+        b.host_lines.clear()
+        b.write(f"#ticks {v}\n".encode())
+        end = time.monotonic() + 2
+        while not any(x.startswith("#TICKS") for x in b.host_lines):
+            assert time.monotonic() < end
+            b.read(4096)
+        got[v] = int(next(x for x in b.host_lines if x.startswith("#TICKS")).split()[1])
+    assert got == {v: v * 400 // 255 for v in got}
+    src = (HOST.parent / "surus" / "surus.ino").read_text()
+    assert "(uint16_t)value * 400" not in src  # 16 bit çarpım geri gelmesin
 
 
 def test_vnh5019_reports_motor_current(board):

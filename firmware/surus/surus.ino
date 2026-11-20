@@ -31,7 +31,7 @@
 #include "config.h"
 
 #define FW_NAME "depogoz-surus"
-#define FW_VERSION "1.1.0"
+#define FW_VERSION "1.1.1"
 
 #if MOTOR_CHANNELS != 2 && MOTOR_CHANNELS != 4
 #error "MOTOR_CHANNELS 2 ya da 4 olmali"
@@ -158,12 +158,20 @@ static uint16_t batteryMilliVolts() {
 #define USE_PWM_20K 0
 #endif
 
+// 0..255 PWM değeri → 20 kHz zamanlayıcının karşılaştırma değeri (0..400).
+// DİKKAT: AVR'de int 16 bittir; değer×400 çarpımı 16 bitte yapılırsa 163'ün üstünde sarar:
+// görev oranı ~%57'yi geçince motora neredeyse sıfır güç gider. 19–20 Kasım'da "%58'de güç
+// kesiliyor" diye görülen arıza buydu (regülatör değil). Çarpım 32 bitte yapılmalı.
+static uint16_t pwm20kTicks(uint8_t value) {
+  return (uint16_t)(((uint32_t)value * 400UL) / 255UL);
+}
+
 // PWM yaz (0..255). 20 kHz açıkken 9 ve 10'a analogWrite ÇAĞRILMAZ: analogWrite(…, 0)
 // pini zamanlayıcıdan koparır ve sonraki yazmalar etkisiz kalır.
 static void pwmWrite(uint8_t pin, uint8_t value) {
 #if USE_PWM_20K
-  if (pin == 9) { OCR1A = (uint16_t)value * 400 / 255; return; }
-  if (pin == 10) { OCR1B = (uint16_t)value * 400 / 255; return; }
+  if (pin == 9) { OCR1A = pwm20kTicks(value); return; }
+  if (pin == 10) { OCR1B = pwm20kTicks(value); return; }
 #endif
   analogWrite(pin, value);
 }

@@ -6,6 +6,7 @@
 //   #set <pin> <0|1>   digitalRead'in döndüreceği değeri ayarla (acil stop girişi testi)
 //   #adc <pin> <değer> analogRead'in döndüreceği değeri ayarla (batarya testi)
 //   #skip <ms>         saati ileri al (bekçi zaman aşımını beklemeden sınamak için)
+//   #ticks <0..255>    20 kHz PWM karşılaştırma değeri (#TICKS n)
 //   #reboot            kartın kendiliğinden yeniden başlaması: saat sıfırlanır, setup() yeniden
 
 #include <fcntl.h>
@@ -61,6 +62,8 @@ static void print_pins() {
   fputs(out.c_str(), stdout);
 }
 
+static uint16_t pwm20kTicks(uint8_t value);  // firmware'de tanımlı (aşağıda eklenir)
+
 static void host_command(const std::string &cmd) {
   int a = 0, b = 0;
   if (cmd == "#pins") {
@@ -72,6 +75,9 @@ static void host_command(const std::string &cmd) {
   } else if (cmd == "#reboot") {   // kartın kendiliğinden yeniden başlaması (sayaç sıfırlanır)
     reboot_ms += millis();
     setup();
+  } else if (sscanf(cmd.c_str(), "#ticks %d", &a) == 1) {  // 20 kHz karşılaştırma değeri
+    printf("#TICKS %u\n", (unsigned)pwm20kTicks((uint8_t)a));
+    fflush(stdout);
   } else if (sscanf(cmd.c_str(), "#skip %d", &a) == 1 && a > 0) {
     skipped_ms += (unsigned long)a;
   }

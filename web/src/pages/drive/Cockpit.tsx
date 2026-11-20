@@ -4,7 +4,7 @@
  *   üst şerit   mantar acil stop, LINK (gecikme), DEADMAN, CAM (kare/sn), kip, hız kipi, ayarlar
  *   kamera      tüm ekran; ince yol çizgileri ve gerçek fren eşikleri (yavaşla / dur)
  *   sol üst     çevre (LiDAR, robot sabit, ileri yukarı): kamera ~6 kare/sn olduğu için anlık tepki buradan
- *   sağ üst     hız, dönüş, sol/sağ motor torku (güç kesme sınırı çizgisiyle)
+ *   sağ üst     hız, dönüş, sol/sağ motor gücü ve akımı
  *   alt orta    yakınlık yayları: sol-ön, ön, sağ-ön
  *   alt köşeler dokunmatik yön ve dönüş kolları (telefon, tablet)
  *
@@ -36,12 +36,6 @@ export interface CamMount {
 }
 
 export const IDLE_CLOSE_MS = 10_000;
-
-/**
- * Motor gücünün bilinen üst sınırı: 19 Kasım'da tekerler havadayken %58'de güç kesildi
- * (regülatör akım sınırı şüphesi, docs/DEVIR_NOTU.md). Güç kaynağı düzelince güncellenmeli.
- */
-export const DUTY_LIMIT = 0.58;
 
 // RealSense D435 renkli görüş açısı (tüm 16:9 kiplerinde aynı) ve derinlik görüş açısı (°).
 const FOV = { color: [69, 42], depth: [87, 58] } as const;
@@ -235,15 +229,13 @@ function ProximityHud({
   );
 }
 
-/** Çift yönlü dikey tork barı: yukarı ileri, aşağı geri; güç kesme sınırı kırmızı çizgi. */
+/** Çift yönlü dikey tork barı: yukarı ileri, aşağı geri; altında motor akımı. */
 function TorqueBar({ label, value, amps }: { label: string; value: number; amps?: number | null }) {
   const v = Math.max(-1, Math.min(1, value));
-  const over = Math.abs(v) >= DUTY_LIMIT - 0.03;
+  const over = Math.abs(v) >= 0.9; // tam güce yakın: yük ya da eğim var
   return (
     <div className="ck-torque">
       <div className="ck-torque-track">
-        <i className="ck-torque-limit" style={{ bottom: `${50 + DUTY_LIMIT * 50}%` }} />
-        <i className="ck-torque-limit" style={{ bottom: `${50 - DUTY_LIMIT * 50}%` }} />
         <i className="ck-torque-zero" />
         <b
           className={over ? "is-over" : undefined}
@@ -515,7 +507,6 @@ export function Cockpit({
           <TorqueBar label="L" value={duty[0]} amps={state?.current?.[0]} />
           <TorqueBar label="R" value={duty[1]} amps={state?.current?.[1]} />
         </div>
-        <small className="ck-tele-note">kırmızı çizgi: %{Math.round(DUTY_LIMIT * 100)} güç sınırı</small>
       </div>
 
       <ProximityHud scan={scan} state={state} safety={safety} />

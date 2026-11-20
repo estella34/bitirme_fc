@@ -77,7 +77,7 @@ export const SECTIONS: SectionDef[] = [
         type: "number",
         key: "max_duty",
         label: "En yüksek motor gücü",
-        hint: "0–1 arası oran. Güç kaynağı akıma yetmeyip motorlar kesiliyorsa (ör. dönüşte) 0,5 gibi düşürün: robot yavaşlar ama dönüş yayı bozulmaz.",
+        hint: "0–1 arası oran; normalde 1. Güç kaynağı akıma yetmeyip motorlar kesilirse düşürün: robot yavaşlar ama dönüş yayı bozulmaz.",
       },
       { type: "heading", label: "Sürüş kartı (Arduino)" },
       {

@@ -71,6 +71,10 @@ window.DEPOGOZ = {
   ],
 
   gunluk: [
+    { tarih: "2026-11-20", tur: "karar", kisi: "Emre", asama: "I",
+      baslik: "%58'de güç kesmesinin sebebi bulundu: firmware'de 16 bit taşma",
+      metin: "Akım kaydı sayesinde bulundu: ileri+sağda sol taraf %53 güçte 2,7 A çekerken %63'te akım 0,2 A'e düştü, sağ taraf çalışmaya devam etti. Sebep güç kaynağı değil, 20 kHz PWM hesabındaki 16 bitlik taşmaydı (AVR'de int 16 bit): görev oranı ~%57'yi geçince motora neredeyse sıfır güç gidiyordu. Firmware 1.1.1'de düzeltildi; host testi ve kaynak koruması eklendi; arayüzdeki %58 sınır çizgisi kaldırıldı.",
+      etiketler: ["firmware", "motor", "hata"] },
     { tarih: "2026-11-20", tur: "sorun", kisi: "Emre", asama: "I",
       baslik: "Akım kaydı: güç kesmesi yok, robotu engel koruması yavaşlatıyor",
       metin: "İlk akım kaydında güç kesmesi görülmedi; düz ileri ~1,1 A, yerinde dönüş ~1,9 A, kalkışta anlık 10–17 A. Engel koruması kayıt boyunca önde 0,4–0,6 m'de hayalet engel gördüğü için ileri hız ~0,08 m/s'ye kısılıyordu; dönüş kısılmadığından ileri+sağ yerinde dönüşe yaklaşıyordu. Yavaşlamada dönüş de aynı oranda kısılacak şekilde düzeltildi; hayalet engelin kaynağı (büyük olasılıkla derinlik kamerası zemini görüyor) bulunacak.",

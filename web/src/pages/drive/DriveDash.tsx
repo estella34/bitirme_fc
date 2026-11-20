@@ -41,7 +41,7 @@ function Gauge({ label, value, amps }: { label: string; value: number; amps?: nu
     <div className="dash-duty">
       <span>{label}</span>
       <i>
-        <i style={{ width: `${pct}%` }} className={pct >= 55 ? "is-high" : undefined} />
+        <i style={{ width: `${pct}%` }} className={pct >= 90 ? "is-high" : undefined} />
       </i>
       <b>
         %{Math.round(pct)}
