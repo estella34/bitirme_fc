@@ -22,10 +22,11 @@ const DEADZONE = 0.12;
 const EXPO = 0.45;
 const PRECISION = 0.3;
 /**
- * Araba gibi dönüş: ileri giderken dönüş hızı azaltılır, robot geniş bir yay çizer. Tam gazda
- * dönüş, yerinde dönüşün %45'i kadardır. Gaz yokken (yalnız sağ ya da sol) yerinde tam döner.
+ * Araba gibi dönüş: ileri giderken dönüş hızı azaltılır, robot yay çizer. Tam gazda dönüş,
+ * yerinde dönüşün %65'i kadardır (%45 yerde fazla geniş kaldı, 20 Kasım). Gaz yokken (yalnız
+ * sağ ya da sol) yerinde tam döner.
  */
-const ARC_BLEND = 0.55;
+const ARC_BLEND = 0.35;
 const arc = (v: number, w: number) => w * (1 - ARC_BLEND * Math.min(1, Math.abs(v)));
 
 export interface DriveInput {

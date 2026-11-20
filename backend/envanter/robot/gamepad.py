@@ -42,7 +42,7 @@ _EVENT = struct.Struct("llHHi")  # struct input_event (64 bit Linux): timeval, t
 _ABSINFO = struct.Struct("iiiiii")
 HEARTBEAT_TIMEOUT_S = 0.6
 # Ok tuşlarıyla ileri + dönüş: dönüş, yerinde dönüşün bu oranı (arayüzdeki klavyeyle aynı yay).
-DPAD_ARC = 0.45
+DPAD_ARC = 0.65
 
 PROFILES: dict[str, dict[str, dict[str, int]]] = {
     # Linux oyun kolu düzeni: hid-sony (≥4.10), hid-playstation, xpad.

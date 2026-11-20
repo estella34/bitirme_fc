@@ -71,6 +71,10 @@ window.DEPOGOZ = {
   ],
 
   gunluk: [
+    { tarih: "2026-11-20", tur: "ilerleme", kisi: "Emre", asama: "I",
+      baslik: "Firmware 1.1.1 robotta doğrulandı; dönüş yayı keskinleştirildi",
+      metin: "Düzeltilmiş firmware yüklendi: sol taraf %64,7 güçte artık 1,8 A çekiyor (önce 0,3 A'e düşüyordu); %58 üstünde güç kesmesi yok. Klavye ve kolun ok tuşlarıyla ileri+dönüş yerde fazla geniş kaldığı için tam gazdaki dönüş yerinde dönüşün %45'inden %65'ine çıkarıldı.",
+      etiketler: ["firmware", "motor", "sürüş"] },
     { tarih: "2026-11-20", tur: "karar", kisi: "Emre", asama: "I",
       baslik: "%58'de güç kesmesinin sebebi bulundu: firmware'de 16 bit taşma",
       metin: "Akım kaydı sayesinde bulundu: ileri+sağda sol taraf %53 güçte 2,7 A çekerken %63'te akım 0,2 A'e düştü, sağ taraf çalışmaya devam etti. Sebep güç kaynağı değil, 20 kHz PWM hesabındaki 16 bitlik taşmaydı (AVR'de int 16 bit): görev oranı ~%57'yi geçince motora neredeyse sıfır güç gidiyordu. Firmware 1.1.1'de düzeltildi; host testi ve kaynak koruması eklendi; arayüzdeki %58 sınır çizgisi kaldırıldı.",
