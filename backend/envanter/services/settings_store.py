@@ -64,6 +64,9 @@ class RobotSettings(_Section):
     # Motorun dönmeye başladığı en küçük PWM (0–255). Küçük hareketlerin gerçekleşmesi için
     # sürüş kartı komutu bu eşiğin üstüne taşır.
     min_pwm: int = Field(45, ge=0, le=200)
+    # Motorlara verilen gücün üst sınırı (görev oranı, 0–1). Güç kaynağı akıma yetmiyorsa
+    # (19–20 Kasım: %58 civarında kesme) düşürülür; dönüşlerde eğrilik korunur, hız düşer.
+    max_duty: float = Field(1.0, ge=0.2, le=1.0)
     # Bu kadar süre komut gelmezse motorlar durur (hem Jetson'da hem Arduino'da uygulanır).
     command_timeout_ms: int = Field(400, ge=100, le=2000)
     # Enkoder takılıysa: tekerin bir turundaki sayım (4× çözme sonrası). 0: enkoder yok.

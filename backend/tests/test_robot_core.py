@@ -253,3 +253,13 @@ def test_pad_turns_with_either_stick():
     assert both.w == pytest.approx(1.0)
     assert pad_command({"lx": 1.0}, {}, cfg).w == 0.0  # L1 yoksa hareket yok
 
+
+
+def test_mix_respects_power_cap_and_keeps_curvature():
+    capped = Chassis(0.4, 0.6, 0.65, max_duty=0.5)
+    free = Chassis(0.4, 0.6, 0.65)
+    left, right = mix(0.25, -0.4, capped)
+    assert max(abs(left), abs(right)) <= 0.5 + 1e-9
+    fl, fr = mix(0.25, -0.4, free)
+    assert abs(left / right - fl / fr) < 1e-9  # aynı yay, daha yavaş
+    assert mix(0.1, 0.0, capped) == mix(0.1, 0.0, free)  # sınırın altında değişmez

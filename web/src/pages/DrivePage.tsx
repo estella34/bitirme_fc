@@ -120,6 +120,11 @@ export function DrivePage() {
           </p>
         </div>
         <div className="drive-actions">
+          {canDrive && (
+            <Button variant="primary" className="drive-start" onClick={openCockpit}>
+              Sürüşe başla
+            </Button>
+          )}
           <Switch
             checked={autoCockpit}
             onChange={(v) => {

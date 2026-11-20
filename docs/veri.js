@@ -71,6 +71,10 @@ window.DEPOGOZ = {
   ],
 
   gunluk: [
+    { tarih: "2026-11-20", tur: "sorun", kisi: "Emre", asama: "I",
+      baslik: "Yerde ileri+sağ dönüşte güç kesiliyor gibi",
+      metin: "Robot yerde ileri ve sağa birlikte sürülünce önce sağa dönüp sonra düz ve hafif sola gitti. Sürücü kartı arıza ya da sıfırlanma bildirmedi. Dış taraf motorları yayda daha çok güç ister ve yerde kayarak dönmek akımı artırır; havada %58 güçte görülen kesme ile aynı sebep (güç kaynağının akım sınırı) olası, doğrulanmadı. Ayarlara 'En yüksek motor gücü' eklendi: düşürülünce iki taraf aynı oranda kısılır, yay korunur. Telefonda sürüş sayfasının en üstüne 'Sürüşe başla' düğmesi kondu.",
+      etiketler: ["robot", "motor", "güç", "arayüz"] },
     { tarih: "2026-11-20", tur: "ilerleme", kisi: "Emre", asama: "I",
       baslik: "Tam ekran sürüş endüstriyel kumanda paneline çevrildi",
       metin: "Tam ekran sürüş araba oyunu görünümünden forklift/transpalet kumanda paneline geçirildi: mat antrasit yüzey, mantar acil stop, LINK (gidiş-dönüş gecikmesi), DEADMAN ve CAM (kare/sn) göstergeleri, sol üstte çevre haritası, sağ üstte hız ve %58 güç sınırı çizgili çift yönlü tork barları, altta sol-ön/ön/sağ-ön yakınlık yayları. Kamera üstündeki çizgiler ince; gerçek fren eşikleri (0,90 m yavaşla, 0,25 m dur) kesikli çizilir. Hız üç kip: Hassas / Normal / Hızlı (elle sürüş hızının 1/3, 2/3, tamamı); robottaki PS4 kolu da arayüzde seçilen kipe uyar. Dokunmatikte direksiyon yerine iş makinesi kolları: dikey yön kolu ve yatay dönüş kolu (N'ye yaylı). İleri ile dönüş birlikteyse robot geniş yay çizer, yalnız dönüşte yerinde döner. Telefon dikey tutulunca panel yan çevrilir. Simülasyonda masaüstü, telefon yatay ve dikeyde denendi; 209 test geçti. Gerçek robotta denenmedi.",

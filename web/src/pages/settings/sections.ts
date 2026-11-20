@@ -73,6 +73,12 @@ export const SECTIONS: SectionDef[] = [
       { type: "number", key: "auto_turn_rps", label: "Otonom dönüş hızı", unit: "rad/s" },
       { type: "number", key: "accel_mps2", label: "İvme", unit: "m/s²", hint: "Düşük değer: yumuşak kalkış ve duruş." },
       { type: "number", key: "turn_accel_rps2", label: "Dönüş ivmesi", unit: "rad/s²" },
+      {
+        type: "number",
+        key: "max_duty",
+        label: "En yüksek motor gücü",
+        hint: "0–1 arası oran. Güç kaynağı akıma yetmeyip motorlar kesiliyorsa (ör. dönüşte) 0,5 gibi düşürün: robot yavaşlar ama dönüş yayı bozulmaz.",
+      },
       { type: "heading", label: "Sürüş kartı (Arduino)" },
       {
         type: "text",

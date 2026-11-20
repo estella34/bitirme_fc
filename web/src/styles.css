@@ -1916,6 +1916,21 @@ button.loctag:hover {
 .drive-actions .switch-row {
   margin: 0;
 }
+.drive-start {
+  min-height: 48px;
+  padding: 0 22px;
+  font-size: 16px;
+}
+@media (max-width: 760px) {
+  /* telefonda klavye yok: sürüşe giriş en üstte, tam genişlikte */
+  .drive-actions {
+    width: 100%;
+  }
+  .drive-start {
+    flex: 1 1 100%;
+    order: -1;
+  }
+}
 
 /* --- tam ekran sürüş: endüstriyel kumanda paneli (her temada karanlık) ------------------
    Mat antrasit yüzey, çelik gri sınırlar, keskin köşeler; uyarılar sanayi sarısı ve acil kırmızı.

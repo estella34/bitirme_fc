@@ -188,7 +188,7 @@ class RobotRuntime:
     def build(self) -> None:
         """Ayarlara göre aygıtları kurar ve başlatır."""
         rc = store.robot
-        self.chassis = Chassis(rc.track_width_m, rc.max_speed_mps, rc.turn_efficiency)
+        self.chassis = Chassis(rc.track_width_m, rc.max_speed_mps, rc.turn_efficiency, rc.max_duty)
         self.warehouse_id = self._resolve_warehouse()
         simulate = store.simulation
         lc = store.localization

@@ -18,6 +18,7 @@ class Chassis:
     track_width_m: float
     max_speed_mps: float  # görev oranı 1.0 iken tekerin çizgisel hızı
     turn_efficiency: float = 1.0
+    max_duty: float = 1.0  # motorlara verilen gücün üst sınırı (güç kaynağı yetmiyorsa < 1)
 
     @property
     def effective_track(self) -> float:
@@ -49,13 +50,14 @@ def slew(current: float, target: float, max_delta: float) -> float:
 def mix(v: float, w: float, chassis: Chassis) -> tuple[float, float]:
     """Gövde hızı (v, ω) → (sol, sağ) görev oranı, her biri [−1, 1].
 
-    İstek tekerin yapabileceğinden büyükse iki taraf aynı oranda küçültülür; böylece hız
-    düşer ama istenen eğrilik (dönüş yarıçapı) korunur.
+    İstek tekerin yapabileceğinden (ya da güç sınırından) büyükse iki taraf aynı oranda
+    küçültülür; böylece hız düşer ama istenen eğrilik (dönüş yarıçapı) korunur.
     """
     half = chassis.effective_track / 2
     left = (v - w * half) / chassis.max_speed_mps
     right = (v + w * half) / chassis.max_speed_mps
-    peak = max(1.0, abs(left), abs(right))
+    cap = min(1.0, max(chassis.max_duty, 1e-3))
+    peak = max(1.0, abs(left) / cap, abs(right) / cap)
     return left / peak, right / peak
 
 
