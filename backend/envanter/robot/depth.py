@@ -154,7 +154,7 @@ class _Base:
         with self._lock:
             color, depth = self._color, self._depth
         if view == "color" and color is not None:
-            return encode_jpeg(color, max_w, 72)
+            return encode_jpeg(color, max_w, 82)
         if depth is None:
             return None
         img = colorize(depth, self.cfg.max_range_m)
@@ -243,7 +243,8 @@ class RealSenseDepth(_Base):
                     rs.stream.depth, self.cfg.width, self.cfg.height, rs.format.z16, self.cfg.fps
                 )
                 if self.cfg.color:
-                    config.enable_stream(rs.stream.color, 424, 240, rs.format.bgr8, self.cfg.fps)
+                    cw, ch = (int(v) for v in self.cfg.color_res.split("x"))
+                    config.enable_stream(rs.stream.color, cw, ch, rs.format.bgr8, self.cfg.fps)
                 profile = pipeline.start(config)
                 started = True
                 device = profile.get_device()

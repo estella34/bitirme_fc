@@ -195,7 +195,7 @@ export function Cockpit({
 }) {
   const [view, setView] = useState<"color" | "depth">("color");
   const hasDepth = !!state?.depth;
-  const { src, lost } = useFrontFrame(view, hasDepth);
+  const { src, lost } = useFrontFrame(view, hasDepth, 1280);
   const root = useRef<HTMLDivElement>(null);
   const [fs, setFs] = useState(false);
   const closeRef = useRef(onClose);

@@ -130,6 +130,9 @@ class DepthSettings(_Section):
     height: int = Field(240, ge=120, le=720)
     fps: int = Field(15, ge=5, le=60)
     color: bool = True  # sürüş ekranındaki ön görüş için renkli akış
+    # Renkli akışın çözünürlüğü. D435'in desteklediği 16:9 kiplerinden biri olmalı; hepsi aynı
+    # görüş açısını verir (yol çizgileri değişmez). Yüksek çözünürlük ağı ve işlemciyi biraz yorar.
+    color_res: Literal["424x240", "640x360", "848x480", "1280x720"] = "848x480"
     x_m: float = Field(0.30, ge=-2, le=2)
     y_m: float = Field(0.0, ge=-2, le=2)
     z_m: float = Field(0.20, ge=0, le=3)

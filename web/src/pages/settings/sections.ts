@@ -179,6 +179,18 @@ export const SECTIONS: SectionDef[] = [
     fields: [
       { type: "bool", key: "enabled", label: "Derinlik kamerası açık" },
       { type: "bool", key: "color", label: "Renkli akış", hint: "Sürüş ekranındaki ön görüş için." },
+      {
+        type: "select",
+        key: "color_res",
+        label: "Renkli görüntü çözünürlüğü",
+        hint: "Yüksek çözünürlük daha net ama ağı ve Jetson'ı biraz daha yorar.",
+        options: [
+          { value: "424x240", label: "424 × 240 (düşük)" },
+          { value: "640x360", label: "640 × 360" },
+          { value: "848x480", label: "848 × 480 (önerilen)" },
+          { value: "1280x720", label: "1280 × 720 (HD)" },
+        ],
+      },
       { type: "bool", key: "use_for_safety", label: "Engel korumasında kullan" },
       { type: "bool", key: "use_for_map", label: "3B haritaya ekle" },
       { type: "text", key: "serial", label: "Seri numarası", hint: "Boş: ilk bulunan kamera." },
