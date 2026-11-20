@@ -72,6 +72,10 @@ window.DEPOGOZ = {
 
   gunluk: [
     { tarih: "2026-11-20", tur: "ilerleme", kisi: "Emre", asama: "I",
+      baslik: "Günün özeti ve sıradaki işler belgelendi",
+      metin: "Devir notundaki açık işler listesi güncellendi (şasi kalibrasyonu, hayalet engel, kolda iki çubuk, enkoderler, Pi kameraları). Devreye alma rehberine iz genişliği ve teker çapının nasıl ölçüleceği, hangi sürüş ayarlarına dokunulmayacağı ve Jetson'a kodun Mac'ten nasıl gönderileceği eklendi.",
+      etiketler: ["belge"] },
+    { tarih: "2026-11-20", tur: "ilerleme", kisi: "Emre", asama: "I",
       baslik: "Virajda yavaşlayıp tam dönme; bırakınca daha çabuk durma (firmware 1.2.0)",
       metin: "Elle sürüş hızı 0,6'da klavyeyle ileri+dönüş neredeyse düz gidiyordu (sol/sağ güç %62/%100). Klavye ve kolun ok tuşlarında ileri+dönüş birlikteyse ileri hız %60'a inip dönüş tam veriliyor. Tuş bırakılınca ~0,5 sn süren gitmeye devam etme için firmware'de yavaşlama rampası 3 kat, sunucuda bırakınca fren ivmesi 6 kat hızlandırıldı. Robot 0,6 m/s ayarında tam güce çıkıyor; daha hızlı gidemiyorsa gerçek en yüksek hızı ölçülmeli.",
       etiketler: ["sürüş", "firmware", "kol"] },

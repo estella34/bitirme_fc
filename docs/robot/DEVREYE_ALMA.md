@@ -33,8 +33,16 @@ Ayar değiştirmek **yönetici** hesabı ister; sürmek ve görev başlatmak iç
 
 ## 1. Jetson'ı güncelle
 
+GitHub deposu gizli olduğu için Jetson `git pull` yapamaz; kod Mac'ten SSH ile itilir (Mac'te, depo klasöründe):
+
 ```bash
-cd ~/bitirme && git fetch origin && git checkout main && git pull origin main
+git push ssh://depogoz_fc@depogoz.local/home/depogoz_fc/bitirme main:refs/remotes/mac/main
+```
+
+Jetson'da:
+
+```bash
+cd ~/bitirme && git merge --ff-only mac/main
 ```
 
 ```bash
@@ -154,11 +162,16 @@ Açık alanda, yerde. Hız sınırı %30.
 
 ## 8. Hız ve dönüş ayarı
 
-Enkoder takılı olmadığı için robot konumunu **verdiği komuttan tahmin eder**. Tahminin tutması için iki değer ölçülür. Ölçümleri yerde, düz zeminde yapın.
+Enkoder takılı olmadığı için robot konumunu **verdiği komuttan tahmin eder**. Aynı değerler sürüşte motora verilecek gücü de belirler: "Tam güçte hız" gerçekte olduğundan büyük girilirse motorlara hep az güç gider ve robot (özellikle dönüşte) zayıf kalır. Ölçümleri yerde, düz zeminde yapın. Bütün değerler metre cinsindendir.
+
+**İz genişliği ve teker çapı** (Ayarlar → Robot ve sürüş → Şasi)
+
+- **İz genişliği:** robota önden bakın; sol tekerin yere basan yüzeyinin ortasından sağ tekerin ortasına kadar (46 cm → `0,46`). Dönüş için iki taraf arasındaki hız farkı bundan hesaplanır.
+- **Teker çapı:** tekerin ortasından geçen boy (12 cm → `0,12`). Enkoderler takılınca önem kazanır.
 
 **Tam güçte hız**
 
-1. Yere 2 m'lik bir çizgi işaretleyin. Hız sınırını %100 yapın.
+1. Yere 2 m'lik bir çizgi işaretleyin. **Elle sürüş hızı**'nı geçici olarak **Tam güçte hız** ile aynı yapın ve sürüş ekranında **Hızlı** kipi seçin (düz giderken motorlar %100 güce çıkar).
 2. W'ye basılı tutup 2 m'yi kaç saniyede geçtiğini ölçün (hızlanma payı için çizgiden 0,5 m önce başlayın). Gerçek hız = 2 / süre.
 3. Aynı anda Sürüş ekranındaki **hız** göstergesini okuyun.
 4. **Ayarlar → Robot ve sürüş → Tam güçte hız** için yeni değer:
@@ -176,7 +189,9 @@ Enkoder takılı olmadığı için robot konumunu **verdiği komuttan tahmin ede
 
    `yeni = eski × gerçek açı / ekrandaki açı`  (örnek: robot 360° döndü, ekran 450° gösterdi → 0,65 × 360 / 450 = 0,52)
 
-**Hız sınırları:** Ölçülen değerlere göre **Elle sürüş hızı** ve **Otonom hız**'ı belirleyin. Otonom hız için 0,15–0,25 m/s ile başlayın.
+**Hız sınırları:** Ölçülen değerlere göre **Elle sürüş hızı** (≤ tam güçte hız; Hızlı kipin hızı, Normal 2/3'ü, Hassas 1/3'ü) ve **Otonom hız**'ı belirleyin. Otonom hız için 0,15–0,25 m/s ile başlayın. Dönüş yerde zayıfsa **Elle dönüş hızı**'nı 1,0'dan 1,5–2,0'a çıkarın (1 rad/s ≈ 57°/s; hız kipi dönüşe de uygulanır).
+
+**Dokunulmaması gerekenler:** İvme 0,6 m/s² (kalkış sert ve direk sallanıyorsa 0,4), dönüş ivmesi 2,5 rad/s², en yüksek motor gücü 1, en küçük PWM 45 (Hassas kipte robot kıpırdamıyorsa 55), komut zaman aşımı 400 ms (güvenlik), yön ters çevirme ayarları (şu an doğru).
 
 > Açık çevrim tahmin zamanla kayar; bu ayar kaymayı azaltır, yok etmez. Kalıcı çözüm enkoderleri takmaktır (`firmware/surus/config.h` → `ENCODERS 1`, **Ayarlar → Robot ve sürüş → Enkoder sayımı**). Koridor taraması konuma dayanmadığı için bu kaymadan etkilenmez.
 

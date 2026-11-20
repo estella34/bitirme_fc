@@ -1,4 +1,4 @@
-# Devir notu (16 Kasım 2026)
+# Devir notu (son güncelleme 20 Kasım 2026)
 
 > Bu not, işi devralacak kişi ya da yapay zekâ içindir. **Önce bunu okuyun.**
 > Bu çalışma `ozellik/profesyonel-arayuz-robot` dalında yapıldı ve 16 Kasım'da kullanıcının isteğiyle **`main`'e alındı** (önce `main`'deki 15 Kasım belge güncellemeleri dala birleştirildi, sonra `main` ileri sarıldı). Yeni iş yine ayrı bir dalda yapılır; `main`'e almadan önce kullanıcıya sorun.
@@ -52,14 +52,16 @@
 - Mac'te **İnternet Paylaşımı kapatılmalı** (modemle aynı kabloda ikinci DHCP sunucusu olur) ve Ağ ayarlarında **Wi-Fi servis sırasında en üstte** olmalı; yoksa interneti olmayan modem Mac'in internetini keser.
 - Eski Mac paylaşımlı düzen (`192.168.2.2`) artık kullanılmıyor; Jetson'a kod yine `git push ssh://depogoz_fc@depogoz.local/...` ile gönderilir.
 
-**Açık kalanlar (sırayla):**
-1. **LiDAR montaj değerleri** (Ayarlar → LiDAR) ve RealSense montaj değerleri ölçülüp girilmeli. 19 Kasım'da LiDAR gövdeyi ~5 cm'de görüyordu ve koruma kapatılmıştı; 20 Kasım'da koruma yeniden açık. Önde 0,24 m'de görülen nesne kamera tutucusu mu, kontrol edilmeli.
-2. Kolla sürüşte robotun "gidip durması": kayıtta kol verisi kesintisiz; kısa çubuk itişlerinde ivme sınırı (0,6 m/s²) yüzünden robot hızlanamadan komut bitiyor. Bir de deneme sırasında **○ (acil dur)** basılmış ve robot kilitlenmiş; OPTIONS ya da arayüzdeki şeritten kaldırılır. Uzun basılı tutarak yeniden denenmeli.
-3. Yönler: M1 = sol varsayıldı; ileri komutunda araç dönerse **Sol ve sağı değiştir**.
-4. Regülatör çıkış gerilimi (kalkan Arduino'yu VIN'den besliyor; Uno 20 V üstüne dayanmaz).
-5. Rölenin B tuşu ne yapıyor; röle kumandayla güvenilir kesiyor mu (A ile kapatma her seferinde denenmeli).
-6. Jetson'ın USB çoğaltıcısında `1-2.2` (ve bir ara `1-2.1`) girişi aygıt tanımadı (`error -71`); Arduino çalışan girişte.
-7. Sonra: hız ve dönüş ölçümü, RealSense, kameralar (Pi), yere indirip yavaş sürüş ([robot/DEVREYE_ALMA.md](robot/DEVREYE_ALMA.md)).
+**Açık kalanlar (sırayla, 20 Kasım akşamı güncel):**
+1. **Şasi kalibrasyonu** (Emre yapıyor): iz genişliği, teker çapı, tam güçte hız (2 m testi; 0,6 ayarında robot %100 güce çıkıyor ama yavaş, gerçek hız daha düşük), dönüş verimi (yerinde tam tur süresi + ekrandaki °/s). Adımlar: [robot/DEVREYE_ALMA.md](robot/DEVREYE_ALMA.md) §8. Sonra dönüş zayıfsa **Elle dönüş hızı** 1,0 → 1,5–2,0 (şu an Normal kipte yerinde dönüş gücü ~%35, yerde kaymayı yenmeye yetmiyor gibi).
+2. **Hayalet engel:** engel koruması robot hareket ederken de önde sabit 0,4–0,6 m'de engel görüyordu (ileri hızı kısıyor). Sürüş kaydının `engel` sütunu artık kaynağı yazar (`slow:derinlik` / `slow:lidar`); büyük olasılık RealSense montaj yüksekliği/eğimi girilmediği için zemini görüyor. Montaj değerleri (Ayarlar → Derinlik kamerası, Ayarlar → LiDAR) ölçülüp girilmeli, koruma yeniden açılmalı.
+3. **Kolda iki çubuk birlikte:** Emre sağ çubukla dönüp sol çubukla ileri gidince yalnız birinin algılandığını söyledi. Kodda iki eksen bağımsız; sebep (hayalet engel ileri hızı sıfırlıyor olabilir ya da ölü bölge) sürüş kaydından (`kaynak=kol` satırları) bakılacak — Jetson o an ağda değildi.
+4. Yönler: M1 = sol varsayıldı ve sürüşte doğru görünüyor; ileri komutunda araç dönerse **Sol ve sağı değiştir**.
+5. Regülatör çıkış gerilimi (kalkan Arduino'yu VIN'den besliyor; Uno 20 V üstüne dayanmaz). Güç kesmesi firmware hatasıymış; regülatör artık şüpheli değil ama gerilimi ölçülmedi.
+6. Rölenin B tuşu ne yapıyor; röle kumandayla güvenilir kesiyor mu.
+7. Jetson'ın USB çoğaltıcısında `1-2.2` (ve bir ara `1-2.1`) girişi aygıt tanımadı (`error -71`).
+8. **Enkoderler** (4 motorda var): pinleri A2–A5'e taşı (A0/A1 akım ölçümünde), motor/enkoder modeli öğrenilecek. Kalıcı hız/dönüş doğruluğu ve konumlama için şart.
+9. Sonra: Pi kameraları sarı portlara, ilk raf taraması, gerçek depo tanımı (demo deposu gerçek robotta yanlış), telefondan sürüşün gerçek telefonda denenmesi.
 
 ## Ek (16 Kasım, Ömerhan'ın oturumu): konumlama, dal `ozellik/konumlama`
 
