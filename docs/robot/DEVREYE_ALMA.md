@@ -192,7 +192,7 @@ bluetoothctl
 
 1. **Cihazlar → Oyun kolu** yeşil olmalı. Aynı sayfadaki **Kol testi**'nde çubukları ve tuşları tek tek deneyin; ekranda doğru olanlar yanmalı.
    Yanlış tuşlar yanıyorsa **Ayarlar → Oyun kolu → Tuş düzeni**'ni değiştirin.
-2. Tuşlar: **L1 basılı** tutulurken sol çubuk ileri-geri, sol ya da sağ çubuğun sağ-solu dönüş. **L2** hassas kip, **○** acil dur, **OPTIONS** acil duruşu kaldırır, **✕** şimdi çek.
+2. Tuşlar: **L1 basılı** tutulurken sol çubuk ileri-geri, sağ çubuk dönüş; ok tuşları klavyedeki WASD gibi (ileri ile sağ birlikte: geniş yay). Hız, sürüş ekranındaki hız kipine uyar. **L2** hassas kip, **○** acil dur, **OPTIONS** acil duruşu kaldırır, **✕** şimdi çek.
 3. Tekerler havada: L1'i bırakınca robot durmalı. Kolu kapatınca (PS tuşuna 10 sn) robot 1 saniye içinde durmalı.
 4. Robota bağlı kol, arayüzden süren kişiden **önceliklidir**.
 

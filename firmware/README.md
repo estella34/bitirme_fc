@@ -147,7 +147,7 @@ Sıradaki adımlar (yön denetimi, en küçük PWM ayarı, bekçi testi): [docs/
 | Kart → Jetson | Anlamı |
 |---|---|
 | `ID depogoz-surus <sürüm> style=<n> enc=<0\|1> motors=<n>` | Açılışta ve `I`'ya yanıt |
-| `T <ms> <sol> <sağ> <encL> <encR> <mV> <bayrak>` | 20 Hz telemetri: uygulanan görev oranı, enkoder sayaçları, batarya, bayraklar |
+| `T <ms> <sol> <sağ> <encL> <encR> <mV> <bayrak> [<mA sol> <mA sağ> <tepe sol> <tepe sağ>]` | 20 Hz telemetri: uygulanan görev oranı, enkoder sayaçları, batarya, bayraklar. Son dört alan yalnız VNH5019'da (sürüm ≥ 1.1.0): kalkanın akım çıkışları A0/A1'den motor akımı (mA, ortalama ve aralıktaki tepe; ±%10–20) |
 | `OK <komut>` / `ERR <kod> <açıklama>` / `PONG` | Yanıtlar |
 
 Bayraklar (bit): 1 etkin · 2 bekçi tetiklendi · 4 acil stop girişi · 8 sürücü arızası.

@@ -62,6 +62,12 @@ struct Channel {
 // Kart yalnız 2 kanallıdır. Motor beslemesi (VIN) 5,5–24 V; dolu 6S batarya 25,2 V'tur.
 #define VNH_DIAG_LEFT  6
 #define VNH_DIAG_RIGHT 12
+// Akım ölçümü: VNH5019 kalkanı her motorun akımını A0 (M1, sol) ve A1 (M2, sağ) pinine
+// ~140 mV/A gerilim olarak verir. 10 bit ADC, 5 V: bir adım 5000/1023/0,14 ≈ 34,9 mA.
+// Okuma ±%10–20 sapabilir; akımın fırlayıp kesildiği anı görmek için yeterlidir.
+#define VNH_CS_LEFT A0
+#define VNH_CS_RIGHT A1
+#define VNH_CS_UA_PER_COUNT 34914UL
 const Channel CHANNELS[MOTOR_CHANNELS] = {
   {  2,  4,  9, false, false },   // SOL = M1:  INA, INB, PWM
   {  7,  8, 10, true,  false },   // SAĞ = M2:  INA, INB, PWM

@@ -16,7 +16,9 @@
 //     P                yoklama → PONG
 //   kart → Jetson
 //     ID depogoz-surus <sürüm> style=<n> enc=<0|1> motors=<n>
-//     T <ms> <sol> <sağ> <encL> <encR> <mV> <bayrak>     20 Hz
+//     T <ms> <sol> <sağ> <encL> <encR> <mV> <bayrak> [<mA sol> <mA sağ> <tepe sol> <tepe sağ>]
+//                      20 Hz. Akım alanları yalnız VNH5019'da: ortalama ve son telemetriden
+//                      beri görülen en yüksek değer (mA). Eski sunucu ilk 8 alanı okur.
 //     OK <komut> | ERR <kod> <açıklama> | PONG
 //   Bayraklar: 1 etkin · 2 bekçi tetiklendi · 4 acil stop girişi · 8 arıza
 //
@@ -29,7 +31,7 @@
 #include "config.h"
 
 #define FW_NAME "depogoz-surus"
-#define FW_VERSION "1.0.0"
+#define FW_VERSION "1.1.0"
 
 #if MOTOR_CHANNELS != 2 && MOTOR_CHANNELS != 4
 #error "MOTOR_CHANNELS 2 ya da 4 olmali"
@@ -352,6 +354,21 @@ static void readSerial() {
   }
 }
 
+#if DRIVER_STYLE == STYLE_VNH5019
+// Motor akımı (mA): her adımda okunur, yumuşatılır; telemetri aralığındaki tepe de tutulur.
+static uint32_t curAvg[2] = {0, 0};
+static uint32_t curPeak[2] = {0, 0};
+
+static void sampleCurrents() {
+  const uint8_t pins[2] = {VNH_CS_LEFT, VNH_CS_RIGHT};
+  for (uint8_t i = 0; i < 2; i++) {
+    uint32_t ma = ((uint32_t)analogRead(pins[i]) * VNH_CS_UA_PER_COUNT) / 1000UL;
+    curAvg[i] = (curAvg[i] * 3 + ma) / 4;  // ~40 ms'lik yumuşatma (PWM dalgalanması)
+    if (ma > curPeak[i]) curPeak[i] = ma;
+  }
+}
+#endif
+
 static void sendTelemetry(uint32_t now) {
   int32_t el, er;
   readEncoders(&el, &er);
@@ -360,10 +377,19 @@ static void sendTelemetry(uint32_t now) {
   if (watchdogTripped) flags |= FLAG_WATCHDOG;
   if (estopActive()) flags |= FLAG_ESTOP;
   if (fault) flags |= FLAG_FAULT;
-  char buf[80];
+  char buf[120];
+#if DRIVER_STYLE == STYLE_VNH5019
+  snprintf(buf, sizeof(buf), "T %lu %d %d %ld %ld %u %u %lu %lu %lu %lu", (unsigned long)now,
+           (int)applied[0], (int)applied[1], (long)el, (long)er,
+           (unsigned int)batteryMilliVolts(), (unsigned int)flags, (unsigned long)curAvg[0],
+           (unsigned long)curAvg[1], (unsigned long)curPeak[0], (unsigned long)curPeak[1]);
+  curPeak[0] = curAvg[0];
+  curPeak[1] = curAvg[1];
+#else
   snprintf(buf, sizeof(buf), "T %lu %d %d %ld %ld %u %u", (unsigned long)now, (int)applied[0],
            (int)applied[1], (long)el, (long)er, (unsigned int)batteryMilliVolts(),
            (unsigned int)flags);
+#endif
   sendLine(buf);
 }
 
@@ -421,6 +447,9 @@ void loop() {
       watchdogTripped = true;
     }
     fault = driverFault();
+#if DRIVER_STYLE == STYLE_VNH5019
+    sampleCurrents();
+#endif
     if (estopActive()) {
       stopNow();
     } else {

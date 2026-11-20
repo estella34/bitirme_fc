@@ -2310,6 +2310,9 @@ button.loctag:hover {
   height: 1px;
   background: rgba(255, 255, 255, 0.35);
 }
+.ck-amps {
+  color: #fbbf24;
+}
 .ck-tele-note {
   color: #6b7280;
   font: 10px var(--mono);
@@ -2479,7 +2482,7 @@ button.loctag:hover {
 }
 .dash-duty {
   display: grid;
-  grid-template-columns: 28px minmax(0, 1fr) 38px;
+  grid-template-columns: 28px minmax(0, 1fr) auto;
   align-items: center;
   gap: 8px;
   color: var(--muted);

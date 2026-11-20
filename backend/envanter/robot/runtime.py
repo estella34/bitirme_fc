@@ -57,6 +57,7 @@ from ..services.settings_store import store
 from ..services.telemetry import ingest_telemetry
 from .depth import DepthCamera, RealSenseDepth, SimDepth
 from .drive import Drive, DriveState, SerialDrive, SimDrive
+from .drivelog import DriveLog
 from .gamepad import GamepadReader, PadCommand
 from .kinematics import Chassis, body_velocity, clamp, integrate, mix, slew, wrap_angle
 from .lidar import Lidar, open_lidar
@@ -127,6 +128,7 @@ class RobotRuntime:
         # Robottaki kolun hız oranı: arayüzdeki hız kademesinden gelir (son seçen arayüz geçerli).
         # Sunucu yeniden başlayınca 1'e döner, yani kol yine en çok "Elle sürüş hızı" ile gider.
         self.pad_scale = 1.0
+        self._drive_log = DriveLog(get_settings().data_dir / "surus_kaydi.csv")
         self._holder: tuple[str, str, float] | None = None  # (istemci, kullanıcı, son komut)
         self._enc: tuple[int, int] | None = None
         self._sim_truth = True  # simülasyonda konum sanal dünyadan mı alınıyor
@@ -608,6 +610,21 @@ class RobotRuntime:
         self.mode = mode
         self._odometry(ds, dt)
         self._watch(ds, rc)
+        if not self.simulated and ds.connected:  # gerçek robotta teşhis kaydı
+            self._drive_log.write(
+                mode=mode,
+                source=self.source,
+                v=self.v,
+                w=self.w,
+                duty=(ds.left, ds.right),
+                current=ds.current,
+                peak=ds.current_peak,
+                level=safety.level,
+                front_m=safety.front_m,
+                fault=ds.fault,
+                watchdog=ds.watchdog,
+                enabled=ds.enabled,
+            )
         mission = self.missions.current()
         if mode in ("estop", "offline"):
             self.state = mode
@@ -760,6 +777,8 @@ class RobotRuntime:
             "depth": self.depth_xyz() is not None,
             "pad": self._pad().connected,
             "duty": [round(ds.left, 3), round(ds.right, 3)],
+            "current": [round(a, 2) for a in ds.current] if ds.current else None,
+            "current_peak": [round(a, 2) for a in ds.current_peak] if ds.current_peak else None,
             "mission": self.missions.current(),
             "limits": {"speed": rc.manual_speed_mps, "turn": rc.manual_turn_rps},
             "pad_scale": self.pad_scale,

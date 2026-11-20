@@ -89,6 +89,9 @@ class Telemetry:
     enc_right: int
     battery_v: float | None
     flags: int
+    # Motor akımı (A): ortalama ve son telemetriden beri tepe. Yalnız VNH5019 firmware ≥1.1.
+    current: tuple[float, float] | None = None
+    current_peak: tuple[float, float] | None = None
 
     @property
     def enabled(self) -> bool:
@@ -109,13 +112,16 @@ class Telemetry:
 
 def parse_telemetry(payload: str) -> Telemetry | None:
     parts = payload.split()
-    if len(parts) != 8 or parts[0] != "T":
+    if len(parts) not in (8, 12) or parts[0] != "T":
         return None
     try:
-        ms, left, right, el, er, mv, flags = (int(p) for p in parts[1:])
+        ms, left, right, el, er, mv, flags = (int(p) for p in parts[1:8])
+        amps = [int(p) / 1000 for p in parts[8:]]
     except ValueError:
         return None
     return Telemetry(
+        current=(amps[0], amps[1]) if amps else None,
+        current_peak=(amps[2], amps[3]) if amps else None,
         ms=ms,
         left=left / DUTY_SCALE,
         right=right / DUTY_SCALE,

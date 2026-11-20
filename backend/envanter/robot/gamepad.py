@@ -4,10 +4,11 @@ Neden evdev: JetPack 6 çekirdeğinde `joydev` yok, yani `/dev/input/js0` oluşm
 aygıtları (`/dev/input/eventN`) ise her zaman var. Ek paket gerekmez (yalnız `struct`,
 `fcntl`). Servis kullanıcısı `input` grubunda olmalıdır (jetson/depogoz.service bunu sağlar).
 
-Tuş düzeni (varsayılan "ds4" profili):
+Tuş düzeni:
   L1 (basılı tut)   hareket izni (ölü adam anahtarı)
   sol çubuk ↕       ileri / geri
-  sol ya da sağ çubuk ↔   dönüş (hangisi daha çok itildiyse; tek elle de sürülür)
+  sağ çubuk ↔       dönüş
+  ok tuşları        klavyedeki WASD gibi: ileri, geri, sola, sağa (birlikte: yay)
   L2                hassas kip (hız düşer)
   ○                 ACİL DUR (kilitlenir)
   OPTIONS           acil duruşu kaldır
@@ -40,6 +41,8 @@ EV_KEY, EV_ABS = 1, 3
 _EVENT = struct.Struct("llHHi")  # struct input_event (64 bit Linux): timeval, type, code, value
 _ABSINFO = struct.Struct("iiiiii")
 HEARTBEAT_TIMEOUT_S = 0.6
+# Ok tuşlarıyla ileri + dönüş: dönüş, yerinde dönüşün bu oranı (arayüzdeki klavyeyle aynı yay).
+DPAD_ARC = 0.45
 
 PROFILES: dict[str, dict[str, dict[str, int]]] = {
     # Linux oyun kolu düzeni: hid-sony (≥4.10), hid-playstation, xpad.
@@ -145,11 +148,14 @@ def pad_command(
     axes: dict[str, float], buttons: dict[str, bool], cfg: GamepadSettings
 ) -> PadCommand:
     """Adlı eksen/tuş durumundan sürüş isteği çıkarır (donanımsız, test edilebilir)."""
+    # Sol çubuk yalnız ileri-geri, sağ çubuk yalnız dönüş (20 Kasım 2026, Emre'nin isteği).
     forward = shape_axis(-axes.get("ly", 0.0), cfg.deadzone, cfg.expo)  # çubuk yukarı = eksi
-    # Dönüş sağ çubuktan ya da sol çubuğun sağ-solundan: hangisi daha çok itildiyse o.
-    # (Robotun başında sol çubuğu dört yöne kullanmak doğal geliyor; 19 Kasım 2026.)
-    rx, lx = axes.get("rx", 0.0), axes.get("lx", 0.0)
-    turn = shape_axis(-(rx if abs(rx) >= abs(lx) else lx), cfg.deadzone, cfg.expo)  # sağ = −ω
+    turn = shape_axis(-axes.get("rx", 0.0), cfg.deadzone, cfg.expo)  # sağa = saat yönü, −ω
+    # Ok tuşları klavyedeki WASD gibi: basılınca tam, ileri ile dönüş birlikteyse geniş yay.
+    hx, hy = axes.get("hat_x", 0.0), axes.get("hat_y", 0.0)
+    if abs(hx) > 0.5 or abs(hy) > 0.5:
+        forward = -float(round(hy))  # yukarı ok = eksi
+        turn = -float(round(hx)) * (DPAD_ARC if forward else 1.0)
     precision = buttons.get("l2", False) or axes.get("l2", -1.0) > 0.0
     if precision:
         forward *= cfg.precision_scale

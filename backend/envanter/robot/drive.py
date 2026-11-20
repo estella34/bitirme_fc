@@ -35,6 +35,8 @@ class DriveState:
     enc_left: int = 0
     enc_right: int = 0
     battery_v: float | None = None
+    current: tuple[float, float] | None = None  # motor akımı (A), mantıksal sol/sağ
+    current_peak: tuple[float, float] | None = None
     estop_input: bool = False
     watchdog: bool = False
     fault: bool = False
@@ -359,6 +361,11 @@ class SerialDrive:
                 s.left, s.right = left, right
                 s.enc_left, s.enc_right = int(enc_l), int(enc_r)
                 s.battery_v = tel.battery_v
+                if tel.current is not None and tel.current_peak is not None:
+                    # Akım işaretsizdir: yalnız sol/sağ eşlemesi uygulanır, ters çevirme değil.
+                    sw = self.cfg.swap_sides
+                    s.current = tel.current[::-1] if sw else tel.current
+                    s.current_peak = tel.current_peak[::-1] if sw else tel.current_peak
                 s.enabled, s.watchdog = tel.enabled, tel.watchdog
                 s.estop_input, s.fault = tel.estop, tel.fault
                 s.error = None

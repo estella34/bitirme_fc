@@ -133,6 +133,9 @@ export interface RobotState {
   mission?: MissionLive | null;
   limits?: { speed: number; turn: number };
   pad_scale?: number;
+  /** Motor akımı (A), sol/sağ: ortalama ve son telemetriden beri tepe. Eski firmware'de yok. */
+  current?: [number, number] | null;
+  current_peak?: [number, number] | null;
   warehouse_id?: number | null;
 }
 

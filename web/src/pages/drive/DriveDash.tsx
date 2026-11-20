@@ -35,7 +35,7 @@ export function SpeedSteps({
   );
 }
 
-function Gauge({ label, value }: { label: string; value: number }) {
+function Gauge({ label, value, amps }: { label: string; value: number; amps?: number | null }) {
   const pct = Math.min(100, Math.abs(value) * 100);
   return (
     <div className="dash-duty">
@@ -43,7 +43,10 @@ function Gauge({ label, value }: { label: string; value: number }) {
       <i>
         <i style={{ width: `${pct}%` }} className={pct >= 55 ? "is-high" : undefined} />
       </i>
-      <b>%{Math.round(pct)}</b>
+      <b>
+        %{Math.round(pct)}
+        {amps != null && <small> · {fmtNum(amps, 1)} A</small>}
+      </b>
     </div>
   );
 }
@@ -81,8 +84,8 @@ export function DriveDash({
         <span>Dönüş {fmtNum(((state?.w ?? 0) * 180) / Math.PI, 0)} °/s</span>
       </div>
       <div className="dash-power">
-        <Gauge label="Sol" value={duty[0]} />
-        <Gauge label="Sağ" value={duty[1]} />
+        <Gauge label="Sol" value={duty[0]} amps={state?.current?.[0]} />
+        <Gauge label="Sağ" value={duty[1]} amps={state?.current?.[1]} />
       </div>
       {canDrive ? (
         <>

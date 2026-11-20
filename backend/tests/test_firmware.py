@@ -136,7 +136,7 @@ def test_boot_banner_and_basic_replies(board):
     first = b.boot + b.lines(0.2)
     payload, ok = protocol.unframe(first[0])
     assert ok and protocol.parse_ident(payload) == {
-        "name": "depogoz-surus", "version": "1.0.0", "style": "1", "enc": "0", "motors": "2",
+        "name": "depogoz-surus", "version": "1.1.0", "style": "1", "enc": "0", "motors": "2",
     }  # fmt: skip
     assert all(protocol.unframe(x)[1] for x in first)  # her satırın sağlaması doğru
     b.send("P")
@@ -288,7 +288,7 @@ def test_real_driver_talks_to_real_firmware(board):
         while not (drive.state().connected and drive.state().enabled):
             assert time.monotonic() < end, drive.state()
             time.sleep(0.02)
-        assert drive.state().firmware == "depogoz-surus 1.0.0"
+        assert drive.state().firmware == "depogoz-surus 1.1.0"
         for _ in range(25):
             drive.set(0.6, 0.6)
             time.sleep(0.03)
@@ -325,6 +325,23 @@ def test_vnh5019_shield_pins_and_fault(board):
     b.lines(0.05)
     pins = b.pins()
     assert (pins["dig"][2], pins["dig"][4], pins["pwm"][9]) == (0, 0, 255)  # fren
+
+
+def test_vnh5019_reports_motor_current(board):
+    """VNH5019 akım çıkışları A0 (sol) ve A1 (sağ): ~140 mV/A → bir ADC adımı ≈ 34,9 mA."""
+    b = board("-DDRIVER_STYLE=4")
+    b.write(b"#set 6 1\n#set 12 1\n")
+    b.write(b"#adc 14 100\n#adc 15 20\n")  # A0 = 14, A1 = 15 (Uno pin numaraları)
+    t = b.telemetry(0.4)
+    assert t.current is not None and t.current_peak is not None
+    assert t.current[0] == pytest.approx(3.49, abs=0.05)  # 100 adım ≈ 3,49 A
+    assert t.current[1] == pytest.approx(0.70, abs=0.05)
+    assert t.current_peak[0] >= t.current[0] - 0.01
+
+
+def test_bts7960_telemetry_has_no_current_fields(board):
+    t = board().telemetry()
+    assert t.current is None and t.current_peak is None
 
 
 def test_driver_reenables_board_after_spontaneous_reset(board):

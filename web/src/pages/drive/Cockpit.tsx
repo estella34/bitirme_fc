@@ -236,7 +236,7 @@ function ProximityHud({
 }
 
 /** Çift yönlü dikey tork barı: yukarı ileri, aşağı geri; güç kesme sınırı kırmızı çizgi. */
-function TorqueBar({ label, value }: { label: string; value: number }) {
+function TorqueBar({ label, value, amps }: { label: string; value: number; amps?: number | null }) {
   const v = Math.max(-1, Math.min(1, value));
   const over = Math.abs(v) >= DUTY_LIMIT - 0.03;
   return (
@@ -254,6 +254,7 @@ function TorqueBar({ label, value }: { label: string; value: number }) {
       <small>
         {v < -0.005 ? "−" : ""}%{Math.round(Math.abs(v) * 100)}
       </small>
+      {amps != null && <small className="ck-amps">{fmtNum(amps, 1)} A</small>}
     </div>
   );
 }
@@ -511,8 +512,8 @@ export function Cockpit({
           {fmtNum(Math.abs(((state?.w ?? 0) * 180) / Math.PI), 0)} °/s
         </div>
         <div className="ck-torques" aria-label="Motor torku sol ve sağ">
-          <TorqueBar label="L" value={duty[0]} />
-          <TorqueBar label="R" value={duty[1]} />
+          <TorqueBar label="L" value={duty[0]} amps={state?.current?.[0]} />
+          <TorqueBar label="R" value={duty[1]} amps={state?.current?.[1]} />
         </div>
         <small className="ck-tele-note">kırmızı çizgi: %{Math.round(DUTY_LIMIT * 100)} güç sınırı</small>
       </div>

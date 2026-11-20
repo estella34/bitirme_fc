@@ -71,6 +71,10 @@ window.DEPOGOZ = {
   ],
 
   gunluk: [
+    { tarih: "2026-11-20", tur: "ilerleme", kisi: "Emre", asama: "I",
+      baslik: "Motor akımı ölçümü ve sürüş kaydı; PS4 kolunda ok tuşları",
+      metin: "Güç kesmesini ölçerek bulmak için firmware (1.1.0) VNH5019 kalkanının akım çıkışlarını (A0/A1, ~140 mV/A) okuyup telemetriye ekliyor; ek kablo gerekmiyor. Sunucu akımı arayüze veriyor (tork barlarında amper) ve gerçek robotta hareket varken saniyede 10 satırlık sürüş kaydı (surus_kaydi.csv) tutuyor. PS4 kolu: sol çubuk ileri-geri, sağ çubuk dönüş, ok tuşları WASD gibi. Firmware sanal kartta sınandı (100 ADC adımı ≈ 3,49 A); gerçek karta yükleme ve ölçüm robot başında yapılacak.",
+      etiketler: ["robot", "motor", "firmware", "kol"] },
     { tarih: "2026-11-20", tur: "sorun", kisi: "Emre", asama: "I",
       baslik: "Yerde ileri+sağ dönüşte güç kesiliyor gibi",
       metin: "Robot yerde ileri ve sağa birlikte sürülünce önce sağa dönüp sonra düz ve hafif sola gitti. Sürücü kartı arıza ya da sıfırlanma bildirmedi. Dış taraf motorları yayda daha çok güç ister ve yerde kayarak dönmek akımı artırır; havada %58 güçte görülen kesme ile aynı sebep (güç kaynağının akım sınırı) olası, doğrulanmadı. Ayarlara 'En yüksek motor gücü' eklendi: düşürülünce iki taraf aynı oranda kısılır, yay korunur. Telefonda sürüş sayfasının en üstüne 'Sürüşe başla' düğmesi kondu.",

@@ -242,17 +242,31 @@ def test_pad_profile_auto_follows_kernel_driver(tmp_path):
     assert kernel_driver("/dev/input/event9", str(tmp_path / "input")) is None
 
 
-def test_pad_turns_with_either_stick():
+def test_pad_left_stick_drives_right_stick_turns():
     from envanter.robot.gamepad import pad_command
 
     cfg = GamepadSettings()
     held = {"l1": True}
-    assert pad_command({"lx": 1.0}, held, cfg).w == pytest.approx(-1.0)  # sol çubuk sağa = sağa dön
-    assert pad_command({"rx": -1.0}, held, cfg).w == pytest.approx(1.0)
-    both = pad_command({"lx": 0.3, "rx": -1.0}, held, cfg)  # daha çok itilen kazanır
-    assert both.w == pytest.approx(1.0)
-    assert pad_command({"lx": 1.0}, {}, cfg).w == 0.0  # L1 yoksa hareket yok
+    assert pad_command({"lx": 1.0}, held, cfg).w == 0.0  # sol çubuğun sağ-solu artık dönmez
+    assert pad_command({"rx": -1.0}, held, cfg).w == pytest.approx(1.0)  # sağ çubuk sola = sola dön
+    assert pad_command({"ly": -1.0}, held, cfg).v == pytest.approx(1.0)
+    assert pad_command({"rx": 1.0}, {}, cfg).w == 0.0  # L1 yoksa hareket yok
 
+
+def test_pad_arrow_keys_drive_like_wasd():
+    from envanter.robot.gamepad import DPAD_ARC, pad_command
+
+    cfg = GamepadSettings()
+    held = {"l1": True}
+    up = pad_command({"hat_y": -1.0}, held, cfg)
+    assert (up.v, up.w) == (1.0, 0.0)
+    right = pad_command({"hat_x": 1.0}, held, cfg)  # yalnız sağ: yerinde tam dönüş
+    assert (right.v, right.w) == (0.0, -1.0)
+    arc = pad_command({"hat_x": 1.0, "hat_y": -1.0}, held, cfg)  # ileri + sağ: geniş yay
+    assert arc.v == 1.0 and arc.w == pytest.approx(-DPAD_ARC)
+    back = pad_command({"hat_y": 1.0, "ly": -1.0}, held, cfg)  # ok tuşu çubuğun önüne geçer
+    assert back.v == -1.0
+    assert pad_command({"hat_y": -1.0}, {}, cfg).v == 0.0  # ok tuşu da L1 ister
 
 
 def test_mix_respects_power_cap_and_keeps_curvature():
@@ -263,3 +277,29 @@ def test_mix_respects_power_cap_and_keeps_curvature():
     fl, fr = mix(0.25, -0.4, free)
     assert abs(left / right - fl / fr) < 1e-9  # aynı yay, daha yavaş
     assert mix(0.1, 0.0, capped) == mix(0.1, 0.0, free)  # sınırın altında değişmez
+
+
+def test_telemetry_parses_optional_motor_current():
+    old = protocol.parse_telemetry("T 1000 500 -500 0 0 0 1")
+    assert old is not None and old.current is None
+    new = protocol.parse_telemetry("T 1000 500 -500 0 0 0 1 3490 700 5200 900")
+    assert new is not None and new.current == (3.49, 0.7) and new.current_peak == (5.2, 0.9)
+    assert protocol.parse_telemetry("T 1000 500 -500 0 0 0 1 3490") is None
+
+
+def test_drive_log_writes_only_while_moving(tmp_path, monkeypatch):
+    from envanter.robot import drivelog
+
+    path = tmp_path / "surus_kaydi.csv"
+    log = drivelog.DriveLog(path)
+    base = dict(source=None, v=0.0, w=0.0, current=None, peak=None, level="clear", front_m=None,
+                fault=False, watchdog=False, enabled=True)  # fmt: skip
+    log.write(mode="idle", duty=(0.0, 0.0), **base)
+    assert not path.exists()  # dururken yazılmaz
+    log.write(mode="manual", duty=(0.4, 0.1), **{**base, "current": (3.2, 0.8), "peak": (5.0, 1.1)})
+    lines = path.read_text().splitlines()
+    assert lines[0].startswith("zaman,kip") and ",manual," in lines[1] and ",3.20,0.80,5.00,1.10," in lines[1]
+    monkeypatch.setattr(drivelog, "PERIOD_S", 0.0)
+    monkeypatch.setattr(drivelog, "MAX_BYTES", 10)
+    log.write(mode="manual", duty=(0.4, 0.1), **base)  # sınır aşıldı: eski dosya .1'e taşınır
+    assert path.with_suffix(".1.csv").exists()
