@@ -1,6 +1,22 @@
 // Bu dosya araclar/commitleri_guncelle.py tarafından üretilir; elle düzenlemeyin.
 window.DEPOGOZ_COMMITLER = [
   {
+    "kisa": "13db978",
+    "hash": "13db978315ec88a37f453ebd337dcd8ba5c2c249",
+    "yazar": "estella34",
+    "tarih": "2026-11-20T04:01:41+03:00",
+    "mesaj": "arayüz: tam ekran sürüş kipi ve kat planı gibi LiDAR görünümü",
+    "dosya": 9
+  },
+  {
+    "kisa": "ffa8d8a",
+    "hash": "ffa8d8af808a0d0c482f45bb5300ee01e5099426",
+    "yazar": "estella34",
+    "tarih": "2026-11-20T02:33:41+03:00",
+    "mesaj": "docs: commit listesi güncellendi",
+    "dosya": 1
+  },
+  {
     "kisa": "ff4dc1f",
     "hash": "ff4dc1f27a752340c250b5b3c96fb3c79662d3ff",
     "yazar": "estella34",
