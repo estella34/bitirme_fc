@@ -150,6 +150,8 @@ const Channel CHANNELS[MOTOR_CHANNELS] = {
 
 // Görev oranı rampası (binde/saniye). 2500: tam güce 0,4 saniyede çıkar.
 #define DEFAULT_RAMP_PER_S 2500
+// Yavaşlarken ve dururken rampa bu kat hızlı (2500 × 3: tam hızdan ~0,13 sn'de durur).
+#define DECEL_FACTOR 3
 
 // Bu kadar milisaniye M komutu gelmezse motorlar durur (bekçi).
 #define DEFAULT_TIMEOUT_MS 400

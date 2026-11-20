@@ -605,7 +605,10 @@ class RobotRuntime:
         else:
             # Yavaşlarken (özellikle engel önünde) ivme sınırı üç kat gevşer: çabuk durur.
             braking = abs(tv) < abs(self.v)
-            self.v = slew(self.v, tv, rc.accel_mps2 * (3.0 if braking else 1.0) * dt)
+            # Elle sürüşte bırakınca (hedef 0) daha da çabuk: robot "kaymaya" devam etmesin.
+            released = (mode == "manual" and tv == 0.0) or (manual is None and mode == "idle")
+            brake = 6.0 if released else 3.0
+            self.v = slew(self.v, tv, rc.accel_mps2 * (brake if braking else 1.0) * dt)
             self.w = slew(
                 self.w, tw, rc.turn_accel_rps2 * (2.0 if abs(tw) < abs(self.w) else 1.0) * dt
             )

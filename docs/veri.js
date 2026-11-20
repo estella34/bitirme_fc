@@ -72,6 +72,10 @@ window.DEPOGOZ = {
 
   gunluk: [
     { tarih: "2026-11-20", tur: "ilerleme", kisi: "Emre", asama: "I",
+      baslik: "Virajda yavaşlayıp tam dönme; bırakınca daha çabuk durma (firmware 1.2.0)",
+      metin: "Elle sürüş hızı 0,6'da klavyeyle ileri+dönüş neredeyse düz gidiyordu (sol/sağ güç %62/%100). Klavye ve kolun ok tuşlarında ileri+dönüş birlikteyse ileri hız %60'a inip dönüş tam veriliyor. Tuş bırakılınca ~0,5 sn süren gitmeye devam etme için firmware'de yavaşlama rampası 3 kat, sunucuda bırakınca fren ivmesi 6 kat hızlandırıldı. Robot 0,6 m/s ayarında tam güce çıkıyor; daha hızlı gidemiyorsa gerçek en yüksek hızı ölçülmeli.",
+      etiketler: ["sürüş", "firmware", "kol"] },
+    { tarih: "2026-11-20", tur: "ilerleme", kisi: "Emre", asama: "I",
       baslik: "Firmware 1.1.1 robotta doğrulandı; dönüş yayı keskinleştirildi",
       metin: "Düzeltilmiş firmware yüklendi: sol taraf %64,7 güçte artık 1,8 A çekiyor (önce 0,3 A'e düşüyordu); %58 üstünde güç kesmesi yok. Klavye ve kolun ok tuşlarıyla ileri+dönüş yerde fazla geniş kaldığı için tam gazdaki dönüş yerinde dönüşün %45'inden %65'ine çıkarıldı.",
       etiketler: ["firmware", "motor", "sürüş"] },

@@ -8,7 +8,7 @@ Tuş düzeni:
   L1 (basılı tut)   hareket izni (ölü adam anahtarı)
   sol çubuk ↕       ileri / geri
   sağ çubuk ↔       dönüş
-  ok tuşları        klavyedeki WASD gibi: ileri, geri, sola, sağa (birlikte: yay)
+  ok tuşları        klavyedeki WASD gibi: ileri, geri, sola, sağa (birlikte: virajda yavaşlayıp döner)
   L2                hassas kip (hız düşer)
   ○                 ACİL DUR (kilitlenir)
   OPTIONS           acil duruşu kaldır
@@ -41,8 +41,9 @@ EV_KEY, EV_ABS = 1, 3
 _EVENT = struct.Struct("llHHi")  # struct input_event (64 bit Linux): timeval, type, code, value
 _ABSINFO = struct.Struct("iiiiii")
 HEARTBEAT_TIMEOUT_S = 0.6
-# Ok tuşlarıyla ileri + dönüş: dönüş, yerinde dönüşün bu oranı (arayüzdeki klavyeyle aynı yay).
-DPAD_ARC = 0.65
+# Ok tuşlarıyla ileri + dönüş: araba gibi virajda yavaşla, tam dön. İleri hız bu orana iner,
+# dönüş tamdır; böylece hız ne olursa olsun yay belirgin kalır (arayüzdeki klavyeyle aynı).
+DPAD_TURN_SPEED = 0.6
 
 PROFILES: dict[str, dict[str, dict[str, int]]] = {
     # Linux oyun kolu düzeni: hid-sony (≥4.10), hid-playstation, xpad.
@@ -154,8 +155,8 @@ def pad_command(
     # Ok tuşları klavyedeki WASD gibi: basılınca tam, ileri ile dönüş birlikteyse geniş yay.
     hx, hy = axes.get("hat_x", 0.0), axes.get("hat_y", 0.0)
     if abs(hx) > 0.5 or abs(hy) > 0.5:
-        forward = -float(round(hy))  # yukarı ok = eksi
-        turn = -float(round(hx)) * (DPAD_ARC if forward else 1.0)
+        turn = -float(round(hx))
+        forward = -float(round(hy)) * (DPAD_TURN_SPEED if turn else 1.0)  # yukarı ok = eksi
     precision = buttons.get("l2", False) or axes.get("l2", -1.0) > 0.0
     if precision:
         forward *= cfg.precision_scale

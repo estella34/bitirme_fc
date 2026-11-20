@@ -254,7 +254,7 @@ def test_pad_left_stick_drives_right_stick_turns():
 
 
 def test_pad_arrow_keys_drive_like_wasd():
-    from envanter.robot.gamepad import DPAD_ARC, pad_command
+    from envanter.robot.gamepad import DPAD_TURN_SPEED, pad_command
 
     cfg = GamepadSettings()
     held = {"l1": True}
@@ -262,8 +262,8 @@ def test_pad_arrow_keys_drive_like_wasd():
     assert (up.v, up.w) == (1.0, 0.0)
     right = pad_command({"hat_x": 1.0}, held, cfg)  # yalnız sağ: yerinde tam dönüş
     assert (right.v, right.w) == (0.0, -1.0)
-    arc = pad_command({"hat_x": 1.0, "hat_y": -1.0}, held, cfg)  # ileri + sağ: geniş yay
-    assert arc.v == 1.0 and arc.w == pytest.approx(-DPAD_ARC)
+    arc = pad_command({"hat_x": 1.0, "hat_y": -1.0}, held, cfg)  # ileri + sağ: yavaşla, tam dön
+    assert arc.v == pytest.approx(DPAD_TURN_SPEED) and arc.w == -1.0
     back = pad_command({"hat_y": 1.0, "ly": -1.0}, held, cfg)  # ok tuşu çubuğun önüne geçer
     assert back.v == -1.0
     assert pad_command({"hat_y": -1.0}, {}, cfg).v == 0.0  # ok tuşu da L1 ister

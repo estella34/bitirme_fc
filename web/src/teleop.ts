@@ -22,12 +22,12 @@ const DEADZONE = 0.12;
 const EXPO = 0.45;
 const PRECISION = 0.3;
 /**
- * Araba gibi dönüş: ileri giderken dönüş hızı azaltılır, robot yay çizer. Tam gazda dönüş,
- * yerinde dönüşün %65'i kadardır (%45 yerde fazla geniş kaldı, 20 Kasım). Gaz yokken (yalnız
- * sağ ya da sol) yerinde tam döner.
+ * Klavyede ileri + dönüş: araba gibi virajda yavaşla, tam dön. İleri hız bu orana iner, dönüş
+ * tamdır. Dönüşü kısmak yüksek hızda yayı neredeyse düz yapıyordu (20 Kasım: 0,6 m/s'de sol/sağ
+ * güç %62/%100). Yalnız sağ ya da sol: yerinde tam dönüş. Dokunmatik kollar ve kol çubukları
+ * orantılıdır, ne kadar itilirse o kadar.
  */
-const ARC_BLEND = 0.35;
-const arc = (v: number, w: number) => w * (1 - ARC_BLEND * Math.min(1, Math.abs(v)));
+const TURN_SPEED = 0.6;
 
 export interface DriveInput {
   v: number; // [−1, 1] ileri +
@@ -155,8 +155,7 @@ export class Teleop {
     const pad = this.readPad();
     if (pad) return pad;
     if (this.stick.active) {
-      const { v, w } = this.stick;
-      return { v: v * this.scale, w: arc(v, w) * this.scale, deadman: true, source: "kumanda" };
+      return { v: this.stick.v * this.scale, w: this.stick.w * this.scale, deadman: true, source: "kumanda" };
     }
     let v = 0;
     let w = 0;
@@ -170,8 +169,8 @@ export class Teleop {
     if (v || w) {
       const slow = this.keys.has("ShiftLeft") || this.keys.has("ShiftRight") ? PRECISION : 1;
       return {
-        v: Math.sign(v) * this.scale * slow,
-        w: arc(Math.sign(v), Math.sign(w)) * this.scale * slow,
+        v: Math.sign(v) * (w ? TURN_SPEED : 1) * this.scale * slow,
+        w: Math.sign(w) * this.scale * slow,
         deadman: true,
         source: "klavye",
       };

@@ -136,7 +136,7 @@ def test_boot_banner_and_basic_replies(board):
     first = b.boot + b.lines(0.2)
     payload, ok = protocol.unframe(first[0])
     assert ok and protocol.parse_ident(payload) == {
-        "name": "depogoz-surus", "version": "1.1.1", "style": "1", "enc": "0", "motors": "2",
+        "name": "depogoz-surus", "version": "1.2.0", "style": "1", "enc": "0", "motors": "2",
     }  # fmt: skip
     assert all(protocol.unframe(x)[1] for x in first)  # her satırın sağlaması doğru
     b.send("P")
@@ -288,7 +288,7 @@ def test_real_driver_talks_to_real_firmware(board):
         while not (drive.state().connected and drive.state().enabled):
             assert time.monotonic() < end, drive.state()
             time.sleep(0.02)
-        assert drive.state().firmware == "depogoz-surus 1.1.1"
+        assert drive.state().firmware == "depogoz-surus 1.2.0"
         for _ in range(25):
             drive.set(0.6, 0.6)
             time.sleep(0.03)
@@ -325,6 +325,19 @@ def test_vnh5019_shield_pins_and_fault(board):
     b.lines(0.05)
     pins = b.pins()
     assert (pins["dig"][2], pins["dig"][4], pins["pwm"][9]) == (0, 0, 255)  # fren
+
+
+def test_ramp_down_is_faster_than_ramp_up(board):
+    """Bırakınca robot uzun süre gitmesin: sıfıra doğru rampa, kalkıştakinin 3 katı hızlı."""
+    b = board()
+    b.send("E 1")
+    for _ in range(6):
+        b.send("M 1000 1000")
+        t = b.telemetry(0.1)
+    assert t.left == 1.0
+    b.send("M 0 0")
+    t = b.telemetry(0.15)  # kalkış hızıyla (2500/sn) 0,15 sn'de en az 0,6'da olurdu
+    assert t.left < 0.35
 
 
 def test_pwm_20k_compare_value_does_not_overflow(board):

@@ -31,7 +31,7 @@
 #include "config.h"
 
 #define FW_NAME "depogoz-surus"
-#define FW_VERSION "1.1.1"
+#define FW_VERSION "1.2.0"
 
 #if MOTOR_CHANNELS != 2 && MOTOR_CHANNELS != 4
 #error "MOTOR_CHANNELS 2 ya da 4 olmali"
@@ -466,8 +466,13 @@ void loop() {
       if (step < 1) step = 1;
       for (uint8_t i = 0; i < 2; i++) {
         int32_t diff = (int32_t)target[i] - applied[i];
-        if (diff > step) diff = step;
-        if (diff < -step) diff = -step;
+        // Sıfıra doğru (yavaşlarken, dururken) rampa DECEL_FACTOR kat hızlı: tuş bırakılınca
+        // robot uzun süre gitmeye devam etmesin (20 Kasım: ~0,5 sn sürüyordu).
+        bool slowing = (target[i] == 0) || ((target[i] > 0) == (applied[i] > 0) &&
+                       abs(target[i]) < abs(applied[i]));
+        int32_t lim = slowing ? step * DECEL_FACTOR : step;
+        if (diff > lim) diff = lim;
+        if (diff < -lim) diff = -lim;
         applied[i] = (int16_t)(applied[i] + diff);
       }
       writeOutputs();
