@@ -1,6 +1,22 @@
 // Bu dosya araclar/commitleri_guncelle.py tarafından üretilir; elle düzenlemeyin.
 window.DEPOGOZ_COMMITLER = [
   {
+    "kisa": "10973d6",
+    "hash": "10973d6126b21f24b26989dff39e4e9cb5aa5a35",
+    "yazar": "estella34",
+    "tarih": "2026-11-20T14:54:57+03:00",
+    "mesaj": "arayüz: tam ekran sürüş endüstriyel kumanda paneli; kol hızı ekrandaki kipe uyar",
+    "dosya": 14
+  },
+  {
+    "kisa": "bd0ad35",
+    "hash": "bd0ad3538c7307d370837ba27ab3c19ee4db3c63",
+    "yazar": "estella34",
+    "tarih": "2026-11-20T14:42:41+03:00",
+    "mesaj": "docs: commit listesi güncellendi",
+    "dosya": 1
+  },
+  {
     "kisa": "faa0254",
     "hash": "faa0254fb23de93c8e61ed6754348d16876e6eca",
     "yazar": "estella34",
