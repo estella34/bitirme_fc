@@ -1,6 +1,22 @@
 // Bu dosya araclar/commitleri_guncelle.py tarafından üretilir; elle düzenlemeyin.
 window.DEPOGOZ_COMMITLER = [
   {
+    "kisa": "cc7d76e",
+    "hash": "cc7d76e4441bb5c604cc24a81aba514d66cb4104",
+    "yazar": "estella34",
+    "tarih": "2026-11-20T14:17:21+03:00",
+    "mesaj": "docs: modem OpenWrt'ye geçirildi, mavi port LAN'da; ağ düzeni",
+    "dosya": 4
+  },
+  {
+    "kisa": "f6ab0a8",
+    "hash": "f6ab0a888a3b61d2e475ccb1ef150584f604af13",
+    "yazar": "estella34",
+    "tarih": "2026-11-20T04:01:41+03:00",
+    "mesaj": "docs: commit listesi güncellendi",
+    "dosya": 1
+  },
+  {
     "kisa": "13db978",
     "hash": "13db978315ec88a37f453ebd337dcd8ba5c2c249",
     "yazar": "estella34",
