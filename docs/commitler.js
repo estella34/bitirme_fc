@@ -1,6 +1,22 @@
 // Bu dosya araclar/commitleri_guncelle.py tarafından üretilir; elle düzenlemeyin.
 window.DEPOGOZ_COMMITLER = [
   {
+    "kisa": "37bfb64",
+    "hash": "37bfb64337be3722830839df83c81c76182ce562",
+    "yazar": "estella34",
+    "tarih": "2026-11-20T14:27:42+03:00",
+    "mesaj": "docs: modemin 2.4 GHz Wi-Fi'ı açıldı",
+    "dosya": 2
+  },
+  {
+    "kisa": "c80d58d",
+    "hash": "c80d58d61f5052831016c8df084322466775e921",
+    "yazar": "estella34",
+    "tarih": "2026-11-20T14:17:21+03:00",
+    "mesaj": "docs: commit listesi güncellendi",
+    "dosya": 1
+  },
+  {
     "kisa": "cc7d76e",
     "hash": "cc7d76e4441bb5c604cc24a81aba514d66cb4104",
     "yazar": "estella34",
