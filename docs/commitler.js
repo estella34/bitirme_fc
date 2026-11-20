@@ -1,6 +1,22 @@
 // Bu dosya araclar/commitleri_guncelle.py tarafından üretilir; elle düzenlemeyin.
 window.DEPOGOZ_COMMITLER = [
   {
+    "kisa": "6aa5535",
+    "hash": "6aa5535822e6d980b6df87303c419436bae75895",
+    "yazar": "estella34",
+    "tarih": "2026-11-20T15:55:29+03:00",
+    "mesaj": "sürüş: ileri+dönüşte yay keskinleşti (tam gazda dönüş %45 → %65); firmware 1.1.1 robotta doğrulandı",
+    "dosya": 4
+  },
+  {
+    "kisa": "da073f1",
+    "hash": "da073f1c266d8a9c2e604755d8dd37b6447cd676",
+    "yazar": "estella34",
+    "tarih": "2026-11-20T15:50:47+03:00",
+    "mesaj": "docs: commit listesi güncellendi",
+    "dosya": 1
+  },
+  {
     "kisa": "5d4ead9",
     "hash": "5d4ead92676460e3f63da0dc4b49d230f7e11f0d",
     "yazar": "estella34",
