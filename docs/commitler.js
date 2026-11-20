@@ -1,6 +1,22 @@
 // Bu dosya araclar/commitleri_guncelle.py tarafından üretilir; elle düzenlemeyin.
 window.DEPOGOZ_COMMITLER = [
   {
+    "kisa": "5d4ead9",
+    "hash": "5d4ead92676460e3f63da0dc4b49d230f7e11f0d",
+    "yazar": "estella34",
+    "tarih": "2026-11-20T15:50:46+03:00",
+    "mesaj": "firmware: 20 kHz PWM hesabındaki 16 bit taşma düzeltildi (%58'de güç kesmesinin sebebi)",
+    "dosya": 9
+  },
+  {
+    "kisa": "2f7b1fd",
+    "hash": "2f7b1fd2a3204ab5898fc603ab30c74c3d68e7ad",
+    "yazar": "estella34",
+    "tarih": "2026-11-20T15:44:22+03:00",
+    "mesaj": "docs: commit listesi güncellendi",
+    "dosya": 1
+  },
+  {
     "kisa": "3762d97",
     "hash": "3762d9789178b46555766e277dee7360d51ba705",
     "yazar": "estella34",
