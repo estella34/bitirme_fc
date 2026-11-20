@@ -1,6 +1,22 @@
 // Bu dosya araclar/commitleri_guncelle.py tarafından üretilir; elle düzenlemeyin.
 window.DEPOGOZ_COMMITLER = [
   {
+    "kisa": "f06a6b1",
+    "hash": "f06a6b136533dd00f670d667351e0b308eea6e96",
+    "yazar": "estella34",
+    "tarih": "2026-11-20T22:42:58+03:00",
+    "mesaj": "docs: açık işler güncellendi; kalibrasyon ve Jetson'a kod gönderme rehbere eklendi",
+    "dosya": 3
+  },
+  {
+    "kisa": "749a124",
+    "hash": "749a1243a935e41a2105c93c682d69d0bbc7decf",
+    "yazar": "estella34",
+    "tarih": "2026-11-20T16:05:55+03:00",
+    "mesaj": "docs: commit listesi güncellendi",
+    "dosya": 1
+  },
+  {
     "kisa": "e6f6a3c",
     "hash": "e6f6a3c81d66975975932a6143332469d3f4bc12",
     "yazar": "estella34",
