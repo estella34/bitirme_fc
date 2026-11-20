@@ -63,6 +63,8 @@ export class Teleop {
   scale = 0.6;
   /** Ekran kumandasının o anki değeri; bileşen yazar. */
   stick: { v: number; w: number; active: boolean } = { v: 0, w: 0, active: false };
+  /** Bu arayüzden şu an sürülüyor mu (son gönderimde). Okumak yan etkisizdir. */
+  driving = false;
   onState: (s: TeleopState) => void = () => {};
   onStatus: (connected: boolean, error?: string) => void = () => {};
   onCapture: () => void = () => {};
@@ -185,8 +187,13 @@ export class Teleop {
 
   private tick = (): void => {
     const ws = this.ws;
-    if (!ws || ws.readyState !== WebSocket.OPEN) return;
+    if (!ws || ws.readyState !== WebSocket.OPEN) {
+      this.driving = false;
+      return;
+    }
+    // input() kol tuşlarının basılma anlarını tüketir (○ acil dur); yalnız burada çağrılır.
     const inp = this.input();
+    this.driving = inp.deadman && (Math.abs(inp.v) > 0.01 || Math.abs(inp.w) > 0.01);
     // Bırakıldıktan sonra bir kez "dur" yolla; boştayken hattı meşgul etme.
     if (!inp.deadman && !this.wasDeadman) return;
     this.wasDeadman = inp.deadman;

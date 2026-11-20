@@ -1882,6 +1882,295 @@ button.loctag:hover {
   border-radius: 8px;
   background: var(--bg);
 }
+.lidar-legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+  margin-top: 10px;
+  color: var(--muted);
+  font-size: 12px;
+}
+.lidar-legend span {
+  display: inline-block;
+  width: 14px;
+  height: 10px;
+  margin-left: 6px;
+  border-radius: 3px;
+}
+.lidar-legend span:first-child {
+  margin-left: 0;
+}
+.lg-floor {
+  background: var(--panel-3);
+}
+:root[data-theme="light"] .lg-floor {
+  background: var(--panel);
+  box-shadow: inset 0 0 0 1px var(--line-2);
+}
+.lg-wall {
+  height: 3px !important;
+  background: var(--st-observed);
+}
+.lg-unknown {
+  background: var(--bg);
+  box-shadow: inset 0 0 0 1px var(--line-2);
+}
+:root[data-theme="light"] .lg-unknown {
+  background: var(--line-2);
+}
+.drive-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 18px;
+}
+.drive-actions .switch-row {
+  margin: 0;
+}
+
+/* --- tam ekran sürüş (her temada karanlık: kamera görüntüsünün üstünde okunmalı) ---------- */
+.cockpit {
+  position: fixed;
+  inset: 0;
+  z-index: 900;
+  background: #04070c;
+  color: #e4ecf5;
+  overflow: hidden;
+}
+.ck-stage {
+  position: absolute;
+  inset: 0;
+}
+.ck-stage img,
+.ck-guides {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.ck-stage img {
+  image-rendering: auto;
+}
+.ck-msg {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  color: #8ea3bb;
+  font-size: 18px;
+}
+.ck-top {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 16px;
+  background: rgba(4, 7, 12, 0.72);
+}
+.ck-grow {
+  flex: 1;
+}
+.ck-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 34px;
+  padding: 0 12px;
+  border: 1px solid #2c4360;
+  border-radius: 8px;
+  background: #101a28;
+  color: #e4ecf5;
+  font: 500 13px var(--sans);
+  cursor: pointer;
+}
+.ck-btn:hover {
+  border-color: #5d7189;
+}
+.ck-btn:focus-visible {
+  outline: 2px solid #f2791c;
+  outline-offset: 2px;
+}
+.ck-btn kbd {
+  padding: 1px 5px;
+  border: 1px solid #2c4360;
+  border-radius: 4px;
+  color: #8ea3bb;
+  font: 11px var(--mono);
+}
+.ck-pill {
+  padding: 5px 10px;
+  border-radius: 999px;
+  background: #152234;
+  color: #b9c7d6;
+  font-size: 12px;
+}
+.ck-pill.is-ok {
+  color: #35d49a;
+}
+.ck-pill.is-bad {
+  color: #ff5c69;
+}
+.cockpit .seg {
+  background: #101a28;
+  border-color: #2c4360;
+}
+.cockpit .seg button {
+  color: #b9c7d6;
+}
+.ck-idle {
+  position: absolute;
+  top: 74px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: rgba(4, 7, 12, 0.8);
+  color: #b9c7d6;
+  font-size: 13px;
+}
+.ck-band {
+  position: absolute;
+  bottom: 22px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  padding: 10px 18px 12px;
+  border-radius: 12px;
+  background: rgba(4, 7, 12, 0.78);
+}
+.ck-band-bars {
+  display: flex;
+  gap: 5px;
+}
+.ck-band-bars i {
+  width: 34px;
+  height: 9px;
+  border-radius: 3px;
+  background: #22344a;
+  transition: background 0.15s;
+}
+.ck-band b {
+  font: 500 22px/1 var(--mono);
+}
+.ck-radar {
+  position: absolute;
+  left: 16px;
+  bottom: 16px;
+  width: clamp(200px, 22vw, 320px);
+  padding: 8px;
+  border-radius: 12px;
+  background: rgba(4, 7, 12, 0.85);
+}
+.ck-radar canvas {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  border-radius: 8px;
+}
+.ck-radar span {
+  display: block;
+  margin-top: 6px;
+  color: #8ea3bb;
+  font-size: 12px;
+}
+.ck-speed {
+  position: absolute;
+  right: 16px;
+  bottom: 16px;
+  display: grid;
+  gap: 8px;
+  min-width: 190px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: rgba(4, 7, 12, 0.85);
+}
+.ck-speed-v b {
+  font: 500 40px/1 var(--mono);
+}
+.ck-speed-v small {
+  margin-left: 6px;
+  color: #8ea3bb;
+  font-size: 13px;
+}
+.ck-speed-w {
+  color: #b9c7d6;
+  font-size: 13px;
+}
+.ck-duty {
+  display: grid;
+  gap: 5px;
+}
+.ck-duty > div {
+  display: grid;
+  grid-template-columns: 28px 1fr 38px;
+  align-items: center;
+  gap: 8px;
+  color: #8ea3bb;
+  font: 12px var(--mono);
+}
+.ck-duty > div > i {
+  height: 6px;
+  border-radius: 3px;
+  background: #22344a;
+  overflow: hidden;
+}
+.ck-duty > div > i > i {
+  display: block;
+  height: 100%;
+  background: #35d49a;
+}
+.ck-joy {
+  position: absolute;
+  right: 16px;
+  bottom: 200px;
+}
+.ck-joy:empty {
+  display: none;
+}
+@media (max-width: 760px) {
+  .ck-top {
+    padding: 8px 10px;
+    gap: 6px;
+  }
+  .ck-pill {
+    display: none;
+  }
+  .ck-radar {
+    width: 140px;
+    bottom: 100px;
+  }
+  .ck-speed {
+    top: 104px;
+    right: 10px;
+    bottom: auto;
+    min-width: 0;
+    padding: 8px 10px;
+  }
+  .ck-speed-v b {
+    font-size: 28px;
+  }
+  .ck-band {
+    bottom: 12px;
+    width: calc(100% - 32px);
+  }
+  .ck-band-bars i {
+    width: 22px;
+  }
+  .ck-joy {
+    right: 8px;
+    bottom: 96px;
+    transform: scale(0.8);
+    transform-origin: bottom right;
+  }
+}
 .control {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);

@@ -72,6 +72,10 @@ window.DEPOGOZ = {
 
   gunluk: [
     { tarih: "2026-11-20", tur: "ilerleme", kisi: "Emre", asama: "I",
+      baslik: "Tam ekran sürüş ve kat planı gibi LiDAR görünümü",
+      metin: "Sürüş ekranına tam ekran sürücü kipi eklendi: kamera tüm ekranı kaplar, üstünde robotun gövde kenarlarının önümüzdeki 2 m'de izleyeceği yol çizgileri (kamera montaj değerleriyle izdüşürülür), park sensörü gibi engel bandı, köşede çevre haritası, hız ve motor gücü. Klavyeden ya da robottaki koldan sürmeye başlayınca kendiliğinden açılır, 10 sn sürülmeyince ya da Esc ile kapanır; tarayıcının gerçek tam ekranı F ile. LiDAR artık nokta bulutu değil: görülen boş zemin açık renk, duvar ve engeller kalın çizgi, görülmeyen yer koyu. Simülasyonda masaüstü ve telefon boyutunda denendi; gerçek robotta denenmedi.",
+      etiketler: ["arayüz", "sürüş", "lidar"] },
+    { tarih: "2026-11-20", tur: "ilerleme", kisi: "Emre", asama: "I",
       baslik: "RealSense takıldı; ön görüş kare kare çekiliyor",
       metin: "RealSense D435 Jetson'da USB 3.2 ile tanındı, derinlik görüntüsü geldi (el yaklaşınca renk değişiyor). Sürüş sayfasındaki ön görüş Safari'de ara sıra siyah kalıyor, sayfa yenilenince geliyordu: akış kopunca tarayıcı hata bildirmiyordu. Görüntü artık saniyede ~6 kare tek tek çekiliyor, kopunca kendiliğinden geri geliyor. Aynı gün tekerler bir kez sol, bir kez sağ tarafta durdu; sürücü kartı arıza bildirmedi (gevşek kablo şüphesi, doğrulanmadı). Mac'in İnternet Paylaşımı takılınca Jetson'a Ethernet'ten ulaşılamadı; paylaşımı kapatıp açmak çözdü. Dört motorda enkoder var; VNH5019 A0–A1'i kullandığı için enkoder pinleri A2–A5'e taşınacak (sonraki iş).",
       etiketler: ["robot", "realsense", "arayüz"],

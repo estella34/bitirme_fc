@@ -6,21 +6,30 @@ import { attempt, useStore } from "../store";
 import { Teleop, type PadInfo } from "../teleop";
 import type { CameraInfo, MissionKind, TeleopState } from "../types";
 import { Badge, Button, Card, Field, NumberInput, Select, Switch, Tabs, useInterval } from "../ui";
+import { Cockpit, IDLE_CLOSE_MS, type CamMount } from "./drive/Cockpit";
+import { SurroundView } from "./drive/SurroundView";
+import { SAFETY_DEFAULT, type SafetyCfg } from "./drive/surroundings";
+import { useFrontFrame } from "./drive/useFrontFrame";
 
-interface SafetyCfg {
-  stop_distance_m: number;
-  slow_distance_m: number;
-  robot_width_m: number;
-  robot_length_m: number;
-  side_margin_m: number;
+const AUTO_KEY = "depogoz.drive.autoCockpit";
+const COARSE = typeof window !== "undefined" && window.matchMedia?.("(pointer: coarse)").matches;
+
+function readFlag(key: string, fallback: boolean): boolean {
+  try {
+    const v = localStorage.getItem(key);
+    return v == null ? fallback : v === "1";
+  } catch {
+    return fallback;
+  }
 }
-const SAFETY_DEFAULT: SafetyCfg = {
-  stop_distance_m: 0.35,
-  slow_distance_m: 0.9,
-  robot_width_m: 0.5,
-  robot_length_m: 0.65,
-  side_margin_m: 0.08,
-};
+
+function writeFlag(key: string, value: boolean): void {
+  try {
+    localStorage.setItem(key, value ? "1" : "0");
+  } catch {
+    /* gizli pencere: tercih bu oturumla sınırlı kalır */
+  }
+}
 
 /** Sürüş ve görev: robotu elle sürmek, çevresini görmek ve tarama görevlerini yönetmek. */
 export function DrivePage() {
@@ -32,7 +41,14 @@ export function DrivePage() {
   const [pad, setPad] = useState<PadInfo>({ available: true, connected: false, name: null });
   const [scale, setScale] = useState(0.6);
   const [safety, setSafety] = useState<SafetyCfg>(SAFETY_DEFAULT);
+  const [lidar, setLidar] = useState({ x: 0.25, y: 0 });
+  const [cam, setCam] = useState<CamMount>({ x: 0.3, y: 0, z: 0.2, pitch: 0 });
   const scan = useRef<number[]>([]);
+  const [cockpit, setCockpit] = useState(false);
+  const [autoCockpit, setAutoCockpit] = useState(() => readFlag(AUTO_KEY, true));
+  const [idleMs, setIdleMs] = useState(0);
+  const lastDrive = useRef(0);
+  const wasDriving = useRef(false);
 
   useEffect(() => {
     teleop.onState = (s) => {
@@ -48,7 +64,13 @@ export function DrivePage() {
     teleop.start();
     api
       .settings()
-      .then((b) => setSafety({ ...SAFETY_DEFAULT, ...(b.values.safety as Partial<SafetyCfg>) }))
+      .then((b) => {
+        setSafety({ ...SAFETY_DEFAULT, ...(b.values.safety as Partial<SafetyCfg>) });
+        const l = b.values.lidar as { x_m?: number; y_m?: number } | undefined;
+        if (l) setLidar({ x: l.x_m ?? 0.25, y: l.y_m ?? 0 });
+        const d = b.values.depth as { x_m?: number; y_m?: number; z_m?: number; pitch_deg?: number } | undefined;
+        if (d) setCam({ x: d.x_m ?? 0.3, y: d.y_m ?? 0, z: d.z_m ?? 0.2, pitch: d.pitch_deg ?? 0 });
+      })
       .catch(() => {});
     return () => teleop.stop();
   }, [teleop, toast]);
@@ -61,6 +83,29 @@ export function DrivePage() {
   const canDrive = can("operator");
   const mode = state?.mode ?? "offline";
   const busyElsewhere = !!state?.holder && !state.control;
+
+  // Sürmeye başlayınca tam ekran sürüşe geç; 10 sn sürülmeyince normal ekrana dön.
+  // Yalnız "başlama anı"nda açılır: Esc ile kapatıp sürmeye devam eden kişiyi geri sokmaz.
+  const latest = useRef(state);
+  latest.current = state;
+  useInterval(() => {
+    const s = latest.current;
+    const padDriving = s?.source === "kol" && (Math.abs(s.v ?? 0) > 0.01 || Math.abs(s.w ?? 0) > 0.03);
+    const driving = canDrive && (teleop.driving || padDriving);
+    const now = performance.now();
+    if (driving) {
+      lastDrive.current = now;
+      if (!wasDriving.current && autoCockpit) setCockpit(true);
+    }
+    wasDriving.current = driving;
+    const idle = driving ? 0 : now - lastDrive.current;
+    setIdleMs(idle);
+    if (cockpit && autoCockpit && idle >= IDLE_CLOSE_MS) setCockpit(false);
+  }, 150);
+  const openCockpit = () => {
+    lastDrive.current = performance.now();
+    setCockpit(true);
+  };
 
   return (
     <main className="page page-wide drive">
@@ -82,13 +127,47 @@ export function DrivePage() {
             )}
           </p>
         </div>
-        <EstopButton large />
+        <div className="drive-actions">
+          <Button onClick={openCockpit}>Tam ekran sür</Button>
+          <Switch
+            checked={autoCockpit}
+            onChange={(v) => {
+              setAutoCockpit(v);
+              writeFlag(AUTO_KEY, v);
+            }}
+            label="Sürünce tam ekrana geç"
+          />
+          <EstopButton large />
+        </div>
       </header>
 
+      {cockpit && (
+        <Cockpit
+          state={state}
+          link={link}
+          scan={scan}
+          safety={safety}
+          lidar={lidar}
+          cam={cam}
+          idleMs={autoCockpit ? idleMs : 0}
+          joystick={
+            canDrive && COARSE ? (
+              <Joystick teleop={teleop} disabled={!link.ok || mode === "estop" || mode === "offline"} />
+            ) : null
+          }
+          onClose={() => setCockpit(false)}
+        />
+      )}
+
       <div className="drive-grid">
-        <FrontView hasDepth={!!state?.depth} />
+        <FrontView hasDepth={!!state?.depth && !cockpit} />
         <Card className="lidar-card" title="LiDAR" aside={<SafetyBadge state={state} />}>
-          <LidarView scan={scan} state={state} safety={safety} />
+          <SurroundView className="lidar" scan={scan} state={state} safety={safety} lidar={lidar} range={5} originY={0.74} />
+          <p className="lidar-legend">
+            <span className="lg-floor" /> LiDAR'ın gördüğü boş zemin
+            <span className="lg-wall" /> duvar, raf, engel
+            <span className="lg-unknown" /> görülmeyen yer
+          </p>
         </Card>
         <CameraStrip />
         <Card className="control-card" title="Kumanda">
@@ -164,64 +243,6 @@ function SafetyBadge({ state }: { state: TeleopState | null }) {
   return <Badge tone="ok">Yol açık</Badge>;
 }
 
-/**
- * Ön kameradan kareleri tek tek çeker (saniyede ~6).
- *
- * Neden akış (multipart MJPEG) değil: kamera bir an kopunca ya da Wi-Fi takılınca akış biter,
- * Safari bunu hata olarak bildirmez ve görüntü sayfa yenilenene kadar siyah kalırdı. Kare kare
- * çekmede başarısız bir istek yalnız o kareyi kaçırır; sonraki istek görüntüyü geri getirir.
- */
-function useFrontFrame(view: "color" | "depth", enabled: boolean): { src: string | null; lost: boolean } {
-  const [src, setSrc] = useState<string | null>(null);
-  const [lost, setLost] = useState(false);
-  useEffect(() => {
-    if (!enabled) {
-      setSrc(null);
-      return;
-    }
-    let alive = true;
-    let url: string | null = null;
-    let misses = 0;
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    const tick = async () => {
-      let wait = 160;
-      if (document.hidden) {
-        wait = 1000; // sekme arkadayken kamera ve ağ boşuna yorulmasın
-      } else {
-        try {
-          const res = await fetch(`/api/robot/front.jpg?view=${view}&w=640`, {
-            credentials: "same-origin",
-            cache: "no-store",
-          });
-          if (!res.ok) throw new Error(String(res.status));
-          const next = URL.createObjectURL(await res.blob());
-          if (!alive) {
-            URL.revokeObjectURL(next);
-            return;
-          }
-          if (url) URL.revokeObjectURL(url);
-          url = next;
-          setSrc(next);
-          misses = 0;
-          setLost(false);
-        } catch {
-          misses += 1;
-          if (misses >= 6) setLost(true); // ~1 sn kare gelmedi
-          wait = misses >= 6 ? 1000 : 250;
-        }
-      }
-      if (alive) timer = setTimeout(tick, wait);
-    };
-    void tick();
-    return () => {
-      alive = false;
-      clearTimeout(timer);
-      if (url) URL.revokeObjectURL(url);
-    };
-  }, [view, enabled]);
-  return { src, lost };
-}
-
 function FrontView({ hasDepth }: { hasDepth: boolean }) {
   const [view, setView] = useState<"color" | "depth">("color");
   const { src, lost } = useFrontFrame(view, hasDepth);
@@ -257,142 +278,6 @@ function FrontView({ hasDepth }: { hasDepth: boolean }) {
       </div>
     </Card>
   );
-}
-
-/** Robotun çevresi, yukarıdan: LiDAR noktaları, koruma koridoru ve gövde. İleri yön yukarı. */
-function LidarView({
-  scan,
-  state,
-  safety,
-}: {
-  scan: { current: number[] };
-  state: TeleopState | null;
-  safety: SafetyCfg;
-}) {
-  const ref = useRef<HTMLCanvasElement>(null);
-  const latest = useRef({ state, safety });
-  latest.current = { state, safety };
-  const theme = useStore((s) => s.theme);
-
-  useEffect(() => {
-    const canvas = ref.current;
-    if (!canvas) return;
-    const ctx = canvas.getContext("2d")!;
-    let raf = 0;
-    const css = getComputedStyle(document.documentElement);
-    const col = (name: string) => css.getPropertyValue(name).trim();
-    const C = {
-      grid: col("--line"),
-      text: col("--faint"),
-      point: col("--st-observed"),
-      body: col("--rack"),
-      beam: col("--beam"),
-      bad: col("--st-conflict"),
-      warn: col("--st-unreadable"),
-    };
-
-    const draw = () => {
-      const { state: st, safety: cfg } = latest.current;
-      const dpr = window.devicePixelRatio || 1;
-      const w = canvas.clientWidth;
-      const h = canvas.clientHeight;
-      if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
-        canvas.width = Math.round(w * dpr);
-        canvas.height = Math.round(h * dpr);
-      }
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      ctx.clearRect(0, 0, w, h);
-      const range = 5; // gösterilen ileri mesafe (m)
-      const ppm = Math.min(w / (range * 1.6), (h * 0.8) / range);
-      const cx = w / 2;
-      const cy = h * 0.74;
-      const px = (x: number, y: number): [number, number] => [cx - y * ppm, cy - x * ppm]; // x ileri, y sol
-
-      ctx.lineWidth = 1;
-      ctx.font = "11px 'IBM Plex Mono', monospace";
-      ctx.fillStyle = C.text;
-      ctx.strokeStyle = C.grid;
-      for (let r = 1; r <= 6; r++) {
-        ctx.beginPath();
-        ctx.arc(cx, cy, r * ppm, 0, Math.PI * 2);
-        ctx.stroke();
-        ctx.fillText(`${r} m`, cx + 4, cy - r * ppm - 3);
-      }
-      ctx.beginPath();
-      ctx.moveTo(cx, 0);
-      ctx.lineTo(cx, h);
-      ctx.moveTo(0, cy);
-      ctx.lineTo(w, cy);
-      ctx.stroke();
-
-      // Koruma koridoru: gövde genişliği + pay; turuncu = yavaşlama, kırmızı = durma bölgesi.
-      const half = cfg.robot_width_m / 2 + cfg.side_margin_m;
-      const front = cfg.robot_length_m / 2;
-      const zone = (from: number, to: number, color: string, alpha: number) => {
-        const [x0, y0] = px(front + to, half);
-        const [x1, y1] = px(front + from, -half);
-        ctx.globalAlpha = alpha;
-        ctx.fillStyle = color;
-        ctx.fillRect(x0, y0, x1 - x0, y1 - y0);
-        ctx.globalAlpha = 1;
-      };
-      const level = st?.safety?.level;
-      zone(cfg.stop_distance_m, cfg.slow_distance_m, C.warn, level === "slow" ? 0.3 : 0.1);
-      zone(0, cfg.stop_distance_m, C.bad, level === "stop" ? 0.45 : 0.14);
-
-      // Noktalar
-      const pts = scan.current;
-      ctx.fillStyle = C.point;
-      for (let i = 0; i + 1 < pts.length; i += 2) {
-        const [sx, sy] = px(pts[i], pts[i + 1]);
-        const inStop =
-          Math.abs(pts[i + 1]) <= half && pts[i] > front && pts[i] - front <= cfg.slow_distance_m;
-        if (inStop) ctx.fillStyle = pts[i] - front <= cfg.stop_distance_m ? C.bad : C.warn;
-        ctx.fillRect(sx - 1.5, sy - 1.5, 3, 3);
-        if (inStop) ctx.fillStyle = C.point;
-      }
-
-      // Gövde ve yön oku
-      const [bx, by] = px(front, cfg.robot_width_m / 2);
-      ctx.fillStyle = C.body;
-      ctx.globalAlpha = 0.85;
-      ctx.fillRect(bx, by, cfg.robot_width_m * ppm, cfg.robot_length_m * ppm);
-      ctx.globalAlpha = 1;
-      ctx.fillStyle = C.beam;
-      ctx.beginPath();
-      const [tx, ty] = px(front + 0.14, 0);
-      ctx.moveTo(tx, ty);
-      ctx.lineTo(tx - 7, ty + 12);
-      ctx.lineTo(tx + 7, ty + 12);
-      ctx.fill();
-
-      // Hız vektörü: robotun bir saniye sonra varacağı yön
-      const v = st?.v ?? 0;
-      const wv = st?.w ?? 0;
-      if (Math.abs(v) > 0.01 || Math.abs(wv) > 0.02) {
-        ctx.strokeStyle = C.beam;
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-        ctx.moveTo(cx, cy);
-        let x = 0;
-        let y = 0;
-        let yaw = 0;
-        for (let i = 0; i < 20; i++) {
-          yaw += wv * 0.1;
-          x += v * 0.1 * Math.cos(yaw);
-          y += v * 0.1 * Math.sin(yaw);
-          const [qx, qy] = px(x, y);
-          ctx.lineTo(qx, qy);
-        }
-        ctx.stroke();
-      }
-      raf = requestAnimationFrame(draw);
-    };
-    raf = requestAnimationFrame(draw);
-    return () => cancelAnimationFrame(raf);
-  }, [scan, theme]);
-
-  return <canvas ref={ref} className="lidar" aria-label="LiDAR noktaları ve engel koruma bölgeleri, yukarıdan görünüm" />;
 }
 
 /** Ekran kumandası: basılı tutup sürükle; bırakınca robot durur. */

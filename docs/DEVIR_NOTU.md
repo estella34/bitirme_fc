@@ -35,6 +35,7 @@
 - Tekerler bir kez sol, bir kez sağ tarafta durdu, sonra düzeldi. Sürücü arızası, kart sıfırlanması ya da bekçi kaydı yok. Gevşek motor kablosu şüphesi var, doğrulanmadı.
 - Engel koruması **yeniden açık**, elle sürüşte de (0,25 m'de dur, 0,9 m'de yavaşla). LiDAR montaj değerleri hâlâ varsayılan. RealSense takıldıktan sonra robot önünde 0,24 m'de engel gördü; LiDAR kameranın kendisini ya da tutucusunu görüyor olabilir. Bu doğrulanmadı.
 - Mac'in İnternet Paylaşımı takılınca Jetson adres alıyor ama cevap vermiyor ("Host is down"). Paylaşımı kapatıp açmak çözdü.
+- **Tam ekran sürüş** (`web/src/pages/drive/`): sürmeye başlayınca açılır, 10 sn sürülmeyince ya da Esc ile kapanır; Sürüş sayfasında "Tam ekran sür" düğmesi ve "Sürünce tam ekrana geç" anahtarı var. Kamera üstündeki yol çizgileri Ayarlar → Derinlik kamerası montaj değerleriyle hesaplanır (ölçülmedi, varsayılan). LiDAR görünümü kat planı gibi: açık zemin = görülen boş alan, çizgi = duvar/engel, koyu = görülmeyen. Yalnız simülasyonda denendi; **Jetson'a yüklenmedi** (kapalıydı): açılınca `git merge --ff-only mac/main` + `npm run build`.
 - **Dört motorda enkoder var.** VNH5019 kalkanı A0–A1'i akım ölçümüne ayırdığı için `config.h`'deki enkoder pinleri (A1–A4) çakışıyor; A2–A5'e taşınmalı (sonraki iş, motor ve enkoder modeli öğrenilecek).
 
 **Açık kalanlar (sırayla):**
