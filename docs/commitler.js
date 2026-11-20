@@ -1,6 +1,22 @@
 // Bu dosya araclar/commitleri_guncelle.py tarafından üretilir; elle düzenlemeyin.
 window.DEPOGOZ_COMMITLER = [
   {
+    "kisa": "e6f6a3c",
+    "hash": "e6f6a3c81d66975975932a6143332469d3f4bc12",
+    "yazar": "estella34",
+    "tarih": "2026-11-20T16:05:55+03:00",
+    "mesaj": "sürüş: virajda yavaşla tam dön; bırakınca çabuk dur (firmware 1.2.0)",
+    "dosya": 9
+  },
+  {
+    "kisa": "94a504e",
+    "hash": "94a504e7a14568845ac0b2e95e6abcb8f2489da0",
+    "yazar": "estella34",
+    "tarih": "2026-11-20T15:55:29+03:00",
+    "mesaj": "docs: commit listesi güncellendi",
+    "dosya": 1
+  },
+  {
     "kisa": "6aa5535",
     "hash": "6aa5535822e6d980b6df87303c419436bae75895",
     "yazar": "estella34",
