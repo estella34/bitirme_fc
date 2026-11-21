@@ -1,6 +1,30 @@
 // Bu dosya araclar/commitleri_guncelle.py tarafından üretilir; elle düzenlemeyin.
 window.DEPOGOZ_COMMITLER = [
   {
+    "kisa": "0200ffd",
+    "hash": "0200ffd4fb086256f29ca0b567a35e6a3381abd2",
+    "yazar": "estella34",
+    "tarih": "2026-11-22T00:41:14+03:00",
+    "mesaj": "docs: ileri + dönüş yayı ve main'e alma devir notuna ve günlüğe işlendi",
+    "dosya": 2
+  },
+  {
+    "kisa": "80e9250",
+    "hash": "80e925075df8da28877aae6c7c414aa8e2d4a4a3",
+    "yazar": "estella34",
+    "tarih": "2026-11-22T00:38:40+03:00",
+    "mesaj": "sürüş: ileri + dönüş birlikte yay çizer, ikisi aynı anda başlar",
+    "dosya": 5
+  },
+  {
+    "kisa": "3685e05",
+    "hash": "3685e05c8895b8255a5700ebdc60b831df64c34d",
+    "yazar": "estella34",
+    "tarih": "2026-11-22T00:29:54+03:00",
+    "mesaj": "docs: commit listesi güncellendi",
+    "dosya": 1
+  },
+  {
     "kisa": "b9ccdb4",
     "hash": "b9ccdb487b02cd7895f2e54d7411250645b7d30c",
     "yazar": "estella34",
