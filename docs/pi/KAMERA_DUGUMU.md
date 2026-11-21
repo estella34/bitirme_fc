@@ -1,6 +1,7 @@
 # Kamera düğümü: Raspberry Pi 3 + Arducam IMX519
 
 > **Durum (16 Kasım 2026):** Ajan sahte kamerayla, gerçek HTTP üzerinden uçtan uca test edildi (ajan → kamera merkezi → kod çözme → mutabakat). **Gerçek Pi + IMX519 ile henüz denenmedi**; kurulum betiği de bir Pi'de hiç çalıştırılmadı. İlk denemede çıkan her farkı bu dosyaya işleyin.
+> **İlk Pi denemesi (21 Kasım):** `depogoz-pi1` (Pi 3 B, Debian 13 trixie). Kamera algılanmadı: sürücü `chip id 519` okuyamıyor (`error -5`). Güç hattı elle açılıp I2C taranınca kamera kartında odak motoru (0x0c) ve EEPROM (0x50) cevap verdi, görüntü yongası (0x1a) vermedi; kablo ve CSI girişi sağlam. Pi sürekli düşük gerilim bildirdi. Ayrıntı ve sıradaki adımlar: [DEVIR_NOTU.md](../DEVIR_NOTU.md) Ek 4.
 > İlgili kararlar: [K-009 ve K-011](../KARARLAR.md). Router ve ağ testi: [araclar/ag_testi](../../araclar/ag_testi/README.md).
 
 Dört raf kamerasının her biri kendi Raspberry Pi 3'üne CSI ile bağlıdır. Pi'ler Ethernet ile router'a, router Jetson'a bağlıdır. Her Pi'de tek dosyalık bir ajan çalışır ([pi/depogoz_cam.py](../../pi/depogoz_cam.py)): kamerayı açık tutar ve küçük bir HTTP arayüzü sunar. **Kod çözme Pi'de yapılmaz.** Jetson kareyi çeker, çözer ve envantere işler; Pi yalnız "ağ kamerası"dır.

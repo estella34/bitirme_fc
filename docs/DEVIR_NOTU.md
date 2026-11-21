@@ -1,9 +1,26 @@
-# Devir notu (son güncelleme 20 Kasım 2026)
+# Devir notu (son güncelleme 21 Kasım 2026)
 
 > Bu not, işi devralacak kişi ya da yapay zekâ içindir. **Önce bunu okuyun.**
 > Bu çalışma `ozellik/profesyonel-arayuz-robot` dalında yapıldı ve 16 Kasım'da kullanıcının isteğiyle **`main`'e alındı** (önce `main`'deki 15 Kasım belge güncellemeleri dala birleştirildi, sonra `main` ileri sarıldı). Yeni iş yine ayrı bir dalda yapılır; `main`'e almadan önce kullanıcıya sorun.
 
 **Tek cümleyle:** Girişli yeni arayüz, robot denetim katmanı (sürüş, engel koruması, görevler), simülasyon, Pi kamera ajanı ve sürüş kartı firmware'i yazıldı ve simülasyonda uçtan uca doğrulandı; **gerçek donanımda hiçbir şey denenmedi** ve sıradaki iş budur.
+
+## Ek 4 (21 Kasım): kabin görünümü, tek çubuklu kol, ilk Pi kamera denemesi
+
+**Kabin görünümü** (dal `ozellik/kabin-surus`, Jetson'a bu dal olarak gönderildi, `main`'e alınmadı):
+- "Sürüşe başla" artık kabin fotoğrafı üzerinde tam ekran sürüş açar (`web/src/pages/drive/Kabin.tsx`). Ön cam gerçek ön kamera (RealSense) ve fren eşikli yol çizgileri; dört ekran raf kameraları (dokununca elle taramada çeker); joystick (sürükle ya da W/A/S/D: yukarı gaz, aşağı fren, yanlar dönüş), yön seçici GERİ·N·İLERİ (Q/E; N'de yürümez, hareket hâlinde ters yöne geçilmez), hız düğmesi HASSAS·NORMAL·HIZLI (V), anahtar renkli/derinlik (L), mantar gerçek acil stop (acil duruştayken basmak kaldırır, operatör). Lambalar yalnız gösterge: STOP, ENGEL·DUR, ENGEL·YAVAŞ, LiDAR, HAZIR, BAĞLANTI.
+- Komutlar teleop'un ekran kumandası girişinden gider (`teleop.stick`); kabin açıkken teleop'un kendi W/A/S/D'si kapalıdır (`teleop.keyDrive`), Boşluk acil dur her zaman çalışır. Eski endüstriyel panel kabindeki "Panel" düğmesiyle açılır.
+- "Sürünce tam ekrana geç" ve 10 sn sonra kendiliğinden kapanma kaldırıldı: tam ekran yalnız düğmeyle açılır.
+- Katmanlar `prototipler/kokpit/katmanlar.py` ile kabin fotoğrafından üretilir (README orada).
+- **Kol tek çubuk:** robottaki (Jetson, `gamepad.py`) ve tarayıcıdaki kolda sağ çubuk kullanılmaz; sol çubuk hem ileri-geri hem dönüş. L1 ölü adam anahtarı aynen.
+- Doğrulanan: simülasyonda (Mac) kabinden sürüş, N kilidi, bırakınca durma, acil stop ve kaldırma, Panel'e geçiş, Esc. 218 test geçti; kol testleri Jetson'da Python 3.10'da da geçti. Jetson'da arayüz derlendi ve servis ediliyor.
+- **Doğrulanmadı:** kabinden gerçek robotu sürmek, gerçek RealSense görüntüsünün ön cama oturuşu, gerçek telefonda dokunmatik joystick, tek çubuklu kolun robotta denenmesi (Jetson'da `sudo systemctl restart depogoz` gerekir; sunucu 20 Kasım'dan beri açıktı).
+
+**İlk Pi kamera denemesi** (`depogoz-pi1`, Raspberry Pi 3 B, Debian 13 trixie, kullanıcı `depogoz`, Mac'e USB-Ethernet ile):
+- `config.txt`'de `camera_auto_detect=0` + `dtoverlay=imx519` vardı; kamera **görünmüyor**: `imx519 10-001a: failed to read chip id 519, error -5`.
+- Kameranın güç hattı elle açılıp I2C taranınca kartta **odak motoru (0x0c) ve EEPROM (0x50) cevap veriyor, görüntü yongası (0x1a) vermiyor**. Yani kablo ve Pi'nin CSI girişi çalışıyor; sorun kamera kartında ya da beslemesinde.
+- Her açılışta **düşük gerilim** (`throttled=0x50005`); iki şarj aleti ve Mac USB'si yetmedi, deneme sırasında Pi bir kez çöktü. Önce 5,1 V / 2,5 A+ kaynakla yeniden denenmeli; düzelmezse kamera başka Pi'de (ya da başka kamera bu Pi'de) denenerek ayrılmalı.
+- Pi'de `picamera2`, `pillow`, `numpy`, `rpicam-apps` kurulu; `pi/` klasörü `~/depogoz-pi`'ye kopyalandı, ajan **kurulmadı** (Pi'nin interneti yoktu, `kur.sh` `apt-get update` ile başlıyor).
 
 ## Ek 3 (19 Kasım, Emre robotun başında): ilk donanım denemesi
 
@@ -167,6 +184,8 @@ Eski "Demo taramayı başlat" kaldırıldı; yerine simülasyon kipi ve **Genel 
 - Hokuyo ve RPLIDAR sürücüleri yalnız protokolü konuşan sahte cihazlara karşı test edildi. LiDAR başka bir üreticininse sürücüsü yok.
 - Koridor taraması gerçek (açık çerçeveli) rafta denenmedi; simülasyonda raflar dolu gövdedir.
 - Arayüz Jetson'daki tarayıcıda ve gerçek kameralarla denenmedi.
+- Kabin görünümüyle gerçek robot sürülmedi; tek çubuklu kol robotta denenmedi (Ek 4).
+- Pi'de IMX519 görüntü yongası I2C'den cevap vermiyor; kamera ajanı Pi'ye kurulmadı (Ek 4).
 - Gerçek robotta konum **açık çevrim tahmindir** (enkoder yok): dijital ikizdeki robot simgesi kayar; operatör "Konumu ayarla" ile düzeltir. Tam tur gerçek robotta bilerek kapalıdır.
 
 ## Kalan işler (sırayla)

@@ -24,7 +24,7 @@ window.DEPOGOZ = {
     ekip: ["Emre Erçin", "Ömerhan Sancak"],
     // GitHub deposu "kullanici/depo" biçiminde. Boş bırakılırsa bağlantılar gizlenir.
     github: "estella34/bitirme_fc",
-    sonGuncelleme: "2026-11-20"
+    sonGuncelleme: "2026-11-21"
   },
 
   asamalar: [
@@ -71,6 +71,14 @@ window.DEPOGOZ = {
   ],
 
   gunluk: [
+    { tarih: "2026-11-21", tur: "ilerleme", kisi: "Ekip", asama: "I",
+      baslik: "Kabin görünümü canlıya alındı; kol tek sol çubukla sürüyor",
+      metin: "Tam ekran sürüş artık forklift kabini fotoğrafı üzerinde: ön cam gerçek ön kamera ve fren eşikli yol çizgileri, dört ekran raf kameraları, joystick, yön seçici (GERİ·N·İLERİ), hız düğmesi ve mantar acil stop gerçek komut gönderiyor. Hareketli parçalar fotoğraftan ayrı katman olarak kesildi (prototipler/kokpit). Sürmeye başlayınca tam ekrana kendiliğinden geçme kaldırıldı. Robottaki kolda sağ çubuk kullanılmıyor; sol çubuk hem ileri-geri hem dönüş. Simülasyonda denendi; gerçek robotta henüz sürülmedi.",
+      etiketler: ["arayüz", "sürüş", "kol"] },
+    { tarih: "2026-11-21", tur: "sorun", kisi: "Ekip", asama: "I",
+      baslik: "İlk Pi kamera denemesi: IMX519 görüntü yongası cevap vermiyor",
+      metin: "depogoz-pi1'de (Pi 3 B, Debian 13) kamera algılanmadı. I2C taramasında kamera kartının odak motoru ve EEPROM'u cevap verdi, görüntü yongası vermedi: kablo ve CSI girişi sağlam, sorun kamerada ya da beslemesinde. Pi her açılışta düşük gerilim bildirdi; önce 5,1 V / 2,5 A kaynakla yeniden denenecek, sonra kamera başka Pi'de denenecek.",
+      etiketler: ["kamera", "pi", "güç"] },
     { tarih: "2026-11-20", tur: "ilerleme", kisi: "Emre", asama: "I",
       baslik: "Günün özeti ve sıradaki işler belgelendi",
       metin: "Devir notundaki açık işler listesi güncellendi (şasi kalibrasyonu, hayalet engel, kolda iki çubuk, enkoderler, Pi kameraları). Devreye alma rehberine iz genişliği ve teker çapının nasıl ölçüleceği, hangi sürüş ayarlarına dokunulmayacağı ve Jetson'a kodun Mac'ten nasıl gönderileceği eklendi.",
