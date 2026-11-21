@@ -1,6 +1,30 @@
 // Bu dosya araclar/commitleri_guncelle.py tarafından üretilir; elle düzenlemeyin.
 window.DEPOGOZ_COMMITLER = [
   {
+    "kisa": "b9ccdb4",
+    "hash": "b9ccdb487b02cd7895f2e54d7411250645b7d30c",
+    "yazar": "estella34",
+    "tarih": "2026-11-22T00:29:54+03:00",
+    "mesaj": "docs: hassas kip ve yol çizgisi metreleri devir notuna ve günlüğe işlendi",
+    "dosya": 2
+  },
+  {
+    "kisa": "44ca9e8",
+    "hash": "44ca9e828a485f2ea6bdd31bac12caa30c1fb48a",
+    "yazar": "estella34",
+    "tarih": "2026-11-22T00:29:40+03:00",
+    "mesaj": "sürüş: hassas kip en küçük hareket, yol çizgilerinde metreler, bükülme titremesi giderildi",
+    "dosya": 4
+  },
+  {
+    "kisa": "5fafc60",
+    "hash": "5fafc60da8a342cb5013634234561015ecc9b7e7",
+    "yazar": "estella34",
+    "tarih": "2026-11-22T00:16:05+03:00",
+    "mesaj": "docs: commit listesi güncellendi",
+    "dosya": 1
+  },
+  {
     "kisa": "54de634",
     "hash": "54de6342a7eb3914efcf7285c930bfbf400b37e9",
     "yazar": "estella34",
