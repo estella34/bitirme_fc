@@ -72,6 +72,10 @@ window.DEPOGOZ = {
 
   gunluk: [
     { tarih: "2026-11-21", tur: "ilerleme", kisi: "Ekip", asama: "I",
+      baslik: "Kabin: geri yönü, renkli yol çizgileri, yan cam perdesi, 15 kare/sn ön görüş",
+      metin: "Joystick aşağı artık seçili yönün tersine gidiyor (İLERİ'de geri); hareket hâlinde yön yalnız N'e alınabiliyor. Ön camda kırmızı/sarı/yeşil, dönüşe göre bükülen yol çizgileri; yan camlar karartma perdesiyle kapatıldı; üst bilgi şeridi belirginleştirildi. Ön görüş ~6 kare/sn'den ~15'e çıkarıldı: RealSense renkli karesi her gelişte saklanıyor, engel koruması yine ~6 Hz.",
+      etiketler: ["arayüz", "sürüş", "kamera"] },
+    { tarih: "2026-11-21", tur: "ilerleme", kisi: "Ekip", asama: "I",
       baslik: "Kabin görünümü canlıya alındı; kol tek sol çubukla sürüyor",
       metin: "Tam ekran sürüş artık forklift kabini fotoğrafı üzerinde: ön cam gerçek ön kamera ve fren eşikli yol çizgileri, dört ekran raf kameraları, joystick, yön seçici (GERİ·N·İLERİ), hız düğmesi ve mantar acil stop gerçek komut gönderiyor. Hareketli parçalar fotoğraftan ayrı katman olarak kesildi (prototipler/kokpit). Sürmeye başlayınca tam ekrana kendiliğinden geçme kaldırıldı. Robottaki kolda sağ çubuk kullanılmıyor; sol çubuk hem ileri-geri hem dönüş. Simülasyonda denendi; gerçek robotta henüz sürülmedi.",
       etiketler: ["arayüz", "sürüş", "kol"] },
