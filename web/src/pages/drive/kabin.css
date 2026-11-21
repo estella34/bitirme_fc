@@ -108,20 +108,14 @@
 }
 .kb-osd-ust {
   position: absolute;
-  left: 160px;
-  right: 160px;
-  top: 150px;
+  left: 190px;
+  right: 190px;
+  top: 165px;
   display: flex;
   justify-content: space-between;
   align-items: center;
   gap: 18px;
-  padding: 12px 20px;
-  font-size: 28px;
-  font-weight: 700;
-  background: rgba(6, 9, 8, 0.74);
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  border-radius: 10px;
-  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
+  font-size: 22px;
 }
 .kb-canli {
   display: flex;
@@ -129,8 +123,8 @@
   gap: 10px;
 }
 .kb-rec {
-  width: 16px;
-  height: 16px;
+  width: 12px;
+  height: 12px;
   border-radius: 50%;
   background: #ff4433;
   box-shadow: 0 0 8px #ff4433;
@@ -142,22 +136,15 @@
   animation: none;
 }
 .kb-etiket {
-  font-size: 25px;
-  font-weight: 700;
-  padding: 4px 12px;
-  border: 2px solid rgba(255, 255, 255, 0.45);
-  border-radius: 6px;
+  font-size: 18px;
+  padding: 2px 8px;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  border-radius: 3px;
   white-space: nowrap;
 }
-.kb-etiket.is-ok {
-  color: #08130c;
-  background: #57e08a;
-  border-color: #57e08a;
-  text-shadow: none;
-}
 .kb-etiket.is-dim {
-  color: #e2e7df;
-  border-color: rgba(255, 255, 255, 0.28);
+  color: #c9cfc6;
+  border-color: rgba(255, 255, 255, 0.18);
 }
 .kb-etiket.is-warn {
   color: #ffd27a;
@@ -578,7 +565,7 @@
   }
 }
 
-/* ---------- yol çizgileri ve yan cam perdesi ---------- */
+/* ---------- yol çizgileri ---------- */
 .kb-yol {
   position: absolute;
   inset: 0;
@@ -602,12 +589,4 @@
   color: #ffd27a;
   background: rgba(6, 9, 8, 0.7);
   border-radius: 6px;
-}
-.kb-perde {
-  position: absolute;
-  left: 0;
-  top: 0;
-  width: 2752px;
-  height: 1536px;
-  pointer-events: none;
 }

@@ -250,6 +250,26 @@ for i, k in enumerate(KESITLER):
     serit.paste(p.transpose(Image.FLIP_LEFT_RIGHT), (400, 0))
     serit.save(CIKTI / f"kam-{i}.jpg", quality=84)
 
+# ---------------------------------------------------------------- yan camlar: koyu film
+# Yanlara bakan canlı görüntü yok; camlar dışarısı seçilmeyecek kadar karartılır. Yalnız cam
+# alanı (direk iç kenarı ve kapı eşiği ölçüldü) işlenir; çerçeve ve panele taşmaz.
+YAN_CAMLAR = [
+    [(0, 0), (371, 0), (578, 936), (0, 1367)],
+    [(2306, 0), (2752, 0), (2752, 1383), (2206, 960), (2197, 860)],
+]
+yy, xx = np.mgrid[0:H, 0:W].astype(np.float32)
+for i, cam in enumerate(YAN_CAMLAR):
+    m = daralt(cokgen(cam), 2)
+    yum = np.asarray(Image.fromarray(m.astype(np.uint8) * 255).filter(ImageFilter.GaussianBlur(1.5))).astype(np.float32)[..., None] / 255
+    x0, y0, x1, y1 = bbox(m, 4)
+    parca = ZEMIN[y0:y1, x0:x1]
+    # dışarısı seçilmez (%1,5 parlaklık); üstte hafif yansıma, camın köşegeninde ince parıltı
+    ust = (1 - (yy[y0:y1, x0:x1] / 1400)).clip(0, 1)[..., None] * 9
+    kosegen = xx[y0:y1, x0:x1] * (1 if i == 0 else -1) + yy[y0:y1, x0:x1] * 0.45
+    parilti = np.exp(-(((kosegen - kosegen.mean()) / 60) ** 2))[..., None] * 6
+    koyu = parca * 0.015 + np.array([7, 9, 9], dtype=np.float32) + ust + parilti
+    ZEMIN[y0:y1, x0:x1] = parca * (1 - yum[y0:y1, x0:x1]) + koyu * yum[y0:y1, x0:x1]
+
 Image.fromarray(np.clip(ZEMIN, 0, 255).astype(np.uint8)).save(CIKTI / "zemin.jpg", quality=84, optimize=True, progressive=True)
 (CIKTI / "yerlesim.json").write_text(json.dumps(yer, ensure_ascii=False, indent=1))
 print("tamam:", ", ".join(sorted(p.name for p in CIKTI.iterdir())))

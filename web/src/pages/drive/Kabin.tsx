@@ -5,7 +5,7 @@
  * gerçek bir işe bağlıdır:
  *   ön cam        robotun ön kamerası (RealSense), dönüşe göre bükülen renkli yol çizgileri
  *                 (kırmızı: dur, sarı: yavaşla eşiği), ekran bilgileri
- *   yan camlar    karartma perdesi (yanlara bakan canlı görüntü yok)
+ *   yan camlar    koyu film: yanlara bakan canlı görüntü yok (katmanlar.py zemine işler)
  *   dört ekran    raf kameraları (Pi); dokununca elle taramada "şimdi çek"
  *   joystick      sürükle ya da W/A/S/D: yukarı seçili yöne, aşağı tersine gider; yanlar dönüş
  *                 (İLERİ'de aşağı = geri, GERİ'de aşağı = ileri; tek çubuk)
@@ -59,12 +59,6 @@ const ONCAM = (() => {
   const clip = `polygon(${Y.oncam.map((p) => `${(((p[0] - x) / w) * 100).toFixed(3)}% ${(((p[1] - y) / h) * 100).toFixed(3)}%`).join(",")})`;
   return { x, y, w, h, clip };
 })();
-
-// Yan camların fotoğraftaki sınırları (direk iç kenarı ve kapı eşiği ölçüldü; prototipler/kokpit).
-const PERDELER: [number, number][][] = [
-  [[0, 0], [373, 0], [582, 940], [0, 1371]],
-  [[2380, 0], [2752, 0], [2752, 1381], [2198, 952]],
-];
 
 type Kutu = { x: number; y: number; w: number; h: number };
 const kutu = (b: Kutu) => ({ left: b.x, top: b.y, width: b.w, height: b.h });
@@ -592,39 +586,6 @@ export function Kabin({
           <div className="kb-tuval" ref={tuval}>
             <img className="kb-zemin" src={`${IMG}zemin.jpg`} alt="" draggable={false} />
 
-            {/* yan camlar: yanlara bakan canlı görüntü yok; karartma perdesi */}
-            <svg className="kb-perde" viewBox={`0 0 ${FW} ${FH}`} aria-hidden="true">
-              <defs>
-                <pattern id="kb-perde-doku" width="6" height="6" patternUnits="userSpaceOnUse">
-                  <rect width="6" height="6" fill="#121514" />
-                  <circle cx="1.5" cy="1.5" r="0.9" fill="#1b1f1d" />
-                  <circle cx="4.5" cy="4.5" r="0.9" fill="#0c0e0d" />
-                </pattern>
-                <linearGradient id="kb-perde-isik" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0" stopColor="#ffffff" stopOpacity="0.07" />
-                  <stop offset="0.55" stopColor="#ffffff" stopOpacity="0.015" />
-                  <stop offset="1" stopColor="#000000" stopOpacity="0.35" />
-                </linearGradient>
-                <linearGradient id="kb-perde-parlak" x1="0" y1="0" x2="1" y2="1">
-                  <stop offset="0" stopColor="#ffffff" stopOpacity="0" />
-                  <stop offset="0.48" stopColor="#ffffff" stopOpacity="0" />
-                  <stop offset="0.5" stopColor="#ffffff" stopOpacity="0.05" />
-                  <stop offset="0.56" stopColor="#ffffff" stopOpacity="0" />
-                </linearGradient>
-              </defs>
-              {PERDELER.map((p, i) => {
-                const pts = p.map((q) => q.join(",")).join(" ");
-                return (
-                  <g key={i}>
-                    <polygon points={pts} fill="url(#kb-perde-doku)" />
-                    <polygon points={pts} fill="url(#kb-perde-isik)" />
-                    <polygon points={pts} fill="url(#kb-perde-parlak)" />
-                    <polygon points={pts} fill="none" stroke="#050606" strokeWidth={6} strokeLinejoin="round" />
-                  </g>
-                );
-              })}
-            </svg>
-
             {/* ön cam = ön kamera ekranı */}
             <div className="kb-oncam" style={{ ...kutu(ONCAM), clipPath: ONCAM.clip }}>
               {goruntuVar ? (
@@ -645,7 +606,7 @@ export function Kabin({
                     <i className={goruntuVar ? "kb-rec" : "kb-rec is-off"} />
                     {derinlik ? "DERİNLİK" : "ÖN KAMERA"} · {goruntuVar ? `${fps || "…"} FPS` : "YOK"}
                   </span>
-                  <span className={`kb-etiket${estop || mode === "offline" ? " is-bad" : " is-ok"}`}>{MODE[mode].toLocaleUpperCase("tr")}</span>
+                  <span className={`kb-etiket${estop ? " is-bad" : ""}`}>{MODE[mode].toLocaleUpperCase("tr")}</span>
                   <span className="kb-etiket is-dim">KUMANDA: {kaynak}</span>
                   <span className={`kb-etiket${!link.ok ? " is-bad" : lat != null && lat > 250 ? " is-warn" : ""}`}>
                     LINK {link.ok ? (lat != null ? `${lat} ms` : "—") : "YOK"}
