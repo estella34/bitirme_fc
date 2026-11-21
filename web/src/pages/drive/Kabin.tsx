@@ -29,6 +29,7 @@ import type { CameraInfo, TeleopState } from "../../types";
 import { useInterval } from "../../ui";
 import Y from "./kabin-yerlesim.json";
 import { SPEED_MODES } from "./prefs";
+import type { SafetyCfg } from "./surroundings";
 import { useFrontFrame } from "./useFrontFrame";
 import "./kabin.css";
 
@@ -104,11 +105,13 @@ const dondur = (b: { k: number; aci0: number }, aci: number) =>
  */
 function KabinYol({
   state,
+  safety,
   yon,
   kol,
   durdu,
 }: {
   state: TeleopState | null;
+  safety: SafetyCfg;
   yon: number;
   kol: { x: number; y: number };
   durdu: boolean;
@@ -119,9 +122,12 @@ function KabinYol({
   const ileri = Math.abs(v) > 0.03 ? v > 0 : istenen > 0;
   if (durdu || yon === 0) return null;
   if (!ileri) return <span className="kb-yol-not">GERİ · ARKA GÖRÜNTÜ YOK</span>;
-  // sağa dönüş +; w > 0 sola dönüştür
+  // Bükülme (sağa +): kabinden sürülürken yalnız joystick'ten (anında, kararlı); robottaki
+  // kolla sürülürken gerçek dönüş hızından. İkisini karıştırmak geçişte çizgiyi sağa-sola
+  // titretiyordu (22 Kasım).
   const wMax = state?.limits?.turn || 1;
-  const bukum = Math.max(-1.5, Math.min(1.5, Math.abs(v) > 0.03 || Math.abs(w) > 0.05 ? (-w / wMax) * 1.5 : kol.x * 1.2));
+  const kabindenSurus = Math.abs(kol.x) > 0.01 || Math.abs(kol.y) > 0.01;
+  const bukum = Math.max(-1.5, Math.min(1.5, kabindenSurus ? kol.x * 1.2 : state?.source === "kol" ? (-w / wMax) * 1.5 : 0));
   // fotoğraf koordinatları (ön camın kaybolma noktası 1376, 418)
   const VX = 1376;
   const TABAN = 895;
@@ -134,10 +140,12 @@ function KabinYol({
     const cx = VX + taraf * T_YARI * 0.55 + bukum * 40;
     return `M${x0} ${TABAN} Q${cx} ${(TABAN + UFUK) / 2} ${x1} ${UFUK}`;
   };
+  // Eşik çizgileri ve metreleri: kırmızı = dur, sarı = yavaşla (engel korumasının gerçek
+  // eşikleri), yeşil = 2 m. Konumları temsilîdir (ön kameranın montajı ölçülmedi).
   const isaretler = [
-    { u: 0.18, renk: "rgba(255,80,60,.75)" },
-    { u: 0.45, renk: "rgba(255,200,70,.65)" },
-    { u: 0.8, renk: "rgba(90,230,130,.55)" },
+    { u: 0.18, renk: "rgba(255,80,60,.85)", d: safety.stop_distance_m },
+    { u: 0.45, renk: "rgba(255,200,70,.8)", d: safety.slow_distance_m },
+    { u: 0.8, renk: "rgba(90,230,130,.75)", d: 2 },
   ];
   return (
     <svg
@@ -156,14 +164,23 @@ function KabinYol({
       {[-1, 1].map((t) => (
         <path key={t} d={kenar(t)} fill="none" stroke="url(#kb-yol-renk)" strokeWidth={5} strokeLinecap="round" />
       ))}
-      {isaretler.map(({ u, renk }) => {
+      {isaretler.map(({ u, renk, d }) => {
         const y = TABAN + (UFUK - TABAN) * u;
         const kay = bukum * 170 * u * u;
         const yari = T_YARI + (U_YARI - T_YARI) * u;
         const sol = VX - yari + kay;
         const sag = VX + yari + kay;
+        const yazi = `${fmtNum(d, d < 1 ? 2 : 1)} m`;
         return (
-          <path key={u} d={`M${sol} ${y} H${sol + 40} M${sag} ${y} H${sag - 40}`} stroke={renk} strokeWidth={4} strokeLinecap="round" />
+          <g key={u}>
+            <path d={`M${sol} ${y} H${sol + 40} M${sag} ${y} H${sag - 40}`} stroke={renk} strokeWidth={4} strokeLinecap="round" />
+            <text x={sag + 14} y={y + 8} className="kb-yol-metre" fill={renk}>
+              {yazi}
+            </text>
+            <text x={sol - 14} y={y + 8} className="kb-yol-metre" fill={renk} textAnchor="end">
+              {yazi}
+            </text>
+          </g>
         );
       })}
     </svg>
@@ -207,6 +224,7 @@ function readSes(): boolean {
 export function Kabin({
   state,
   link,
+  safety,
   teleop,
   canDrive,
   scale,
@@ -216,6 +234,7 @@ export function Kabin({
 }: {
   state: TeleopState | null;
   link: { ok: boolean; error?: string };
+  safety: SafetyCfg;
   teleop: Teleop;
   canDrive: boolean;
   scale: number;
@@ -545,7 +564,7 @@ export function Kabin({
               {goruntuVar ? (
                 <>
                   <img src={src} alt={derinlik ? "Robotun önü, derinlik görüntüsü" : "Robotun önü, renkli kamera"} />
-                  <KabinYol state={state} yon={yon} kol={kol} durdu={estop} />
+                  <KabinYol state={state} safety={safety} yon={yon} kol={kol} durdu={estop} />
                 </>
               ) : (
                 <p className="kb-sinyal">

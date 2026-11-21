@@ -571,6 +571,13 @@
 }
 
 /* ---------- yol çizgileri ---------- */
+.kb-yol-metre {
+  font: 700 24px "DIN Alternate", "Bahnschrift", "Arial Narrow", sans-serif;
+  letter-spacing: 0.04em;
+  paint-order: stroke;
+  stroke: rgba(0, 0, 0, 0.6);
+  stroke-width: 4px;
+}
 .kb-yol {
   position: absolute;
   inset: 0;

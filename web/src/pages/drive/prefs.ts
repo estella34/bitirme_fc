@@ -6,12 +6,17 @@ export const PREF = {
 } as const;
 
 /**
- * Hız kipleri: elle sürüş hızının (Ayarlar → Robot) bu oranı. 0,30 m/s ayarında 0,10 / 0,20 / 0,30.
- * Robottaki kol da aynı kipi kullanır.
+ * Hız kipleri: elle sürüş hızının ve dönüşünün (Ayarlar → Robot) bu oranı. 0,6 m/s ve 2 rad/s
+ * ayarında Hassas ~0,07 m/s / 0,24 rad/s, Normal 0,27 m/s, Hızlı 0,6 m/s. Robottaki kol da
+ * aynı kipi kullanır.
+ *
+ * Hassas: motorların yapabildiği en küçük, en yavaş hareket (yanaşma, hizalama). Önce 1/3'tü;
+ * 0,6 m/s ayarında hâlâ 0,2 m/s ve ~%45 güç ediyordu, kipler birbirine benziyordu (22 Kasım).
+ * Robot hassasta hiç kıpırdamıyorsa Ayarlar → Robot → en küçük PWM artırılır.
  */
 export const SPEED_MODES = [
-  { scale: 1 / 3, label: "Hassas", hint: "raf hizalama, yanaşma" },
-  { scale: 2 / 3, label: "Normal", hint: "koridor" },
+  { scale: 0.12, label: "Hassas", hint: "en küçük hareket: yanaşma, hizalama" },
+  { scale: 0.45, label: "Normal", hint: "koridor" },
   { scale: 1, label: "Hızlı", hint: "boş alanda taşıma" },
 ] as const;
 

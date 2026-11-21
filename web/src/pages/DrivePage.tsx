@@ -106,6 +106,7 @@ export function DrivePage() {
         <Kabin
           state={state}
           link={link}
+          safety={safety}
           teleop={teleop}
           canDrive={canDrive}
           scale={scale}
