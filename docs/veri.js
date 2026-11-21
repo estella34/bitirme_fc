@@ -72,6 +72,10 @@ window.DEPOGOZ = {
 
   gunluk: [
     { tarih: "2026-11-22", tur: "ilerleme", kisi: "Ekip", asama: "I",
+      baslik: "Kolun yeni tuş düzeni; yön, hız ve görüntü kabinle ortak",
+      metin: "PS4 kolunda R2 acil dur, R1+R2 kaldır, ○/□ yön seçici, △/✕ hız kademesi, L2 ön görüntü. Yön, hız ve görüntü sunucuda tutuluyor; kol ve kabin aynısını görüyor, kabindeki joystick kolun çubuğunu izliyor. İlk denemede robot kendi kendine acil duruşa düşüyordu: R2 analog tetiği hafif basılınca ve bırakılırken titriyordu; artık sonuna yakın basılması gerekiyor ve R1+R2 sonrası titreme yok sayılıyor. Robotta denendi, sorun yok.",
+      etiketler: ["kol", "sürüş", "güvenlik"] },
+    { tarih: "2026-11-22", tur: "ilerleme", kisi: "Ekip", asama: "I",
       baslik: "İleri + dönüş birlikte yay çiziyor; kabin dalı main'e alındı",
       metin: "W ve D birlikte basılınca robot önce ileri gidip sonra neredeyse yerinde dönüyordu (dönüş ileri hızdan bağımsız 2 rad/s, yarıçap ~20 cm). Artık birlikteyken dönüş o anki ileri hız / yay yarıçapı (varsayılan 0,7 m); ikisi birlikte başlıyor, az yan verilince yay genişliyor. Kabin görünümü ve bugünkü sürüş düzeltmeleri main'e alındı.",
       etiketler: ["sürüş", "kol"] },

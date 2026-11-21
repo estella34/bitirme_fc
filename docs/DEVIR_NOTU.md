@@ -26,6 +26,11 @@
 - Kabin: yol çizgileri prototiptekiyle aynı (görüntü üzerinde sabit, kamera montajına bağlı değil); yan camlar bulanık koyu film.
 - Hassas kip artık elle sürüş hızının 0,12'si (robottaki 0,6 m/s · 2 rad/s ayarında ~0,07 m/s, 0,24 rad/s); Normal 0,45. Hassasta robot hiç kıpırdamıyorsa (özellikle yerinde dönüşte) Ayarlar → Robot → En küçük PWM artırılmalı; gerçek robotta denenmedi. Yol çizgilerinin eşiklerinde metreler var (konumları temsilî).
 
+**Kolun yeni tuş düzeni (22 Kasım, dal `ozellik/kol-tuslari`, `main`'e alınmadı; robotta denendi, sorun yok):**
+- R2 acil dur (tetik sonuna yakın, ~%80 basılmalı) · R1+R2 kaldırır (R2'den ≥1 sn sonra, önce R1 sonra R2; L1 ve çubuk bırakılmış) · OPTIONS da kaldırır · ○/□ yön ileri/geri (GERİ · N · İLERİ) · △/✕ hız kademesi · L2 ön görüntü renkli ↔ derinlik. Koldan "şimdi çek" ve L2 hassas kip kalktı.
+- Yön, hız kademesi ve ön görüntü sunucuda (`runtime.gear`, `pad_scale`, `front_view`): kol ve kabin aynısını görür ve değiştirir. Kol kabin gibi yön seçiciye uyar (N'de yürümez). Kabindeki joystick robottaki kolun çubuğunu izler (`pad_stick`, yalnız gösterir). Kolun varsayılan kademesi Normal.
+- R2 analog tetiği hafif basılınca ya da bırakılırken titreyince acil dur sayılmıyor (önce R1+R2 ile kaldırır kaldırmaz yeniden düşüyordu).
+
 **İlk Pi kamera denemesi** (`depogoz-pi1`, Raspberry Pi 3 B, Debian 13 trixie, kullanıcı `depogoz`, Mac'e USB-Ethernet ile):
 - `config.txt`'de `camera_auto_detect=0` + `dtoverlay=imx519` vardı; kamera **görünmüyor**: `imx519 10-001a: failed to read chip id 519, error -5`.
 - Kameranın güç hattı elle açılıp I2C taranınca kartta **odak motoru (0x0c) ve EEPROM (0x50) cevap veriyor, görüntü yongası (0x1a) vermiyor**. Yani kablo ve Pi'nin CSI girişi çalışıyor; sorun kamera kartında ya da beslemesinde.
