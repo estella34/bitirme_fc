@@ -1,6 +1,38 @@
 // Bu dosya araclar/commitleri_guncelle.py tarafından üretilir; elle düzenlemeyin.
 window.DEPOGOZ_COMMITLER = [
   {
+    "kisa": "2ee6c3d",
+    "hash": "2ee6c3d621fd49c21cd88c9bd8c5bd3711c0bd59",
+    "yazar": "estella34",
+    "tarih": "2026-11-22T02:09:16+03:00",
+    "mesaj": "docs: kolun yeni tuş düzeni devir notuna ve günlüğe işlendi",
+    "dosya": 2
+  },
+  {
+    "kisa": "a0500d0",
+    "hash": "a0500d0d6d492f00c57742fd89d62b3e60b09c8c",
+    "yazar": "estella34",
+    "tarih": "2026-11-22T01:21:46+03:00",
+    "mesaj": "kol: R2 hafif basılınca ya da bırakılırken titreyince acil dur sayılmaz",
+    "dosya": 2
+  },
+  {
+    "kisa": "0224936",
+    "hash": "0224936d99046ce220e35fdd216cb6be1b80fb52",
+    "yazar": "estella34",
+    "tarih": "2026-11-22T01:14:20+03:00",
+    "mesaj": "kol: yeni tuş düzeni; yön, hız ve görüntü kabinle ortak",
+    "dosya": 14
+  },
+  {
+    "kisa": "fa0fca9",
+    "hash": "fa0fca905aef1a96725dd752e1df5d923456e64d",
+    "yazar": "estella34",
+    "tarih": "2026-11-22T00:41:14+03:00",
+    "mesaj": "docs: commit listesi güncellendi",
+    "dosya": 1
+  },
+  {
     "kisa": "0200ffd",
     "hash": "0200ffd4fb086256f29ca0b567a35e6a3381abd2",
     "yazar": "estella34",
