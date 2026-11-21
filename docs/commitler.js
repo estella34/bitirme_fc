@@ -1,6 +1,30 @@
 // Bu dosya araclar/commitleri_guncelle.py tarafından üretilir; elle düzenlemeyin.
 window.DEPOGOZ_COMMITLER = [
   {
+    "kisa": "19355d2",
+    "hash": "19355d24c0b3c6cc498c10eedc7fbd9240d26afc",
+    "yazar": "estella34",
+    "tarih": "2026-11-21T23:19:00+03:00",
+    "mesaj": "docs: kabin görünümü ve ilk Pi kamera denemesi devir notuna ve günlüğe işlendi",
+    "dosya": 3
+  },
+  {
+    "kisa": "1d5b4c5",
+    "hash": "1d5b4c53dca72ee4b86efa734f2708a831a9b738",
+    "yazar": "estella34",
+    "tarih": "2026-11-21T23:17:43+03:00",
+    "mesaj": "sürüş: kabin görünümü canlıya alındı; kol tek sol çubukla sürer",
+    "dosya": 30
+  },
+  {
+    "kisa": "62342bd",
+    "hash": "62342bd14ae777a3fbed7c5a192b3eaaabe802fa",
+    "yazar": "estella34",
+    "tarih": "2026-11-20T22:42:58+03:00",
+    "mesaj": "docs: commit listesi güncellendi",
+    "dosya": 1
+  },
+  {
     "kisa": "f06a6b1",
     "hash": "f06a6b136533dd00f670d667351e0b308eea6e96",
     "yazar": "estella34",
