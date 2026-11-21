@@ -70,6 +70,27 @@ from .world import SimWorld
 
 log = logging.getLogger("depogoz.robot")
 
+
+def manual_turn(f: float, t: float, tv: float, rc) -> tuple[float, float]:
+    """Elle sürüşte dönüş hedefi (rad/s) ve yay eğriliği payı.
+
+    f, t: ileri ve dönüş isteği ([−1, 1], hız kipiyle ölçekli); tv: ileri hız hedefi (m/s).
+    Yalnız dönüş (ileri yok): yerinde tam dönüş. İleri ile birlikte: robot yay çizer; yarıçap
+    `manual_arc_radius_m` / yan payı (tam ileri + tam yan = en dar yay, tam ileri + biraz yan =
+    geniş yay). Arada yumuşak geçiş. Dönüş hızı ileri hızla orantılı olduğu için ikisi birlikte
+    başlar; önceki "ileri hızdan bağımsız tam dönüş" yarıçapı ~20 cm'ye indirip robotu yerinde
+    döner gibi yapıyordu (22 Kasım).
+    """
+    if t == 0.0:
+        return 0.0, 0.0
+    m = max(abs(f), abs(t))
+    fwd, side = abs(f) / m, abs(t) / m  # isteğin yönü (hız kipinden bağımsız)
+    g = min(1.0, fwd / 0.25)  # ileri payı küçükse yerinde dönüşe yakın
+    k = math.copysign(side / rc.manual_arc_radius_m, t)  # eğrilik (1/m), sola +
+    spin = t * rc.manual_turn_rps
+    arc_k = g * k
+    return (1.0 - g) * spin + arc_k * abs(tv), arc_k
+
 RATE_HZ = 20.0
 PUBLISH_PERIOD_S = 0.2
 SENSOR_STALE_S = 0.7
@@ -575,6 +596,7 @@ class RobotRuntime:
         auto = None if self.estop else self.missions.tick(manual is not None)
 
         tv = tw = 0.0
+        arc_k = 0.0  # yay kipinde hedef eğrilik payı (rad/m); dönüş o anki ileri hızı izler
         self.source = None
         if self.estop:
             mode = "estop"
@@ -583,11 +605,8 @@ class RobotRuntime:
         elif manual is not None:
             mode = "manual"
             self.source = manual[2]
-            # Yay: ileri ne kadar itilirse dönüş o kadar yumuşar (tam ileri + tam yan = geniş
-            # yay, yerinde dururken tam dönüş). Yoksa iç taraf neredeyse durup robot sert
-            # döner, dört teker zemine sürtünür.
-            soften = 1.0 - rc.manual_arc * min(1.0, abs(manual[0]))
-            tv, tw = manual[0] * rc.manual_speed_mps, manual[1] * rc.manual_turn_rps * soften
+            tv = manual[0] * rc.manual_speed_mps
+            tw, arc_k = manual_turn(manual[0], manual[1], tv, rc)
         elif auto is not None:
             mode = "auto"
             tv = clamp(auto.v, -rc.auto_speed_mps, rc.auto_speed_mps)
@@ -622,6 +641,10 @@ class RobotRuntime:
             released = (mode == "manual" and tv == 0.0) or (manual is None and mode == "idle")
             brake = 6.0 if released else 3.0
             self.v = slew(self.v, tv, rc.accel_mps2 * (brake if braking else 1.0) * dt)
+            if arc_k:
+                # Yay: dönüş hedefi istenen hızdan değil, robotun o anki hızından: ileri ile dönüş
+                # birlikte başlar (önce ileri gidip sonra dönmesin), yay yarıçapı sabit kalır.
+                tw += arc_k * (abs(self.v) - abs(tv))
             # Dönüş bırakılınca (hedef 0) dönüş de ileri hız gibi çabuk söner: robot bırakılan
             # dönüşü sürdürmesin (21 Kasım: bırakınca 6–20° daha dönüyordu).
             turn_released = (mode == "manual" and tw == 0.0) or (manual is None and mode == "idle")

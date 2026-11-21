@@ -87,14 +87,24 @@ def test_released_turn_stops_as_quickly_as_forward(sim_robot):
     assert rt.w == 0 and rt.v > 0.2
 
 
-def test_forward_softens_turn_into_an_arc(sim_robot):
+def test_forward_and_turn_together_drive_an_arc(sim_robot):
+    """İleri + dönüş = yay: yarıçap ayardan, dönüş ileri hızı izler (önce ileri gidip sonra
+    yerinde dönmez). Yalnız dönüş: yerinde tam dönüş."""
     rt = sim_robot
-    arc = store.robot.manual_arc
-    drive(rt, 0.0, 1.0, 1.5)  # yerinde: tam dönüş
-    assert rt.w == pytest.approx(store.robot.manual_turn_rps)
-    drive(rt, 1.0, 1.0, 1.5)  # tam ileri + tam yan: dönüş yumuşar, yay genişler
-    assert rt.w == pytest.approx(store.robot.manual_turn_rps * (1 - arc))
-    assert rt.v == pytest.approx(store.robot.manual_speed_mps)
+    rc = store.robot
+    drive(rt, 0.0, -1.0, 1.5)  # yalnız dönüş
+    assert rt.w == pytest.approx(-rc.manual_turn_rps)
+    drive(rt, 0.0, 0.0, 0.5)
+    rt.teleop("test", "operator", 1.0, -1.0, True)  # tam ileri + tam sağ, duruştan
+    rt.step(0.05)
+    rt.step(0.05)
+    assert rt.v > 0 and rt.w < 0  # ikisi birlikte başlar
+    assert abs(rt.v / rt.w) == pytest.approx(rc.manual_arc_radius_m, rel=0.25)
+    drive(rt, 1.0, -1.0, 1.5)
+    assert rt.v == pytest.approx(rc.manual_speed_mps)
+    assert abs(rt.v / rt.w) == pytest.approx(rc.manual_arc_radius_m, rel=0.05)
+    drive(rt, 1.0, -0.25, 1.5)  # tam ileri + biraz sağ: dört kat geniş yay
+    assert abs(rt.v / rt.w) == pytest.approx(4 * rc.manual_arc_radius_m, rel=0.05)
 
 
 def test_driver_fault_stops_both_sides_until_released(sim_robot):

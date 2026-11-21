@@ -71,9 +71,10 @@ export const SECTIONS: SectionDef[] = [
       { type: "number", key: "manual_turn_rps", label: "Elle dönüş hızı", unit: "rad/s" },
       {
         type: "number",
-        key: "manual_arc",
-        label: "İleri giderken dönüşü yumuşat",
-        hint: "0–0,9. Tam ileri + tam yan verilince dönüş bu oranda azalır: 0,5 iki kat geniş yay, 0 yerinde dönüş gibi sert. Yerinde dururken dönüş hep tamdır.",
+        key: "manual_arc_radius_m",
+        label: "İleri + dönüşte yay yarıçapı",
+        unit: "m",
+        hint: "Tam ileri + tam yan verilince çizilen yayın yarıçapı; az yan verilince yay genişler. Yalnız dönüşte robot yerinde döner. Küçültün: daha sert döner.",
       },
       { type: "number", key: "auto_speed_mps", label: "Otonom hız", unit: "m/s" },
       { type: "number", key: "auto_turn_rps", label: "Otonom dönüş hızı", unit: "rad/s" },
