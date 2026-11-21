@@ -1,6 +1,38 @@
 // Bu dosya araclar/commitleri_guncelle.py tarafından üretilir; elle düzenlemeyin.
 window.DEPOGOZ_COMMITLER = [
   {
+    "kisa": "54de634",
+    "hash": "54de6342a7eb3914efcf7285c930bfbf400b37e9",
+    "yazar": "estella34",
+    "tarih": "2026-11-22T00:16:05+03:00",
+    "mesaj": "docs: sürüş düzeltmeleri ve 24 V sorusu devir notuna ve günlüğe işlendi",
+    "dosya": 2
+  },
+  {
+    "kisa": "e560c68",
+    "hash": "e560c686d8642067f46974eb15932a96e5ede653",
+    "yazar": "estella34",
+    "tarih": "2026-11-22T00:12:15+03:00",
+    "mesaj": "sürüş: bırakınca dönüş de çabuk durur, ileri giderken yay, sürücü arızasında iki taraf durur (firmware 1.3.0)",
+    "dosya": 15
+  },
+  {
+    "kisa": "5e91f8d",
+    "hash": "5e91f8d6a6f1ba85b1aafd02f04badf6db10333f",
+    "yazar": "estella34",
+    "tarih": "2026-11-21T23:52:18+03:00",
+    "mesaj": "sürüş: kabinde yan camlar koyu film, üst bilgi şeridi eski hâline döndü",
+    "dosya": 4
+  },
+  {
+    "kisa": "03a0914",
+    "hash": "03a0914a5345c049e040d982f757d18b308e6525",
+    "yazar": "estella34",
+    "tarih": "2026-11-21T23:45:21+03:00",
+    "mesaj": "docs: commit listesi güncellendi",
+    "dosya": 1
+  },
+  {
     "kisa": "0b54ba9",
     "hash": "0b54ba925cc04d10bd44773121274614d450ad11",
     "yazar": "estella34",
