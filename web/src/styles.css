@@ -2200,19 +2200,6 @@ button.loctag:hover {
   color: #fca5a5;
   font-size: 12px;
 }
-.ck-idle {
-  position: absolute;
-  top: 70px;
-  left: 50%;
-  transform: translateX(-50%);
-  padding: 5px 12px;
-  border: 1px solid var(--ck-line);
-  border-radius: 2px;
-  background: var(--ck-panel);
-  color: var(--ck-dim);
-  font: 12px var(--mono);
-}
-
 /* Sol üst: çevre (LiDAR) */
 .ck-radar {
   position: absolute;

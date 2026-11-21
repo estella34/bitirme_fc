@@ -1,0 +1,566 @@
+/* Kabin görünümü (Kabin.tsx). Sahne fotoğrafın kendi piksel düzleminde (2752×1536) çizilir, JS ölçekler. */
+.kabin {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  flex-direction: column;
+  background: #0b0d0c;
+  color: #eef1ea;
+  color-scheme: dark;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.kb-kap {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+.kb-sahne {
+  position: relative;
+  overflow: hidden;
+  background: #000;
+  touch-action: none;
+}
+.kb-tuval {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 2752px;
+  height: 1536px;
+  transform-origin: 0 0;
+}
+.kb-tuval img {
+  position: absolute;
+  display: block;
+  pointer-events: none;
+  -webkit-user-drag: none;
+}
+.kb-zemin {
+  left: 0;
+  top: 0;
+  width: 2752px;
+  height: 1536px;
+}
+
+/* ---------- ön cam: ön kamera ekranı ---------- */
+.kb-oncam {
+  position: absolute;
+  overflow: hidden;
+  background: #050706;
+}
+.kabin .kb-oncam > img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.kb-oncam .ck-guides {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.kb-sinyal {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font: 700 34px/1 "DIN Alternate", "Bahnschrift", "Roboto Condensed", "Arial Narrow", sans-serif;
+  letter-spacing: 0.14em;
+  color: #8fa596;
+  background:
+    radial-gradient(ellipse at center, rgba(40, 60, 50, 0.35), transparent 70%),
+    #060807;
+}
+.kb-tarama {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.1) 0 1px, transparent 1px 4px);
+  mix-blend-mode: multiply;
+  opacity: 0.55;
+}
+.kb-yansima {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(115deg, rgba(255, 255, 255, 0.05) 0 18%, transparent 34% 70%, rgba(255, 255, 255, 0.03) 86%),
+    radial-gradient(ellipse at 50% 48%, transparent 55%, rgba(0, 0, 0, 0.38));
+}
+.kb-osd {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  font-family: "DIN Alternate", "Bahnschrift", "Roboto Condensed", "Arial Narrow", sans-serif;
+  color: #eef3ea;
+  text-shadow: 0 1px 2px #000, 0 0 6px rgba(0, 0, 0, 0.6);
+  letter-spacing: 0.06em;
+}
+.kb-osd-ust {
+  position: absolute;
+  left: 190px;
+  right: 190px;
+  top: 165px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 18px;
+  font-size: 22px;
+}
+.kb-canli {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.kb-rec {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: #ff4433;
+  box-shadow: 0 0 8px #ff4433;
+  animation: kb-yanson 1.6s steps(1) infinite;
+}
+.kb-rec.is-off {
+  background: #555;
+  box-shadow: none;
+  animation: none;
+}
+.kb-etiket {
+  font-size: 18px;
+  padding: 2px 8px;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  border-radius: 3px;
+  white-space: nowrap;
+}
+.kb-etiket.is-dim {
+  color: #c9cfc6;
+  border-color: rgba(255, 255, 255, 0.18);
+}
+.kb-etiket.is-warn {
+  color: #ffd27a;
+  border-color: #f0b955;
+}
+.kb-etiket.is-bad {
+  color: #fff;
+  background: rgba(220, 38, 38, 0.75);
+  border-color: #ff5a4c;
+}
+.kb-mesaj {
+  position: absolute;
+  left: 50%;
+  top: 225px;
+  transform: translateX(-50%);
+  padding: 8px 18px;
+  font-size: 24px;
+  background: rgba(10, 14, 12, 0.75);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 4px;
+  white-space: nowrap;
+  animation: kb-belir 1.8s ease forwards;
+}
+.kb-mesaj.is-kalici {
+  top: 290px;
+  animation: none;
+  color: #ffd27a;
+}
+.kb-osd-alt {
+  position: absolute;
+  left: 230px;
+  right: 230px;
+  bottom: 66px;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+}
+.kb-gosterge {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 18px;
+  color: #cfd6cc;
+}
+.kb-gosterge.is-sag {
+  text-align: right;
+}
+.kb-gosterge b {
+  font-size: 34px;
+  color: #fff;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+.kb-gosterge small {
+  font-size: 18px;
+  font-weight: 500;
+}
+.kb-gosterge .is-warn {
+  color: #ffd27a;
+}
+.kb-gosterge .is-bad {
+  color: #ff8a7d;
+}
+.kb-vites {
+  display: flex;
+  gap: 6px;
+  font-size: 22px;
+  font-weight: 700;
+}
+.kb-vites span {
+  min-width: 34px;
+  text-align: center;
+  padding: 2px 6px;
+  border-radius: 3px;
+  color: rgba(255, 255, 255, 0.38);
+}
+.kb-vites span.is-aktif {
+  color: #111;
+  background: #f0b955;
+  text-shadow: none;
+}
+.kb-stop-ekran {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  text-align: center;
+  background: radial-gradient(ellipse at center, rgba(120, 0, 0, 0.25), rgba(80, 0, 0, 0.6));
+  animation: kb-stop-nabiz 1s ease-in-out infinite;
+}
+.kb-stop-ekran b {
+  font-size: 64px;
+  color: #fff;
+  letter-spacing: 0.12em;
+}
+.kb-stop-ekran span {
+  font-size: 24px;
+  color: #ffd6d0;
+}
+.kb-stop-ekran small {
+  font-size: 18px;
+  color: #ffc4bc;
+}
+
+/* ---------- raf kamera ekranları (perspektife oturtulur) ---------- */
+.kb-ekran {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform-origin: 0 0;
+  overflow: hidden;
+  background: #030404;
+}
+.kabin .kb-ekran > img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  filter: saturate(0.92) contrast(1.05);
+}
+.kb-ekran > p {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font: 700 30px/1 "DIN Alternate", "Bahnschrift", "Arial Narrow", sans-serif;
+  letter-spacing: 0.1em;
+  color: #6f7f74;
+}
+.kb-ekran .kb-tarama {
+  background: repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.18) 0 2px, transparent 2px 6px);
+}
+.kb-ekran-osd {
+  position: absolute;
+  inset: 0;
+  font-family: "DIN Alternate", "Bahnschrift", "Arial Narrow", sans-serif;
+  color: #f1f5ee;
+  text-shadow: 0 1px 2px #000;
+  letter-spacing: 0.05em;
+}
+.kb-ekran-osd b {
+  position: absolute;
+  left: 14px;
+  top: 12px;
+  font-size: 30px;
+}
+.kb-ekran-saat {
+  position: absolute;
+  right: 14px;
+  top: 14px;
+  font-size: 24px;
+  opacity: 0.85;
+}
+.kb-ekran-durum {
+  position: absolute;
+  left: 14px;
+  right: 14px;
+  bottom: 12px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 24px;
+  opacity: 0.9;
+  white-space: nowrap;
+  overflow: hidden;
+}
+.kb-ekran-durum i {
+  flex: none;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: #ff4433;
+  box-shadow: 0 0 6px #ff4433;
+  animation: kb-yanson 1.6s steps(1) infinite;
+}
+.kb-cekim {
+  position: absolute;
+  left: 18%;
+  top: 20%;
+  width: 64%;
+  height: 56%;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding-bottom: 10px;
+  border: 4px solid #57e08a;
+  border-radius: 6px;
+  box-shadow: 0 0 14px rgba(87, 224, 138, 0.6), inset 0 0 14px rgba(87, 224, 138, 0.25);
+  font: 700 28px/1 "DIN Alternate", "Bahnschrift", sans-serif;
+  color: #57e08a;
+}
+.kb-parlama {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(125deg, rgba(255, 255, 255, 0.16), transparent 30% 70%, rgba(255, 255, 255, 0.05)),
+    radial-gradient(ellipse at center, transparent 55%, rgba(0, 0, 0, 0.55));
+}
+.kb-led {
+  position: absolute;
+  width: 22px;
+  height: 8px;
+  border-radius: 3px;
+  background: #2a2f2b;
+  box-shadow: inset 0 1px 1px rgba(0, 0, 0, 0.7);
+  transition: background 0.2s, box-shadow 0.2s;
+}
+.kb-led.is-acik {
+  background: #7dffa9;
+  box-shadow: 0 0 8px #57e08a, 0 0 2px #fff;
+}
+.kb-led.is-cekim {
+  background: #ffd27a;
+  box-shadow: 0 0 8px #f0b955;
+}
+
+/* ---------- lambalar ---------- */
+.kb-lamba,
+.kb-hale {
+  opacity: 0;
+  transition: opacity 0.12s;
+}
+.kb-hale {
+  position: absolute;
+  border-radius: 50%;
+  pointer-events: none;
+  mix-blend-mode: screen;
+}
+.kb-lamba.is-acik,
+.kb-hale.is-acik {
+  opacity: 1;
+}
+.kb-lamba.is-yanson,
+.kb-hale.is-yanson {
+  animation: kb-lamba-yanson 0.8s steps(1) infinite;
+}
+.kb-anahtar-isik {
+  position: absolute;
+  border-radius: 6px;
+  pointer-events: none;
+  mix-blend-mode: screen;
+  opacity: 0;
+  transition: opacity 0.2s;
+  background: radial-gradient(ellipse, rgba(255, 200, 90, 0.95), rgba(255, 160, 40, 0.35) 45%, transparent 72%);
+}
+.kb-anahtar-isik.is-acik {
+  opacity: 1;
+}
+
+/* ---------- panel baskıları ---------- */
+.kb-baski {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 2752px;
+  height: 1536px;
+  pointer-events: none;
+  overflow: visible;
+}
+.kb-baski text {
+  font-family: "DIN Alternate", "Bahnschrift", "Arial Narrow", sans-serif;
+  font-weight: 700;
+  fill: #e9e9e2;
+  letter-spacing: 0.04em;
+}
+.kb-baski text.is-secili {
+  fill: #ffd27a;
+}
+.kb-cizik {
+  stroke: #e9e9e2;
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+
+/* ---------- hareketli parçalar ---------- */
+.kb-parca {
+  will-change: transform;
+}
+.kb-dugme {
+  transition: transform 0.26s cubic-bezier(0.3, 1.45, 0.55, 1);
+}
+.kb-yay {
+  transition: transform 0.14s cubic-bezier(0.4, 1.6, 0.6, 1);
+}
+.kb-stop {
+  transition: transform 0.14s cubic-bezier(0.2, 0.9, 0.3, 1), filter 0.14s;
+  transform-origin: 50% 70%;
+}
+.kb-stop.is-basili {
+  transform: translateY(11px) scale(0.985, 0.97);
+  filter: brightness(0.88) saturate(1.05);
+}
+.kb-stop.is-cevir {
+  animation: kb-stop-cevir 0.32s ease-out;
+}
+
+/* ---------- dokunma alanları ---------- */
+.kb-alan {
+  position: absolute;
+  padding: 0;
+  margin: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  cursor: pointer;
+  outline: none;
+  touch-action: none;
+}
+.kb-alan.is-kare {
+  border-radius: 14px;
+}
+.kb-alan.is-joy {
+  cursor: grab;
+}
+.kb-alan.is-joy:active {
+  cursor: grabbing;
+}
+.kb-alan:focus-visible {
+  box-shadow: 0 0 0 4px rgba(240, 185, 85, 0.85);
+}
+
+/* ---------- köşe düğmeleri ---------- */
+.kb-dugmeler {
+  position: absolute;
+  top: calc(8px + env(safe-area-inset-top));
+  right: calc(8px + env(safe-area-inset-right));
+  display: flex;
+  gap: 6px;
+  z-index: 2;
+}
+.kb-dugmeler button {
+  min-width: 36px;
+  height: 32px;
+  padding: 0 10px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 6px;
+  background: rgba(16, 20, 18, 0.78);
+  color: #e7e3d8;
+  font: 600 12.5px/1 -apple-system, "Segoe UI", system-ui, sans-serif;
+  cursor: pointer;
+  backdrop-filter: blur(6px);
+}
+.kb-dugmeler button:hover {
+  background: rgba(40, 46, 43, 0.9);
+}
+.kb-dugmeler button[aria-pressed="false"] {
+  color: #9da39b;
+}
+.kb-cevir {
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  bottom: 12px;
+  margin: 0;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: rgba(20, 24, 22, 0.9);
+  border: 1px solid #2c312e;
+  font-size: 12px;
+  text-align: center;
+}
+
+@keyframes kb-yanson {
+  50% {
+    opacity: 0.15;
+  }
+}
+@keyframes kb-lamba-yanson {
+  50% {
+    opacity: 0;
+  }
+}
+@keyframes kb-belir {
+  0% {
+    opacity: 0;
+  }
+  10%,
+  80% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes kb-stop-nabiz {
+  0%,
+  100% {
+    box-shadow: inset 0 0 0 10px rgba(255, 60, 45, 0.55);
+  }
+  50% {
+    box-shadow: inset 0 0 0 18px rgba(255, 60, 45, 0.85);
+  }
+}
+@keyframes kb-stop-cevir {
+  0% {
+    transform: translateY(11px) scale(0.985, 0.97) rotate(0);
+  }
+  40% {
+    transform: translateY(11px) scale(0.985, 0.97) rotate(-7deg);
+  }
+  100% {
+    transform: translateY(0) rotate(3deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .kabin *,
+  .kabin *::before,
+  .kabin *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

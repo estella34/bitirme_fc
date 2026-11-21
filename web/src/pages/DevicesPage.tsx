@@ -237,11 +237,11 @@ function PadTester({ device }: { device: Device }) {
   }
   const names: [string, string][] = [
     ["ly", "Sol çubuk ↕ (ileri-geri, yukarı +)"],
-    ["rx", "Sağ çubuk ↔ (dönüş)"],
-    ["lx", "Sol çubuk ↔ (kullanılmıyor)"],
+    ["lx", "Sol çubuk ↔ (dönüş)"],
     ["hat_y", "Ok tuşları ↕ (ileri-geri, yukarı +)"],
     ["hat_x", "Ok tuşları ↔ (dönüş)"],
-    ["ry", "Sağ çubuk ↕ (yukarı +)"],
+    ["rx", "Sağ çubuk ↔ (kullanılmıyor)"],
+    ["ry", "Sağ çubuk ↕ (kullanılmıyor)"],
     ["l2", "L2 (hassas kip)"],
     ["r2", "R2"],
   ];

@@ -171,14 +171,14 @@ PAD = GamepadSettings()
 
 
 def test_pad_needs_deadman():
-    idle = pad_command({"ly": -1.0, "rx": 0.0}, {}, PAD)
+    idle = pad_command({"ly": -1.0, "lx": 0.0}, {}, PAD)
     assert idle.connected and not idle.deadman and idle.v == 0
-    go = pad_command({"ly": -1.0, "rx": 0.0}, {"l1": True}, PAD)
+    go = pad_command({"ly": -1.0, "lx": 0.0}, {"l1": True}, PAD)
     assert go.deadman and go.v == pytest.approx(1.0) and go.w == 0
 
 
 def test_pad_directions_and_precision():
-    back_right = pad_command({"ly": 1.0, "rx": 1.0}, {"l1": True}, PAD)
+    back_right = pad_command({"ly": 1.0, "lx": 1.0}, {"l1": True}, PAD)
     assert back_right.v == pytest.approx(-1.0) and back_right.w == pytest.approx(
         -1.0
     )  # sağa = saat yönü
@@ -242,15 +242,19 @@ def test_pad_profile_auto_follows_kernel_driver(tmp_path):
     assert kernel_driver("/dev/input/event9", str(tmp_path / "input")) is None
 
 
-def test_pad_left_stick_drives_right_stick_turns():
+def test_pad_left_stick_alone_drives_and_turns():
     from envanter.robot.gamepad import pad_command
 
     cfg = GamepadSettings()
     held = {"l1": True}
-    assert pad_command({"lx": 1.0}, held, cfg).w == 0.0  # sol çubuğun sağ-solu artık dönmez
-    assert pad_command({"rx": -1.0}, held, cfg).w == pytest.approx(1.0)  # sağ çubuk sola = sola dön
+    assert pad_command({"lx": -1.0}, held, cfg).w == pytest.approx(1.0)  # sol çubuk sola = sola dön
+    assert pad_command({"lx": 1.0}, held, cfg).w == pytest.approx(-1.0)
     assert pad_command({"ly": -1.0}, held, cfg).v == pytest.approx(1.0)
-    assert pad_command({"rx": 1.0}, {}, cfg).w == 0.0  # L1 yoksa hareket yok
+    both = pad_command({"ly": -1.0, "lx": 1.0}, held, cfg)  # tek çubukla ileri + sağ
+    assert both.v == pytest.approx(1.0) and both.w == pytest.approx(-1.0)
+    assert pad_command({"rx": -1.0, "ry": -1.0}, held, cfg).w == 0.0  # sağ çubuk kullanılmaz
+    assert pad_command({"rx": -1.0, "ry": -1.0}, held, cfg).v == 0.0
+    assert pad_command({"lx": 1.0}, {}, cfg).w == 0.0  # L1 yoksa hareket yok
 
 
 def test_pad_arrow_keys_drive_like_wasd():

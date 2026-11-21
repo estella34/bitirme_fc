@@ -1,7 +1,6 @@
 /** Sürüş ekranının bu tarayıcıda hatırlanan tercihleri (gizli pencerede oturumla sınırlı kalır). */
 
 export const PREF = {
-  autoCockpit: "depogoz.drive.autoCockpit",
   scale: "depogoz.drive.scale",
   touch: "depogoz.drive.touch",
 } as const;

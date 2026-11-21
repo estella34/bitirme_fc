@@ -6,7 +6,7 @@
  *                 anahtarı tuşun kendisidir). Shift: hassas kip. Boşluk: acil dur.
  *   Ekran kumandası  Basılı tutup sürüklenir; bırakınca durur.
  *   Oyun kolu     Bilgisayara bağlı PS4 kolu (tarayıcının Gamepad API'si). L1 basılı tutulur,
- *                 sol çubuk ileri-geri, sağ çubuk dönüş, L2 hassas kip, ○ acil dur, ✕ çek.
+ *                 yalnız sol çubuk (ileri-geri ve dönüş), L2 hassas kip, ○ acil dur, ✕ çek.
  *
  * Komutlar 15 Hz yinelenir. Sayfa kapanır, ağ kopar ya da sekme arka plana geçerse komut
  * kesilir ve robot kendiliğinden durur (sunucu ve sürüş kartındaki bekçiler).
@@ -74,6 +74,12 @@ export class Teleop {
   driving = false;
   /** Ölü adam şu an basılı mı (tuş, dokunmatik ya da bilgisayardaki kol). */
   deadman = false;
+  /**
+   * Klavyenin sürüş tuşları (W/A/S/D, oklar) doğrudan sürsün mü. Kabin görünümü tuşları kendisi
+   * yorumlar (yön seçici, gaz/fren) ve ekran kumandası girişinden yollar; o sırada kapatılır.
+   * Boşluk (acil dur) her durumda çalışır.
+   */
+  keyDrive = true;
   /** Son ölçülen bağlantı gecikmesi (ms, gidiş-dönüş); ölçülmediyse null. */
   latencyMs: number | null = null;
   private padScale: number | null = null;
@@ -196,7 +202,7 @@ export class Teleop {
     const slow = pad.buttons[6]?.value > 0.3 ? PRECISION : 1;
     return {
       v: shape(-pad.axes[1]) * this.scale * slow,
-      w: shape(-pad.axes[2]) * this.scale * slow,
+      w: shape(-pad.axes[0]) * this.scale * slow, // tek çubuk: sol çubuğun sağ-solu
       deadman: true,
       source: "kol",
     };
@@ -254,6 +260,7 @@ export class Teleop {
       this.estop();
       return;
     }
+    if (!this.keyDrive) return;
     if (e.code in DRIVE_KEYS || e.code.startsWith("Shift")) {
       if (e.code in DRIVE_KEYS) e.preventDefault(); // ok tuşları sayfayı kaydırmasın
       this.keys.add(e.code);

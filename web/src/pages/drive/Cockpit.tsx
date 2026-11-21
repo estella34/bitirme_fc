@@ -8,7 +8,8 @@
  *   alt orta    yakınlık yayları: sol-ön, ön, sağ-ön
  *   alt köşeler dokunmatik yön ve dönüş kolları (telefon, tablet)
  *
- * Sürmeye başlayınca kendiliğinden açılır (DrivePage), 10 sn sürülmeyince ya da Esc ile kapanır.
+ * Kabin görünümündeki "Panel" düğmesiyle açılır; Esc ya da ✕ ile kapanır. Sürmeye başlamak
+ * tam ekranı kendiliğinden açmaz.
  * Telefon dikey tutulursa panel 90° döndürülür: tarayıcılar ekranı kendisi yan çeviremez.
  *
  * Tarayıcının gerçek tam ekranı yalnız ayarlar menüsünden ya da F ile açılır; sürüş tuşlarıyla
@@ -34,8 +35,6 @@ export interface CamMount {
   z: number;
   pitch: number; // + aşağı bakar (°)
 }
-
-export const IDLE_CLOSE_MS = 10_000;
 
 // RealSense D435 renkli görüş açısı (tüm 16:9 kiplerinde aynı) ve derinlik görüş açısı (°).
 const FOV = { color: [69, 42], depth: [87, 58] } as const;
@@ -73,11 +72,14 @@ export function Guides({
   safety,
   cam,
   view,
+  fit = "meet",
 }: {
   state: TeleopState | null;
   safety: SafetyCfg;
   cam: CamMount;
   view: "color" | "depth";
+  /** Görüntü kutuya sığdırılıyorsa "meet", kutuyu dolduracak kadar büyütülüyorsa "slice". */
+  fit?: "meet" | "slice";
 }) {
   const v = state?.v ?? 0;
   const w = state?.w ?? 0;
@@ -109,7 +111,7 @@ export function Guides({
     { d: 2, color: STEEL, dash: "1 4", label: "" },
   ];
   return (
-    <svg className="ck-guides" viewBox={`0 0 ${IMG_W} ${IMG_H}`} preserveAspectRatio="xMidYMid meet" aria-hidden="true">
+    <svg className="ck-guides" viewBox={`0 0 ${IMG_W} ${IMG_H}`} preserveAspectRatio={`xMidYMid ${fit}`} aria-hidden="true">
       <defs>
         <clipPath id="ck-frame">
           <rect width={IMG_W} height={IMG_H} />
@@ -296,7 +298,6 @@ export function Cockpit({
   safety,
   lidar,
   cam,
-  idleMs,
   teleop,
   canDrive,
   scale,
@@ -309,7 +310,6 @@ export function Cockpit({
   safety: SafetyCfg;
   lidar: { x: number; y: number };
   cam: CamMount;
-  idleMs: number;
   teleop: Teleop;
   canDrive: boolean;
   scale: number;
@@ -376,7 +376,6 @@ export function Cockpit({
 
   const mode = state?.mode ?? "offline";
   const duty = state?.duty ?? [0, 0];
-  const left = Math.ceil((IDLE_CLOSE_MS - idleMs) / 1000);
   const source = state?.source === "kol" ? "ROBOTTAKİ KOL" : state?.source === "web" ? "ARAYÜZ" : "—";
   const blocked = !link.ok || mode === "estop" || mode === "offline";
   const lat = teleop.latencyMs;
@@ -486,8 +485,6 @@ export function Cockpit({
           <small>Robottaki kolda: L1 ve çubukları bırakıp OPTIONS</small>
         </div>
       )}
-
-      {idleMs > 4000 && left > 0 && <p className="ck-idle">Sürülmüyor · {left} sn sonra normal ekrana dönülecek</p>}
 
       <div className="ck-radar">
         <SurroundView scan={scan} state={state} safety={safety} lidar={lidar} range={3} originY={0.7} compact />

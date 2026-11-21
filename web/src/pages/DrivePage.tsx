@@ -6,9 +6,10 @@ import { attempt, useStore } from "../store";
 import { Teleop, type PadInfo } from "../teleop";
 import type { CameraInfo, MissionKind, TeleopState } from "../types";
 import { Badge, Button, Card, Field, NumberInput, Select, Switch, Tabs, useInterval } from "../ui";
-import { Cockpit, Guides, IDLE_CLOSE_MS, type CamMount } from "./drive/Cockpit";
+import { Cockpit, Guides, type CamMount } from "./drive/Cockpit";
 import { DriveDash } from "./drive/DriveDash";
-import { PREF, readFlag, readScale, writeFlag, writeScale } from "./drive/prefs";
+import { Kabin } from "./drive/Kabin";
+import { readScale, writeScale } from "./drive/prefs";
 import { SurroundView } from "./drive/SurroundView";
 import { SAFETY_DEFAULT, type SafetyCfg } from "./drive/surroundings";
 import { useFrontFrame } from "./drive/useFrontFrame";
@@ -26,12 +27,9 @@ export function DrivePage() {
   const [lidar, setLidar] = useState({ x: 0.25, y: 0 });
   const [cam, setCam] = useState<CamMount>({ x: 0.3, y: 0, z: 0.2, pitch: 0 });
   const scan = useRef<number[]>([]);
-  const [cockpit, setCockpit] = useState(false);
-  const [autoCockpit, setAutoCockpit] = useState(() => readFlag(PREF.autoCockpit, true));
-  const [idleMs, setIdleMs] = useState(0);
-  const lastDrive = useRef(0);
-  const wasDriving = useRef(false);
-  const autoOpened = useRef(false); // kendiliğinden açıldıysa sürülmeyince kendiliğinden kapanır
+  // Tam ekran sürüş: kabin (varsayılan) ya da endüstriyel panel. Yalnız düğmeyle açılır;
+  // sürmeye başlamak (gaz) tam ekrana geçirmez.
+  const [fullView, setFullView] = useState<null | "kabin" | "panel">(null);
 
   useEffect(() => {
     teleop.onState = (s) => {
@@ -68,32 +66,7 @@ export function DrivePage() {
   const mode = state?.mode ?? "offline";
   const busyElsewhere = !!state?.holder && !state.control;
 
-  // Sürmeye başlayınca tam ekran sürüşe geç; 10 sn sürülmeyince normal ekrana dön.
-  // Yalnız "başlama anı"nda açılır: Esc ile kapatıp sürmeye devam eden kişiyi geri sokmaz.
-  const latest = useRef(state);
-  latest.current = state;
-  useInterval(() => {
-    const s = latest.current;
-    const padDriving = s?.source === "kol" && (Math.abs(s.v ?? 0) > 0.01 || Math.abs(s.w ?? 0) > 0.03);
-    const driving = canDrive && (teleop.driving || padDriving);
-    const now = performance.now();
-    if (driving) {
-      lastDrive.current = now;
-      if (!wasDriving.current && autoCockpit && !cockpit) {
-        autoOpened.current = true;
-        setCockpit(true);
-      }
-    }
-    wasDriving.current = driving;
-    const idle = driving ? 0 : now - lastDrive.current;
-    setIdleMs(idle);
-    if (cockpit && autoOpened.current && idle >= IDLE_CLOSE_MS) setCockpit(false);
-  }, 150);
-  const openCockpit = () => {
-    autoOpened.current = false; // elle açılan ekran Esc ya da Çık ile kapanır
-    lastDrive.current = performance.now();
-    setCockpit(true);
-  };
+  const openCockpit = () => setFullView("kabin");
   const changeScale = (v: number) => {
     setScale(v);
     writeScale(v);
@@ -125,19 +98,25 @@ export function DrivePage() {
               Sürüşe başla
             </Button>
           )}
-          <Switch
-            checked={autoCockpit}
-            onChange={(v) => {
-              setAutoCockpit(v);
-              writeFlag(PREF.autoCockpit, v);
-            }}
-            label="Sürünce tam ekrana geç"
-          />
           <EstopButton large />
         </div>
       </header>
 
-      {cockpit && (
+      {fullView === "kabin" && (
+        <Kabin
+          state={state}
+          link={link}
+          safety={safety}
+          cam={cam}
+          teleop={teleop}
+          canDrive={canDrive}
+          scale={scale}
+          onScale={changeScale}
+          onPanel={() => setFullView("panel")}
+          onClose={() => setFullView(null)}
+        />
+      )}
+      {fullView === "panel" && (
         <Cockpit
           state={state}
           link={link}
@@ -145,18 +124,17 @@ export function DrivePage() {
           safety={safety}
           lidar={lidar}
           cam={cam}
-          idleMs={autoOpened.current ? idleMs : 0}
           teleop={teleop}
           canDrive={canDrive}
           scale={scale}
           onScale={changeScale}
-          onClose={() => setCockpit(false)}
+          onClose={() => setFullView(null)}
         />
       )}
 
       <div className="drive-layout">
         <div className="drive-main">
-          <FrontView hasDepth={!!state?.depth && !cockpit} state={state} safety={safety} cam={cam} />
+          <FrontView hasDepth={!!state?.depth && !fullView} state={state} safety={safety} cam={cam} />
           <CameraStrip />
           <DriveDash state={state} scale={scale} onScale={changeScale} pad={pad} canDrive={canDrive} onOpen={openCockpit} />
         </div>

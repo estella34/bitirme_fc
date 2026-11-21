@@ -1,0 +1,762 @@
+/**
+ * Kabin görünümü: forklift kabininden sürüyormuş gibi tam ekran sürüş.
+ *
+ * Kabin fotoğrafının (prototipler/kokpit) hareketli parçaları ayrı katmanlardır; her biri
+ * gerçek bir işe bağlıdır:
+ *   ön cam        robotun ön kamerası (RealSense), gerçek fren eşikli yol çizgileri, ekran bilgileri
+ *   dört ekran    raf kameraları (Pi); dokununca elle taramada "şimdi çek"
+ *   joystick      sürükle ya da W/A/S/D: yukarı gaz, aşağı fren, yanlar dönüş (tek çubuk)
+ *   yön seçici    GERİ · N · İLERİ (Q/E). N'de robot yürümez; hareket hâlinde ters yöne geçilmez
+ *   hız düğmesi   HASSAS · NORMAL · HIZLI (V): elle sürüş hızının 1/3, 2/3, tamamı
+ *   anahtar       ön camda renkli / derinlik görüntüsü
+ *   mantar        acil dur; acil duruştayken basmak kaldırır (operatör)
+ *   lambalar      STOP, ENGEL, YAVAŞ, LiDAR, HAZIR, BAĞLANTI (yalnız gösterge)
+ *
+ * Komutlar teleop'un ekran kumandası girişinden gider: basılı tutulmadıkça (sürükleme ya da
+ * tuş) ölü adam anahtarı bırakılmış sayılır ve robot durur. Sürüş tuşlarıyla tarayıcının tam
+ * ekranı açılmaz (geçiş anında tuş bırakma olayı kaybolabilir); F ya da düğmeyle açılır.
+ */
+import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
+import { api } from "../../api";
+import { MODE, fmtNum } from "../../format";
+import { attempt, useStore } from "../../store";
+import type { Teleop } from "../../teleop";
+import type { CameraInfo, TeleopState } from "../../types";
+import { useInterval } from "../../ui";
+import { Guides, type CamMount } from "./Cockpit";
+import Y from "./kabin-yerlesim.json";
+import { SPEED_MODES } from "./prefs";
+import type { SafetyCfg } from "./surroundings";
+import { useFrontFrame } from "./useFrontFrame";
+import "./kabin.css";
+
+const IMG = `${import.meta.env.BASE_URL}kabin/`;
+const FW = Y.foto.w;
+const FH = Y.foto.h;
+const SES_KEY = "depogoz.drive.kabinSes";
+
+// Döner düğmelerin çentik açıları (0 = yukarı, saat yönü +); fotoğraftaki baskılara göre.
+const YON_ACI: Record<string, number> = { "-1": -60, "0": -34, "1": -8 };
+const HIZ_ACI = [-98, -68, -38];
+const YON_AD: Record<string, string> = { "-1": "GERİ", "0": "BOŞ", "1": "İLERİ" };
+const KIP_AD = ["HASSAS", "NORMAL", "HIZLI"];
+const KAM_KONUM = ["SOL ÜST", "SOL ALT", "SAĞ ÜST", "SAĞ ALT"];
+
+const LAMBA_AD = ["ACİL STOP", "ENGEL · DUR", "ENGEL · YAVAŞ", "LiDAR", "HAZIR", "BAĞLANTI"];
+const LAMBA_RENK = ["255,40,30", "255,70,60", "255,150,30", "40,230,90", "60,255,110", "60,140,255"];
+
+const ONCAM = (() => {
+  const xs = Y.oncam.map((p) => p[0]);
+  const ys = Y.oncam.map((p) => p[1]);
+  const x = Math.min(...xs);
+  const y = Math.min(...ys);
+  const w = Math.max(...xs) - x;
+  const h = Math.max(...ys) - y;
+  const clip = `polygon(${Y.oncam.map((p) => `${(((p[0] - x) / w) * 100).toFixed(3)}% ${(((p[1] - y) / h) * 100).toFixed(3)}%`).join(",")})`;
+  return { x, y, w, h, clip };
+})();
+
+type Kutu = { x: number; y: number; w: number; h: number };
+const kutu = (b: Kutu) => ({ left: b.x, top: b.y, width: b.w, height: b.h });
+
+/* ---------- dikdörtgeni fotoğraftaki ekran camına (dörtgen) oturtan matris ---------- */
+type M3 = number[];
+const adj = (m: M3): M3 => [
+  m[4] * m[8] - m[5] * m[7], m[2] * m[7] - m[1] * m[8], m[1] * m[5] - m[2] * m[4],
+  m[5] * m[6] - m[3] * m[8], m[0] * m[8] - m[2] * m[6], m[2] * m[3] - m[0] * m[5],
+  m[3] * m[7] - m[4] * m[6], m[1] * m[6] - m[0] * m[7], m[0] * m[4] - m[1] * m[3],
+];
+const mm = (a: M3, b: M3): M3 => {
+  const c: M3 = [];
+  for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) c[3 * i + j] = a[3 * i] * b[j] + a[3 * i + 1] * b[3 + j] + a[3 * i + 2] * b[6 + j];
+  return c;
+};
+const mv = (m: M3, v: number[]) => [
+  m[0] * v[0] + m[1] * v[1] + m[2] * v[2],
+  m[3] * v[0] + m[4] * v[1] + m[5] * v[2],
+  m[6] * v[0] + m[7] * v[1] + m[8] * v[2],
+];
+function taban(p: number[]): M3 {
+  const m = [p[0], p[2], p[4], p[1], p[3], p[5], 1, 1, 1];
+  const v = mv(adj(m), [p[6], p[7], 1]);
+  return mm(m, [v[0], 0, 0, 0, v[1], 0, 0, 0, v[2]]);
+}
+function oturt(w: number, h: number, q: number[][]): string {
+  const t = mm(taban([q[0][0], q[0][1], q[1][0], q[1][1], q[2][0], q[2][1], q[3][0], q[3][1]]), adj(taban([0, 0, w, 0, w, h, 0, h])));
+  const n = t.map((x) => x / t[8]);
+  return `matrix3d(${[n[0], n[3], 0, n[6], n[1], n[4], 0, n[7], 0, 0, 1, 0, n[2], n[5], 0, n[8]].join(",")})`;
+}
+const EKRAN_W = 400;
+const EKRAN_H = 420;
+const EKRAN_MATRIS = Y.ekranlar.map((q) => oturt(EKRAN_W, EKRAN_H, q));
+
+/** Döner düğme eğik panelde: dikeyi aç, döndür, yeniden bastır. */
+const dondur = (b: { k: number; aci0: number }, aci: number) =>
+  `scaleY(${b.k}) rotate(${aci - b.aci0}deg) scaleY(${1 / b.k})`;
+
+/* ---------- kısa mekanik sesler (WebAudio; kapatılabilir) ---------- */
+let ac: AudioContext | null = null;
+function tik(acik: boolean, guc = 0.5, frek = 2400) {
+  if (!acik) return;
+  try {
+    ac ??= new AudioContext();
+    if (ac.state === "suspended") void ac.resume();
+    const n = Math.floor(ac.sampleRate * 0.04);
+    const buf = ac.createBuffer(1, n, ac.sampleRate);
+    const d = buf.getChannelData(0);
+    for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / n) ** 6;
+    const src = ac.createBufferSource();
+    src.buffer = buf;
+    const bp = ac.createBiquadFilter();
+    bp.type = "bandpass";
+    bp.frequency.value = frek;
+    bp.Q.value = 1.4;
+    const g = ac.createGain();
+    g.gain.value = guc * 0.8;
+    src.connect(bp).connect(g).connect(ac.destination);
+    src.start();
+  } catch {
+    /* ses yoksa sessiz geç */
+  }
+}
+
+function readSes(): boolean {
+  try {
+    return localStorage.getItem(SES_KEY) !== "0";
+  } catch {
+    return true;
+  }
+}
+
+export function Kabin({
+  state,
+  link,
+  safety,
+  cam,
+  teleop,
+  canDrive,
+  scale,
+  onScale,
+  onPanel,
+  onClose,
+}: {
+  state: TeleopState | null;
+  link: { ok: boolean; error?: string };
+  safety: SafetyCfg;
+  cam: CamMount;
+  teleop: Teleop;
+  canDrive: boolean;
+  scale: number;
+  onScale: (v: number) => void;
+  onPanel: () => void;
+  onClose: () => void;
+}) {
+  const can = useStore((s) => s.can);
+  const kap = useRef<HTMLDivElement>(null);
+  const sahne = useRef<HTMLDivElement>(null);
+  const tuval = useRef<HTMLDivElement>(null);
+  const joyImg = useRef<HTMLImageElement>(null);
+  const [yon, setYon] = useState(0);
+  const [derinlik, setDerinlik] = useState(false);
+  const [ses, setSes] = useState(readSes);
+  const [fs, setFs] = useState(false);
+  const [portrait, setPortrait] = useState(() => !!window.matchMedia?.("(orientation: portrait)").matches);
+  const [mesaj, setMesaj] = useState<{ t: string; n: number } | null>(null);
+  const [saat, setSaat] = useState("");
+  const [cams, setCams] = useState<CameraInfo[]>([]);
+  const [kare, setKare] = useState(0);
+  const [cekim, setCekim] = useState<number | null>(null);
+  const [cevir, setCevir] = useState(false);
+
+  const view = derinlik ? "depth" : "color";
+  const hasDepth = !!state?.depth;
+  const { src, lost, fps } = useFrontFrame(view, hasDepth, 1280);
+  const mode = state?.mode ?? "offline";
+  const estop = mode === "estop";
+  const blocked = !canDrive || !link.ok || estop || mode === "offline";
+  const kip = Math.max(0, SPEED_MODES.findIndex((m) => Math.abs(m.scale - scale) < 1e-6));
+  const level = state?.safety?.level ?? "off";
+  const busyElsewhere = !!state?.holder && !state.control;
+
+  // döngünün okuduğu güncel değerler
+  const canli = useRef({ yon, blocked, ses, v: 0 });
+  canli.current = { yon, blocked, ses, v: state?.v ?? 0 };
+  const closeRef = useRef(onClose);
+  closeRef.current = onClose;
+
+  const goster = (t: string) => setMesaj({ t, n: performance.now() });
+  useEffect(() => {
+    if (!mesaj) return;
+    const id = window.setTimeout(() => setMesaj(null), 1800);
+    return () => window.clearTimeout(id);
+  }, [mesaj]);
+
+  // acil duruşta yön boşa alınır
+  useEffect(() => {
+    if (estop) setYon(0);
+  }, [estop]);
+
+  /* ---------- ölçek: fotoğrafı alana sığdır; kısa ekranda koltuğu ve kenarları kırp ---------- */
+  useEffect(() => {
+    const el = kap.current;
+    if (!el) return;
+    const olcekle = () => {
+      const w = el.clientWidth;
+      const h = el.clientHeight;
+      const g = h < 520 ? { x: 420, y: 150, w: 2160, h: 1220 } : { x: 0, y: 0, w: FW, h: FH };
+      const f = Math.min(w / g.w, h / g.h);
+      if (sahne.current) {
+        sahne.current.style.width = `${Math.round(g.w * f)}px`;
+        sahne.current.style.height = `${Math.round(g.h * f)}px`;
+      }
+      if (tuval.current) tuval.current.style.transform = `scale(${f}) translate(${-g.x}px,${-g.y}px)`;
+    };
+    olcekle();
+    const ro = new ResizeObserver(olcekle);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+
+  /* ---------- sürüş girişi: sürükleme + tuşlar → joystick → teleop ---------- */
+  const joy = useRef({ hx: 0, hy: 0, x: 0, y: 0, drag: null as null | { id: number; x0: number; y0: number; r: number } });
+  const tuslar = useRef(new Set<string>());
+
+  useEffect(() => {
+    teleop.keyDrive = false; // W/A/S/D'yi kabin yorumlar (yön seçici, gaz/fren)
+    let raf = 0;
+    let onceki = performance.now();
+    let uyari = 0;
+    const dongu = (t: number) => {
+      const dt = Math.min(0.05, (t - onceki) / 1000);
+      onceki = t;
+      const j = joy.current;
+      const c = canli.current;
+      // klavye hedefi (sürükleme yoksa)
+      if (!j.drag) {
+        const k = tuslar.current;
+        let x = (k.has("KeyD") || k.has("ArrowRight") ? 1 : 0) - (k.has("KeyA") || k.has("ArrowLeft") ? 1 : 0);
+        let y = (k.has("KeyW") || k.has("ArrowUp") ? 1 : 0) - (k.has("KeyS") || k.has("ArrowDown") ? 1 : 0);
+        if (c.blocked) x = y = 0;
+        if (x && y > 0) y *= 0.6; // virajda yavaşla, tam dön (arayüzdeki klavyeyle aynı)
+        j.hx = x;
+        j.hy = y;
+      }
+      const yum = 1 - Math.exp(-dt * (j.drag ? 40 : 16));
+      j.x += (j.hx - j.x) * yum;
+      j.y += (j.hy - j.y) * yum;
+      if (Math.abs(j.x) < 0.002) j.x = 0;
+      if (Math.abs(j.y) < 0.002) j.y = 0;
+      if (joyImg.current) {
+        const sy = 1 - 0.12 * j.y;
+        const sx = 1 - 0.02 * Math.abs(j.y);
+        joyImg.current.style.transform = `rotate(${(j.x * 13).toFixed(2)}deg) scale(${sx.toFixed(3)},${sy.toFixed(3)})`;
+      }
+      // tutuluyor mu: sürükleme ya da sürüş tuşu (ölü adam anahtarı)
+      const tutuluyor = !c.blocked && (!!j.drag || j.hx !== 0 || j.hy !== 0);
+      if (tutuluyor) {
+        const gaz = Math.max(0, j.y);
+        teleop.stick = { v: c.yon * gaz, w: c.yon === 0 ? 0 : -j.x, active: true };
+        if (c.yon === 0 && (gaz > 0.3 || Math.abs(j.x) > 0.3) && t - uyari > 2500) {
+          uyari = t;
+          setMesaj({ t: "YÖN BOŞTA · önce İLERİ ya da GERİ seçin (Q/E)", n: t });
+        }
+      } else if (teleop.stick.active) {
+        teleop.stick = { v: 0, w: 0, active: false };
+      }
+      raf = requestAnimationFrame(dongu);
+    };
+    raf = requestAnimationFrame(dongu);
+    return () => {
+      cancelAnimationFrame(raf);
+      teleop.keyDrive = true;
+      teleop.stick = { v: 0, w: 0, active: false };
+    };
+  }, [teleop]);
+
+  /* ---------- kumanda eylemleri ---------- */
+  const yonDegistir = (adim: number) => {
+    if (estop) return goster("ACİL DURUŞ ETKİN");
+    if (!canDrive) return goster("Sürmek için operatör yetkisi gerekir");
+    const y = Math.max(-1, Math.min(1, yon + adim));
+    if (y === yon) return tik(ses, 0.15, 900);
+    const v = state?.v ?? 0;
+    if (Math.abs(v) > 0.05 && y !== 0 && Math.sign(y) !== Math.sign(v)) {
+      tik(ses, 0.15, 900);
+      return goster("ÖNCE DURUN");
+    }
+    setYon(y);
+    tik(ses, 0.6, 2100);
+    goster(`YÖN · ${YON_AD[String(y)]}`);
+  };
+  const kipDegistir = (adim: number) => {
+    const k = kip + adim;
+    if (k < 0 || k > 2) return tik(ses, 0.15, 900);
+    onScale(SPEED_MODES[k].scale);
+    tik(ses, 0.5, 2400);
+    goster(`HIZ KADEMESİ · ${KIP_AD[k]}`);
+  };
+  const gorunumDegistir = () => {
+    if (!hasDepth) return goster("ÖN KAMERA BAĞLI DEĞİL");
+    setDerinlik(!derinlik);
+    tik(ses, 0.7, 1800);
+    goster(derinlik ? "ÖN CAM · RENKLİ" : "ÖN CAM · DERİNLİK");
+  };
+  const mantar = () => {
+    if (!estop) {
+      teleop.estop();
+      void attempt(() => api.estop("Kabinden acil dur"));
+      tik(ses, 0.9, 1200);
+      return;
+    }
+    if (!can("operator")) return goster("Acil duruşu kaldırmak için operatör yetkisi gerekir");
+    setCevir(true);
+    tik(ses, 0.5, 1500);
+    window.setTimeout(() => {
+      setCevir(false);
+      void attempt(() => api.estopReset());
+    }, 300);
+  };
+  const ekranaDokun = (i: number) => {
+    const c = cams[i];
+    if (!c?.online) return goster(c ? `${c.name} · BAĞLI DEĞİL` : "BU EKRANA KAMERA ATANMADI");
+    if (state?.mission?.kind !== "manual") return goster("Çekim için önce elle tarama başlatın");
+    setCekim(i);
+    tik(ses, 0.4, 3000);
+    void attempt(() => api.missionAction("capture")).finally(() => window.setTimeout(() => setCekim(null), 900));
+  };
+  const tamEkran = () => {
+    if (document.fullscreenElement) void document.exitFullscreen().catch(() => {});
+    else void kap.current?.parentElement?.requestFullscreen?.().catch(() => {});
+  };
+
+  const kipRef = useRef(kip);
+  kipRef.current = kip;
+  const eylem = useRef({ yonDegistir, kipDegistir, gorunumDegistir, tamEkran });
+  eylem.current = { yonDegistir, kipDegistir, gorunumDegistir, tamEkran };
+
+  /* ---------- klavye, odak kaybı, tam ekran, yön ---------- */
+  useEffect(() => {
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const SURUS = new Set(["KeyW", "KeyA", "KeyS", "KeyD", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"]);
+    const down = (e: KeyboardEvent) => {
+      const el = e.target as HTMLElement | null;
+      if (el && ["INPUT", "TEXTAREA", "SELECT"].includes(el.tagName)) return;
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      if (SURUS.has(e.code)) {
+        e.preventDefault();
+        tuslar.current.add(e.code);
+        return;
+      }
+      if (e.repeat) return;
+      const a = eylem.current;
+      if (e.key === "Escape") closeRef.current();
+      else if (e.code === "KeyQ") a.yonDegistir(-1);
+      else if (e.code === "KeyE") a.yonDegistir(1);
+      else if (e.code === "KeyV") a.kipDegistir(kipRef.current >= 2 ? -2 : 1);
+      else if (e.code === "KeyL") a.gorunumDegistir();
+      else if (e.code === "KeyF") a.tamEkran();
+    };
+    const up = (e: KeyboardEvent) => tuslar.current.delete(e.code);
+    const birak = () => {
+      tuslar.current.clear();
+      joy.current.drag = null;
+      joy.current.hx = joy.current.hy = 0;
+    };
+    const onFs = () => setFs(!!document.fullscreenElement);
+    const mq = window.matchMedia?.("(orientation: portrait)");
+    const onOrient = () => setPortrait(!!mq?.matches);
+    window.addEventListener("keydown", down);
+    window.addEventListener("keyup", up);
+    window.addEventListener("blur", birak);
+    document.addEventListener("visibilitychange", birak);
+    document.addEventListener("fullscreenchange", onFs);
+    mq?.addEventListener?.("change", onOrient);
+    return () => {
+      document.body.style.overflow = prev;
+      window.removeEventListener("keydown", down);
+      window.removeEventListener("keyup", up);
+      window.removeEventListener("blur", birak);
+      document.removeEventListener("visibilitychange", birak);
+      document.removeEventListener("fullscreenchange", onFs);
+      mq?.removeEventListener?.("change", onOrient);
+      if (document.fullscreenElement) void document.exitFullscreen().catch(() => {});
+    };
+  }, []);
+  /* ---------- raf kameraları ve saat ---------- */
+  const kameralar = () =>
+    api
+      .cameras()
+      .then((d) => setCams(d.cameras.filter((c) => c.enabled).slice(0, 4)))
+      .catch(() => {});
+  useEffect(() => void kameralar(), []);
+  useInterval(() => {
+    setKare((n) => n + 1);
+    if (kare % 5 === 4) void kameralar();
+  }, 1200);
+  useInterval(() => {
+    const d = new Date();
+    const iki = (n: number) => String(n).padStart(2, "0");
+    setSaat(`${iki(d.getHours())}:${iki(d.getMinutes())}:${iki(d.getSeconds())}`);
+  }, 1000);
+
+  /* ---------- joystick sürükleme ---------- */
+  const JOY_G = 150;
+  const joyAlan = { x: Y.joystick.px - JOY_G / 2, y: Y.joystick.y - 12, w: JOY_G, h: Y.joystick.py - Y.joystick.y + 100 };
+  const joyDown = (e: ReactPointerEvent<HTMLButtonElement>) => {
+    if (blocked) return goster(estop ? "ACİL DURUŞ ETKİN" : !canDrive ? "Sürmek için operatör yetkisi gerekir" : "ROBOT BAĞLANTISI YOK");
+    try {
+      e.currentTarget.setPointerCapture(e.pointerId);
+    } catch {
+      /* yoksay */
+    }
+    const r = e.currentTarget.getBoundingClientRect();
+    joy.current.drag = { id: e.pointerId, x0: e.clientX, y0: e.clientY, r: 90 * (r.width / JOY_G) };
+    tik(ses, 0.2, 1600);
+  };
+  const joyMove = (e: ReactPointerEvent<HTMLButtonElement>) => {
+    const d = joy.current.drag;
+    if (!d || e.pointerId !== d.id) return;
+    let x = (e.clientX - d.x0) / d.r;
+    let y = -(e.clientY - d.y0) / d.r;
+    const m = Math.hypot(x, y);
+    if (m > 1) {
+      x /= m;
+      y /= m;
+    }
+    joy.current.hx = x;
+    joy.current.hy = y;
+  };
+  const joyUp = () => {
+    joy.current.drag = null;
+    joy.current.hx = joy.current.hy = 0;
+  };
+
+  /* ---------- lambalar (gerçek durum) ---------- */
+  const lat = teleop.latencyMs;
+  const lamba: { acik: boolean; yanson?: boolean; deger: string }[] = [
+    { acik: estop, yanson: estop, deger: estop ? state?.estop_reason ?? "etkin" : "kapalı" },
+    { acik: level === "stop", yanson: true, deger: level === "stop" ? `${fmtNum(state?.safety?.front_m ?? 0, 2)} m` : "yok" },
+    { acik: level === "slow" || level === "blind", deger: level === "slow" ? `${fmtNum(state?.safety?.front_m ?? 0, 2)} m` : level === "blind" ? "arka görülmüyor" : "yok" },
+    { acik: !!state?.lidar, deger: state?.lidar ? "bağlı" : "bağlı değil" },
+    { acik: link.ok && !estop && mode !== "offline" && yon !== 0, deger: yon === 0 ? "yön boşta" : "hazır" },
+    { acik: link.ok, yanson: link.ok && lat != null && lat > 250, deger: link.ok ? (lat != null ? `${lat} ms` : "bağlı") : "yok" },
+  ];
+
+  const v = state?.v ?? 0;
+  const w = state?.w ?? 0;
+  const kaynak = state?.source === "kol" ? "ROBOTTAKİ KOL" : state?.source === "web" ? "ARAYÜZ" : "—";
+  const goruntuVar = hasDepth && !!src && !lost;
+
+  return (
+    <div className="kabin" role="dialog" aria-modal="true" aria-label="Kabin görünümü: tam ekran sürüş">
+      <div className="kb-kap" ref={kap}>
+        <div className="kb-sahne" ref={sahne}>
+          <div className="kb-tuval" ref={tuval}>
+            <img className="kb-zemin" src={`${IMG}zemin.jpg`} alt="" draggable={false} />
+
+            {/* ön cam = ön kamera ekranı */}
+            <div className="kb-oncam" style={{ ...kutu(ONCAM), clipPath: ONCAM.clip }}>
+              {goruntuVar ? (
+                <>
+                  <img src={src} alt={derinlik ? "Robotun önü, derinlik görüntüsü" : "Robotun önü, renkli kamera"} />
+                  <Guides state={state} safety={safety} cam={cam} view={view} fit="slice" />
+                </>
+              ) : (
+                <p className="kb-sinyal">
+                  {!hasDepth ? "ÖN KAMERA BAĞLI DEĞİL" : src ? "GÖRÜNTÜ KESİLDİ · YENİDEN BAĞLANIYOR" : "GÖRÜNTÜ BEKLENİYOR"}
+                </p>
+              )}
+              <i className="kb-tarama" />
+              <i className="kb-yansima" />
+              <div className="kb-osd">
+                <div className="kb-osd-ust">
+                  <span className="kb-canli">
+                    <i className={goruntuVar ? "kb-rec" : "kb-rec is-off"} />
+                    {derinlik ? "DERİNLİK" : "ÖN KAMERA"} · {goruntuVar ? `${fps || "…"} FPS` : "YOK"}
+                  </span>
+                  <span className={`kb-etiket${estop ? " is-bad" : ""}`}>{MODE[mode].toLocaleUpperCase("tr")}</span>
+                  <span className="kb-etiket is-dim">KUMANDA: {kaynak}</span>
+                  <span className={`kb-etiket${!link.ok ? " is-bad" : lat != null && lat > 250 ? " is-warn" : ""}`}>
+                    LINK {link.ok ? (lat != null ? `${lat} ms` : "—") : "YOK"}
+                  </span>
+                  <span>{saat}</span>
+                </div>
+                {mesaj && (
+                  <div className="kb-mesaj" key={mesaj.n}>
+                    {mesaj.t}
+                  </div>
+                )}
+                {busyElsewhere && <div className="kb-mesaj is-kalici">DENETİM ŞU AN {state?.holder?.toLocaleUpperCase("tr")} KULLANICISINDA</div>}
+                {!canDrive && <div className="kb-mesaj is-kalici">İZLEYİCİ · SÜRMEK İÇİN OPERATÖR YETKİSİ GEREKİR</div>}
+                <div className="kb-osd-alt">
+                  <div className="kb-gosterge">
+                    <span>HIZ</span>
+                    <b>
+                      {fmtNum(Math.abs(v), 2)} <small>m/s{v < -0.01 ? " GERİ" : ""}</small>
+                    </b>
+                    <span>KİP: {KIP_AD[kip]}</span>
+                  </div>
+                  <div className="kb-vites" aria-hidden="true">
+                    {[-1, 0, 1].map((g) => (
+                      <span key={g} className={g === yon ? "is-aktif" : undefined}>
+                        {g < 0 ? "G" : g > 0 ? "İ" : "N"}
+                      </span>
+                    ))}
+                  </div>
+                  <div className="kb-gosterge is-sag">
+                    <span>DÖNÜŞ</span>
+                    <b>
+                      {w >= 0 ? "+" : "−"}
+                      {fmtNum(Math.abs((w * 180) / Math.PI), 0)} <small>°/s</small>
+                    </b>
+                    <span className={level === "stop" ? "is-bad" : level === "slow" || level === "blind" ? "is-warn" : undefined}>
+                      {level === "off" ? "KORUMA KAPALI" : level === "stop" ? "ENGEL · DUR" : level === "slow" ? "ENGEL · YAVAŞ" : level === "blind" ? "ARKA GÖRÜLMÜYOR" : "YOL AÇIK"}
+                    </span>
+                  </div>
+                </div>
+                {estop && (
+                  <div className="kb-stop-ekran" role="alert">
+                    <b>ACİL DURUŞ</b>
+                    <span>{state?.estop_reason ?? ""}</span>
+                    <small>
+                      {can("operator") ? "Kaldırmak için mantar düğmeye yeniden basın" : "Kaldırmak için operatör yetkisi gerekir"} · Robottaki kolda: L1 ve çubuğu bırakıp OPTIONS
+                    </small>
+                  </div>
+                )}
+              </div>
+            </div>
+
+            {/* raf kameraları */}
+            {EKRAN_MATRIS.map((m, i) => {
+              const c = cams[i];
+              return (
+                <div key={i} className={`kb-ekran${cekim === i ? " is-cekim" : ""}`} style={{ transform: m, width: EKRAN_W, height: EKRAN_H }}>
+                  {c?.online ? <img src={api.cameraSnapshotUrl(c.id, kare)} alt={`${c.name} görüntüsü`} /> : <p>{c ? "BAĞLI DEĞİL" : "KAMERA YOK"}</p>}
+                  <i className="kb-tarama" />
+                  <div className="kb-ekran-osd">
+                    <b>{c?.name ?? `CAM ${i + 1}`}</b>
+                    <span className="kb-ekran-saat">{saat}</span>
+                    <span className="kb-ekran-durum">
+                      {c?.online && <i />}
+                      {c?.looking_at ?? KAM_KONUM[i]}
+                    </span>
+                  </div>
+                  {cekim === i && <div className="kb-cekim">ÇEKİLİYOR</div>}
+                  <i className="kb-parlama" />
+                </div>
+              );
+            })}
+            {Y.ekran_led.map(([x, y], i) => (
+              <span key={i} className={`kb-led${cekim === i ? " is-cekim" : cams[i]?.online ? " is-acik" : ""}`} style={{ left: x - 11, top: y - 4 }} />
+            ))}
+
+            {/* lambalar: sönük hâl zeminde, yanık hâl ayrı katman */}
+            {Y.lambalar.map((b, i) => {
+              const R = b.r * 2.6;
+              const cls = `${lamba[i].acik ? " is-acik" : ""}${lamba[i].acik && lamba[i].yanson ? " is-yanson" : ""}`;
+              return (
+                <span key={i}>
+                  <span
+                    className={`kb-hale${cls}`}
+                    style={{
+                      left: b.cx - R,
+                      top: b.cy - R,
+                      width: 2 * R,
+                      height: 2 * R,
+                      background: `radial-gradient(circle, rgba(${LAMBA_RENK[i]},.75) 0, rgba(${LAMBA_RENK[i]},.18) 34%, transparent 66%)`,
+                    }}
+                  />
+                  <img className={`kb-lamba${cls}`} src={`${IMG}lamba-${i}.png`} alt="" style={kutu(b)} draggable={false} />
+                </span>
+              );
+            })}
+
+            <span className={`kb-anahtar-isik${derinlik ? " is-acik" : ""}`} style={kutu({ x: Y.anahtar_isik.x - 12, y: Y.anahtar_isik.y - 10, w: Y.anahtar_isik.w + 24, h: Y.anahtar_isik.h + 20 })} />
+
+            {/* panele basılı yazılar (fotoğraftaki bozuk baskının yerine) */}
+            <svg className="kb-baski" viewBox={`0 0 ${FW} ${FH}`} aria-hidden="true">
+              {(
+                [
+                  [2056, 962, "GERİ", 15, 0.9, yon === -1],
+                  [2087, 940, "N", 16, 0.9, yon === 0],
+                  [2121, 927, "İLERİ", 15, 0.9, yon === 1],
+                  [2108, 1152, "HASSAS", 13, 0.72, kip === 0],
+                  [2104, 1118, "NORMAL", 13, 0.72, kip === 1],
+                  [2148, 1100, "HIZLI", 13, 0.72, kip === 2],
+                ] as const
+              ).map(([x, y, t, boy, basik, secili]) => (
+                <text
+                  key={t}
+                  x={x}
+                  y={y}
+                  textAnchor="middle"
+                  fontSize={boy}
+                  className={secili ? "is-secili" : undefined}
+                  transform={`translate(${x} ${y}) scale(1 ${basik}) translate(${-x} ${-y})`}
+                >
+                  {t}
+                </text>
+              ))}
+              {[-60, -34, -8].map((a) => {
+                const r = (a * Math.PI) / 180;
+                const b = Y.yon;
+                return (
+                  <line
+                    key={a}
+                    className="kb-cizik"
+                    x1={b.px + Math.sin(r) * 60}
+                    y1={b.py - Math.cos(r) * 60 * b.k}
+                    x2={b.px + Math.sin(r) * 68}
+                    y2={b.py - Math.cos(r) * 68 * b.k}
+                  />
+                );
+              })}
+            </svg>
+
+            {/* hareketli parçalar */}
+            <img
+              className="kb-parca kb-yay"
+              src={`${IMG}anahtar.png`}
+              alt=""
+              draggable={false}
+              style={{ ...kutu(Y.anahtar), transform: derinlik ? `translate(${Y.anahtar.dx}px,${Y.anahtar.dy}px)` : undefined }}
+            />
+            <img
+              className="kb-parca kb-dugme"
+              src={`${IMG}yon.png`}
+              alt=""
+              draggable={false}
+              style={{ ...kutu(Y.yon), transformOrigin: `${Y.yon.px - Y.yon.x}px ${Y.yon.py - Y.yon.y}px`, transform: dondur(Y.yon, YON_ACI[String(yon)]) }}
+            />
+            <img
+              className="kb-parca kb-dugme"
+              src={`${IMG}hiz.png`}
+              alt=""
+              draggable={false}
+              style={{ ...kutu(Y.hiz), transformOrigin: `${Y.hiz.px - Y.hiz.x}px ${Y.hiz.py - Y.hiz.y}px`, transform: dondur(Y.hiz, HIZ_ACI[kip]) }}
+            />
+            <img
+              ref={joyImg}
+              className="kb-parca kb-joy"
+              src={`${IMG}joystick.png`}
+              alt=""
+              draggable={false}
+              style={{ ...kutu(Y.joystick), transformOrigin: `${Y.joystick.px - Y.joystick.x}px ${Y.joystick.py - Y.joystick.y}px` }}
+            />
+            <img
+              className={`kb-parca kb-stop${estop ? " is-basili" : ""}${cevir ? " is-cevir" : ""}`}
+              src={`${IMG}stop.png`}
+              alt=""
+              draggable={false}
+              style={kutu(Y.stop)}
+            />
+
+            {/* dokunma alanları (görünmez; odakta belirir). Joystick önce: komşuları üstte kalsın */}
+            <button
+              type="button"
+              className="kb-alan is-kare is-joy"
+              style={kutu(joyAlan)}
+              aria-label="Joystick: sürükleyin; yukarı gaz, aşağı fren, yanlar dönüş"
+              onPointerDown={joyDown}
+              onPointerMove={joyMove}
+              onPointerUp={joyUp}
+              onPointerCancel={joyUp}
+              onLostPointerCapture={joyUp}
+            />
+            {Y.ekranlar.map((q, i) => {
+              const xs = q.map((p) => p[0]);
+              const ys = q.map((p) => p[1]);
+              const x = Math.min(...xs);
+              const y = Math.min(...ys);
+              return (
+                <button
+                  key={i}
+                  type="button"
+                  className="kb-alan is-kare"
+                  style={{ left: x, top: y, width: Math.max(...xs) - x, height: Math.max(...ys) - y }}
+                  aria-label={`${cams[i]?.name ?? `Kamera ${i + 1}`} ekranı; elle taramada dokununca çeker`}
+                  onClick={() => ekranaDokun(i)}
+                />
+              );
+            })}
+            {Y.lambalar.map((b, i) => (
+              <button
+                key={i}
+                type="button"
+                className="kb-alan kb-lamba-alan"
+                style={{ left: b.cx - b.r - 4, top: b.cy - b.r - 4, width: 2 * b.r + 8, height: 2 * b.r + 8 }}
+                aria-label={`${LAMBA_AD[i]}: ${lamba[i].deger}`}
+                onClick={() => {
+                  tik(ses, 0.35, 2600);
+                  goster(`${LAMBA_AD[i]} · ${lamba[i].deger.toLocaleUpperCase("tr")}`);
+                }}
+              />
+            ))}
+            <button
+              type="button"
+              className="kb-alan"
+              style={{ left: Y.yon.px - 62, top: Y.yon.py - 62, width: 124, height: 124 }}
+              aria-label={`Yön seçici, şu an ${YON_AD[String(yon)]}: sol yarıya dokun geri, sağ yarıya dokun ileri`}
+              onClick={(e) => {
+                const r = e.currentTarget.getBoundingClientRect();
+                yonDegistir(e.detail === 0 ? 1 : e.clientX < r.left + r.width / 2 ? -1 : 1);
+              }}
+            />
+            <button
+              type="button"
+              className="kb-alan"
+              style={{ left: Y.hiz.px - 72, top: Y.hiz.py - 58, width: 132, height: 132 }}
+              aria-label={`Hız kademesi, şu an ${KIP_AD[kip]}: sol yarıya dokun azalt, sağ yarıya dokun artır`}
+              onClick={(e) => {
+                const r = e.currentTarget.getBoundingClientRect();
+                kipDegistir(e.detail === 0 ? 1 : e.clientX < r.left + r.width / 2 ? -1 : 1);
+              }}
+            />
+            <button
+              type="button"
+              className="kb-alan is-kare"
+              style={{ left: 1852, top: 915, width: 78, height: 95 }}
+              aria-label={`Ön cam görüntüsü anahtarı, şu an ${derinlik ? "derinlik" : "renkli"}`}
+              onClick={gorunumDegistir}
+            />
+            <button
+              type="button"
+              className="kb-alan"
+              style={{ left: Y.stop.x - 12, top: Y.stop.y - 12, width: Y.stop.w + 24, height: Y.stop.h + 70 }}
+              aria-label={estop ? "Acil duruşu kaldır" : "Acil dur"}
+              onClick={mantar}
+            />
+          </div>
+        </div>
+      </div>
+
+      <div className="kb-dugmeler">
+        <button type="button" onClick={onPanel} title="Endüstriyel panel görünümü">
+          Panel
+        </button>
+        <button
+          type="button"
+          aria-pressed={ses}
+          onClick={() => {
+            setSes(!ses);
+            try {
+              localStorage.setItem(SES_KEY, ses ? "0" : "1");
+            } catch {
+              /* gizli pencere */
+            }
+          }}
+        >
+          {ses ? "Ses açık" : "Ses kapalı"}
+        </button>
+        <button type="button" onClick={tamEkran} title="Tarayıcıyı tam ekran yap (F)">
+          {fs ? "Pencere" : "Tam ekran"}
+        </button>
+        <button type="button" onClick={onClose} aria-label="Kabinden çık (Esc)" title="Çık (Esc)">
+          ✕
+        </button>
+      </div>
+      {portrait && <p className="kb-cevir">Telefonu yatay çevirin; kumandalar büyür.</p>}
+    </div>
+  );
+}

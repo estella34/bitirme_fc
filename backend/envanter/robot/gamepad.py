@@ -6,8 +6,7 @@ aygıtları (`/dev/input/eventN`) ise her zaman var. Ek paket gerekmez (yalnız 
 
 Tuş düzeni:
   L1 (basılı tut)   hareket izni (ölü adam anahtarı)
-  sol çubuk ↕       ileri / geri
-  sağ çubuk ↔       dönüş
+  sol çubuk         tek çubukla sürüş: ↕ ileri / geri, ↔ dönüş (sağ çubuk kullanılmaz)
   ok tuşları        klavyedeki WASD gibi: ileri, geri, sola, sağa (birlikte: virajda yavaşlayıp döner)
   L2                hassas kip (hız düşer)
   ○                 ACİL DUR (kilitlenir)
@@ -149,9 +148,10 @@ def pad_command(
     axes: dict[str, float], buttons: dict[str, bool], cfg: GamepadSettings
 ) -> PadCommand:
     """Adlı eksen/tuş durumundan sürüş isteği çıkarır (donanımsız, test edilebilir)."""
-    # Sol çubuk yalnız ileri-geri, sağ çubuk yalnız dönüş (20 Kasım 2026, Emre'nin isteği).
+    # Tek çubuk: sol çubuk hem ileri-geri hem dönüş, sağ çubuk kullanılmaz (21 Kasım 2026;
+    # arayüzdeki kabin joystick'iyle aynı alışkanlık).
     forward = shape_axis(-axes.get("ly", 0.0), cfg.deadzone, cfg.expo)  # çubuk yukarı = eksi
-    turn = shape_axis(-axes.get("rx", 0.0), cfg.deadzone, cfg.expo)  # sağa = saat yönü, −ω
+    turn = shape_axis(-axes.get("lx", 0.0), cfg.deadzone, cfg.expo)  # sağa = saat yönü, −ω
     # Ok tuşları klavyedeki WASD gibi: basılınca tam, ileri ile dönüş birlikteyse geniş yay.
     hx, hy = axes.get("hat_x", 0.0), axes.get("hat_y", 0.0)
     if abs(hx) > 0.5 or abs(hy) > 0.5:
