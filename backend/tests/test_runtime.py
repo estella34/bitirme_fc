@@ -425,5 +425,42 @@ def test_pad_r2_stops_and_r1_r2_releases_after_guard(sim_robot):
     _press(rt, pad, "r2")  # R1 basılıyken R2 = kaldır, acil dur değil
     assert not rt.estop
     pad.held = {}
+    rt.step(0.05)
+    rt._r1_seen -= 1.0
+    _press(rt, pad, "r2")
+    assert rt.estop
+
+
+def test_pad_r2_chatter_after_reset_does_not_stop_again(sim_robot):
+    """R2 analog tetiği bırakılırken titreyip yeniden "basıldı" der: R1+R2 ile kaldırınca robot
+    hemen yeniden acil duruşa düşmemeli (22 Kasım, robotta görüldü)."""
+    rt = sim_robot
+    pad = _pad(rt)
+    _press(rt, pad, "r2")
+    assert rt.estop
+    rt._estop_wall -= 2.0
+    pad.held = {"r1": True, "r2": True}
+    _press(rt, pad, "r1")
+    assert not rt.estop
+    pad.held = {"r2": True}  # R1 önce bırakıldı, R2 titriyor
+    _press(rt, pad, "r2", "r2")
+    assert not rt.estop
+    rt._r1_seen -= 1.0
+    _press(rt, pad, "r2")
+    assert not rt.estop  # iki tetik bırakılana kadar kilit sürer
+    pad.held = {}
+    rt.step(0.05)
+    rt._r1_seen -= 1.0
+    _press(rt, pad, "r2")
+    assert rt.estop  # sonra R2 yine acil dur
+
+
+def test_pad_light_r2_press_does_not_stop(sim_robot):
+    rt = sim_robot
+    pad = _pad(rt)
+    pad.axes = {"r2": -0.2}  # tetik hafifçe basılı (~%40)
+    _press(rt, pad, "r2")
+    assert not rt.estop
+    pad.axes = {"r2": 0.9}  # sonuna yakın
     _press(rt, pad, "r2")
     assert rt.estop

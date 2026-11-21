@@ -76,6 +76,8 @@ SPEED_STEPS = (0.12, 0.45, 1.0)
 # R2 ile acil durduktan sonra bu süre geçmeden R1+R2 kaldırmaz: panikle iki tetiğe birden
 # basınca robot durup hemen serbest kalmasın.
 PAD_RESET_GUARD_S = 1.0
+# R2 analog tetiği [-1 bırakılmış, 1 sonuna kadar]: acil dur için en az ~%80 basılmış olmalı.
+R2_STOP_AXIS = 0.6
 
 
 def manual_turn(f: float, t: float, tv: float, rc) -> tuple[float, float]:
@@ -163,6 +165,8 @@ class RobotRuntime:
         self.gear = 0  # yön seçici: -1 GERİ, 0 N (kol sürmez), 1 İLERİ
         self.front_view = "color"  # ön görüntü: "color" | "depth"
         self._estop_wall = 0.0
+        self._r1_seen = -10.0  # R1'in en son basılı görüldüğü an (R2 titremesine karşı)
+        self._combo_lock = False  # R1+R2 görüldü; iki tetik bırakılana kadar R2 acil dur değil
         self._drive_log = DriveLog(get_settings().data_dir / "surus_kaydi.csv")
         self._holder: tuple[str, str, float] | None = None  # (istemci, kullanıcı, son komut)
         self._enc: tuple[int, int] | None = None
@@ -528,9 +532,29 @@ class RobotRuntime:
         R2 acil dur · R1+R2 acil duruşu kaldır (OPTIONS da kaldırır) · ○ / □ yön ileri / geri
         (GERİ · N · İLERİ) · △ / ✕ hız kademesi yukarı / aşağı · L2 ön görüntü renkli ↔ derinlik.
         """
-        held = self.gamepad.snapshot().buttons if self.gamepad is not None else {}
+        snap = self.gamepad.snapshot() if self.gamepad is not None else None
+        held = snap.buttons if snap is not None else {}
+        axes = getattr(snap, "axes", {}) or {}
+        now = time.monotonic()
+        if held.get("r1"):
+            self._r1_seen = now
+        if held.get("r1") and held.get("r2"):
+            self._combo_lock = True
+        elif not held.get("r1") and not held.get("r2"):
+            self._combo_lock = False
         for name in names:
             combo = (name == "r2" and held.get("r1")) or (name == "r1" and held.get("r2"))
+            if combo:
+                self._combo_lock = True
+            if name == "r2" and not combo and (self._combo_lock or now - self._r1_seen < 0.5):
+                # R2 analog tetik: bırakılırken "basıldı" sinyalini titretebilir. R1+R2'den sonra
+                # iki tetik bırakılana kadar (ve R1 bırakıldıktan sonraki 0,5 sn) acil dur sayılmaz;
+                # yoksa acil duruş kaldırılır kaldırılmaz yeniden düşüyordu (22 Kasım).
+                continue
+            if name == "r2" and not combo and axes.get("r2", 1.0) < R2_STOP_AXIS:
+                # Analog tetik hafif basılınca da "basıldı" der: acil dur için sonuna yakın basılmalı.
+                log.info("Kol R2 hafif basıldı (%.2f): acil dur sayılmadı", axes.get("r2", 0.0))
+                continue
             if combo or name == "options":
                 if self.estop and (name == "options" or time.monotonic() - self._estop_wall >= PAD_RESET_GUARD_S):
                     try:
@@ -538,6 +562,7 @@ class RobotRuntime:
                     except RobotError:
                         pass
             elif name == "r2":
+                log.info("Kol R2: acil dur (basılı: %s)", sorted(k for k, v in held.items() if v))
                 self.emergency_stop("oyun kolu", "Koldan acil dur (R2)")
             elif name == "circle":
                 self.set_gear(self.gear + 1)
