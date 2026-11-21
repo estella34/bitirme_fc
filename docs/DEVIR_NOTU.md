@@ -24,6 +24,7 @@
 - **Sürücü arızası:** firmware 1.3.0 arıza görünce iki tarafı birlikte durdurur; sunucu da durdurur, görevi duraklatır, arıza kalkıp kol / tuş bırakılana kadar sürmez. Kabinde kırmızı uyarı. Firmware Jetson'da derlendi, **Arduino'ya yüklenmedi**.
 - **Açık donanım sorusu:** Pololu VNH5019 en çok 24 V içindir; 6S tam dolu 25,2 V. Kartın VIN girişindeki gerilim (regülatör çıkışı) ölçülmedi.
 - Kabin: yol çizgileri prototiptekiyle aynı (görüntü üzerinde sabit, kamera montajına bağlı değil); yan camlar bulanık koyu film.
+- Hassas kip artık elle sürüş hızının 0,12'si (robottaki 0,6 m/s · 2 rad/s ayarında ~0,07 m/s, 0,24 rad/s); Normal 0,45. Hassasta robot hiç kıpırdamıyorsa (özellikle yerinde dönüşte) Ayarlar → Robot → En küçük PWM artırılmalı; gerçek robotta denenmedi. Yol çizgilerinin eşiklerinde metreler var (konumları temsilî).
 
 **İlk Pi kamera denemesi** (`depogoz-pi1`, Raspberry Pi 3 B, Debian 13 trixie, kullanıcı `depogoz`, Mac'e USB-Ethernet ile):
 - `config.txt`'de `camera_auto_detect=0` + `dtoverlay=imx519` vardı; kamera **görünmüyor**: `imx519 10-001a: failed to read chip id 519, error -5`.

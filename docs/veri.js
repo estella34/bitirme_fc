@@ -72,6 +72,10 @@ window.DEPOGOZ = {
 
   gunluk: [
     { tarih: "2026-11-22", tur: "ilerleme", kisi: "Ekip", asama: "I",
+      baslik: "Hassas kip en küçük hareketi yapıyor; yol çizgilerinde metreler",
+      metin: "Hassas kip elle sürüş hızının 1/3'ü olduğu için 0,6 m/s ayarında hâlâ 0,2 m/s ve ~%45 güç ediyordu; artık 0,12'si (~0,07 m/s). Kabindeki yol çizgilerine dur / yavaşla eşiklerinin ve 2 m'nin metreleri yazıldı; dönüşte çizgilerin sağa-sola titremesi giderildi.",
+      etiketler: ["sürüş", "arayüz"] },
+    { tarih: "2026-11-22", tur: "ilerleme", kisi: "Ekip", asama: "I",
       baslik: "Bırakınca dönüş çabuk duruyor, ileri giderken yay, sürücü arızasında iki taraf duruyor",
       metin: "Dönüş bırakılınca robot 6-20° daha dönüyordu: dönüş hızı artık ileri hız gibi 6 kat hızlı sönüyor. Elle sürüşte ileri ne kadar itilirse dönüş o oranda yumuşuyor (ayar, varsayılan 0,5): tam ileri + tam yan geniş yay çiziyor. Motor sürücü arıza bildirince firmware 1.3.0 ve sunucu iki tarafı birlikte durduruyor; arıza kalkıp kol bırakılana kadar sürülmüyor. Firmware derlendi, karta yüklenmedi. VNH5019'un 24 V sınırı ile 6S bataryanın 25,2 V'u için kartın giriş gerilimi ölçülecek.",
       etiketler: ["sürüş", "firmware", "güvenlik"] },
