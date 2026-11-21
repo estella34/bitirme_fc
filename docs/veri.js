@@ -71,6 +71,10 @@ window.DEPOGOZ = {
   ],
 
   gunluk: [
+    { tarih: "2026-11-22", tur: "ilerleme", kisi: "Ekip", asama: "I",
+      baslik: "Bırakınca dönüş çabuk duruyor, ileri giderken yay, sürücü arızasında iki taraf duruyor",
+      metin: "Dönüş bırakılınca robot 6-20° daha dönüyordu: dönüş hızı artık ileri hız gibi 6 kat hızlı sönüyor. Elle sürüşte ileri ne kadar itilirse dönüş o oranda yumuşuyor (ayar, varsayılan 0,5): tam ileri + tam yan geniş yay çiziyor. Motor sürücü arıza bildirince firmware 1.3.0 ve sunucu iki tarafı birlikte durduruyor; arıza kalkıp kol bırakılana kadar sürülmüyor. Firmware derlendi, karta yüklenmedi. VNH5019'un 24 V sınırı ile 6S bataryanın 25,2 V'u için kartın giriş gerilimi ölçülecek.",
+      etiketler: ["sürüş", "firmware", "güvenlik"] },
     { tarih: "2026-11-21", tur: "ilerleme", kisi: "Ekip", asama: "I",
       baslik: "Kabin: geri yönü, renkli yol çizgileri, yan cam perdesi, 15 kare/sn ön görüş",
       metin: "Joystick aşağı artık seçili yönün tersine gidiyor (İLERİ'de geri); hareket hâlinde yön yalnız N'e alınabiliyor. Ön camda kırmızı/sarı/yeşil, dönüşe göre bükülen yol çizgileri; yan camlar karartma perdesiyle kapatıldı; üst bilgi şeridi belirginleştirildi. Ön görüş ~6 kare/sn'den ~15'e çıkarıldı: RealSense renkli karesi her gelişte saklanıyor, engel koruması yine ~6 Hz.",

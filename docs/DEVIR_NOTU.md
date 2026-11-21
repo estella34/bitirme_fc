@@ -18,6 +18,13 @@
 - Doğrulanan: simülasyonda (Mac) kabinden sürüş, N kilidi, bırakınca durma, acil stop ve kaldırma, Panel'e geçiş, Esc. 218 test geçti; kol testleri Jetson'da Python 3.10'da da geçti. Jetson'da arayüz derlendi ve servis ediliyor.
 - **Doğrulanmadı:** kabinden gerçek robotu sürmek, gerçek RealSense görüntüsünün ön cama oturuşu, gerçek telefonda dokunmatik joystick, tek çubuklu kolun robotta denenmesi (Jetson'da `sudo systemctl restart depogoz` gerekir; sunucu 20 Kasım'dan beri açıktı).
 
+**Sürüş düzeltmeleri (21–22 Kasım, `e560c68`):**
+- Dönüş bırakılınca dönüş hızı da ileri hız gibi 6 kat hızlı söner (önce bırakınca robot 6–20° daha dönüyordu; Emre'nin hissi).
+- Elle sürüşte ileri ne kadar itilirse dönüş o oranda yumuşar: **Ayarlar → Robot → İleri giderken dönüşü yumuşat** (`manual_arc`, varsayılan 0,5). Tam ileri + tam yan = iki kat geniş yay; yerinde dönüş yine tam.
+- **Sürücü arızası:** firmware 1.3.0 arıza görünce iki tarafı birlikte durdurur; sunucu da durdurur, görevi duraklatır, arıza kalkıp kol / tuş bırakılana kadar sürmez. Kabinde kırmızı uyarı. Firmware Jetson'da derlendi, **Arduino'ya yüklenmedi**.
+- **Açık donanım sorusu:** Pololu VNH5019 en çok 24 V içindir; 6S tam dolu 25,2 V. Kartın VIN girişindeki gerilim (regülatör çıkışı) ölçülmedi.
+- Kabin: yol çizgileri prototiptekiyle aynı (görüntü üzerinde sabit, kamera montajına bağlı değil); yan camlar bulanık koyu film.
+
 **İlk Pi kamera denemesi** (`depogoz-pi1`, Raspberry Pi 3 B, Debian 13 trixie, kullanıcı `depogoz`, Mac'e USB-Ethernet ile):
 - `config.txt`'de `camera_auto_detect=0` + `dtoverlay=imx519` vardı; kamera **görünmüyor**: `imx519 10-001a: failed to read chip id 519, error -5`.
 - Kameranın güç hattı elle açılıp I2C taranınca kartta **odak motoru (0x0c) ve EEPROM (0x50) cevap veriyor, görüntü yongası (0x1a) vermiyor**. Yani kablo ve Pi'nin CSI girişi çalışıyor; sorun kamera kartında ya da beslemesinde.
