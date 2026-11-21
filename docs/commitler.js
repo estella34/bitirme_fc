@@ -1,6 +1,30 @@
 // Bu dosya araclar/commitleri_guncelle.py tarafından üretilir; elle düzenlemeyin.
 window.DEPOGOZ_COMMITLER = [
   {
+    "kisa": "0b54ba9",
+    "hash": "0b54ba925cc04d10bd44773121274614d450ad11",
+    "yazar": "estella34",
+    "tarih": "2026-11-21T23:45:20+03:00",
+    "mesaj": "docs: kabin ikinci tur ve ön görüş kare hızı devir notuna ve günlüğe işlendi",
+    "dosya": 2
+  },
+  {
+    "kisa": "0d8489f",
+    "hash": "0d8489f1b8a1da513ecf5a06e94fcc1a9eb02273",
+    "yazar": "estella34",
+    "tarih": "2026-11-21T23:44:51+03:00",
+    "mesaj": "sürüş: kabinde geri = seçili yönün tersi, renkli yol çizgileri, yan cam perdesi, 15 kare/sn ön görüş",
+    "dosya": 5
+  },
+  {
+    "kisa": "42064f6",
+    "hash": "42064f6c970b34c2c8fe23b97d20ee3e4624586a",
+    "yazar": "estella34",
+    "tarih": "2026-11-21T23:19:00+03:00",
+    "mesaj": "docs: commit listesi güncellendi",
+    "dosya": 1
+  },
+  {
     "kisa": "19355d2",
     "hash": "19355d24c0b3c6cc498c10eedc7fbd9240d26afc",
     "yazar": "estella34",
