@@ -38,13 +38,13 @@ export interface CamMount {
 
 // RealSense D435 renkli görüş açısı (tüm 16:9 kiplerinde aynı) ve derinlik görüş açısı (°).
 const FOV = { color: [69, 42], depth: [87, 58] } as const;
-const IMG_W = 424;
-const IMG_H = 240;
+export const IMG_W = 424;
+export const IMG_H = 240;
 const AMBER = "#f59e0b";
 const RED = "#dc2626";
 const STEEL = "rgba(226, 232, 240, 0.85)";
 
-function projector(cam: CamMount, view: "color" | "depth") {
+export function projector(cam: CamMount, view: "color" | "depth") {
   const [hf, vf] = FOV[view];
   const fx = IMG_W / 2 / Math.tan((hf * Math.PI) / 360);
   const fy = IMG_H / 2 / Math.tan((vf * Math.PI) / 360);

@@ -131,6 +131,7 @@ class _Base:
         self._connected = False
         self._info: dict = {}
         self._fps = 0.0
+        self._jpeg_cache: tuple | None = None
 
     def latest(self) -> DepthFrame | None:
         with self._lock:
@@ -153,15 +154,24 @@ class _Base:
     def jpeg(self, view: str = "color", max_w: int = 640) -> bytes | None:
         with self._lock:
             color, depth = self._color, self._depth
-        if view == "color" and color is not None:
-            return encode_jpeg(color, max_w, 82)
-        if depth is None:
+        src = color if view == "color" and color is not None else depth
+        if src is None:
             return None
-        img = colorize(depth, self.cfg.max_range_m)
-        if img.shape[1] < max_w:  # küçük sanal görüntüyü bloklu büyüt
-            k = max(1, max_w // img.shape[1])
-            img = np.repeat(np.repeat(img, k, axis=0), k, axis=1)
-        return encode_jpeg(img, max_w, 80)
+        # Aynı kare birden çok sekmeye / istemciye gidiyorsa bir kez sıkıştır.
+        key = (id(src), view, max_w)
+        cached = self._jpeg_cache
+        if cached is not None and cached[0] == key:
+            return cached[1]
+        if src is color:
+            data = encode_jpeg(color, max_w, 82)
+        else:
+            img = colorize(src, self.cfg.max_range_m)
+            if img.shape[1] < max_w:  # küçük sanal görüntüyü bloklu büyüt
+                k = max(1, max_w // img.shape[1])
+                img = np.repeat(np.repeat(img, k, axis=0), k, axis=1)
+            data = encode_jpeg(img, max_w, 80)
+        self._jpeg_cache = (key, data, src)  # src tutulur: id() başka diziye geçmesin
+        return data
 
 
 class SimDepth(_Base):
@@ -283,6 +293,13 @@ class RealSenseDepth(_Base):
                     n += 1
                     if now - t0 >= 2.0:
                         self._fps, t0, n = n / (now - t0), now, 0
+                    # Renkli kare her gelişte saklanır: sürüş ekranındaki ön görüş kameranın
+                    # kare hızında akar. Nokta bulutu (engel koruması) aşağıda ~6 Hz kalır.
+                    c = frames.get_color_frame() if self.cfg.color else None
+                    if c:
+                        color = np.asanyarray(c.get_data()).copy()
+                        with self._lock:
+                            self._color = color
                     if now - last < PROCESS_PERIOD_S:
                         continue
                     last = now
@@ -290,15 +307,13 @@ class RealSenseDepth(_Base):
                     if not d:
                         continue
                     depth = np.asanyarray(d.get_data()).astype(np.float32) * scale
-                    color = None
-                    c = frames.get_color_frame() if self.cfg.color else None
-                    if c:
-                        color = np.asanyarray(c.get_data()).copy()
                     frame = DepthFrame(
                         now, project(depth, intr.fx, intr.fy, intr.ppx, intr.ppy, self.cfg)
                     )
                     with self._lock:
-                        self._depth, self._color, self._frame = depth, color, frame
+                        self._depth, self._frame = depth, frame
+                        if not self.cfg.color:
+                            self._color = None
             except Exception as e:  # kamera yok, kablo çıktı, akış açılamadı
                 with self._lock:
                     self._error = str(e) or type(e).__name__
@@ -311,4 +326,6 @@ class RealSenseDepth(_Base):
                 with self._lock:
                     self._connected = False
                     self._frame = None
+                    # kopunca son kare donmuş görüntü olarak sunulmasın
+                    self._color = self._depth = None
             self._stop.wait(3.0)

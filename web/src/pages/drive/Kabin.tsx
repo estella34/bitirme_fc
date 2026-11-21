@@ -3,10 +3,14 @@
  *
  * Kabin fotoğrafının (prototipler/kokpit) hareketli parçaları ayrı katmanlardır; her biri
  * gerçek bir işe bağlıdır:
- *   ön cam        robotun ön kamerası (RealSense), gerçek fren eşikli yol çizgileri, ekran bilgileri
+ *   ön cam        robotun ön kamerası (RealSense), dönüşe göre bükülen renkli yol çizgileri
+ *                 (kırmızı: dur, sarı: yavaşla eşiği), ekran bilgileri
+ *   yan camlar    karartma perdesi (yanlara bakan canlı görüntü yok)
  *   dört ekran    raf kameraları (Pi); dokununca elle taramada "şimdi çek"
- *   joystick      sürükle ya da W/A/S/D: yukarı gaz, aşağı fren, yanlar dönüş (tek çubuk)
- *   yön seçici    GERİ · N · İLERİ (Q/E). N'de robot yürümez; hareket hâlinde ters yöne geçilmez
+ *   joystick      sürükle ya da W/A/S/D: yukarı seçili yöne, aşağı tersine gider; yanlar dönüş
+ *                 (İLERİ'de aşağı = geri, GERİ'de aşağı = ileri; tek çubuk)
+ *   yön seçici    GERİ · N · İLERİ (Q/E). N'de robot yürümez; hareket hâlinde ya da kol
+ *                 tutulurken yalnız N'e geçilir
  *   hız düğmesi   HASSAS · NORMAL · HIZLI (V): elle sürüş hızının 1/3, 2/3, tamamı
  *   anahtar       ön camda renkli / derinlik görüntüsü
  *   mantar        acil dur; acil duruştayken basmak kaldırır (operatör)
@@ -23,7 +27,7 @@ import { attempt, useStore } from "../../store";
 import type { Teleop } from "../../teleop";
 import type { CameraInfo, TeleopState } from "../../types";
 import { useInterval } from "../../ui";
-import { Guides, type CamMount } from "./Cockpit";
+import { IMG_H, IMG_W, projector, type CamMount } from "./Cockpit";
 import Y from "./kabin-yerlesim.json";
 import { SPEED_MODES } from "./prefs";
 import type { SafetyCfg } from "./surroundings";
@@ -55,6 +59,12 @@ const ONCAM = (() => {
   const clip = `polygon(${Y.oncam.map((p) => `${(((p[0] - x) / w) * 100).toFixed(3)}% ${(((p[1] - y) / h) * 100).toFixed(3)}%`).join(",")})`;
   return { x, y, w, h, clip };
 })();
+
+// Yan camların fotoğraftaki sınırları (direk iç kenarı ve kapı eşiği ölçüldü; prototipler/kokpit).
+const PERDELER: [number, number][][] = [
+  [[0, 0], [373, 0], [582, 940], [0, 1371]],
+  [[2380, 0], [2752, 0], [2752, 1381], [2198, 952]],
+];
 
 type Kutu = { x: number; y: number; w: number; h: number };
 const kutu = (b: Kutu) => ({ left: b.x, top: b.y, width: b.w, height: b.h });
@@ -93,6 +103,121 @@ const EKRAN_MATRIS = Y.ekranlar.map((q) => oturt(EKRAN_W, EKRAN_H, q));
 /** Döner düğme eğik panelde: dikeyi aç, döndür, yeniden bastır. */
 const dondur = (b: { k: number; aci0: number }, aci: number) =>
   `scaleY(${b.k}) rotate(${aci - b.aci0}deg) scaleY(${1 / b.k})`;
+
+/**
+ * Ön camdaki yol çizgileri (geri görüş kamerası gibi): robot gövdesinin önümüzdeki ~2,2 m'de
+ * izleyeceği yol, dönüşe göre bükülür. Renk zeminde gerçek eşiklere göre değişir: dur
+ * eşiğine kadar kırmızı, yavaşla eşiğine kadar sarı, ötesi yeşil; eşiklerde kısa çizgiler.
+ * Hareket varsa eğrilik gerçek hızdan (w/v), yerinde dururken kolun yatayından gelir.
+ * Kamera önde olduğu için yalnız ileri giderken çizilir.
+ */
+function KabinYol({
+  state,
+  safety,
+  cam,
+  view,
+  yon,
+  kol,
+  durdu,
+}: {
+  state: TeleopState | null;
+  safety: SafetyCfg;
+  cam: CamMount;
+  view: "color" | "depth";
+  yon: number;
+  kol: { x: number; y: number };
+  durdu: boolean;
+}) {
+  const v = state?.v ?? 0;
+  const w = state?.w ?? 0;
+  const istenen = Math.abs(kol.y) > 0.05 ? Math.sign(yon * kol.y) : yon;
+  const ileri = Math.abs(v) > 0.03 ? v > 0 : istenen > 0;
+  if (durdu || yon === 0) return null;
+  if (!ileri) {
+    return <span className="kb-yol-not">GERİ · ARKA GÖRÜNTÜ YOK</span>;
+  }
+  const proj = projector(cam, view);
+  const half = safety.robot_width_m / 2;
+  const front = safety.robot_length_m / 2;
+  // Çok sert dönüşte yol kameranın görüş alanından çıkar: gösterimde eğrilik sınırlanır ve
+  // yol en çok çeyrek daire kadar çizilir.
+  const k = Math.max(-1.2, Math.min(1.2, Math.abs(v) > 0.05 ? w / v : -kol.x * 1.2));
+  const at = (s: number, side: number) => {
+    const th = k * s;
+    const cx = Math.abs(k) < 1e-3 ? s : Math.sin(th) / k;
+    const cy = Math.abs(k) < 1e-3 ? 0 : (1 - Math.cos(th)) / k;
+    return proj(cx + front * Math.cos(th) - side * half * Math.sin(th), cy + front * Math.sin(th) + side * half * Math.cos(th));
+  };
+  const BOY = Math.min(2.2, Math.abs(k) > 1e-3 ? 1.5 / Math.abs(k) : 2.2);
+  const kenar = (side: number) => {
+    const out: [number, number][] = [];
+    for (let s = 0; s <= BOY + 1e-6; s += 0.05) {
+      const q = at(s, side);
+      if (q) out.push(q);
+    }
+    return out;
+  };
+  const sol = kenar(1);
+  const sag = kenar(-1);
+  if (sol.length < 2 || sag.length < 2) return null;
+  const pts = (a: [number, number][]) => a.map((p) => `${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(" ");
+  // renk geçişi: ekranda dikey; eşiklerin ekrandaki yüksekliğine göre
+  const yAlt = Math.max(sol[0][1], sag[0][1]);
+  const yUst = Math.min(sol[sol.length - 1][1], sag[sag.length - 1][1]);
+  const oran = (d: number) => {
+    const q = at(Math.min(d, BOY), 0);
+    if (!q || yAlt - yUst < 1) return 0;
+    return Math.max(0, Math.min(1, (yAlt - q[1]) / (yAlt - yUst)));
+  };
+  const oDur = oran(safety.stop_distance_m);
+  const oYavas = oran(safety.slow_distance_m);
+  const esikler = [
+    { d: safety.stop_distance_m, renk: "#ff5a4c" },
+    { d: safety.slow_distance_m, renk: "#ffc94d" },
+    { d: 2, renk: "#5ee08f" },
+  ].filter((e) => e.d <= BOY);
+  return (
+    <svg className="kb-yol" viewBox={`0 0 ${IMG_W} ${IMG_H}`} preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+      <defs>
+        <linearGradient id="kb-yol-renk" gradientUnits="userSpaceOnUse" x1="0" y1={yAlt} x2="0" y2={yUst}>
+          <stop offset="0" stopColor="#ff5a4c" />
+          <stop offset={oDur} stopColor="#ff5a4c" />
+          <stop offset={Math.min(1, oDur + 0.04)} stopColor="#ffc94d" />
+          <stop offset={oYavas} stopColor="#ffc94d" />
+          <stop offset={Math.min(1, oYavas + 0.06)} stopColor="#5ee08f" />
+          <stop offset="1" stopColor="#5ee08f" stopOpacity="0.55" />
+        </linearGradient>
+        <linearGradient id="kb-yol-dolgu" gradientUnits="userSpaceOnUse" x1="0" y1={yAlt} x2="0" y2={yUst}>
+          <stop offset="0" stopColor="#ffffff" stopOpacity="0.10" />
+          <stop offset="1" stopColor="#ffffff" stopOpacity="0" />
+        </linearGradient>
+      </defs>
+      <polygon points={`${pts(sol)} ${pts([...sag].reverse())}`} fill="url(#kb-yol-dolgu)" />
+      {[sol, sag].map((a, i) => (
+        <g key={i}>
+          <polyline points={pts(a)} fill="none" stroke="rgba(0,0,0,.45)" strokeWidth={3.4} strokeLinecap="round" strokeLinejoin="round" />
+          <polyline points={pts(a)} fill="none" stroke="url(#kb-yol-renk)" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" />
+        </g>
+      ))}
+      {esikler.map(({ d, renk }) => {
+        const a = at(d, 1);
+        const a2 = at(d, 0.62);
+        const b = at(d, -1);
+        const b2 = at(d, -0.62);
+        if (!a || !a2 || !b || !b2) return null;
+        return (
+          <g key={d} stroke={renk} strokeWidth={1.8} strokeLinecap="round">
+            <line x1={a[0]} y1={a[1]} x2={a2[0]} y2={a2[1]} />
+            <line x1={b[0]} y1={b[1]} x2={b2[0]} y2={b2[1]} />
+            <text x={b[0] + 4} y={b[1] + 2.5} className="kb-yol-yazi" fill={renk} stroke="none">
+              {fmtNum(d, d < 1 ? 2 : 1)} m
+            </text>
+          </g>
+        );
+      })}
+    </svg>
+  );
+}
 
 /* ---------- kısa mekanik sesler (WebAudio; kapatılabilir) ---------- */
 let ac: AudioContext | null = null;
@@ -167,6 +292,7 @@ export function Kabin({
   const [kare, setKare] = useState(0);
   const [cekim, setCekim] = useState<number | null>(null);
   const [cevir, setCevir] = useState(false);
+  const [kol, setKol] = useState({ x: 0, y: 0 });
 
   const view = derinlik ? "depth" : "color";
   const hasDepth = !!state?.depth;
@@ -226,6 +352,8 @@ export function Kabin({
     let raf = 0;
     let onceki = performance.now();
     let uyari = 0;
+    let yayin = 0;
+    let son = { x: 0, y: 0 };
     const dongu = (t: number) => {
       const dt = Math.min(0.05, (t - onceki) / 1000);
       onceki = t;
@@ -237,7 +365,7 @@ export function Kabin({
         let x = (k.has("KeyD") || k.has("ArrowRight") ? 1 : 0) - (k.has("KeyA") || k.has("ArrowLeft") ? 1 : 0);
         let y = (k.has("KeyW") || k.has("ArrowUp") ? 1 : 0) - (k.has("KeyS") || k.has("ArrowDown") ? 1 : 0);
         if (c.blocked) x = y = 0;
-        if (x && y > 0) y *= 0.6; // virajda yavaşla, tam dön (arayüzdeki klavyeyle aynı)
+        if (x && y) y *= 0.6; // virajda yavaşla, tam dön (arayüzdeki klavyeyle aynı)
         j.hx = x;
         j.hy = y;
       }
@@ -254,14 +382,20 @@ export function Kabin({
       // tutuluyor mu: sürükleme ya da sürüş tuşu (ölü adam anahtarı)
       const tutuluyor = !c.blocked && (!!j.drag || j.hx !== 0 || j.hy !== 0);
       if (tutuluyor) {
-        const gaz = Math.max(0, j.y);
-        teleop.stick = { v: c.yon * gaz, w: c.yon === 0 ? 0 : -j.x, active: true };
-        if (c.yon === 0 && (gaz > 0.3 || Math.abs(j.x) > 0.3) && t - uyari > 2500) {
+        // yukarı: seçili yöne; aşağı: tersine (İLERİ'de geri, GERİ'de ileri)
+        teleop.stick = { v: c.yon * j.y, w: c.yon === 0 ? 0 : -j.x, active: true };
+        if (c.yon === 0 && (Math.abs(j.y) > 0.3 || Math.abs(j.x) > 0.3) && t - uyari > 2500) {
           uyari = t;
           setMesaj({ t: "YÖN BOŞTA · önce İLERİ ya da GERİ seçin (Q/E)", n: t });
         }
       } else if (teleop.stick.active) {
         teleop.stick = { v: 0, w: 0, active: false };
+      }
+      // yol çizgileri için kolun yerini ~15 Hz yayınla
+      if (t - yayin > 66 && (Math.abs(j.x - son.x) > 0.01 || Math.abs(j.y - son.y) > 0.01)) {
+        yayin = t;
+        son = { x: j.x, y: j.y };
+        setKol(son);
       }
       raf = requestAnimationFrame(dongu);
     };
@@ -279,10 +413,13 @@ export function Kabin({
     if (!canDrive) return goster("Sürmek için operatör yetkisi gerekir");
     const y = Math.max(-1, Math.min(1, yon + adim));
     if (y === yon) return tik(ses, 0.15, 900);
-    const v = state?.v ?? 0;
-    if (Math.abs(v) > 0.05 && y !== 0 && Math.sign(y) !== Math.sign(v)) {
+    // Hareket hâlinde ya da kol tutulurken yalnız N'e geçilir: kol aşağıdayken İLERİ↔GERİ
+    // değişirse robot bir anda ters yöne atılırdı (aşağı = seçili yönün tersi).
+    const j = joy.current;
+    const tutulu = !!j.drag || j.hx !== 0 || j.hy !== 0;
+    if (y !== 0 && (Math.abs(state?.v ?? 0) > 0.05 || tutulu)) {
       tik(ses, 0.15, 900);
-      return goster("ÖNCE DURUN");
+      return goster("ÖNCE DURUN · KOLU BIRAKIN");
     }
     setYon(y);
     tik(ses, 0.6, 2100);
@@ -455,12 +592,45 @@ export function Kabin({
           <div className="kb-tuval" ref={tuval}>
             <img className="kb-zemin" src={`${IMG}zemin.jpg`} alt="" draggable={false} />
 
+            {/* yan camlar: yanlara bakan canlı görüntü yok; karartma perdesi */}
+            <svg className="kb-perde" viewBox={`0 0 ${FW} ${FH}`} aria-hidden="true">
+              <defs>
+                <pattern id="kb-perde-doku" width="6" height="6" patternUnits="userSpaceOnUse">
+                  <rect width="6" height="6" fill="#121514" />
+                  <circle cx="1.5" cy="1.5" r="0.9" fill="#1b1f1d" />
+                  <circle cx="4.5" cy="4.5" r="0.9" fill="#0c0e0d" />
+                </pattern>
+                <linearGradient id="kb-perde-isik" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0" stopColor="#ffffff" stopOpacity="0.07" />
+                  <stop offset="0.55" stopColor="#ffffff" stopOpacity="0.015" />
+                  <stop offset="1" stopColor="#000000" stopOpacity="0.35" />
+                </linearGradient>
+                <linearGradient id="kb-perde-parlak" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0" stopColor="#ffffff" stopOpacity="0" />
+                  <stop offset="0.48" stopColor="#ffffff" stopOpacity="0" />
+                  <stop offset="0.5" stopColor="#ffffff" stopOpacity="0.05" />
+                  <stop offset="0.56" stopColor="#ffffff" stopOpacity="0" />
+                </linearGradient>
+              </defs>
+              {PERDELER.map((p, i) => {
+                const pts = p.map((q) => q.join(",")).join(" ");
+                return (
+                  <g key={i}>
+                    <polygon points={pts} fill="url(#kb-perde-doku)" />
+                    <polygon points={pts} fill="url(#kb-perde-isik)" />
+                    <polygon points={pts} fill="url(#kb-perde-parlak)" />
+                    <polygon points={pts} fill="none" stroke="#050606" strokeWidth={6} strokeLinejoin="round" />
+                  </g>
+                );
+              })}
+            </svg>
+
             {/* ön cam = ön kamera ekranı */}
             <div className="kb-oncam" style={{ ...kutu(ONCAM), clipPath: ONCAM.clip }}>
               {goruntuVar ? (
                 <>
                   <img src={src} alt={derinlik ? "Robotun önü, derinlik görüntüsü" : "Robotun önü, renkli kamera"} />
-                  <Guides state={state} safety={safety} cam={cam} view={view} fit="slice" />
+                  <KabinYol state={state} safety={safety} cam={cam} view={view} yon={yon} kol={kol} durdu={estop} />
                 </>
               ) : (
                 <p className="kb-sinyal">
@@ -475,7 +645,7 @@ export function Kabin({
                     <i className={goruntuVar ? "kb-rec" : "kb-rec is-off"} />
                     {derinlik ? "DERİNLİK" : "ÖN KAMERA"} · {goruntuVar ? `${fps || "…"} FPS` : "YOK"}
                   </span>
-                  <span className={`kb-etiket${estop ? " is-bad" : ""}`}>{MODE[mode].toLocaleUpperCase("tr")}</span>
+                  <span className={`kb-etiket${estop || mode === "offline" ? " is-bad" : " is-ok"}`}>{MODE[mode].toLocaleUpperCase("tr")}</span>
                   <span className="kb-etiket is-dim">KUMANDA: {kaynak}</span>
                   <span className={`kb-etiket${!link.ok ? " is-bad" : lat != null && lat > 250 ? " is-warn" : ""}`}>
                     LINK {link.ok ? (lat != null ? `${lat} ms` : "—") : "YOK"}
@@ -657,7 +827,7 @@ export function Kabin({
               type="button"
               className="kb-alan is-kare is-joy"
               style={kutu(joyAlan)}
-              aria-label="Joystick: sürükleyin; yukarı gaz, aşağı fren, yanlar dönüş"
+              aria-label="Joystick: sürükleyin; yukarı seçili yöne, aşağı tersine, yanlar dönüş"
               onPointerDown={joyDown}
               onPointerMove={joyMove}
               onPointerUp={joyUp}

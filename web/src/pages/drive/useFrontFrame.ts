@@ -1,7 +1,10 @@
 import { useEffect, useState } from "react";
 
+/** Hedef kare aralığı: RealSense 15 kare/sn verir. Ağ ya da sunucu yavaşsa kendiliğinden düşer. */
+const FRAME_MS = 66;
+
 /**
- * Ön kameradan kareleri tek tek çeker (saniyede ~6).
+ * Ön kameradan kareleri tek tek çeker (saniyede ~15'e kadar).
  *
  * Neden akış (multipart MJPEG) değil: kamera bir an kopunca ya da Wi-Fi takılınca akış biter,
  * Safari bunu hata olarak bildirmez ve görüntü sayfa yenilenene kadar siyah kalırdı. Kare kare
@@ -27,7 +30,8 @@ export function useFrontFrame(
     let since = performance.now();
     let timer: ReturnType<typeof setTimeout> | undefined;
     const tick = async () => {
-      let wait = 160;
+      const started = performance.now();
+      let wait = 0;
       if (document.hidden) {
         wait = 1000; // sekme arkadayken kamera ve ağ boşuna yorulmasın
       } else {
@@ -54,6 +58,8 @@ export function useFrontFrame(
             frames = 0;
             since = now;
           }
+          // istek ne kadar sürdüyse o kadar az bekle (yavaş ağda bekleme sıfıra iner)
+          wait = Math.max(0, FRAME_MS - (now - started));
         } catch {
           misses += 1;
           if (misses >= 6) setLost(true); // ~1 sn kare gelmedi
