@@ -72,6 +72,10 @@ window.DEPOGOZ = {
 
   gunluk: [
     { tarih: "2026-11-22", tur: "ilerleme", kisi: "Ekip", asama: "I",
+      baslik: "İleri + dönüş birlikte yay çiziyor; kabin dalı main'e alındı",
+      metin: "W ve D birlikte basılınca robot önce ileri gidip sonra neredeyse yerinde dönüyordu (dönüş ileri hızdan bağımsız 2 rad/s, yarıçap ~20 cm). Artık birlikteyken dönüş o anki ileri hız / yay yarıçapı (varsayılan 0,7 m); ikisi birlikte başlıyor, az yan verilince yay genişliyor. Kabin görünümü ve bugünkü sürüş düzeltmeleri main'e alındı.",
+      etiketler: ["sürüş", "kol"] },
+    { tarih: "2026-11-22", tur: "ilerleme", kisi: "Ekip", asama: "I",
       baslik: "Hassas kip en küçük hareketi yapıyor; yol çizgilerinde metreler",
       metin: "Hassas kip elle sürüş hızının 1/3'ü olduğu için 0,6 m/s ayarında hâlâ 0,2 m/s ve ~%45 güç ediyordu; artık 0,12'si (~0,07 m/s). Kabindeki yol çizgilerine dur / yavaşla eşiklerinin ve 2 m'nin metreleri yazıldı; dönüşte çizgilerin sağa-sola titremesi giderildi.",
       etiketler: ["sürüş", "arayüz"] },

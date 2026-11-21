@@ -7,7 +7,7 @@
 
 ## Ek 4 (21 Kasım): kabin görünümü, tek çubuklu kol, ilk Pi kamera denemesi
 
-**Kabin görünümü** (dal `ozellik/kabin-surus`, Jetson'a bu dal olarak gönderildi, `main`'e alınmadı):
+**Kabin görünümü** (dal `ozellik/kabin-surus`, 22 Kasım'da kullanıcının isteğiyle `main`'e alındı):
 - "Sürüşe başla" artık kabin fotoğrafı üzerinde tam ekran sürüş açar (`web/src/pages/drive/Kabin.tsx`). Ön cam gerçek ön kamera (RealSense) ve fren eşikli yol çizgileri; dört ekran raf kameraları (dokununca elle taramada çeker); joystick (sürükle ya da W/A/S/D: yukarı gaz, aşağı fren, yanlar dönüş), yön seçici GERİ·N·İLERİ (Q/E; N'de yürümez, hareket hâlinde ters yöne geçilmez), hız düğmesi HASSAS·NORMAL·HIZLI (V), anahtar renkli/derinlik (L), mantar gerçek acil stop (acil duruştayken basmak kaldırır, operatör). Lambalar yalnız gösterge: STOP, ENGEL·DUR, ENGEL·YAVAŞ, LiDAR, HAZIR, BAĞLANTI.
 - Komutlar teleop'un ekran kumandası girişinden gider (`teleop.stick`); kabin açıkken teleop'un kendi W/A/S/D'si kapalıdır (`teleop.keyDrive`), Boşluk acil dur her zaman çalışır. Eski endüstriyel panel kabindeki "Panel" düğmesiyle açılır.
 - "Sürünce tam ekrana geç" ve 10 sn sonra kendiliğinden kapanma kaldırıldı: tam ekran yalnız düğmeyle açılır.
@@ -20,7 +20,7 @@
 
 **Sürüş düzeltmeleri (21–22 Kasım, `e560c68`):**
 - Dönüş bırakılınca dönüş hızı da ileri hız gibi 6 kat hızlı söner (önce bırakınca robot 6–20° daha dönüyordu; Emre'nin hissi).
-- Elle sürüşte ileri ne kadar itilirse dönüş o oranda yumuşar: **Ayarlar → Robot → İleri giderken dönüşü yumuşat** (`manual_arc`, varsayılan 0,5). Tam ileri + tam yan = iki kat geniş yay; yerinde dönüş yine tam.
+- **İleri + dönüş = yay** (22 Kasım, ikinci sürüm): birlikteyken dönüş = o anki ileri hız / yarıçap, **Ayarlar → Robot → İleri + dönüşte yay yarıçapı** (`manual_arc_radius_m`, varsayılan 0,7 m; az yan verilince yay genişler). İkisi birlikte başlar (önce W+D'de robot önce ileri gidip sonra ~20 cm yarıçapla neredeyse yerinde dönüyordu). Yalnız dönüşte yerinde tam dönüş. İlk denenen `manual_arc` (dönüşü oranla yumuşatma) kaldırıldı. Gerçek robotta denenmedi.
 - **Sürücü arızası:** firmware 1.3.0 arıza görünce iki tarafı birlikte durdurur; sunucu da durdurur, görevi duraklatır, arıza kalkıp kol / tuş bırakılana kadar sürmez. Kabinde kırmızı uyarı. Firmware Jetson'da derlendi, **Arduino'ya yüklenmedi**.
 - **Açık donanım sorusu:** Pololu VNH5019 en çok 24 V içindir; 6S tam dolu 25,2 V. Kartın VIN girişindeki gerilim (regülatör çıkışı) ölçülmedi.
 - Kabin: yol çizgileri prototiptekiyle aynı (görüntü üzerinde sabit, kamera montajına bağlı değil); yan camlar bulanık koyu film.
