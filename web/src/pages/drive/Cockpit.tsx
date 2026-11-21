@@ -482,7 +482,7 @@ export function Cockpit({
               Kaldır
             </button>
           )}
-          <small>Robottaki kolda: L1 ve çubukları bırakıp OPTIONS</small>
+          <small>Robottaki kolda: L1 ve çubuğu bırakıp R1 + R2</small>
         </div>
       )}
 

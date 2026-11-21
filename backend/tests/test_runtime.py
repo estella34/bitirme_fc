@@ -318,3 +318,112 @@ def test_only_one_mission_at_a_time(sim_robot):
     with pytest.raises(MissionError, match="Zaten"):
         rt.missions.start("aisle", {}, "ayse")
     rt.missions.stop("ayse")
+
+
+class _FakePad:
+    """Robottaki kolun yerine: basılı tuşlar, basılma anları ve çubuk."""
+
+    def __init__(self):
+        from envanter.robot.gamepad import PadCommand
+
+        self.cmd = PadCommand(connected=True)
+        self.held: dict[str, bool] = {}
+        self.events: list[str] = []
+        self.axes: dict[str, float] = {}
+
+    def command(self):
+        return self.cmd
+
+    def take_events(self):
+        out, self.events = self.events, []
+        return out
+
+    def snapshot(self):
+        from types import SimpleNamespace
+
+        return SimpleNamespace(connected=True, buttons=dict(self.held), axes=dict(self.axes))
+
+    def stop(self):
+        pass
+
+
+def _pad(rt):
+    pad = _FakePad()
+    rt.gamepad = pad
+    return pad
+
+
+def _press(rt, pad, *names):
+    pad.events.extend(names)
+    rt.step(0.05)
+
+
+def test_pad_gear_buttons_and_stick_follow_selector(sim_robot):
+    from envanter.robot.gamepad import PadCommand
+
+    rt = sim_robot
+    pad = _pad(rt)
+    pad.cmd = PadCommand(connected=True, deadman=True, v=1.0, w=0.0)
+    for _ in range(10):
+        rt.step(0.05)
+    assert rt.gear == 0 and rt.v == 0  # N: kol sürmez
+    pad.cmd = PadCommand(connected=True)
+    _press(rt, pad, "circle")
+    assert rt.gear == 1 and rt.public_state()["gear"] == 1
+    pad.cmd = PadCommand(connected=True, deadman=True, v=1.0, w=0.0)
+    for _ in range(20):
+        rt.step(0.05)
+    assert rt.v > 0.1
+    _press(rt, pad, "square", "square")  # hareket hâlinde yalnız N'e iner
+    assert rt.gear == 0
+    pad.cmd = PadCommand(connected=True)
+    for _ in range(20):
+        rt.step(0.05)
+    _press(rt, pad, "square")  # dururken GERİ
+    assert rt.gear == -1
+    pad.cmd = PadCommand(connected=True, deadman=True, v=1.0, w=0.0)  # çubuk yukarı = geri
+    for _ in range(20):
+        rt.step(0.05)
+    assert rt.v < -0.1
+    _press(rt, pad, "square")
+    assert rt.gear == -1  # GERİ'de kalır
+    pad.axes = {"lx": 1.0, "ly": -1.0}  # ekrandaki joystick kolun çubuğunu izler
+    assert rt.public_state()["pad_stick"] == [1.0, 1.0]
+
+
+def test_pad_speed_steps_and_view_toggle(sim_robot):
+    from envanter.robot.runtime import SPEED_STEPS
+
+    rt = sim_robot
+    pad = _pad(rt)
+    assert rt.pad_scale == SPEED_STEPS[1]
+    _press(rt, pad, "triangle")
+    assert rt.pad_scale == SPEED_STEPS[2]
+    _press(rt, pad, "triangle")
+    assert rt.pad_scale == SPEED_STEPS[2]  # en üstte kalır
+    _press(rt, pad, "cross", "cross", "cross")
+    assert rt.pad_scale == SPEED_STEPS[0]
+    _press(rt, pad, "l2")
+    assert rt.public_state()["front_view"] == "depth"
+    _press(rt, pad, "l2")
+    assert rt.front_view == "color"
+
+
+def test_pad_r2_stops_and_r1_r2_releases_after_guard(sim_robot):
+    rt = sim_robot
+    pad = _pad(rt)
+    rt.set_gear(1)
+    _press(rt, pad, "r2")
+    assert rt.estop and "R2" in rt.estop_reason and rt.gear == 0
+    pad.held = {"r1": True, "r2": True}
+    _press(rt, pad, "r1")  # hemen: koruma süresi dolmadı, kalkmaz
+    assert rt.estop
+    rt._estop_wall -= 2.0
+    _press(rt, pad, "r1")
+    assert not rt.estop
+    pad.held = {"r1": True}
+    _press(rt, pad, "r2")  # R1 basılıyken R2 = kaldır, acil dur değil
+    assert not rt.estop
+    pad.held = {}
+    _press(rt, pad, "r2")
+    assert rt.estop

@@ -5,8 +5,9 @@
  *   Klavye        W/S ya da ↑/↓ ileri-geri, A/D ya da ←/→ dönüş. Tuş basılıyken sürer (ölü adam
  *                 anahtarı tuşun kendisidir). Shift: hassas kip. Boşluk: acil dur.
  *   Ekran kumandası  Basılı tutup sürüklenir; bırakınca durur.
- *   Oyun kolu     Bilgisayara bağlı PS4 kolu (tarayıcının Gamepad API'si). L1 basılı tutulur,
- *                 yalnız sol çubuk (ileri-geri ve dönüş), L2 hassas kip, ○ acil dur, ✕ çek.
+ *   Oyun kolu     Bilgisayara bağlı PS4 kolu (tarayıcının Gamepad API'si), robottaki kolla aynı
+ *                 düzen: L1 basılı tutulur, sol çubuk (seçili yöne / tersine, dönüş), ○/□ yön,
+ *                 △/✕ hız kademesi, L2 ön görüntü, R2 acil dur, R1+R2 ya da OPTIONS kaldır.
  *
  * Komutlar 15 Hz yinelenir. Sayfa kapanır, ağ kopar ya da sekme arka plana geçerse komut
  * kesilir ve robot kendiliğinden durur (sunucu ve sürüş kartındaki bekçiler).
@@ -88,7 +89,13 @@ export class Teleop {
   private pingTimer: number | undefined;
   onState: (s: TeleopState) => void = () => {};
   onStatus: (connected: boolean, error?: string) => void = () => {};
-  onCapture: () => void = () => {};
+  /** Koldan hız kademesi isteği (+1 / −1); sürüş sayfası uygular. */
+  onSpeedStep: (step: number) => void = () => {};
+  /** Koldan acil duruşu kaldırma isteği (R1+R2 ya da OPTIONS). */
+  onEstopReset: () => void = () => {};
+  /** Sunucudan gelen son durum (yön, görüntü türü). */
+  last: TeleopState | null = null;
+  private estopAt = 0;
 
   private ws: WebSocket | null = null;
   private keys = new Set<string>();
@@ -141,7 +148,18 @@ export class Teleop {
   }
 
   estop(): void {
+    this.estopAt = performance.now();
     if (this.ws?.readyState === WebSocket.OPEN) this.ws.send(JSON.stringify({ t: "estop" }));
+  }
+
+  /** Yön seçici (-1 GERİ, 0 N, 1 İLERİ): sunucuda tutulur, robottaki kolla ortaktır. */
+  setGear(g: number): void {
+    if (this.ws?.readyState === WebSocket.OPEN) this.ws.send(JSON.stringify({ t: "gear", v: g }));
+  }
+
+  /** Ön görüntü türü: sunucuda tutulur, robottaki kolun L2'siyle ortaktır. */
+  setView(v: "color" | "depth"): void {
+    if (this.ws?.readyState === WebSocket.OPEN) this.ws.send(JSON.stringify({ t: "view", v }));
   }
 
   pad(): PadInfo {
@@ -193,16 +211,27 @@ export class Teleop {
     }
     const pad = pads.find((p) => p && p.connected && p.mapping === "standard");
     if (!pad) return null;
+    // Standart düzen: 0 ✕, 1 ○, 2 □, 3 △, 4 L1, 5 R1, 6 L2, 7 R2, 9 OPTIONS
     const pressed = pad.buttons.map((b) => b.pressed);
     const edge = (i: number) => pressed[i] && !this.padButtons[i];
-    if (edge(1)) this.estop(); // ○
-    if (edge(0)) this.onCapture(); // ✕
+    const gear = this.last?.gear ?? 0;
+    const reset = () => {
+      if (performance.now() - this.estopAt >= 1000) this.onEstopReset(); // R2'den hemen sonra kaldırmaz
+    };
+    if ((edge(7) && pressed[5]) || (edge(5) && pressed[7])) reset(); // R1 + R2
+    else if (edge(7)) this.estop(); // R2
+    if (edge(9)) this.onEstopReset(); // OPTIONS
+    if (edge(1)) this.setGear(gear + 1); // ○ yön ileri
+    if (edge(2)) this.setGear(gear - 1); // □ yön geri
+    if (edge(3)) this.onSpeedStep(1); // △
+    if (edge(0)) this.onSpeedStep(-1); // ✕
+    if (edge(6)) this.setView(this.last?.front_view === "depth" ? "color" : "depth"); // L2
     this.padButtons = pressed;
     if (!pressed[4]) return null; // L1 basılı değil: kol sürmüyor, diğer kaynaklara bak
-    const slow = pad.buttons[6]?.value > 0.3 ? PRECISION : 1;
+    // kabin gibi yön seçiciye uyar: N'de yürümez; çubuk yukarı seçili yöne, aşağı tersine
     return {
-      v: shape(-pad.axes[1]) * this.scale * slow,
-      w: shape(-pad.axes[0]) * this.scale * slow, // tek çubuk: sol çubuğun sağ-solu
+      v: gear * shape(-pad.axes[1]) * this.scale,
+      w: gear ? shape(-pad.axes[0]) * this.scale : 0, // tek çubuk: sol çubuğun sağ-solu
       deadman: true,
       source: "kol",
     };
@@ -219,7 +248,10 @@ export class Teleop {
     };
     ws.onmessage = (ev) => {
       const msg = JSON.parse(ev.data);
-      if (msg.t === "state") this.onState(msg as TeleopState);
+      if (msg.t === "state") {
+        this.last = msg as TeleopState;
+        this.onState(this.last);
+      }
       else if (msg.t === "pong") {
         const at = this.pingAt.get(msg.c);
         if (at != null) {

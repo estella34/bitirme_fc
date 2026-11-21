@@ -182,10 +182,9 @@ def test_pad_directions_and_precision():
     assert back_right.v == pytest.approx(-1.0) and back_right.w == pytest.approx(
         -1.0
     )  # sağa = saat yönü
-    slow = pad_command({"ly": -1.0}, {"l1": True, "l2": True}, PAD)
-    assert slow.precision and slow.v == pytest.approx(PAD.precision_scale)
-    analog = pad_command({"ly": -1.0, "l2": 0.6}, {"l1": True}, PAD)  # L2 analog tetik
-    assert analog.precision
+    # L2 hızı değiştirmez (ön görüntüyü değiştirir; hız △/✕ kademeleriyle)
+    l2 = pad_command({"ly": -1.0, "l2": 0.6}, {"l1": True, "l2": True}, PAD)
+    assert not l2.precision and l2.v == pytest.approx(1.0)
     assert pad_command({"ly": -0.05}, {"l1": True}, PAD).v == 0  # ölü bölge
 
 

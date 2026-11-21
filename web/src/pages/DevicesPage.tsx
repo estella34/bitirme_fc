@@ -247,9 +247,13 @@ function PadTester({ device }: { device: Device }) {
   ];
   const LABEL: Record<string, string> = {
     l1: "L1 · hareket izni",
-    l2: "L2 · hassas kip",
-    circle: "○ · acil dur",
-    cross: "✕ · çek",
+    l2: "L2 · ön görüntü",
+    r1: "R1 · (R2 ile) acil duruşu kaldır",
+    r2: "R2 · acil dur",
+    circle: "○ · yön ileri",
+    square: "□ · yön geri",
+    triangle: "△ · hız kademesi yukarı",
+    cross: "✕ · hız kademesi aşağı",
     options: "OPTIONS · acil duruşu kaldır",
   };
   return (

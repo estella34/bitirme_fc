@@ -273,7 +273,6 @@ export const SECTIONS: SectionDef[] = [
       { type: "text", key: "device", label: "Aygıt", placeholder: "auto", hint: "“auto” ya da /dev/input/event5" },
       { type: "number", key: "deadzone", label: "Ölü bölge", hint: "Çubuğun ortasındaki boşluk (0–0,5)." },
       { type: "number", key: "expo", label: "Hassasiyet eğrisi", hint: "0: doğrusal. Yüksek değer küçük hareketleri kolaylaştırır." },
-      { type: "number", key: "precision_scale", label: "Hassas kip oranı", hint: "L2 basılıyken hız bu oranla çarpılır." },
     ],
   },
   {

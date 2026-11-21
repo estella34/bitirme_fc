@@ -247,8 +247,9 @@ export function Kabin({
   const sahne = useRef<HTMLDivElement>(null);
   const tuval = useRef<HTMLDivElement>(null);
   const joyImg = useRef<HTMLImageElement>(null);
-  const [yon, setYon] = useState(0);
-  const [derinlik, setDerinlik] = useState(false);
+  // Yön ve görüntü türü sunucuda: robottaki kol (○/□, L2) ile ortak; ikisi de değiştirir.
+  const yon = state?.gear ?? 0;
+  const derinlik = state?.front_view === "depth";
   const [ses, setSes] = useState(readSes);
   const [fs, setFs] = useState(false);
   const [portrait, setPortrait] = useState(() => !!window.matchMedia?.("(orientation: portrait)").matches);
@@ -271,8 +272,8 @@ export function Kabin({
   const busyElsewhere = !!state?.holder && !state.control;
 
   // döngünün okuduğu güncel değerler
-  const canli = useRef({ yon, blocked, ses, v: 0 });
-  canli.current = { yon, blocked, ses, v: state?.v ?? 0 };
+  const canli = useRef<{ yon: number; blocked: boolean; ses: boolean; v: number; kol: [number, number] | null }>({ yon, blocked, ses, v: 0, kol: null });
+  canli.current = { yon, blocked, ses, v: state?.v ?? 0, kol: state?.pad_stick ?? null };
   const closeRef = useRef(onClose);
   closeRef.current = onClose;
 
@@ -283,10 +284,6 @@ export function Kabin({
     return () => window.clearTimeout(id);
   }, [mesaj]);
 
-  // acil duruşta yön boşa alınır
-  useEffect(() => {
-    if (estop) setYon(0);
-  }, [estop]);
 
   /* ---------- ölçek: fotoğrafı alana sığdır; kısa ekranda koltuğu ve kenarları kırp ---------- */
   useEffect(() => {
@@ -326,14 +323,23 @@ export function Kabin({
       const j = joy.current;
       const c = canli.current;
       // klavye hedefi (sürükleme yoksa)
+      let yerel = !!j.drag;
       if (!j.drag) {
         const k = tuslar.current;
         let x = (k.has("KeyD") || k.has("ArrowRight") ? 1 : 0) - (k.has("KeyA") || k.has("ArrowLeft") ? 1 : 0);
         let y = (k.has("KeyW") || k.has("ArrowUp") ? 1 : 0) - (k.has("KeyS") || k.has("ArrowDown") ? 1 : 0);
         if (c.blocked) x = y = 0;
         if (x && y) y *= 0.6; // virajda yavaşla, tam dön (arayüzdeki klavyeyle aynı)
-        j.hx = x;
-        j.hy = y;
+        yerel = x !== 0 || y !== 0;
+        if (yerel || !c.kol) {
+          j.hx = x;
+          j.hy = y;
+        } else {
+          // Robottaki kolla sürülüyor: ekrandaki joystick kolun çubuğunu izler (yalnız gösterir,
+          // komut göndermez).
+          j.hx = c.kol[0];
+          j.hy = c.kol[1];
+        }
       }
       const yum = 1 - Math.exp(-dt * (j.drag ? 40 : 16));
       j.x += (j.hx - j.x) * yum;
@@ -346,7 +352,7 @@ export function Kabin({
         joyImg.current.style.transform = `rotate(${(j.x * 13).toFixed(2)}deg) scale(${sx.toFixed(3)},${sy.toFixed(3)})`;
       }
       // tutuluyor mu: sürükleme ya da sürüş tuşu (ölü adam anahtarı)
-      const tutuluyor = !c.blocked && (!!j.drag || j.hx !== 0 || j.hy !== 0);
+      const tutuluyor = !c.blocked && yerel;
       if (tutuluyor) {
         // yukarı: seçili yöne; aşağı: tersine (İLERİ'de geri, GERİ'de ileri)
         teleop.stick = { v: c.yon * j.y, w: c.yon === 0 ? 0 : -j.x, active: true };
@@ -387,7 +393,7 @@ export function Kabin({
       tik(ses, 0.15, 900);
       return goster("ÖNCE DURUN · KOLU BIRAKIN");
     }
-    setYon(y);
+    teleop.setGear(y);
     tik(ses, 0.6, 2100);
     goster(`YÖN · ${YON_AD[String(y)]}`);
   };
@@ -400,7 +406,7 @@ export function Kabin({
   };
   const gorunumDegistir = () => {
     if (!hasDepth) return goster("ÖN KAMERA BAĞLI DEĞİL");
-    setDerinlik(!derinlik);
+    teleop.setView(derinlik ? "color" : "depth");
     tik(ses, 0.7, 1800);
     goster(derinlik ? "ÖN CAM · RENKLİ" : "ÖN CAM · DERİNLİK");
   };
@@ -627,7 +633,7 @@ export function Kabin({
                     <b>ACİL DURUŞ</b>
                     <span>{state?.estop_reason ?? ""}</span>
                     <small>
-                      {can("operator") ? "Kaldırmak için mantar düğmeye yeniden basın" : "Kaldırmak için operatör yetkisi gerekir"} · Robottaki kolda: L1 ve çubuğu bırakıp OPTIONS
+                      {can("operator") ? "Kaldırmak için mantar düğmeye yeniden basın" : "Kaldırmak için operatör yetkisi gerekir"} · Robottaki kolda: L1 ve çubuğu bırakıp R1 + R2
                     </small>
                   </div>
                 )}

@@ -385,9 +385,21 @@ def test_pad_speed_follows_ui_speed_step(client, sim_robot):
 
     rt = sim_robot
     pad = PadCommand(connected=True, deadman=True, v=1.0, w=-1.0)
-    assert rt._manual_input(0.0, pad)[:2] == (1.0, -1.0)  # varsayılan: tam elle sürüş hızı
+    assert rt._manual_input(0.0, pad)[:2] == (0.0, 0.0)  # yön N: kol sürmez
+    rt.set_gear(1)
+    assert rt._manual_input(0.0, pad)[:2] == (0.45, -0.45)  # varsayılan: Normal kademe
     with client.websocket_connect("/api/robot/teleop") as ws:
         ws.receive_json()
+        ws.send_json({"t": "gear", "v": -1})
+        ws.send_json({"t": "view", "v": "depth"})
+        deadline = time.monotonic() + 3
+        while rt.gear != -1 or rt.front_view != "depth":
+            assert time.monotonic() < deadline
+            time.sleep(0.01)
+        ws.send_json({"t": "gear", "v": 1})
+        while rt.gear != 1:
+            assert time.monotonic() < deadline
+            time.sleep(0.01)
         ws.send_json({"t": "pad_scale", "v": 0.25})
         deadline = time.monotonic() + 3
         while rt.pad_scale != 0.25:

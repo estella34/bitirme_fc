@@ -198,6 +198,8 @@ async def teleop(websocket: WebSocket, principal: Principal = Depends(current_pr
 
     İstemci → sunucu:  {"t":"cmd","v":0.4,"w":-0.2,"dm":true}   v, w ∈ [−1, 1]; dm = ölü adam
                        {"t":"pad_scale","v":0.5}   robottaki kolun hız oranı (0,1–1)
+                       {"t":"gear","v":1}   yön seçici (-1 GERİ, 0 N, 1 İLERİ; kabinle kol paylaşır)
+                       {"t":"view","v":"depth"}   ön görüntü türü ("color" | "depth")
                        {"t":"estop"}
                        {"t":"ping","c":7}   bağlantı gecikmesi ölçümü
     Sunucu → istemci:  {"t":"state", ...durum..., "control": bool, "scan": [x0, y0, ...]}
@@ -249,6 +251,10 @@ async def teleop(websocket: WebSocket, principal: Principal = Depends(current_pr
                 await send(json.dumps({"t": "pong", "c": msg.get("c")}))
             elif kind == "pad_scale" and can_drive:
                 rt.set_pad_scale(float(msg.get("v", 1.0)))
+            elif kind == "gear" and can_drive:
+                rt.set_gear(int(msg.get("v", 0)))
+            elif kind == "view" and can_drive:
+                rt.set_front_view(str(msg.get("v", "color")))
             elif kind == "cmd" and can_drive:
                 res = rt.teleop(
                     client,

@@ -9,7 +9,7 @@ import { Badge, Button, Card, Field, NumberInput, Select, Switch, Tabs, useInter
 import { Cockpit, Guides, type CamMount } from "./drive/Cockpit";
 import { DriveDash } from "./drive/DriveDash";
 import { Kabin } from "./drive/Kabin";
-import { readScale, writeScale } from "./drive/prefs";
+import { SPEED_MODES, readScale, writeScale } from "./drive/prefs";
 import { SurroundView } from "./drive/SurroundView";
 import { SAFETY_DEFAULT, type SafetyCfg } from "./drive/surroundings";
 import { useFrontFrame } from "./drive/useFrontFrame";
@@ -37,11 +37,12 @@ export function DrivePage() {
       setState(s);
     };
     teleop.onStatus = (ok, error) => setLink({ ok, error });
-    teleop.onCapture = () =>
-      attempt(async () => {
-        if (useStore.getState().robot?.mission?.kind === "manual") await api.missionAction("capture");
-        else toast("info", "Çekim için önce elle tarama başlatın");
-      });
+    teleop.onEstopReset = () => void attempt(() => api.estopReset());
+    teleop.onSpeedStep = (step) => {
+      const i = SPEED_MODES.findIndex((m) => Math.abs(m.scale - scaleRef.current) < 1e-6);
+      const k = Math.max(0, Math.min(SPEED_MODES.length - 1, (i < 0 ? 1 : i) + step));
+      changeScaleRef.current(SPEED_MODES[k].scale);
+    };
     teleop.start();
     api
       .settings()
@@ -60,6 +61,20 @@ export function DrivePage() {
     teleop.scale = scale;
     teleop.setPadScale(scale); // robottaki kol da aynı hız kipiyle sürer
   }, [teleop, scale]);
+  // Robottaki kol (△/✕) hız kademesini değiştirince ekran da ona geçer. Yalnız sunucudaki
+  // değer *değişince*: bağlanır bağlanmaz sunucunun eski değeri tarayıcının seçimini ezmesin.
+  const serverScale = useRef<number | null>(null);
+  useEffect(() => {
+    const ps = state?.pad_scale;
+    if (ps == null) return;
+    const prev = serverScale.current;
+    serverScale.current = ps;
+    if (prev == null || Math.abs(prev - ps) < 1e-6 || Math.abs(ps - scale) < 1e-6) return;
+    if (SPEED_MODES.some((m) => Math.abs(m.scale - ps) < 1e-6)) {
+      setScale(ps);
+      writeScale(ps);
+    }
+  }, [state?.pad_scale]); // eslint-disable-line react-hooks/exhaustive-deps
   useInterval(() => setPad(teleop.pad()), 1000);
 
   const canDrive = can("operator");
@@ -71,6 +86,10 @@ export function DrivePage() {
     setScale(v);
     writeScale(v);
   };
+  const scaleRef = useRef(scale);
+  scaleRef.current = scale;
+  const changeScaleRef = useRef(changeScale);
+  changeScaleRef.current = changeScale;
 
   return (
     <main className="page page-wide drive">

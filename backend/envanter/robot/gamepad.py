@@ -4,14 +4,16 @@ Neden evdev: JetPack 6 çekirdeğinde `joydev` yok, yani `/dev/input/js0` oluşm
 aygıtları (`/dev/input/eventN`) ise her zaman var. Ek paket gerekmez (yalnız `struct`,
 `fcntl`). Servis kullanıcısı `input` grubunda olmalıdır (jetson/depogoz.service bunu sağlar).
 
-Tuş düzeni:
+Tuş düzeni (kabin görünümüyle aynı seçimler; yön, hız ve görüntü sunucuda ortaktır):
   L1 (basılı tut)   hareket izni (ölü adam anahtarı)
-  sol çubuk         tek çubukla sürüş: ↕ ileri / geri, ↔ dönüş (sağ çubuk kullanılmaz)
-  ok tuşları        klavyedeki WASD gibi: ileri, geri, sola, sağa (birlikte: virajda yavaşlayıp döner)
-  L2                hassas kip (hız düşer)
-  ○                 ACİL DUR (kilitlenir)
+  sol çubuk         tek çubukla sürüş: ↕ seçili yöne / tersine, ↔ dönüş (sağ çubuk kullanılmaz)
+  ok tuşları        klavyedeki WASD gibi (birlikte: yay)
+  ○ / □             yön seçici ileri / geri: GERİ · N · İLERİ (N'de robot yürümez)
+  △ / ✕             hız kademesi yukarı / aşağı: Hassas · Normal · Hızlı
+  L2                ön görüntü: renkli ↔ derinlik
+  R2                ACİL DUR (kilitlenir)
+  R1 + R2           acil duruşu kaldır (L1 ve çubuk bırakılmış olmalı; R2'den 1 sn sonra)
   OPTIONS           acil duruşu kaldır
-  ✕                 şimdi çek ve oku
 
 Bağlantı güvencesi: evdev yalnız *değişiklik* bildirir; çubuk sabit tutulurken olay gelmez.
 Bluetooth menzil dışına çıkınca çekirdek bağlantıyı saniyeler sonra düşürür ve bu sürede son
@@ -157,10 +159,8 @@ def pad_command(
     if abs(hx) > 0.5 or abs(hy) > 0.5:
         turn = -float(round(hx))
         forward = -float(round(hy)) * (DPAD_TURN_SPEED if turn else 1.0)  # yukarı ok = eksi
-    precision = buttons.get("l2", False) or axes.get("l2", -1.0) > 0.0
-    if precision:
-        forward *= cfg.precision_scale
-        turn *= cfg.precision_scale
+    # L2 artık hassas kip değil (ön görüntüyü değiştirir); hız △/✕ kademeleriyle seçilir.
+    precision = False
     deadman = buttons.get("l1", False) if cfg.require_deadman else bool(forward or turn)
     if not deadman:
         forward = turn = 0.0

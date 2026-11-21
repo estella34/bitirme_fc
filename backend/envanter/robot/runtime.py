@@ -59,7 +59,7 @@ from .depth import DepthCamera, RealSenseDepth, SimDepth
 from .drive import Drive, DriveState, SerialDrive, SimDrive
 from .drivelog import DriveLog
 from .gamepad import GamepadReader, PadCommand
-from .kinematics import Chassis, body_velocity, clamp, integrate, mix, slew, wrap_angle
+from .kinematics import Chassis, body_velocity, clamp, integrate, mix, shape_axis, slew, wrap_angle
 from .lidar import Lidar, open_lidar
 from .lidar.sim import SimLidar
 from .localization import LayoutMap, Localizer, shift_points
@@ -69,6 +69,13 @@ from .safety import REAR_VISIBLE_SPAN_DEG, SafetyState, evaluate
 from .world import SimWorld
 
 log = logging.getLogger("depogoz.robot")
+
+# Hız kademeleri (elle sürüş hızının oranı): Hassas, Normal, Hızlı. Arayüzdeki SPEED_MODES ile
+# aynı olmalı (web/src/pages/drive/prefs.ts); koldaki △/✕ bunlar arasında geçer.
+SPEED_STEPS = (0.12, 0.45, 1.0)
+# R2 ile acil durduktan sonra bu süre geçmeden R1+R2 kaldırmaz: panikle iki tetiğe birden
+# basınca robot durup hemen serbest kalmasın.
+PAD_RESET_GUARD_S = 1.0
 
 
 def manual_turn(f: float, t: float, tv: float, rc) -> tuple[float, float]:
@@ -151,7 +158,11 @@ class RobotRuntime:
         self._web: dict | None = None
         # Robottaki kolun hız oranı: arayüzdeki hız kademesinden gelir (son seçen arayüz geçerli).
         # Sunucu yeniden başlayınca 1'e döner, yani kol yine en çok "Elle sürüş hızı" ile gider.
-        self.pad_scale = 1.0
+        self.pad_scale = SPEED_STEPS[1]
+        # Kabin ile robottaki kolun paylaştığı seçimler (ikisi de değiştirebilir, ikisi de görür):
+        self.gear = 0  # yön seçici: -1 GERİ, 0 N (kol sürmez), 1 İLERİ
+        self.front_view = "color"  # ön görüntü: "color" | "depth"
+        self._estop_wall = 0.0
         self._drive_log = DriveLog(get_settings().data_dir / "surus_kaydi.csv")
         self._holder: tuple[str, str, float] | None = None  # (istemci, kullanıcı, son komut)
         self._enc: tuple[int, int] | None = None
@@ -475,6 +486,70 @@ class RobotRuntime:
             self.pad_scale = clamp(float(value), 0.1, 1.0)
             return self.pad_scale
 
+    def set_gear(self, gear: int) -> int:
+        """Yön seçici (-1, 0, 1). Hareket hâlinde yalnız N'e geçilir: kol aşağıdayken İLERİ↔GERİ
+        değişirse robot bir anda ters yöne atılırdı."""
+        g = max(-1, min(1, int(gear)))
+        with self._lock:
+            if self.estop and g != 0:
+                return self.gear
+            if g != 0 and g != self.gear and abs(self.v) > 0.05:
+                return self.gear
+            self.gear = g
+            return g
+
+    def step_speed(self, step: int) -> float:
+        """Hız kademesini bir üst / alt kademeye alır (Hassas · Normal · Hızlı)."""
+        i = min(range(len(SPEED_STEPS)), key=lambda k: abs(SPEED_STEPS[k] - self.pad_scale))
+        return self.set_pad_scale(SPEED_STEPS[max(0, min(len(SPEED_STEPS) - 1, i + step))])
+
+    def _pad_stick(self) -> list[float] | None:
+        """Robottaki kolun sol çubuğu [sağ +, yukarı +], ölü bölgeyle; kabindeki joystick izler."""
+        if self.gamepad is None:
+            return None
+        snap = self.gamepad.snapshot()
+        if not snap.connected:
+            return None
+        cfg = store.gamepad
+        ax = snap.axes
+        return [
+            round(shape_axis(ax.get("lx", 0.0), cfg.deadzone, 0.0), 2),
+            round(shape_axis(-ax.get("ly", 0.0), cfg.deadzone, 0.0), 2),
+        ]
+
+    def set_front_view(self, view: str) -> str:
+        if view in ("color", "depth"):
+            self.front_view = view
+        return self.front_view
+
+    def _pad_buttons(self, names: list[str]) -> None:
+        """Robottaki kolun tuşları (basılma anları).
+
+        R2 acil dur · R1+R2 acil duruşu kaldır (OPTIONS da kaldırır) · ○ / □ yön ileri / geri
+        (GERİ · N · İLERİ) · △ / ✕ hız kademesi yukarı / aşağı · L2 ön görüntü renkli ↔ derinlik.
+        """
+        held = self.gamepad.snapshot().buttons if self.gamepad is not None else {}
+        for name in names:
+            combo = (name == "r2" and held.get("r1")) or (name == "r1" and held.get("r2"))
+            if combo or name == "options":
+                if self.estop and (name == "options" or time.monotonic() - self._estop_wall >= PAD_RESET_GUARD_S):
+                    try:
+                        self.reset_estop("oyun kolu")
+                    except RobotError:
+                        pass
+            elif name == "r2":
+                self.emergency_stop("oyun kolu", "Koldan acil dur (R2)")
+            elif name == "circle":
+                self.set_gear(self.gear + 1)
+            elif name == "square":
+                self.set_gear(self.gear - 1)
+            elif name == "triangle":
+                self.step_speed(1)
+            elif name == "cross":
+                self.step_speed(-1)
+            elif name == "l2":
+                self.set_front_view("depth" if self.front_view == "color" else "color")
+
     def release(self, client: str) -> None:
         with self._lock:
             if self._holder is not None and self._holder[0] == client:
@@ -488,6 +563,8 @@ class RobotRuntime:
                 return
             self.estop, self.estop_reason = True, reason
             self.v = self.w = 0.0
+            self.gear = 0  # acil duruşta yön boşa alınır
+            self._estop_wall = time.monotonic()
         if self.drive is not None:
             self.drive.halt()
         self.missions.on_estop()
@@ -550,7 +627,10 @@ class RobotRuntime:
 
     def _manual_input(self, wall: float, pad: PadCommand) -> tuple[float, float, str] | None:
         if pad.connected and pad.deadman:
-            return pad.v * self.pad_scale, pad.w * self.pad_scale, "kol"
+            # Kol kabin gibi yön seçiciye uyar: N'de yürümez; çubuk yukarı seçili yöne, aşağı
+            # tersine gider.
+            g = self.gear
+            return pad.v * self.pad_scale * g, (pad.w * self.pad_scale if g else 0.0), "kol"
         web = self._web
         if web and web["dm"] and wall - web["at"] < store.robot.command_timeout_ms / 1000:
             return web["v"], web["w"], "web"
@@ -570,16 +650,7 @@ class RobotRuntime:
 
         pad = self._pad()
         if self.gamepad is not None:
-            for name in self.gamepad.take_events():
-                if name == "circle":
-                    self.emergency_stop("oyun kolu", "Koldan acil dur (○)")
-                elif name == "options" and self.estop:
-                    try:
-                        self.reset_estop("oyun kolu")
-                    except RobotError:
-                        pass
-                elif name == "cross":
-                    self.capture_now("oyun kolu")
+            self._pad_buttons(self.gamepad.take_events())
         if ds.estop_input and not self.estop:
             self.emergency_stop("sürüş kartı", "Donanım acil stop girişi")
         if self._drive_was_ok and not ds.connected:
@@ -810,6 +881,9 @@ class RobotRuntime:
             "estop": self.estop,
             "estop_reason": self.estop_reason,
             "drive_fault": self.drive_fault,
+            "gear": self.gear,
+            "front_view": self.front_view,
+            "pad_stick": self._pad_stick(),
             "safety": self.safety.as_dict(),
             "battery_v": self.battery_v,
             "battery_low": self._battery_warned,
