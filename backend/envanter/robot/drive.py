@@ -101,6 +101,7 @@ class SimDrive:
             enc_right=round((w.odo[1] - self._enc0[1]) * per_m),
             battery_v=round(w.battery_v, 2),
             estop_input=w.estop_input,
+            fault=w.driver_fault,
             watchdog=w.watchdog,
             firmware="simülasyon",
             port="sim",

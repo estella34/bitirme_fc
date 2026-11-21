@@ -173,6 +173,11 @@
   animation: none;
   color: #ffd27a;
 }
+.kb-mesaj.is-ariza {
+  color: #fff;
+  background: rgba(190, 30, 20, 0.82);
+  border-color: #ff5a4c;
+}
 .kb-osd-alt {
   position: absolute;
   left: 230px;
@@ -572,11 +577,6 @@
   width: 100%;
   height: 100%;
   pointer-events: none;
-  filter: drop-shadow(0 0 3px rgba(0, 0, 0, 0.5));
-}
-.kb-yol-yazi {
-  font: 700 8px "DIN Alternate", "Bahnschrift", "Arial Narrow", sans-serif;
-  paint-order: stroke;
 }
 .kb-yol-not {
   position: absolute;

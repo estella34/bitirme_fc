@@ -120,6 +120,7 @@ class SimWorld:
         self.wheel = [0.0, 0.0]  # teker hızı (m/s)
         self.enabled = False
         self.estop_input = False  # sanal "donanım acil stop" (testler için)
+        self.driver_fault = False  # sanal motor sürücü arızası (testler için)
         self.last_cmd = 0.0
         self.timeout_s = 0.4
         self.watchdog = False

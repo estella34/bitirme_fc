@@ -136,7 +136,7 @@ def test_boot_banner_and_basic_replies(board):
     first = b.boot + b.lines(0.2)
     payload, ok = protocol.unframe(first[0])
     assert ok and protocol.parse_ident(payload) == {
-        "name": "depogoz-surus", "version": "1.2.0", "style": "1", "enc": "0", "motors": "2",
+        "name": "depogoz-surus", "version": "1.3.0", "style": "1", "enc": "0", "motors": "2",
     }  # fmt: skip
     assert all(protocol.unframe(x)[1] for x in first)  # her satırın sağlaması doğru
     b.send("P")
@@ -288,7 +288,7 @@ def test_real_driver_talks_to_real_firmware(board):
         while not (drive.state().connected and drive.state().enabled):
             assert time.monotonic() < end, drive.state()
             time.sleep(0.02)
-        assert drive.state().firmware == "depogoz-surus 1.2.0"
+        assert drive.state().firmware == "depogoz-surus 1.3.0"
         for _ in range(25):
             drive.set(0.6, 0.6)
             time.sleep(0.03)
@@ -325,6 +325,30 @@ def test_vnh5019_shield_pins_and_fault(board):
     b.lines(0.05)
     pins = b.pins()
     assert (pins["dig"][2], pins["dig"][4], pins["pwm"][9]) == (0, 0, 255)  # fren
+
+
+def test_vnh5019_fault_stops_both_sides(board):
+    """Bir tarafın sürücüsü arıza verince öbür taraf da durur; arıza sürdükçe M uygulanmaz."""
+    b = board("-DDRIVER_STYLE=4")
+    b.write(b"#set 6 1\n#set 12 1\n")
+    b.send("E 1")
+    for _ in range(4):
+        b.send("M 800 800")
+        b.lines(0.1)
+    assert b.pins()["pwm"][9] > 0 and b.pins()["pwm"][10] > 0
+    b.write(b"#set 12 0\n")  # sağ sürücü (M2) arıza
+    for _ in range(3):
+        b.send("M 800 800")  # Jetson henüz fark etmedi, sürmeye devam ediyor
+        b.lines(0.05)
+    pins = b.pins()
+    assert (pins["dig"][2], pins["dig"][4], pins["pwm"][9]) == (0, 0, 255)  # sol da frende
+    assert (pins["dig"][7], pins["dig"][8], pins["pwm"][10]) == (0, 0, 255)
+    assert b.telemetry(0.2).fault
+    b.write(b"#set 12 1\n")  # arıza kalktı: yeni komutla yeniden sürer
+    for _ in range(4):
+        b.send("M 800 800")
+        b.lines(0.1)
+    assert b.pins()["dig"][2] == 1 and b.pins()["pwm"][9] > 0
 
 
 def test_ramp_down_is_faster_than_ramp_up(board):

@@ -31,7 +31,7 @@
 #include "config.h"
 
 #define FW_NAME "depogoz-surus"
-#define FW_VERSION "1.2.0"
+#define FW_VERSION "1.3.0"
 
 #if MOTOR_CHANNELS != 2 && MOTOR_CHANNELS != 4
 #error "MOTOR_CHANNELS 2 ya da 4 olmali"
@@ -458,7 +458,10 @@ void loop() {
 #if DRIVER_STYLE == STYLE_VNH5019
     sampleCurrents();
 #endif
-    if (estopActive()) {
+    // Sürücü arızası (aşırı akım / ısı / gerilim): arızalı taraf kendini zaten kapatır; öbür
+    // taraf sürmeye devam ederse robot kendi etrafında döner. İki taraf birlikte durdurulur;
+    // arıza sürdükçe gelen M komutları uygulanmaz. Sonra yeniden sürmek Jetson'ın işidir.
+    if (estopActive() || fault) {
       stopNow();
     } else {
       // Rampa: uygulanan değer hedefe adım adım yaklaşır (ani kalkış/duruş olmasın).

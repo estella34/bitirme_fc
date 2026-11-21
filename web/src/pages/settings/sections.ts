@@ -69,6 +69,12 @@ export const SECTIONS: SectionDef[] = [
       { type: "heading", label: "Hız sınırları" },
       { type: "number", key: "manual_speed_mps", label: "Elle sürüş hızı", unit: "m/s" },
       { type: "number", key: "manual_turn_rps", label: "Elle dönüş hızı", unit: "rad/s" },
+      {
+        type: "number",
+        key: "manual_arc",
+        label: "İleri giderken dönüşü yumuşat",
+        hint: "0–0,9. Tam ileri + tam yan verilince dönüş bu oranda azalır: 0,5 iki kat geniş yay, 0 yerinde dönüş gibi sert. Yerinde dururken dönüş hep tamdır.",
+      },
       { type: "number", key: "auto_speed_mps", label: "Otonom hız", unit: "m/s" },
       { type: "number", key: "auto_turn_rps", label: "Otonom dönüş hızı", unit: "rad/s" },
       { type: "number", key: "accel_mps2", label: "İvme", unit: "m/s²", hint: "Düşük değer: yumuşak kalkış ve duruş." },

@@ -73,6 +73,48 @@ def test_deadman_released_stops_immediately(sim_robot):
     assert rt.mode == "idle" and rt.v == 0
 
 
+def test_released_turn_stops_as_quickly_as_forward(sim_robot):
+    """Dönüş bırakılınca robot dönmeyi sürdürmez (21 Kasım: 6–20° daha dönüyordu)."""
+    rt = sim_robot
+    drive(rt, 0.0, 1.0, 1.5)
+    assert rt.w == pytest.approx(store.robot.manual_turn_rps)
+    rt.teleop("test", "operator", 0.0, 0.0, False)
+    for _ in range(2):  # 0,1 sn
+        rt.step(0.05)
+    assert rt.w == 0  # önce 1 rad/s'den sıfıra ~0,2–0,4 sn sürüyordu
+    drive(rt, 1.0, 1.0, 1.5)  # ileri giderken yalnız dönüşü bırakmak da aynı
+    drive(rt, 1.0, 0.0, 0.1)
+    assert rt.w == 0 and rt.v > 0.2
+
+
+def test_forward_softens_turn_into_an_arc(sim_robot):
+    rt = sim_robot
+    arc = store.robot.manual_arc
+    drive(rt, 0.0, 1.0, 1.5)  # yerinde: tam dönüş
+    assert rt.w == pytest.approx(store.robot.manual_turn_rps)
+    drive(rt, 1.0, 1.0, 1.5)  # tam ileri + tam yan: dönüş yumuşar, yay genişler
+    assert rt.w == pytest.approx(store.robot.manual_turn_rps * (1 - arc))
+    assert rt.v == pytest.approx(store.robot.manual_speed_mps)
+
+
+def test_driver_fault_stops_both_sides_until_released(sim_robot):
+    rt = sim_robot
+    drive(rt, 1.0, 0.0, 1.5)
+    assert rt.v > 0.2
+    rt.world.driver_fault = True
+    drive(rt, 1.0, 0.0, 0.1)
+    assert rt.drive_fault and rt.v == 0 and rt.w == 0
+    assert rt.public_state()["drive_fault"]
+    rt.world.driver_fault = False
+    drive(rt, 1.0, 0.0, 0.5)  # arıza kalktı ama kol hâlâ itili: yürümez
+    assert rt.drive_fault and rt.v == 0
+    rt.teleop("test", "operator", 0.0, 0.0, False)  # bırak
+    rt.step(0.05)
+    assert not rt.drive_fault
+    drive(rt, 1.0, 0.0, 0.5)
+    assert rt.v > 0
+
+
 def test_second_client_cannot_take_control(sim_robot):
     rt = sim_robot
     assert rt.teleop("a", "ayse", 0.5, 0, True) == {"control": True, "holder": "ayse"}

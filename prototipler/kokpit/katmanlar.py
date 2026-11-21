@@ -252,22 +252,26 @@ for i, k in enumerate(KESITLER):
 
 # ---------------------------------------------------------------- yan camlar: koyu film
 # Yanlara bakan canlı görüntü yok; camlar dışarısı seçilmeyecek kadar karartılır. Yalnız cam
-# alanı (direk iç kenarı ve kapı eşiği ölçüldü) işlenir; çerçeve ve panele taşmaz.
+# alanı işlenir (sınırlar orijinal fotoğraftaki cam kenarından ölçüldü); çerçeve ve panele taşmaz.
 YAN_CAMLAR = [
-    [(0, 0), (371, 0), (578, 936), (0, 1367)],
-    [(2306, 0), (2752, 0), (2752, 1383), (2206, 960), (2197, 860)],
+    # direk iç kenarı → panelin sol köşesi → ray çizgisinin üst kenarı (camın gerçek alt kenarı)
+    [(0, 0), (375, 0), (570, 866), (576, 904), (546, 941), (0, 1326)],
+    # direk iç kenarı → panelin sağ kenarı boyunca → ray çizgisinin üst kenarı
+    [(2302, 0), (2752, 0), (2752, 1333), (2236, 953), (2227, 944), (2215, 925), (2205, 901), (2192, 884), (2183, 840)],
 ]
 yy, xx = np.mgrid[0:H, 0:W].astype(np.float32)
 for i, cam in enumerate(YAN_CAMLAR):
-    m = daralt(cokgen(cam), 2)
-    yum = np.asarray(Image.fromarray(m.astype(np.uint8) * 255).filter(ImageFilter.GaussianBlur(1.5))).astype(np.float32)[..., None] / 255
-    x0, y0, x1, y1 = bbox(m, 4)
+    m = cokgen(cam)
+    yum = np.asarray(Image.fromarray(m.astype(np.uint8) * 255).filter(ImageFilter.GaussianBlur(1.2))).astype(np.float32)[..., None] / 255
+    x0, y0, x1, y1 = bbox(m, 40)
     parca = ZEMIN[y0:y1, x0:x1]
-    # dışarısı seçilmez (%1,5 parlaklık); üstte hafif yansıma, camın köşegeninde ince parıltı
-    ust = (1 - (yy[y0:y1, x0:x1] / 1400)).clip(0, 1)[..., None] * 9
+    # Dışarısı güçlü bulanıklaştırılıp karartılır: raflar seçilmez ama cam simsiyah değil,
+    # hafif ışık geçiren koyu film gibi durur. Üstte hafif yansıma, köşegende ince parıltı.
+    bulanik = np.asarray(Image.fromarray(np.clip(parca, 0, 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(26))).astype(np.float32)
+    ust = (1 - (yy[y0:y1, x0:x1] / 1400)).clip(0, 1)[..., None] * 8
     kosegen = xx[y0:y1, x0:x1] * (1 if i == 0 else -1) + yy[y0:y1, x0:x1] * 0.45
-    parilti = np.exp(-(((kosegen - kosegen.mean()) / 60) ** 2))[..., None] * 6
-    koyu = parca * 0.015 + np.array([7, 9, 9], dtype=np.float32) + ust + parilti
+    parilti = np.exp(-(((kosegen - kosegen.mean()) / 60) ** 2))[..., None] * 5
+    koyu = bulanik * 0.13 + np.array([6, 8, 8], dtype=np.float32) + ust + parilti
     ZEMIN[y0:y1, x0:x1] = parca * (1 - yum[y0:y1, x0:x1]) + koyu * yum[y0:y1, x0:x1]
 
 Image.fromarray(np.clip(ZEMIN, 0, 255).astype(np.uint8)).save(CIKTI / "zemin.jpg", quality=84, optimize=True, progressive=True)

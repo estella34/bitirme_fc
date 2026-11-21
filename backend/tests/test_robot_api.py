@@ -432,7 +432,8 @@ def test_obstacle_slowdown_keeps_turn_arc(sim_robot, monkeypatch):
         rt.teleop("c1", "yonetici", 1.0, -1.0, True)
         rt.step(0.05)
     assert rt.v == pytest.approx(0.5 * rc.manual_speed_mps, rel=0.05)
-    assert rt.w == pytest.approx(-0.5 * rc.manual_turn_rps, rel=0.05)
+    # engel kısması (0,5) ileri+dönüşte yay yumuşatmasının üstüne aynı oranda uygulanır
+    assert rt.w == pytest.approx(-0.5 * (1 - rc.manual_arc) * rc.manual_turn_rps, rel=0.05)
     for _ in range(60):
         rt.teleop("c1", "yonetici", 0.0, -1.0, True)
         rt.step(0.05)

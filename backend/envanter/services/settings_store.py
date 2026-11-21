@@ -50,6 +50,9 @@ class RobotSettings(_Section):
     # Hız sınırları: elle sürüş ve otonom tarama için ayrı.
     manual_speed_mps: float = Field(0.35, gt=0.02, le=3.0)
     manual_turn_rps: float = Field(1.0, gt=0.05, le=6.0)
+    # Elle sürüşte ileri giderken dönüşün yumuşaması: tam ileri + tam yan verildiğinde dönüş bu
+    # oranda azalır (0: yumuşatma yok, yerinde dönüş gibi sert; 0,5: iki kat geniş yay).
+    manual_arc: float = Field(0.5, ge=0.0, le=0.9)
     auto_speed_mps: float = Field(0.20, gt=0.02, le=2.0)
     auto_turn_rps: float = Field(0.8, gt=0.05, le=6.0)
     # İvme sınırları (yumuşak kalkış/duruş).

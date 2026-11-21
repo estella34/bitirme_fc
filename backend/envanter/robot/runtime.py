@@ -120,6 +120,9 @@ class RobotRuntime:
         self.pose_source = "yok"
         self.estop = False
         self.estop_reason: str | None = None
+        # Sürücü arızası kilidi: arıza görülünce iki taraf durur; arıza kalkıp elle sürüşün
+        # ölü adam anahtarı bırakılana kadar yeniden sürülmez.
+        self.drive_fault = False
         self.safety = SafetyState()
         self.sim_speed = 1
         self.battery_v: float | None = None
@@ -563,6 +566,12 @@ class RobotRuntime:
         self._drive_was_ok = ds.connected
 
         manual = self._manual_input(wall, pad)
+        if ds.connected and ds.fault and not self.drive_fault:
+            self.drive_fault = True
+            log.warning("Motor sürücü arızası: iki taraf durduruldu")
+            self.missions.pause("Motor sürücü arıza bildirdi (aşırı akım / ısı / gerilim)")
+        elif self.drive_fault and not ds.fault and manual is None:
+            self.drive_fault = False  # arıza kalktı ve kol / tuş bırakıldı
         auto = None if self.estop else self.missions.tick(manual is not None)
 
         tv = tw = 0.0
@@ -574,7 +583,11 @@ class RobotRuntime:
         elif manual is not None:
             mode = "manual"
             self.source = manual[2]
-            tv, tw = manual[0] * rc.manual_speed_mps, manual[1] * rc.manual_turn_rps
+            # Yay: ileri ne kadar itilirse dönüş o kadar yumuşar (tam ileri + tam yan = geniş
+            # yay, yerinde dururken tam dönüş). Yoksa iç taraf neredeyse durup robot sert
+            # döner, dört teker zemine sürtünür.
+            soften = 1.0 - rc.manual_arc * min(1.0, abs(manual[0]))
+            tv, tw = manual[0] * rc.manual_speed_mps, manual[1] * rc.manual_turn_rps * soften
         elif auto is not None:
             mode = "auto"
             tv = clamp(auto.v, -rc.auto_speed_mps, rc.auto_speed_mps)
@@ -598,9 +611,9 @@ class RobotRuntime:
                 self.missions.pause("LiDAR verisi kesildi")
         self.safety = safety
 
-        if mode in ("estop", "offline"):
+        if mode in ("estop", "offline") or self.drive_fault:
             self.v = self.w = 0.0
-            if self.drive is not None and mode == "estop":
+            if self.drive is not None and (mode == "estop" or self.drive_fault):
                 self.drive.halt()
         else:
             # Yavaşlarken (özellikle engel önünde) ivme sınırı üç kat gevşer: çabuk durur.
@@ -609,8 +622,12 @@ class RobotRuntime:
             released = (mode == "manual" and tv == 0.0) or (manual is None and mode == "idle")
             brake = 6.0 if released else 3.0
             self.v = slew(self.v, tv, rc.accel_mps2 * (brake if braking else 1.0) * dt)
+            # Dönüş bırakılınca (hedef 0) dönüş de ileri hız gibi çabuk söner: robot bırakılan
+            # dönüşü sürdürmesin (21 Kasım: bırakınca 6–20° daha dönüyordu).
+            turn_released = (mode == "manual" and tw == 0.0) or (manual is None and mode == "idle")
+            turn_brake = 6.0 if turn_released else 2.0
             self.w = slew(
-                self.w, tw, rc.turn_accel_rps2 * (2.0 if abs(tw) < abs(self.w) else 1.0) * dt
+                self.w, tw, rc.turn_accel_rps2 * (turn_brake if abs(tw) < abs(self.w) else 1.0) * dt
             )
             if self.drive is not None:
                 self.drive.set(*mix(self.v, self.w, self.chassis))
@@ -769,6 +786,7 @@ class RobotRuntime:
             "holder": holder[1] if holder and wall - holder[2] <= HOLD_S else None,
             "estop": self.estop,
             "estop_reason": self.estop_reason,
+            "drive_fault": self.drive_fault,
             "safety": self.safety.as_dict(),
             "battery_v": self.battery_v,
             "battery_low": self._battery_warned,

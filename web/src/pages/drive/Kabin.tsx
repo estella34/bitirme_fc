@@ -3,8 +3,8 @@
  *
  * Kabin fotoğrafının (prototipler/kokpit) hareketli parçaları ayrı katmanlardır; her biri
  * gerçek bir işe bağlıdır:
- *   ön cam        robotun ön kamerası (RealSense), dönüşe göre bükülen renkli yol çizgileri
- *                 (kırmızı: dur, sarı: yavaşla eşiği), ekran bilgileri
+ *   ön cam        robotun ön kamerası (RealSense), dönüşe göre bükülen renkli yol çizgileri,
+ *                 ekran bilgileri
  *   yan camlar    koyu film: yanlara bakan canlı görüntü yok (katmanlar.py zemine işler)
  *   dört ekran    raf kameraları (Pi); dokununca elle taramada "şimdi çek"
  *   joystick      sürükle ya da W/A/S/D: yukarı seçili yöne, aşağı tersine gider; yanlar dönüş
@@ -27,10 +27,8 @@ import { attempt, useStore } from "../../store";
 import type { Teleop } from "../../teleop";
 import type { CameraInfo, TeleopState } from "../../types";
 import { useInterval } from "../../ui";
-import { IMG_H, IMG_W, projector, type CamMount } from "./Cockpit";
 import Y from "./kabin-yerlesim.json";
 import { SPEED_MODES } from "./prefs";
-import type { SafetyCfg } from "./surroundings";
 import { useFrontFrame } from "./useFrontFrame";
 import "./kabin.css";
 
@@ -99,25 +97,18 @@ const dondur = (b: { k: number; aci0: number }, aci: number) =>
   `scaleY(${b.k}) rotate(${aci - b.aci0}deg) scaleY(${1 / b.k})`;
 
 /**
- * Ön camdaki yol çizgileri (geri görüş kamerası gibi): robot gövdesinin önümüzdeki ~2,2 m'de
- * izleyeceği yol, dönüşe göre bükülür. Renk zeminde gerçek eşiklere göre değişir: dur
- * eşiğine kadar kırmızı, yavaşla eşiğine kadar sarı, ötesi yeşil; eşiklerde kısa çizgiler.
- * Hareket varsa eğrilik gerçek hızdan (w/v), yerinde dururken kolun yatayından gelir.
+ * Ön camdaki yol çizgileri (prototiptekiyle aynı): alttan kırmızı → sarı → yeşil iki kalın
+ * çizgi ön camın alt üçte birinde biter; üç çift kısa mesafe çizgisi; dönüşe göre bükülür.
+ * Hareket varsa bükülme gerçek dönüş hızından, yerinde dururken kolun yatayından gelir.
  * Kamera önde olduğu için yalnız ileri giderken çizilir.
  */
 function KabinYol({
   state,
-  safety,
-  cam,
-  view,
   yon,
   kol,
   durdu,
 }: {
   state: TeleopState | null;
-  safety: SafetyCfg;
-  cam: CamMount;
-  view: "color" | "depth";
   yon: number;
   kol: { x: number; y: number };
   durdu: boolean;
@@ -127,86 +118,52 @@ function KabinYol({
   const istenen = Math.abs(kol.y) > 0.05 ? Math.sign(yon * kol.y) : yon;
   const ileri = Math.abs(v) > 0.03 ? v > 0 : istenen > 0;
   if (durdu || yon === 0) return null;
-  if (!ileri) {
-    return <span className="kb-yol-not">GERİ · ARKA GÖRÜNTÜ YOK</span>;
-  }
-  const proj = projector(cam, view);
-  const half = safety.robot_width_m / 2;
-  const front = safety.robot_length_m / 2;
-  // Çok sert dönüşte yol kameranın görüş alanından çıkar: gösterimde eğrilik sınırlanır ve
-  // yol en çok çeyrek daire kadar çizilir.
-  const k = Math.max(-1.2, Math.min(1.2, Math.abs(v) > 0.05 ? w / v : -kol.x * 1.2));
-  const at = (s: number, side: number) => {
-    const th = k * s;
-    const cx = Math.abs(k) < 1e-3 ? s : Math.sin(th) / k;
-    const cy = Math.abs(k) < 1e-3 ? 0 : (1 - Math.cos(th)) / k;
-    return proj(cx + front * Math.cos(th) - side * half * Math.sin(th), cy + front * Math.sin(th) + side * half * Math.cos(th));
+  if (!ileri) return <span className="kb-yol-not">GERİ · ARKA GÖRÜNTÜ YOK</span>;
+  // sağa dönüş +; w > 0 sola dönüştür
+  const wMax = state?.limits?.turn || 1;
+  const bukum = Math.max(-1.5, Math.min(1.5, Math.abs(v) > 0.03 || Math.abs(w) > 0.05 ? (-w / wMax) * 1.5 : kol.x * 1.2));
+  // fotoğraf koordinatları (ön camın kaybolma noktası 1376, 418)
+  const VX = 1376;
+  const TABAN = 895;
+  const UFUK = 594;
+  const T_YARI = 300;
+  const U_YARI = 95;
+  const kenar = (taraf: number) => {
+    const x0 = VX + taraf * T_YARI;
+    const x1 = VX + taraf * U_YARI + bukum * 170;
+    const cx = VX + taraf * T_YARI * 0.55 + bukum * 40;
+    return `M${x0} ${TABAN} Q${cx} ${(TABAN + UFUK) / 2} ${x1} ${UFUK}`;
   };
-  const BOY = Math.min(2.2, Math.abs(k) > 1e-3 ? 1.5 / Math.abs(k) : 2.2);
-  const kenar = (side: number) => {
-    const out: [number, number][] = [];
-    for (let s = 0; s <= BOY + 1e-6; s += 0.05) {
-      const q = at(s, side);
-      if (q) out.push(q);
-    }
-    return out;
-  };
-  const sol = kenar(1);
-  const sag = kenar(-1);
-  if (sol.length < 2 || sag.length < 2) return null;
-  const pts = (a: [number, number][]) => a.map((p) => `${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(" ");
-  // renk geçişi: ekranda dikey; eşiklerin ekrandaki yüksekliğine göre
-  const yAlt = Math.max(sol[0][1], sag[0][1]);
-  const yUst = Math.min(sol[sol.length - 1][1], sag[sag.length - 1][1]);
-  const oran = (d: number) => {
-    const q = at(Math.min(d, BOY), 0);
-    if (!q || yAlt - yUst < 1) return 0;
-    return Math.max(0, Math.min(1, (yAlt - q[1]) / (yAlt - yUst)));
-  };
-  const oDur = oran(safety.stop_distance_m);
-  const oYavas = oran(safety.slow_distance_m);
-  const esikler = [
-    { d: safety.stop_distance_m, renk: "#ff5a4c" },
-    { d: safety.slow_distance_m, renk: "#ffc94d" },
-    { d: 2, renk: "#5ee08f" },
-  ].filter((e) => e.d <= BOY);
+  const isaretler = [
+    { u: 0.18, renk: "rgba(255,80,60,.75)" },
+    { u: 0.45, renk: "rgba(255,200,70,.65)" },
+    { u: 0.8, renk: "rgba(90,230,130,.55)" },
+  ];
   return (
-    <svg className="kb-yol" viewBox={`0 0 ${IMG_W} ${IMG_H}`} preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+    <svg
+      className="kb-yol"
+      viewBox={`${ONCAM.x} ${ONCAM.y} ${ONCAM.w} ${ONCAM.h}`}
+      preserveAspectRatio="none"
+      aria-hidden="true"
+    >
       <defs>
-        <linearGradient id="kb-yol-renk" gradientUnits="userSpaceOnUse" x1="0" y1={yAlt} x2="0" y2={yUst}>
-          <stop offset="0" stopColor="#ff5a4c" />
-          <stop offset={oDur} stopColor="#ff5a4c" />
-          <stop offset={Math.min(1, oDur + 0.04)} stopColor="#ffc94d" />
-          <stop offset={oYavas} stopColor="#ffc94d" />
-          <stop offset={Math.min(1, oYavas + 0.06)} stopColor="#5ee08f" />
-          <stop offset="1" stopColor="#5ee08f" stopOpacity="0.55" />
-        </linearGradient>
-        <linearGradient id="kb-yol-dolgu" gradientUnits="userSpaceOnUse" x1="0" y1={yAlt} x2="0" y2={yUst}>
-          <stop offset="0" stopColor="#ffffff" stopOpacity="0.10" />
-          <stop offset="1" stopColor="#ffffff" stopOpacity="0" />
+        <linearGradient id="kb-yol-renk" gradientUnits="userSpaceOnUse" x1="0" y1={TABAN} x2="0" y2={UFUK}>
+          <stop offset="0" stopColor="rgba(255,80,60,.85)" />
+          <stop offset="0.35" stopColor="rgba(255,200,70,.75)" />
+          <stop offset="1" stopColor="rgba(90,230,130,.55)" />
         </linearGradient>
       </defs>
-      <polygon points={`${pts(sol)} ${pts([...sag].reverse())}`} fill="url(#kb-yol-dolgu)" />
-      {[sol, sag].map((a, i) => (
-        <g key={i}>
-          <polyline points={pts(a)} fill="none" stroke="rgba(0,0,0,.45)" strokeWidth={3.4} strokeLinecap="round" strokeLinejoin="round" />
-          <polyline points={pts(a)} fill="none" stroke="url(#kb-yol-renk)" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" />
-        </g>
+      {[-1, 1].map((t) => (
+        <path key={t} d={kenar(t)} fill="none" stroke="url(#kb-yol-renk)" strokeWidth={5} strokeLinecap="round" />
       ))}
-      {esikler.map(({ d, renk }) => {
-        const a = at(d, 1);
-        const a2 = at(d, 0.62);
-        const b = at(d, -1);
-        const b2 = at(d, -0.62);
-        if (!a || !a2 || !b || !b2) return null;
+      {isaretler.map(({ u, renk }) => {
+        const y = TABAN + (UFUK - TABAN) * u;
+        const kay = bukum * 170 * u * u;
+        const yari = T_YARI + (U_YARI - T_YARI) * u;
+        const sol = VX - yari + kay;
+        const sag = VX + yari + kay;
         return (
-          <g key={d} stroke={renk} strokeWidth={1.8} strokeLinecap="round">
-            <line x1={a[0]} y1={a[1]} x2={a2[0]} y2={a2[1]} />
-            <line x1={b[0]} y1={b[1]} x2={b2[0]} y2={b2[1]} />
-            <text x={b[0] + 4} y={b[1] + 2.5} className="kb-yol-yazi" fill={renk} stroke="none">
-              {fmtNum(d, d < 1 ? 2 : 1)} m
-            </text>
-          </g>
+          <path key={u} d={`M${sol} ${y} H${sol + 40} M${sag} ${y} H${sag - 40}`} stroke={renk} strokeWidth={4} strokeLinecap="round" />
         );
       })}
     </svg>
@@ -250,8 +207,6 @@ function readSes(): boolean {
 export function Kabin({
   state,
   link,
-  safety,
-  cam,
   teleop,
   canDrive,
   scale,
@@ -261,8 +216,6 @@ export function Kabin({
 }: {
   state: TeleopState | null;
   link: { ok: boolean; error?: string };
-  safety: SafetyCfg;
-  cam: CamMount;
   teleop: Teleop;
   canDrive: boolean;
   scale: number;
@@ -565,8 +518,9 @@ export function Kabin({
 
   /* ---------- lambalar (gerçek durum) ---------- */
   const lat = teleop.latencyMs;
+  const ariza = !!state?.drive_fault;
   const lamba: { acik: boolean; yanson?: boolean; deger: string }[] = [
-    { acik: estop, yanson: estop, deger: estop ? state?.estop_reason ?? "etkin" : "kapalı" },
+    { acik: estop || ariza, yanson: estop || ariza, deger: estop ? state?.estop_reason ?? "etkin" : ariza ? "sürücü arızası" : "kapalı" },
     { acik: level === "stop", yanson: true, deger: level === "stop" ? `${fmtNum(state?.safety?.front_m ?? 0, 2)} m` : "yok" },
     { acik: level === "slow" || level === "blind", deger: level === "slow" ? `${fmtNum(state?.safety?.front_m ?? 0, 2)} m` : level === "blind" ? "arka görülmüyor" : "yok" },
     { acik: !!state?.lidar, deger: state?.lidar ? "bağlı" : "bağlı değil" },
@@ -591,7 +545,7 @@ export function Kabin({
               {goruntuVar ? (
                 <>
                   <img src={src} alt={derinlik ? "Robotun önü, derinlik görüntüsü" : "Robotun önü, renkli kamera"} />
-                  <KabinYol state={state} safety={safety} cam={cam} view={view} yon={yon} kol={kol} durdu={estop} />
+                  <KabinYol state={state} yon={yon} kol={kol} durdu={estop} />
                 </>
               ) : (
                 <p className="kb-sinyal">
@@ -617,6 +571,9 @@ export function Kabin({
                   <div className="kb-mesaj" key={mesaj.n}>
                     {mesaj.t}
                   </div>
+                )}
+                {ariza && !estop && (
+                  <div className="kb-mesaj is-kalici is-ariza">SÜRÜCÜ ARIZASI · MOTORLAR DURDURULDU · KOLU BIRAKIN</div>
                 )}
                 {busyElsewhere && <div className="kb-mesaj is-kalici">DENETİM ŞU AN {state?.holder?.toLocaleUpperCase("tr")} KULLANICISINDA</div>}
                 {!canDrive && <div className="kb-mesaj is-kalici">İZLEYİCİ · SÜRMEK İÇİN OPERATÖR YETKİSİ GEREKİR</div>}

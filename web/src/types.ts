@@ -118,6 +118,8 @@ export interface RobotState {
   holder?: string | null;
   estop?: boolean;
   estop_reason?: string | null;
+  /** Motor sürücü arıza bildirdi: iki taraf durduruldu; arıza kalkıp kol bırakılınca sürülür. */
+  drive_fault?: boolean;
   safety?: SafetyState;
   battery_v?: number | null;
   battery_low?: boolean;
