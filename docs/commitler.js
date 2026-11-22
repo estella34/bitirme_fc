@@ -1,6 +1,22 @@
 // Bu dosya araclar/commitleri_guncelle.py tarafından üretilir; elle düzenlemeyin.
 window.DEPOGOZ_COMMITLER = [
   {
+    "kisa": "a213867",
+    "hash": "a2138671f4a26c48b691a10bed129c724f400d47",
+    "yazar": "estella34",
+    "tarih": "2026-11-22T20:18:41+03:00",
+    "mesaj": "pi: IMX519 otomatik odak ayar dosyası; kur.sh kuruyor",
+    "dosya": 5
+  },
+  {
+    "kisa": "07f189f",
+    "hash": "07f189fd7fc02077df50cf4da978d0cb0490d4b8",
+    "yazar": "Ömerhan Sancak",
+    "tarih": "2026-11-22T18:24:42+03:00",
+    "mesaj": "docs: commit listesi güncellendi",
+    "dosya": 1
+  },
+  {
     "kisa": "8e97074",
     "hash": "8e970749862387c67c222a5831607e8d1f368a17",
     "yazar": "Ömerhan Sancak",
