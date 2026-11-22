@@ -1,6 +1,22 @@
 // Bu dosya araclar/commitleri_guncelle.py tarafından üretilir; elle düzenlemeyin.
 window.DEPOGOZ_COMMITLER = [
   {
+    "kisa": "873b446",
+    "hash": "873b4469aaaccc985d5a59ede479b2c24c19c43b",
+    "yazar": "Ömerhan Sancak",
+    "tarih": "2026-11-22T20:29:16+03:00",
+    "mesaj": "docs: CamArray HAT Pi'nin 1–6. pinlerine oturuyor (35–40 değil)",
+    "dosya": 2
+  },
+  {
+    "kisa": "70bac8d",
+    "hash": "70bac8d710bacef878ebda2c9db57a7fffd36ed5",
+    "yazar": "estella34",
+    "tarih": "2026-11-22T20:18:41+03:00",
+    "mesaj": "docs: commit listesi güncellendi",
+    "dosya": 1
+  },
+  {
     "kisa": "a213867",
     "hash": "a2138671f4a26c48b691a10bed129c724f400d47",
     "yazar": "estella34",
