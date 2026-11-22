@@ -271,3 +271,47 @@ def test_audit_log_records_actions(client, make_user):
 )
 def test_media_never_serves_database(client, path):
     assert client.get(path).status_code == 404
+
+
+def _back_date_session(c: TestClient, days: float) -> None:
+    """İstemcinin oturumunu, sanki `days` gün önce son görülmüş gibi geriye çeker."""
+    from datetime import datetime, timedelta, timezone
+
+    from sqlalchemy import select
+
+    from envanter.db import SessionLocal
+    from envanter.models import AuthSession
+    from envanter.security import SESSION_COOKIE, token_hash
+
+    with SessionLocal() as s:
+        row = s.scalar(
+            select(AuthSession).where(
+                AuthSession.token_hash == token_hash(c.cookies[SESSION_COOKIE])
+            )
+        )
+        row.last_seen_at = datetime.now(timezone.utc) - timedelta(days=days)
+        s.commit()
+
+
+def test_idle_session_still_expires(anon):
+    c = TestClient(anon.app)
+    c.post("/api/auth/login", json={"username": ADMIN["username"], "password": ADMIN["password"]})
+    assert c.get("/api/auth/me").status_code == 200
+    _back_date_session(c, 2)  # 12 saatlik boşta kalma sınırı aşıldı
+    assert c.get("/api/auth/me").status_code == 401
+
+
+def test_clock_jump_does_not_log_everyone_out(anon, monkeypatch):
+    """Jetson açılışta eski saatle başlar; NTP saati iki gün ileri alınca oturum düşmemeli."""
+    from envanter.api import deps
+
+    c = TestClient(anon.app)
+    c.post("/api/auth/login", json={"username": ADMIN["username"], "password": ADMIN["password"]})
+    base = 1_000_000.0
+    monkeypatch.setattr(deps, "_wall_minus_steady", None)  # test bitince gerçek değer geri gelir
+    monkeypatch.setattr(deps, "_clock_offset", lambda: base)
+    assert c.get("/api/auth/me").status_code == 200  # sıçramadan önceki saat
+    _back_date_session(c, 2)  # son görülme eski saatle yazılmıştı
+    monkeypatch.setattr(deps, "_clock_offset", lambda: base + 2 * 86400)  # NTP: +2 gün
+    assert c.get("/api/auth/me").status_code == 200
+    assert c.get("/api/auth/me").status_code == 200  # kayma bir kez uygulanır

@@ -10,6 +10,9 @@ Yetki sırası: izleyici < operatör < yönetici. Uçlar en düşük gerekli rol
 
 from __future__ import annotations
 
+import logging
+import threading
+import time
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 
@@ -25,6 +28,44 @@ from ..security import API_KEY_PREFIX, SESSION_COOKIE, token_hash
 from ..services.settings_store import store
 
 _TOUCH_EVERY = timedelta(seconds=60)
+
+log = logging.getLogger("depogoz.auth")
+
+# Saat sıçraması: Jetson'ın saat pili yok; açılışta saat geride başlar, internet gelince NTP onu
+# bir anda günlerce ileri alır. Oturumların "en son görülme" zamanı eski saatle yazıldığı için
+# boşta kalma sınırı aşılmış sayılır ve herkes giriş ekranına düşerdi (22 Kasım, sürüş sırasında).
+# Duvar saati ile tekdüze saat arasındaki fark birden değişirse oturum zamanları aynı miktar
+# kaydırılır. Tekdüze saat olarak askıya alınma süresini de sayan CLOCK_BOOTTIME kullanılır;
+# böylece uyku sonrası gerçek boşta kalma süresi silinmez.
+_CLOCK_JUMP_S = 120.0
+_BOOTTIME = getattr(time, "CLOCK_BOOTTIME", None)
+_clock_lock = threading.Lock()
+_wall_minus_steady: float | None = None
+
+
+def _clock_offset() -> float:
+    steady = time.clock_gettime(_BOOTTIME) if _BOOTTIME is not None else time.monotonic()
+    return time.time() - steady
+
+
+def _absorb_clock_jump(session: Session) -> None:
+    global _wall_minus_steady
+    offset = _clock_offset()
+    with _clock_lock:
+        previous, _wall_minus_steady = _wall_minus_steady, offset
+    if previous is None or abs(offset - previous) < _CLOCK_JUMP_S:
+        return
+    delta = timedelta(seconds=offset - previous)
+    rows = list(session.scalars(select(AuthSession)))
+    for row in rows:
+        row.last_seen_at = aware(row.last_seen_at) + delta
+        row.expires_at = aware(row.expires_at) + delta
+    session.commit()
+    log.warning(
+        "Sistem saati %+.0f sn sıçradı; %d oturumun zamanı kaydırıldı",
+        delta.total_seconds(),
+        len(rows),
+    )
 
 
 @dataclass(frozen=True)
@@ -64,6 +105,7 @@ def _api_key(conn: HTTPConnection) -> str | None:
 
 
 def resolve_principal(conn: HTTPConnection, session: Session) -> Principal | None:
+    _absorb_clock_jump(session)
     now = datetime.now(timezone.utc)
 
     key = _api_key(conn)
