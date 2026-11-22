@@ -216,6 +216,30 @@ class ScanSettings(_Section):
     sim_box_count: bool = True
 
 
+# Robottaki kolun atanabilir tuşları (çubukların basılması L3/R3; çubuk hareketi ayrıdır) ve
+# tuşlara atanabilen işler. Ok tuşları sürüş içindir, atanamaz.
+PAD_BUTTONS = (
+    "cross", "circle", "square", "triangle", "l1", "r1", "l2", "r2",
+    "share", "options", "ps", "l3", "r3",
+)  # fmt: skip
+PAD_ACTIONS = (
+    "deadman",  # basılı tutulunca hareket izni (ölü adam anahtarı) — zorunlu
+    "estop",  # acil dur — zorunlu
+    "estop_reset",  # acil duruşu kaldır
+    "reset_modifier",  # basılıyken acil dur tuşu acil duruşu kaldırır (R1 + R2)
+    "gear_up",  # yön seçici ileri yönde (GERİ → N → İLERİ)
+    "gear_down",  # yön seçici geri yönde
+    "speed_up",  # hız kademesi bir üst (Hassas → Normal → Hızlı)
+    "speed_down",
+    "view_toggle",  # ön görüntü renkli ↔ derinlik
+)
+DEFAULT_PAD_BINDINGS = {
+    "deadman": "l1", "estop": "r2", "estop_reset": "options", "reset_modifier": "r1",
+    "gear_up": "circle", "gear_down": "square", "speed_up": "triangle", "speed_down": "cross",
+    "view_toggle": "l2",
+}  # fmt: skip
+
+
 class GamepadSettings(_Section):
     """Jetson'a bağlı oyun kolu (PS4 DualShock 4). Tarayıcıdaki kol ayrı çalışır."""
 
@@ -232,6 +256,31 @@ class GamepadSettings(_Section):
     require_deadman: bool = True
     # L2 basılıyken hız bu orana düşer (hassas kip).
     precision_scale: float = Field(0.3, ge=0.05, le=1)
+    # Hangi çubuk sürer (ileri-geri + dönüş). Öbür çubuğun hareketi kullanılmaz; çubuklara
+    # basmak (L3/R3) tuş gibi atanabilir.
+    drive_stick: Literal["left", "right"] = "left"
+    # Ok tuşları klavyedeki W/A/S/D gibi sürer.
+    dpad_drive: bool = True
+    # İş → tuş. "" atanmamış demektir. Eksik işler varsayılanını alır (eski kayıtlar bozulmasın).
+    bindings: dict[str, str] = Field(default_factory=lambda: dict(DEFAULT_PAD_BINDINGS))
+
+    @field_validator("bindings")
+    @classmethod
+    def _check_bindings(cls, value: dict[str, str]) -> dict[str, str]:
+        unknown = set(value) - set(PAD_ACTIONS)
+        if unknown:
+            raise ValueError(f"Bilinmeyen iş: {', '.join(sorted(unknown))}")
+        out = {**DEFAULT_PAD_BINDINGS, **value}
+        for button in out.values():
+            if button and button not in PAD_BUTTONS:
+                raise ValueError(f"Bilinmeyen tuş: {button}")
+        for action in ("deadman", "estop"):
+            if not out[action]:
+                raise ValueError("Ölü adam tuşu ve acil dur bir tuşa atanmış olmalı.")
+        used = [b for b in out.values() if b]
+        if len(used) != len(set(used)):
+            raise ValueError("Bir tuş yalnız bir işe atanabilir.")
+        return out
 
 
 class LocalizationSettings(_Section):

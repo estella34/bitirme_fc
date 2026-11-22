@@ -464,3 +464,30 @@ def test_pad_light_r2_press_does_not_stop(sim_robot):
     pad.axes = {"r2": 0.9}  # sonuna yakın
     _press(rt, pad, "r2")
     assert rt.estop
+
+
+def test_pad_buttons_follow_bindings(sim_robot):
+    """Ayarlar → Oyun kolu'ndaki atamalar: acil dur ✕'e, yön ileri △'ye alınınca eski tuşlar boşalır."""
+    from envanter.services.settings_store import store
+
+    rt = sim_robot
+    pad = _pad(rt)
+    old = store.gamepad.bindings
+    store.gamepad.bindings = {
+        **old,
+        "estop": "cross",
+        "speed_down": "",
+        "gear_up": "triangle",
+        "speed_up": "",
+    }
+    try:
+        _press(rt, pad, "r2")  # artık acil dur değil
+        assert not rt.estop
+        _press(rt, pad, "triangle")
+        assert rt.gear == 1
+        _press(rt, pad, "cross")  # ✕ dijital tuş: hafif basma koruması yok
+        assert rt.estop and "✕" in rt.estop_reason
+        _press(rt, pad, "options")
+        assert not rt.estop
+    finally:
+        store.gamepad.bindings = old

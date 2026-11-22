@@ -301,8 +301,42 @@ def test_drive_log_writes_only_while_moving(tmp_path, monkeypatch):
     assert not path.exists()  # dururken yazılmaz
     log.write(mode="manual", duty=(0.4, 0.1), **{**base, "current": (3.2, 0.8), "peak": (5.0, 1.1)})
     lines = path.read_text().splitlines()
-    assert lines[0].startswith("zaman,kip") and ",manual," in lines[1] and ",3.20,0.80,5.00,1.10," in lines[1]
+    assert (
+        lines[0].startswith("zaman,kip")
+        and ",manual," in lines[1]
+        and ",3.20,0.80,5.00,1.10," in lines[1]
+    )
     monkeypatch.setattr(drivelog, "PERIOD_S", 0.0)
     monkeypatch.setattr(drivelog, "MAX_BYTES", 10)
     log.write(mode="manual", duty=(0.4, 0.1), **base)  # sınır aşıldı: eski dosya .1'e taşınır
     assert path.with_suffix(".1.csv").exists()
+
+
+def test_pad_bindings_validation():
+    from pydantic import ValidationError
+
+    from envanter.services.settings_store import DEFAULT_PAD_BINDINGS
+
+    assert GamepadSettings().bindings == DEFAULT_PAD_BINDINGS
+    partial = GamepadSettings(bindings={"view_toggle": "share"})  # eksikler varsayılanını alır
+    assert partial.bindings["view_toggle"] == "share" and partial.bindings["deadman"] == "l1"
+    for bad in (
+        {"deadman": ""},  # ölü adam atanmamış olamaz
+        {"estop": ""},
+        {"gear_up": "l1"},  # l1 zaten ölü adam
+        {"zıpla": "cross"},  # bilinmeyen iş
+        {"view_toggle": "hat_x"},  # ok tuşları atanamaz
+    ):
+        with pytest.raises(ValidationError):
+            GamepadSettings(bindings=bad)
+
+
+def test_pad_uses_bound_deadman_and_chosen_stick():
+    from envanter.robot.gamepad import pad_command
+
+    cfg = GamepadSettings(bindings={"deadman": "r1", "reset_modifier": "l1"}, drive_stick="right")
+    assert pad_command({"ry": -1.0}, {"l1": True}, cfg).v == 0.0  # l1 artık ölü adam değil
+    cmd = pad_command({"ry": -1.0, "ly": 1.0}, {"r1": True}, cfg)
+    assert cmd.v == pytest.approx(1.0)  # sağ çubuk sürer, sol çubuk yok sayılır
+    no_dpad = GamepadSettings(dpad_drive=False)
+    assert pad_command({"hat_y": -1.0}, {"l1": True}, no_dpad).v == 0.0

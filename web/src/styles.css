@@ -3388,3 +3388,156 @@ button.loctag:hover {
     animation: none;
   }
 }
+
+/* --- oyun kolu tuş ataması (Ayarlar → Oyun kolu) ------------------------------------------ */
+.pad-map-card {
+  margin-top: 18px;
+}
+.pad-map-lead {
+  margin: 0 0 14px;
+}
+.pad-map {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(260px, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+.pad-svg {
+  width: 100%;
+  height: auto;
+  user-select: none;
+}
+.pm-body {
+  fill: var(--panel-3);
+  stroke: var(--line-2);
+  stroke-width: 2;
+}
+.pm-touch {
+  fill: var(--panel-2);
+  stroke: var(--line-2);
+}
+.pm-faint {
+  fill: var(--faint);
+  font: 11px var(--sans);
+  text-anchor: middle;
+}
+.pm-btn {
+  cursor: pointer;
+  outline: none;
+}
+.pm-btn > rect,
+.pm-btn > circle {
+  fill: var(--panel);
+  stroke: var(--line-2);
+  stroke-width: 2;
+  transition: fill 0.08s;
+}
+.pm-btn.is-bound > rect,
+.pm-btn.is-bound > circle {
+  stroke: var(--muted);
+}
+.pm-btn:hover > rect,
+.pm-btn:hover > circle,
+.pm-btn:focus-visible > rect,
+.pm-btn:focus-visible > circle {
+  stroke: var(--text);
+}
+.pm-btn.is-selected > rect,
+.pm-btn.is-selected > circle {
+  stroke: var(--beam);
+  stroke-width: 3;
+}
+.pm-btn.is-held > rect,
+.pm-btn.is-held > circle {
+  fill: var(--beam);
+}
+.pm-name {
+  fill: var(--text);
+  font: 700 13px var(--sans);
+  text-anchor: middle;
+  pointer-events: none;
+}
+.pm-name.sm {
+  font-size: 10px;
+  fill: var(--muted);
+}
+.pm-sym {
+  fill: var(--text);
+  font: 700 17px var(--sans);
+  text-anchor: middle;
+  pointer-events: none;
+}
+.pm-tag {
+  fill: var(--beam);
+  font: 600 11px var(--mono);
+  text-anchor: middle;
+  pointer-events: none;
+}
+.pm-dpad rect {
+  fill: var(--panel);
+  stroke: var(--line-2);
+}
+.pm-dpad.is-drive rect {
+  stroke: var(--ok);
+}
+.pm-stick-well {
+  fill: var(--panel-2);
+  stroke: var(--line-2);
+}
+.pm-stick-well.is-drive {
+  stroke: var(--ok);
+  stroke-width: 2;
+}
+.pm-stick {
+  fill: var(--panel);
+}
+.pm-stick-cap {
+  fill: var(--muted);
+  pointer-events: none;
+}
+.pad-side {
+  display: grid;
+  gap: 16px;
+}
+.pad-pick {
+  display: grid;
+  gap: 8px;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+  background: var(--panel-2);
+}
+.pad-pick h3 {
+  margin: 0;
+  font: 700 18px var(--sans);
+}
+.pad-opts {
+  display: grid;
+  gap: 10px;
+}
+.pad-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+.pad-table td {
+  padding: 6px 4px;
+  border-bottom: 1px solid var(--line);
+}
+.pad-table td:last-child {
+  text-align: right;
+  font-family: var(--mono);
+}
+.pad-table tr.is-selected td {
+  color: var(--beam);
+}
+.pad-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+}
+@media (max-width: 1000px) {
+  .pad-map {
+    grid-template-columns: 1fr;
+  }
+}

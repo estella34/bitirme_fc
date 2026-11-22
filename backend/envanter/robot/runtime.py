@@ -78,6 +78,8 @@ SPEED_STEPS = (0.12, 0.45, 1.0)
 PAD_RESET_GUARD_S = 1.0
 # R2 analog tetiği [-1 bırakılmış, 1 sonuna kadar]: acil dur için en az ~%80 basılmış olmalı.
 R2_STOP_AXIS = 0.6
+# Kol tuşlarının ekrandaki adları (acil duruş nedeninde yazılır).
+PAD_LABEL = {"cross": "✕", "circle": "○", "square": "□", "triangle": "△"}
 
 
 def manual_turn(f: float, t: float, tv: float, rc) -> tuple[float, float]:
@@ -99,6 +101,7 @@ def manual_turn(f: float, t: float, tv: float, rc) -> tuple[float, float]:
     spin = t * rc.manual_turn_rps
     arc_k = g * k
     return (1.0 - g) * spin + arc_k * abs(tv), arc_k
+
 
 RATE_HZ = 20.0
 PUBLISH_PERIOD_S = 0.2
@@ -516,9 +519,10 @@ class RobotRuntime:
             return None
         cfg = store.gamepad
         ax = snap.axes
+        sx, sy = ("rx", "ry") if cfg.drive_stick == "right" else ("lx", "ly")
         return [
-            round(shape_axis(ax.get("lx", 0.0), cfg.deadzone, 0.0), 2),
-            round(shape_axis(-ax.get("ly", 0.0), cfg.deadzone, 0.0), 2),
+            round(shape_axis(ax.get(sx, 0.0), cfg.deadzone, 0.0), 2),
+            round(shape_axis(-ax.get(sy, 0.0), cfg.deadzone, 0.0), 2),
         ]
 
     def set_front_view(self, view: str) -> str:
@@ -527,53 +531,79 @@ class RobotRuntime:
         return self.front_view
 
     def _pad_buttons(self, names: list[str]) -> None:
-        """Robottaki kolun tuşları (basılma anları).
+        """Robottaki kolun tuşları (basılma anları); hangi tuşun ne yaptığı Ayarlar → Oyun kolu'nda.
 
-        R2 acil dur · R1+R2 acil duruşu kaldır (OPTIONS da kaldırır) · ○ / □ yön ileri / geri
-        (GERİ · N · İLERİ) · △ / ✕ hız kademesi yukarı / aşağı · L2 ön görüntü renkli ↔ derinlik.
+        Varsayılan: R2 acil dur · R1+R2 acil duruşu kaldır (OPTIONS da kaldırır) · ○ / □ yön
+        ileri / geri (GERİ · N · İLERİ) · △ / ✕ hız kademesi · L2 ön görüntü renkli ↔ derinlik.
         """
         snap = self.gamepad.snapshot() if self.gamepad is not None else None
         held = snap.buttons if snap is not None else {}
         axes = getattr(snap, "axes", {}) or {}
+        binds = store.gamepad.bindings
+        stop_btn = binds.get("estop") or "r2"
+        mod = binds.get("reset_modifier") or None
+        action_of = {button: action for action, button in binds.items() if button}
         now = time.monotonic()
-        if held.get("r1"):
+        if mod and held.get(mod):
             self._r1_seen = now
-        if held.get("r1") and held.get("r2"):
+        if mod and held.get(mod) and held.get(stop_btn):
             self._combo_lock = True
-        elif not held.get("r1") and not held.get("r2"):
+        elif not (mod and held.get(mod)) and not held.get(stop_btn):
             self._combo_lock = False
         for name in names:
-            combo = (name == "r2" and held.get("r1")) or (name == "r1" and held.get("r2"))
+            combo = bool(mod) and (
+                (name == stop_btn and held.get(mod)) or (name == mod and held.get(stop_btn))
+            )
             if combo:
                 self._combo_lock = True
-            if name == "r2" and not combo and (self._combo_lock or now - self._r1_seen < 0.5):
-                # R2 analog tetik: bırakılırken "basıldı" sinyalini titretebilir. R1+R2'den sonra
-                # iki tetik bırakılana kadar (ve R1 bırakıldıktan sonraki 0,5 sn) acil dur sayılmaz;
-                # yoksa acil duruş kaldırılır kaldırılmaz yeniden düşüyordu (22 Kasım).
+            if name == stop_btn and not combo and (self._combo_lock or now - self._r1_seen < 0.5):
+                # Analog tetik bırakılırken "basıldı" sinyalini titretebilir. Kaldırma
+                # birleşiminden sonra iki tuş bırakılana kadar (ve değiştirici bırakıldıktan
+                # sonraki 0,5 sn) acil dur sayılmaz; yoksa kaldırılır kaldırılmaz yeniden düşerdi.
                 continue
-            if name == "r2" and not combo and axes.get("r2", 1.0) < R2_STOP_AXIS:
-                # Analog tetik hafif basılınca da "basıldı" der: acil dur için sonuna yakın basılmalı.
-                log.info("Kol R2 hafif basıldı (%.2f): acil dur sayılmadı", axes.get("r2", 0.0))
+            if (
+                name == stop_btn
+                and not combo
+                and stop_btn in ("l2", "r2")
+                and axes.get(stop_btn, 1.0) < R2_STOP_AXIS
+            ):
+                # Analog tetik hafif basılınca da "basıldı" der: acil dur için sonuna yakın.
+                log.info(
+                    "Kol %s hafif basıldı (%.2f): acil dur sayılmadı",
+                    stop_btn,
+                    axes.get(stop_btn, 0.0),
+                )
                 continue
-            if combo or name == "options":
-                if self.estop and (name == "options" or time.monotonic() - self._estop_wall >= PAD_RESET_GUARD_S):
+            if combo or name == binds.get("estop_reset"):
+                reset_btn = name == binds.get("estop_reset")
+                if self.estop and (
+                    reset_btn or time.monotonic() - self._estop_wall >= PAD_RESET_GUARD_S
+                ):
                     try:
                         self.reset_estop("oyun kolu")
                     except RobotError:
                         pass
-            elif name == "r2":
-                log.info("Kol R2: acil dur (basılı: %s)", sorted(k for k, v in held.items() if v))
-                self.emergency_stop("oyun kolu", "Koldan acil dur (R2)")
-            elif name == "circle":
-                self.set_gear(self.gear + 1)
-            elif name == "square":
-                self.set_gear(self.gear - 1)
-            elif name == "triangle":
-                self.step_speed(1)
-            elif name == "cross":
-                self.step_speed(-1)
-            elif name == "l2":
-                self.set_front_view("depth" if self.front_view == "color" else "color")
+            elif name == stop_btn:
+                log.info(
+                    "Kol %s: acil dur (basılı: %s)",
+                    stop_btn,
+                    sorted(k for k, v in held.items() if v),
+                )
+                self.emergency_stop(
+                    "oyun kolu", f"Koldan acil dur ({PAD_LABEL.get(stop_btn, stop_btn.upper())})"
+                )
+            else:
+                action = action_of.get(name)
+                if action == "gear_up":
+                    self.set_gear(self.gear + 1)
+                elif action == "gear_down":
+                    self.set_gear(self.gear - 1)
+                elif action == "speed_up":
+                    self.step_speed(1)
+                elif action == "speed_down":
+                    self.step_speed(-1)
+                elif action == "view_toggle":
+                    self.set_front_view("depth" if self.front_view == "color" else "color")
 
     def release(self, client: str) -> None:
         with self._lock:

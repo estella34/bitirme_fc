@@ -150,18 +150,20 @@ def pad_command(
     axes: dict[str, float], buttons: dict[str, bool], cfg: GamepadSettings
 ) -> PadCommand:
     """Adlı eksen/tuş durumundan sürüş isteği çıkarır (donanımsız, test edilebilir)."""
-    # Tek çubuk: sol çubuk hem ileri-geri hem dönüş, sağ çubuk kullanılmaz (21 Kasım 2026;
-    # arayüzdeki kabin joystick'iyle aynı alışkanlık).
-    forward = shape_axis(-axes.get("ly", 0.0), cfg.deadzone, cfg.expo)  # çubuk yukarı = eksi
-    turn = shape_axis(-axes.get("lx", 0.0), cfg.deadzone, cfg.expo)  # sağa = saat yönü, −ω
+    # Tek çubuk: seçilen çubuk (varsayılan sol) hem ileri-geri hem dönüş; öbür çubuğun hareketi
+    # kullanılmaz (21 Kasım 2026; arayüzdeki kabin joystick'iyle aynı alışkanlık).
+    sx, sy = ("rx", "ry") if cfg.drive_stick == "right" else ("lx", "ly")
+    forward = shape_axis(-axes.get(sy, 0.0), cfg.deadzone, cfg.expo)  # çubuk yukarı = eksi
+    turn = shape_axis(-axes.get(sx, 0.0), cfg.deadzone, cfg.expo)  # sağa = saat yönü, −ω
     # Ok tuşları klavyedeki WASD gibi: basılınca tam, ileri ile dönüş birlikteyse geniş yay.
     hx, hy = axes.get("hat_x", 0.0), axes.get("hat_y", 0.0)
-    if abs(hx) > 0.5 or abs(hy) > 0.5:
+    if cfg.dpad_drive and (abs(hx) > 0.5 or abs(hy) > 0.5):
         turn = -float(round(hx))
         forward = -float(round(hy)) * (DPAD_TURN_SPEED if turn else 1.0)  # yukarı ok = eksi
     # L2 artık hassas kip değil (ön görüntüyü değiştirir); hız △/✕ kademeleriyle seçilir.
     precision = False
-    deadman = buttons.get("l1", False) if cfg.require_deadman else bool(forward or turn)
+    hold = cfg.bindings.get("deadman") or "l1"
+    deadman = buttons.get(hold, False) if cfg.require_deadman else bool(forward or turn)
     if not deadman:
         forward = turn = 0.0
     return PadCommand(True, deadman, forward, turn, precision)

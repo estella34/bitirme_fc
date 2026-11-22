@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { api } from "../api";
 import { MISSION_KIND, MODE, ROBOT_STATE, fmtNum } from "../format";
 import { attempt, useStore } from "../store";
-import { Teleop } from "../teleop";
+import { DEFAULT_PAD_CONFIG, Teleop, type PadConfig } from "../teleop";
 import type { CameraInfo, MissionKind, TeleopState } from "../types";
 import { Badge, Button, Card, Field, NumberInput, Select, Switch, Tabs, useInterval } from "../ui";
 import { KIP_AD, Kabin, KabinYol, ONCAM } from "./drive/Kabin";
@@ -42,6 +42,8 @@ export function DrivePage() {
       .settings()
       .then((b) => {
         setSafety({ ...SAFETY_DEFAULT, ...(b.values.safety as Partial<SafetyCfg>) });
+        const g = b.values.gamepad as Partial<PadConfig> | undefined;
+        if (g) teleop.padConfig = { ...DEFAULT_PAD_CONFIG, ...g, bindings: { ...DEFAULT_PAD_CONFIG.bindings, ...g.bindings } };
         const l = b.values.lidar as { x_m?: number; y_m?: number } | undefined;
         if (l) setLidar({ x: l.x_m ?? 0.25, y: l.y_m ?? 0 });
       })

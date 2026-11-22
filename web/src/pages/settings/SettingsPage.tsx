@@ -3,6 +3,7 @@ import { useStore } from "../../store";
 import { Icon, useLoad, type IconName } from "../../ui";
 import { AuditSection, SystemSection } from "./AdminSections";
 import { CamerasSection } from "./CamerasSection";
+import { GamepadMap } from "./GamepadMap";
 import { LayoutSection } from "./LayoutSection";
 import { SectionForm } from "./SectionForm";
 import { SECTIONS } from "./sections";
@@ -85,6 +86,7 @@ export function SettingsPage() {
         {error && <p className="error">Ayarlar alınamadı: {error}</p>}
         {!bundle && !error && <p className="muted">Yükleniyor…</p>}
         {bundle && def && <SectionForm def={def} bundle={bundle} onChanged={changed} readOnly={!admin} />}
+        {bundle && current === "kol" && <GamepadMap bundle={bundle} onChanged={changed} readOnly={!admin} />}
         {bundle && current === "kameralar" && <CamerasSection bundle={bundle} onChanged={changed} readOnly={!admin} />}
         {current === "depo" && <LayoutSection readOnly={!admin} />}
         {current === "kullanicilar" && admin && <UsersSection />}

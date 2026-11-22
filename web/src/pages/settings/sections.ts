@@ -249,7 +249,7 @@ export const SECTIONS: SectionDef[] = [
     lead: "Robota (Jetson'a) bağlı PS4 kolu. Arayüzü açan bilgisayara bağlı kol ayrıca çalışır ve bu ayarlardan etkilenmez.",
     fields: [
       { type: "bool", key: "enabled", label: "Robota bağlı kolu dinle" },
-      { type: "bool", key: "require_deadman", label: "Hareket için L1 basılı tutulsun", hint: "Kapatmayın: kol yere düşerse robot durmalı." },
+      { type: "bool", key: "require_deadman", label: "Hareket için ölü adam tuşu basılı tutulsun", hint: "Kapatmayın: kol yere düşerse robot durmalı. Hangi tuş olduğu aşağıdaki atamada." },
       {
         type: "select",
         key: "profile",

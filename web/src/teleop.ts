@@ -66,7 +66,49 @@ function typingInField(target: EventTarget | null): boolean {
   return !!el && (el.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(el.tagName));
 }
 
+/** Kol tuşlarına atanabilen işler (sunucudaki `PAD_ACTIONS` ile aynı). */
+export type PadAction =
+  | "deadman"
+  | "estop"
+  | "estop_reset"
+  | "reset_modifier"
+  | "gear_up"
+  | "gear_down"
+  | "speed_up"
+  | "speed_down"
+  | "view_toggle";
+
+export interface PadConfig {
+  bindings: Partial<Record<PadAction, string>>;
+  drive_stick: "left" | "right";
+  dpad_drive: boolean;
+}
+
+export const DEFAULT_PAD_CONFIG: PadConfig = {
+  bindings: {
+    deadman: "l1",
+    estop: "r2",
+    estop_reset: "options",
+    reset_modifier: "r1",
+    gear_up: "circle",
+    gear_down: "square",
+    speed_up: "triangle",
+    speed_down: "cross",
+    view_toggle: "l2",
+  },
+  drive_stick: "left",
+  dpad_drive: true,
+};
+
+/** Tarayıcının standart kol düzeninde tuş sırası. */
+const STD_INDEX: Record<string, number> = {
+  cross: 0, circle: 1, square: 2, triangle: 3, l1: 4, r1: 5, l2: 6, r2: 7,
+  share: 8, options: 9, l3: 10, r3: 11, ps: 16,
+}; // prettier-ignore
+
 export class Teleop {
+  /** Bilgisayara bağlı kolun tuş atamaları; sürüş sayfası ayarlardan doldurur. */
+  padConfig: PadConfig = DEFAULT_PAD_CONFIG;
   /** Hız sınırının oranı (0,1–1): operatörün seçtiği "ne kadar hızlı". */
   scale = 0.6;
   /** Ekran kumandasının o anki değeri; bileşen yazar. */
@@ -218,27 +260,42 @@ export class Teleop {
     }
     const pad = pads.find((p) => p && p.connected && p.mapping === "standard");
     if (!pad) return null;
-    // Standart düzen: 0 ✕, 1 ○, 2 □, 3 △, 4 L1, 5 R1, 6 L2, 7 R2, 9 OPTIONS
-    const pressed = pad.buttons.map((b) => b.pressed);
-    const edge = (i: number) => pressed[i] && !this.padButtons[i];
-    const gear = this.last?.gear ?? 0;
-    const reset = () => {
-      if (performance.now() - this.estopAt >= 1000) this.onEstopReset(); // R2'den hemen sonra kaldırmaz
+    // Tuşlar Ayarlar → Oyun kolu'ndaki atamalara göre (robottaki kolla aynı).
+    const cfg = this.padConfig;
+    const idx = (action: PadAction) => {
+      const b = cfg.bindings[action];
+      return b ? STD_INDEX[b] : -1;
     };
-    if ((edge(7) && pressed[5]) || (edge(5) && pressed[7])) reset(); // R1 + R2
-    else if (edge(7)) this.estop(); // R2
-    if (edge(9)) this.onEstopReset(); // OPTIONS
-    if (edge(1)) this.setGear(gear + 1); // ○ yön ileri
-    if (edge(2)) this.setGear(gear - 1); // □ yön geri
-    if (edge(3)) this.onSpeedStep(1); // △
-    if (edge(0)) this.onSpeedStep(-1); // ✕
-    if (edge(6)) this.setView(this.last?.front_view === "depth" ? "color" : "depth"); // L2
+    const pressed = pad.buttons.map((b) => b.pressed);
+    const on = (i: number) => i >= 0 && !!pressed[i];
+    const edge = (i: number) => on(i) && !this.padButtons[i];
+    const gear = this.last?.gear ?? 0;
+    const stop = idx("estop");
+    const mod = idx("reset_modifier");
+    const reset = () => {
+      if (performance.now() - this.estopAt >= 1000) this.onEstopReset(); // acil durdan hemen sonra kaldırmaz
+    };
+    if (mod >= 0 && ((edge(stop) && on(mod)) || (edge(mod) && on(stop)))) reset(); // R1 + R2
+    else if (edge(stop)) this.estop();
+    if (edge(idx("estop_reset"))) this.onEstopReset();
+    if (edge(idx("gear_up"))) this.setGear(gear + 1);
+    if (edge(idx("gear_down"))) this.setGear(gear - 1);
+    if (edge(idx("speed_up"))) this.onSpeedStep(1);
+    if (edge(idx("speed_down"))) this.onSpeedStep(-1);
+    if (edge(idx("view_toggle"))) this.setView(this.last?.front_view === "depth" ? "color" : "depth");
     this.padButtons = pressed;
-    if (!pressed[4]) return null; // L1 basılı değil: kol sürmüyor, diğer kaynaklara bak
+    if (!on(idx("deadman"))) return null; // ölü adam basılı değil: kol sürmüyor, diğer kaynaklara bak
     // kabin gibi yön seçiciye uyar: N'de yürümez; çubuk yukarı seçili yöne, aşağı tersine
+    const [ax, ay] = cfg.drive_stick === "right" ? [2, 3] : [0, 1];
+    let fwd = shape(-pad.axes[ay]);
+    let turn = shape(-pad.axes[ax]);
+    if (cfg.dpad_drive && (pressed[12] || pressed[13] || pressed[14] || pressed[15])) {
+      fwd = (pressed[12] ? 1 : 0) - (pressed[13] ? 1 : 0);
+      turn = (pressed[14] ? 1 : 0) - (pressed[15] ? 1 : 0);
+    }
     return {
-      v: gear * shape(-pad.axes[1]) * this.scale,
-      w: gear ? shape(-pad.axes[0]) * this.scale : 0, // tek çubuk: sol çubuğun sağ-solu
+      v: gear * fwd * this.scale,
+      w: gear ? turn * this.scale : 0,
       deadman: true,
       source: "kol",
     };
