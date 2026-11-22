@@ -1,6 +1,22 @@
 // Bu dosya araclar/commitleri_guncelle.py tarafından üretilir; elle düzenlemeyin.
 window.DEPOGOZ_COMMITLER = [
   {
+    "kisa": "7ae07fc",
+    "hash": "7ae07fcad5f172fe44ea1e2bb0ee5abfa480f053",
+    "yazar": "estella34",
+    "tarih": "2026-11-22T22:27:14+03:00",
+    "mesaj": "docs: devir notunun başına Pi'de yapılacaklar listesi",
+    "dosya": 1
+  },
+  {
+    "kisa": "379d803",
+    "hash": "379d8033c07f61b87508a38788b8a753451c476f",
+    "yazar": "estella34",
+    "tarih": "2026-11-22T22:26:46+03:00",
+    "mesaj": "docs: commit listesi güncellendi",
+    "dosya": 1
+  },
+  {
     "kisa": "5fd9e41",
     "hash": "5fd9e41c9077982c1a7854099d2c068a6d7e72ca",
     "yazar": "estella34",
