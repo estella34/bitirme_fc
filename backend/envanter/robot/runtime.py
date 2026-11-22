@@ -461,6 +461,29 @@ class RobotRuntime:
             self._pool = concurrent.futures.ThreadPoolExecutor(max_workers=1)
         return self._pool.submit(asyncio.run, coro)
 
+    def submit_detect(self) -> concurrent.futures.Future:
+        """Kameraların önizleme karelerinde kod arar (hızlı, düşük çözünürlük). Sonuç: görülen
+        kod metinleri. Hedefli koridor taraması bununla nerede durup çekeceğine karar verir."""
+        coro = self._detect_codes()
+        if self.loop is not None and self.loop.is_running():
+            return asyncio.run_coroutine_threadsafe(coro, self.loop)
+        if self._pool is None:
+            self._pool = concurrent.futures.ThreadPoolExecutor(max_workers=1)
+        return self._pool.submit(asyncio.run, coro)
+
+    async def _detect_codes(self) -> set[str]:
+        from ..services.decoder import quick_texts
+
+        if self.hub is None:
+            return set()
+        frames = await self.hub.capture_all(full=False)
+        texts: set[str] = set()
+        for data in frames.values():
+            if isinstance(data, Exception):
+                continue
+            texts |= await asyncio.to_thread(quick_texts, data)
+        return texts
+
     # --- dış komutlar --------------------------------------------------------------------
 
     def teleop(self, client: str, actor: str, v: float, w: float, deadman: bool) -> dict:

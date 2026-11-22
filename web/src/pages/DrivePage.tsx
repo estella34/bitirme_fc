@@ -352,6 +352,7 @@ function MissionPanel({ state }: { state: TeleopState | null }) {
   const [continuous, setContinuous] = useState(true);
   const [interval, setIntervalS] = useState(2);
   const [side, setSide] = useState<"auto" | "left" | "right">("auto");
+  const [aisleMode, setAisleMode] = useState<"targeted" | "step">("targeted");
   const [reset, setReset] = useState(true);
   const operator = can("operator");
 
@@ -420,9 +421,7 @@ function MissionPanel({ state }: { state: TeleopState | null }) {
     kind === "manual"
       ? { continuous, interval_s: interval }
       : kind === "aisle"
-        ? side === "auto"
-          ? {}
-          : { side }
+        ? { mode: aisleMode, ...(side === "auto" ? {} : { side }) }
         : { reset };
   const tourBlocked = kind === "tour" && !state?.pose_reliable;
 
@@ -451,6 +450,21 @@ function MissionPanel({ state }: { state: TeleopState | null }) {
                 <option value="auto">Kameraların baktığı yan</option>
                 <option value="left">Solda</option>
                 <option value="right">Sağda</option>
+              </Select>
+            )}
+          </Field>
+          <Field
+            label="Nerede çeksin?"
+            hint={
+              aisleMode === "targeted"
+                ? "Yavaşça ilerler, kamerada yeni bir kod görünce durup okur; kodsuz yerde durmaz."
+                : "Ayarlar → Tarama'daki adım boyunca bir durup çeker."
+            }
+          >
+            {(id) => (
+              <Select id={id} value={aisleMode} onChange={(e) => setAisleMode(e.target.value as typeof aisleMode)}>
+                <option value="targeted">Kod görünce (önerilen)</option>
+                <option value="step">Sabit aralıkla</option>
               </Select>
             )}
           </Field>

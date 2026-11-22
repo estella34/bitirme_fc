@@ -520,6 +520,10 @@ class MissionRunner:
                 break
             yield Cmd(0.0, clamp(1.8 * line[1], -0.6, 0.6), "turning")
 
+        mode = params.get("mode") or cfg.aisle_mode
+        if mode == "targeted":
+            return (yield from self._aisle_targeted(a, sign, target, max_len))
+
         traveled, lost = 0.0, 0.0
         px, py = self.rt.x, self.rt.y
         blocked: float | None = None
@@ -557,6 +561,92 @@ class MissionRunner:
         return {
             "distance_m": round(traveled, 2),
             "ended": "raf bitti" if lost > 0.8 else "uzunluk sınırı",
+        }
+
+    def _follow(self, sign: int, target: float) -> tuple[float, bool]:
+        """Rafa paralel ve hedef mesafede kalmak için dönüş komutu; raf görünüyor mu."""
+        line = self._rack_line(sign)
+        if line is None:
+            return 0.0, False
+        dist, angle = line
+        # Açı hatası rafa paralelliği, mesafe hatası yüze uzaklığı düzeltir.
+        return clamp(1.8 * angle + sign * 1.4 * (dist - target), -0.7, 0.7), True
+
+    def _aisle_targeted(
+        self, a: _Active, sign: int, target: float, max_len: float
+    ) -> Generator[Cmd, None, dict]:
+        """Hedefli koridor taraması: robot yavaşça ilerlerken önizlemede kod arar. Yeni bir kod
+        görünce durur, tam çözünürlükte çekip okur ve devam eder; kod yoksa durmaz. Önizlemenin
+        göremediği uzak/küçük kodlar kaçmasın diye en çok `max_gap_m`'de bir yine çeker."""
+        cfg, rc = store.scan, store.robot
+        seen: set[str] = set()
+        traveled, lost, last_cap = 0.0, 0.0, 0.0
+        px, py = self.rt.x, self.rt.y
+        blocked: float | None = None
+        detect = None
+        detect_from = 0.0
+        stops = 0
+
+        def texts(res: dict | None) -> set[str]:
+            if not res:
+                return set()
+            return {c["text"] for cam in res.get("cameras", []) for c in cam.get("codes", [])}
+
+        def shoot(reason: str) -> Generator[Cmd, None, None]:
+            nonlocal last_cap, stops
+            yield from self._wait(cfg.settle_ms / 1000)
+            res = yield from self._capture(a)
+            got = texts(res)
+            seen.update(got)
+            last_cap = traveled
+            stops += 1
+            a.message = f"{traveled:.1f} m · {a.captures} çekim · {a.codes} kod · {reason}"
+
+        yield from shoot("başlangıç")
+        while traveled < max_len:
+            moved = math.hypot(self.rt.x - px, self.rt.y - py)
+            px, py = self.rt.x, self.rt.y
+            traveled += moved
+            a.progress = min(0.99, traveled / max_len)
+
+            if detect is None:
+                detect, detect_from = self.rt.submit_detect(), traveled
+            elif detect.done():
+                try:
+                    found = detect.result()
+                except Exception:
+                    found = set()
+                detect = None
+                new = found - seen
+                if new:
+                    yield from shoot(f"{len(new)} yeni kod")
+                    seen.update(new)  # okunamasa da aynı kod için yeniden durma
+                    continue
+            if traveled - last_cap >= cfg.max_gap_m:
+                yield from shoot("ara çekim")
+                continue
+
+            w, visible = self._follow(sign, target)
+            lost = 0.0 if visible else lost + moved
+            if lost > 0.8:
+                break
+            v = min(rc.auto_speed_mps, cfg.creep_speed_mps)
+            if detect is not None and traveled - detect_from > cfg.detect_max_travel_m:
+                v = 0.0  # önizleme sonucu gecikti: kör ilerleme, bekle
+            blocked = self._guard(v, blocked)
+            a.message = f"{traveled:.1f} m · {a.captures} çekim · {a.codes} kod · aranıyor"
+            yield Cmd(v, w, "moving")
+
+        if detect is not None:
+            while not detect.done():
+                yield Cmd(0.0, 0.0, "settling")
+        yield from self._wait(cfg.settle_ms / 1000)
+        a.message = "Koridor bitti" if lost > 0.8 else "En uzun koridor boyuna ulaşıldı"
+        return {
+            "distance_m": round(traveled, 2),
+            "ended": "raf bitti" if lost > 0.8 else "uzunluk sınırı",
+            "mode": "targeted",
+            "stops": stops,
         }
 
     def _tour(self, a: _Active, params: dict) -> Generator[Cmd, None, dict]:

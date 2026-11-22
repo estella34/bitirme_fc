@@ -491,3 +491,23 @@ def test_pad_buttons_follow_bindings(sim_robot):
         assert not rt.estop
     finally:
         store.gamepad.bindings = old
+
+
+def test_targeted_aisle_stops_only_for_codes(sim_robot):
+    """Hedefli koridor taraması: önizlemede kod görünce durup çeker, kodsuz yerde durmaz;
+    sonuç adım adım taramayla aynı (15 göz okundu) ama daha az çekimle."""
+    rt = sim_robot
+    rt.set_pose(13.5, 8.3, math.radians(10), "test")
+    m = rt.missions.start("aisle", {"mode": "targeted"}, "ayse")
+    run_until(rt, lambda: rt.missions.current() is None, max_s=4000)
+    res = rt.missions.last(m["id"])
+    assert res["status"] == "completed" and res["result"]["mode"] == "targeted"
+    counts = res["result"]["counts"]
+    assert sum(counts.values()) == 15 and not counts.get("unreadable")
+    targeted_caps = res["result"]["captures"]
+
+    rt.set_pose(13.5, 8.3, math.radians(10), "test")
+    m = rt.missions.start("aisle", {"mode": "step"}, "ayse")
+    run_until(rt, lambda: rt.missions.current() is None, max_s=4000)
+    step_caps = rt.missions.last(m["id"])["result"]["captures"]
+    assert targeted_caps < step_caps, (targeted_caps, step_caps)

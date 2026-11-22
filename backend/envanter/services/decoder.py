@@ -170,3 +170,16 @@ def decode_image(
     outcome.codes = _dedupe(codes)
     outcome.elapsed_ms = (time.perf_counter() - t0) * 1000
     return outcome
+
+
+def quick_texts(jpeg: bytes) -> set[str]:
+    """Önizleme karesindeki kod metinleri, yalnız ilk yöntemle (hızlı; hedefli tarama için).
+    Okunamayan kare boş küme döner."""
+    import io
+
+    try:
+        image = Image.open(io.BytesIO(jpeg))
+        outcome = decode_image(image, fallback=False)
+    except Exception:  # bozuk kare: o turda kod yok say
+        return set()
+    return {c.text for c in outcome.codes}

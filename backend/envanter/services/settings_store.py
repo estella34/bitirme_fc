@@ -214,8 +214,17 @@ class ScanSettings(_Section):
     manual_interval_s: float = Field(2.0, ge=0.5, le=60)
     # Koridor taraması: rafın ön yüzüne hedef mesafe, adım boyu ve bekleme.
     rack_distance_m: float = Field(0.90, ge=0.3, le=3.0)
+    # targeted: robot yavaşça ilerlerken kameraların önizlemesinde kod arar; yeni kod görünce
+    #           durup tam çözünürlükte çeker (kod yoksa durmaz, kod kaçmaz).
+    # step:     her `step_m` metrede bir durup çeker (eski kip).
+    aisle_mode: Literal["targeted", "step"] = "targeted"
     step_m: float = Field(0.60, ge=0.1, le=3.0)
     settle_ms: int = Field(600, ge=0, le=5000)
+    # Hedefli kip: arama hızı; bir önizleme sonucu gelmeden en çok bu kadar yol gidilir (kamera
+    # takılırsa robot kör ilerlemesin); kod görülmese de en çok bu aralıkla bir çekim yapılır.
+    creep_speed_mps: float = Field(0.15, ge=0.03, le=0.6)
+    detect_max_travel_m: float = Field(0.12, ge=0.02, le=1.0)
+    max_gap_m: float = Field(2.0, ge=0.3, le=20.0)
     max_aisle_length_m: float = Field(40.0, gt=1, le=500)
     # Simülasyonda görünen koli sayısı sanal dünyadan alınır (ileride koli tespit modeli verecek).
     sim_box_count: bool = True
