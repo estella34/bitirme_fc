@@ -43,13 +43,6 @@ export const SECTIONS: SectionDef[] = [
     lead:
       "Araç dört tekerden çekişli ve direksiyonsuzdur: sol ve sağ taraf ayrı sürülür, dönüş iki tarafın hız farkıyla yapılır.",
     fields: [
-      { type: "heading", label: "Çalışma kipi" },
-      {
-        type: "bool",
-        key: "simulation",
-        label: "Simülasyon",
-        hint: "Açıkken sürüş kartı, LiDAR, derinlik kamerası ve raf kameraları sanaldır. Gerçek robotla çalışmak için kapatın.",
-      },
       { type: "heading", label: "Şasi", hint: "Bu değerleri robot üzerinde ölçün; konum tahmini bunlara dayanır." },
       { type: "number", key: "track_width_m", label: "İz genişliği", unit: "m", hint: "Sol ve sağ teker izleri arası." },
       { type: "number", key: "wheel_diameter_m", label: "Teker çapı", unit: "m" },
@@ -247,8 +240,6 @@ export const SECTIONS: SectionDef[] = [
       { type: "number", key: "step_m", label: "Adım", unit: "m", hint: "İki çekim arasında gidilen yol." },
       { type: "number", key: "settle_ms", label: "Durduktan sonra bekleme", unit: "ms", hint: "Titreşim yatışsın." },
       { type: "number", key: "max_aisle_length_m", label: "En uzun koridor", unit: "m" },
-      { type: "heading", label: "Simülasyon" },
-      { type: "bool", key: "sim_box_count", label: "Görünen koli sayısını sanal dünyadan al", hint: "Gerçek robotta bu değeri ileride koli tespit modeli verecek." },
     ],
   },
   {

@@ -350,10 +350,8 @@ function MissionPanel({ state }: { state: TeleopState | null }) {
   const [continuous, setContinuous] = useState(true);
   const [interval, setIntervalS] = useState(2);
   const [side, setSide] = useState<"auto" | "left" | "right">("auto");
-  const [seed, setSeed] = useState(7);
   const [reset, setReset] = useState(true);
   const operator = can("operator");
-  const sim = !!state?.sim;
 
   const run = async (fn: () => Promise<unknown>, ok?: string) => {
     setBusy(true);
@@ -423,7 +421,7 @@ function MissionPanel({ state }: { state: TeleopState | null }) {
         ? side === "auto"
           ? {}
           : { side }
-        : { reset, ...(sim ? { scenario_seed: seed } : {}) };
+        : { reset };
   const tourBlocked = kind === "tour" && !state?.pose_reliable;
 
   return (
@@ -459,11 +457,6 @@ function MissionPanel({ state }: { state: TeleopState | null }) {
       {kind === "tour" && (
         <div className="form form-tight">
           <Switch checked={reset} onChange={setReset} label="Temiz başla" hint="Harita ve önceki göz sonuçları silinir." />
-          {sim && (
-            <Field label="Senaryo numarası" hint="Aynı numara aynı sorunları üretir.">
-              {(id) => <NumberInput id={id} value={seed} onChange={(v) => setSeed(Math.max(0, Math.round(v)))} />}
-            </Field>
-          )}
         </div>
       )}
       {tourBlocked && (

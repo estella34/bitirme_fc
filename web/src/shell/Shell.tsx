@@ -104,7 +104,6 @@ function Rail() {
   );
 }
 
-const SIM_SPEEDS = [1, 2, 4, 8, 16];
 
 function TopBar() {
   const warehouses = useStore((s) => s.warehouses);
@@ -113,7 +112,6 @@ function TopBar() {
   const conn = useStore((s) => s.conn);
   const robot = useStore((s) => s.robot);
   const go = useStore((s) => s.go);
-  const can = useStore((s) => s.can);
   const mission = robot?.online ? robot.mission : null;
 
   // Bağlantı durumu ayrı bir "Canlı" yazısı olarak değil, robot durumunun içinde gösterilir
@@ -179,25 +177,6 @@ function TopBar() {
             <em className={robot.battery_low ? "bad" : undefined}>{fmtNum(robot.battery_v, 1)} V</em>
           )}
         </button>
-
-        {robot?.online && robot.sim && (
-          <span className="sim-chip" title="Sanal robot ve sanal kameralar. Ayarlar → Robot'tan gerçek donanıma geçilir.">
-            SİMÜLASYON
-            {can("operator") && (
-              <select
-                aria-label="Simülasyon hızı"
-                value={robot.sim_speed ?? 1}
-                onChange={(e) => attempt(() => api.simSpeed(Number(e.target.value)))}
-              >
-                {SIM_SPEEDS.map((s) => (
-                  <option key={s} value={s}>
-                    {s}×
-                  </option>
-                ))}
-              </select>
-            )}
-          </span>
-        )}
 
         <EstopButton />
         <UserMenu />

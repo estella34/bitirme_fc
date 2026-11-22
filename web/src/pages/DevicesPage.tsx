@@ -53,11 +53,6 @@ export function DevicesPage() {
         lead={
           !data ? (
             "Robotun donanımı ve bağlantı durumu."
-          ) : data.simulation ? (
-            <>
-              Simülasyon kipi: sürüş kartı, LiDAR, derinlik kamerası ve raf kameraları sanaldır. Gerçek donanıma
-              geçmek için Ayarlar → Robot → “Simülasyon”u kapatın.
-            </>
           ) : offline === 0 ? (
             "Bütün cihazlar bağlı."
           ) : (

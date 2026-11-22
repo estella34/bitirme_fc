@@ -40,7 +40,6 @@ export function LoginPage() {
 
         <footer className="login-foot">
           {status && <span>Sürüm {status.version}</span>}
-          {status?.simulation && <span>Simülasyon kipi: sanal robot ve kameralar</span>}
         </footer>
       </main>
     </div>

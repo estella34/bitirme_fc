@@ -63,7 +63,7 @@ export const MISSION_KIND: Record<MissionKind, { label: string; hint: string }> 
   },
   tour: {
     label: "Tam tur",
-    hint: "Bütün rafları sırayla dolaşır. Güvenilir konumlama ister; şimdilik simülasyonda.",
+    hint: "Bütün rafları sırayla dolaşır. Güvenilir konumlama (ROS 2: harita + AMCL) ister.",
   },
 };
 

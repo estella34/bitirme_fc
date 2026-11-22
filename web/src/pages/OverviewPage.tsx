@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { api } from "../api";
 import { useStatusCounts } from "../components/Overlay";
 import { MISSION_KIND, MODE, ROBOT_STATE, SCAN_MODE, SCAN_STATUS, STATUS, fmtAgo, fmtDuration, fmtNum, fmtPercent, fmtTime } from "../format";
-import { attempt, useStore } from "../store";
+import { useStore } from "../store";
 import type { Device, Rack, Scan, Status } from "../types";
 import { Badge, Button, Card, Empty, PageHead, useInterval, useLoad } from "../ui";
 
@@ -147,29 +147,16 @@ function RackBlock({ rack }: { rack: Rack }) {
 
 function RobotCard() {
   const robot = useStore((s) => s.robot);
-  const go = useStore((s) => s.go);
-  const can = useStore((s) => s.can);
-  const [busy, setBusy] = useState(false);
   const online = !!robot?.online;
   const mission = online ? robot?.mission : null;
-
-  const startDemo = async () => {
-    setBusy(true);
-    await attempt(async () => {
-      await api.simSpeed(8);
-      await api.startMission("tour", { scenario_seed: 7 });
-      go("ikiz");
-    });
-    setBusy(false);
-  };
 
   return (
     <Card
       title="Robot"
       aside={
         online ? (
-          <Badge tone={robot?.mode === "estop" ? "bad" : robot?.mode === "offline" ? "warn" : robot?.sim ? "sim" : "ok"}>
-            {robot?.sim ? "Simülasyon" : robot?.mode === "offline" ? "Sürüş kartı yok" : "Bağlı"}
+          <Badge tone={robot?.mode === "estop" ? "bad" : robot?.mode === "offline" ? "warn" : "ok"}>
+            {robot?.mode === "offline" ? "Sürüş kartı yok" : "Bağlı"}
           </Badge>
         ) : (
           <Badge>Çevrimdışı</Badge>
@@ -219,7 +206,7 @@ function RobotCard() {
               </dd>
             </div>
           </dl>
-          {mission ? (
+          {mission && (
             <div className="mission-inline">
               <b>{MISSION_KIND[mission.kind].label}</b>
               <span>
@@ -230,20 +217,6 @@ function RobotCard() {
                 <i style={{ width: `${Math.max(3, mission.progress * 100)}%` }} />
               </div>
             </div>
-          ) : (
-            robot?.sim &&
-            can("operator") && (
-              <div className="sim-start">
-                <p>
-                  Sanal robot demo deposunu baştan sona dolaşır. Senaryoda bilerek konmuş 7 sorun (kayıp, hasarlı
-                  etiketli, yanlış yere konmuş ve kayıt dışı koliler) vardır; kaçının yakalandığı tur sonunda
-                  gösterilir.
-                </p>
-                <Button variant="primary" icon="play" busy={busy} disabled={robot.mode === "estop"} onClick={startDemo}>
-                  Simülasyon turunu başlat
-                </Button>
-              </div>
-            )
           )}
         </>
       )}
