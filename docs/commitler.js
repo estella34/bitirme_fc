@@ -1,6 +1,22 @@
 // Bu dosya araclar/commitleri_guncelle.py tarafından üretilir; elle düzenlemeyin.
 window.DEPOGOZ_COMMITLER = [
   {
+    "kisa": "61e8eba",
+    "hash": "61e8ebaed63eb31f56928bc01b3894a2d8bf07b9",
+    "yazar": "estella34",
+    "tarih": "2026-11-22T16:31:25+03:00",
+    "mesaj": "docs: 80. port yönlendirmesi Jetson'da kuruldu",
+    "dosya": 1
+  },
+  {
+    "kisa": "6d3af57",
+    "hash": "6d3af57f10523b9f2fb478df8bb633aa401f8aca",
+    "yazar": "estella34",
+    "tarih": "2026-11-22T16:24:26+03:00",
+    "mesaj": "docs: commit listesi güncellendi",
+    "dosya": 1
+  },
+  {
     "kisa": "844c5e5",
     "hash": "844c5e59359967e325f537f9bbea9af3485b0ac8",
     "yazar": "estella34",
