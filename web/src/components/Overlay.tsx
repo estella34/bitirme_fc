@@ -25,6 +25,7 @@ const CAMERAS: { id: CameraMode; label: string }[] = [
   { id: "perspektif", label: "Perspektif" },
   { id: "ust", label: "Üstten" },
   { id: "takip", label: "Robotu izle" },
+  { id: "serbest", label: "Serbest" },
 ];
 
 export function Overlay() {
@@ -77,7 +78,12 @@ export function Overlay() {
       <div className="scene-tools">
         <div className="seg" role="group" aria-label="Kamera">
           {CAMERAS.map((c) => (
-            <button key={c.id} aria-pressed={camera === c.id} onClick={() => setCamera(c.id)}>
+            <button
+              key={c.id}
+              aria-pressed={camera === c.id}
+              onClick={() => setCamera(c.id)}
+              title={c.id === "serbest" ? "W/A/S/D gezin · Q/E alçal-yüksel · Shift hızlı · sağ tuşu basılı tutup fareyle bak" : undefined}
+            >
               {c.label}
             </button>
           ))}

@@ -44,7 +44,7 @@ export interface Route {
   page: Page;
   arg: string | null;
 }
-export type CameraMode = "perspektif" | "ust" | "takip" | "odak";
+export type CameraMode = "perspektif" | "ust" | "takip" | "odak" | "serbest";
 export type AuthPhase = "loading" | "setup" | "login" | "password" | "ready";
 
 export interface Toast {

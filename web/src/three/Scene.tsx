@@ -142,7 +142,34 @@ function focusPreset(rack: Rack, level: number, position: number): Preset {
   return [eye, w(cx, cy, z)];
 }
 
-/** Kamera önayarları arasında yumuşak geçiş ve robot takibi. */
+/** Basılı uçuş tuşları; yazı kutusundayken ya da Ctrl/Cmd ile basılınca sayılmaz. */
+function useFlyKeys() {
+  const keys = useRef(new Set<string>());
+  useEffect(() => {
+    const FLY = new Set(["KeyW", "KeyA", "KeyS", "KeyD", "KeyQ", "KeyE", "ShiftLeft", "ShiftRight"]);
+    const typing = (t: EventTarget | null) => {
+      const el = t as HTMLElement | null;
+      return !!el && (el.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(el.tagName));
+    };
+    const down = (e: KeyboardEvent) => {
+      if (!FLY.has(e.code) || typing(e.target) || e.metaKey || e.ctrlKey || e.altKey) return;
+      keys.current.add(e.code);
+    };
+    const up = (e: KeyboardEvent) => keys.current.delete(e.code);
+    const clear = () => keys.current.clear();
+    window.addEventListener("keydown", down);
+    window.addEventListener("keyup", up);
+    window.addEventListener("blur", clear);
+    return () => {
+      window.removeEventListener("keydown", down);
+      window.removeEventListener("keyup", up);
+      window.removeEventListener("blur", clear);
+    };
+  }, []);
+  return keys;
+}
+
+/** Kamera önayarları arasında yumuşak geçiş, robot takibi ve uçarak gezinme. */
 function CameraRig({ warehouse }: { warehouse: Warehouse }) {
   const controls = useRef<OrbitControlsImpl>(null);
   const camera = useThree((s) => s.camera);
@@ -170,6 +197,8 @@ function CameraRig({ warehouse }: { warehouse: Warehouse }) {
       const loc = id != null ? useStore.getState().locations[id] : undefined;
       const rack = loc && racks.current?.find((r) => r.id === loc.rack_id);
       if (loc && rack) preset = focusPreset(rack, loc.level, loc.position);
+    } else if (mode === "serbest") {
+      return; // uçarak gezinme: kamera olduğu yerde kalır
     } else {
       preset = presetFor(mode, whRef.current);
     }
@@ -184,10 +213,77 @@ function CameraRig({ warehouse }: { warehouse: Warehouse }) {
     }
   }, [mode, nonce, warehouse.id, camera]);
 
+  // Uçarak gezinme: W/A/S/D ileri-sol-geri-sağ, Q/E alçal-yüksel, Shift hızlı; sağ fare tuşu
+  // basılıyken fareyle bakış (kamera yerinde döner). Sol sürükleme hedefin çevresinde döndürür.
+  const fly = useFlyKeys();
+  const gl = useThree((s) => s.gl);
+  useEffect(() => {
+    const el = gl.domElement;
+    let looking = false;
+    const down = (e: PointerEvent) => {
+      if (e.button !== 2) return;
+      looking = true;
+      el.setPointerCapture(e.pointerId);
+      goal.current = null;
+      if (useStore.getState().camera.mode !== "serbest") useStore.getState().setCamera("serbest");
+    };
+    const move = (e: PointerEvent) => {
+      const c = controls.current;
+      if (!looking || !c) return;
+      // Bakış yönünü kameranın çevresinde döndür: hedef, kameraya göre küresel koordinatta kayar.
+      const dir = c.target.clone().sub(camera.position);
+      const r = Math.max(dir.length(), 0.5);
+      const yaw = Math.atan2(dir.x, dir.z) - e.movementX * 0.004;
+      let pitch = Math.asin(Math.max(-1, Math.min(1, dir.y / r))) - e.movementY * 0.004;
+      pitch = Math.max(-1.45, Math.min(1.45, pitch));
+      c.target.set(
+        camera.position.x + r * Math.cos(pitch) * Math.sin(yaw),
+        camera.position.y + r * Math.sin(pitch),
+        camera.position.z + r * Math.cos(pitch) * Math.cos(yaw),
+      );
+      c.update();
+    };
+    const up = (e: PointerEvent) => {
+      if (e.button === 2) looking = false;
+    };
+    const menu = (e: Event) => e.preventDefault();
+    el.addEventListener("pointerdown", down);
+    el.addEventListener("pointermove", move);
+    el.addEventListener("pointerup", up);
+    el.addEventListener("contextmenu", menu);
+    return () => {
+      el.removeEventListener("pointerdown", down);
+      el.removeEventListener("pointermove", move);
+      el.removeEventListener("pointerup", up);
+      el.removeEventListener("contextmenu", menu);
+    };
+  }, [gl, camera]);
+
   useFrame((_, dt) => {
     const c = controls.current;
     if (!c) return;
     const k = reduced ? 1 : 1 - Math.exp(-dt * 4.5);
+    const keys = fly.current;
+    const f = (keys.has("KeyW") ? 1 : 0) - (keys.has("KeyS") ? 1 : 0);
+    const r = (keys.has("KeyD") ? 1 : 0) - (keys.has("KeyA") ? 1 : 0);
+    const u = (keys.has("KeyE") ? 1 : 0) - (keys.has("KeyQ") ? 1 : 0);
+    if (f || r || u) {
+      if (useStore.getState().camera.mode !== "serbest") useStore.getState().setCamera("serbest");
+      goal.current = null;
+      const speed = (keys.has("ShiftLeft") || keys.has("ShiftRight") ? 12 : 4) * Math.min(dt, 0.05);
+      const forward = c.target.clone().sub(camera.position);
+      forward.y = 0;
+      if (forward.lengthSq() < 1e-6) forward.set(0, 0, -1);
+      forward.normalize();
+      const right = new Vector3(-forward.z, 0, forward.x);
+      const step = forward.multiplyScalar(f * speed).add(right.multiplyScalar(r * speed));
+      step.y += u * speed;
+      if (camera.position.y + step.y < 0.3) step.y = 0.3 - camera.position.y; // zeminin altına inme
+      camera.position.add(step);
+      c.target.add(step);
+      c.update();
+      return;
+    }
     if (mode === "takip" && robotLive.seen) {
       const [rx, , rz] = w(robotLive.x, robotLive.y, 0);
       const target = new Vector3(rx, 0.8, rz);
@@ -215,6 +311,7 @@ function CameraRig({ warehouse }: { warehouse: Warehouse }) {
       maxPolarAngle={Math.PI / 2.05}
       minDistance={1.5}
       maxDistance={Math.max(warehouse.width_m, warehouse.length_m) * 2.5}
+      enablePan={false}
       onStart={() => {
         goal.current = null;
       }}
