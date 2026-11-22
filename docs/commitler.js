@@ -1,6 +1,22 @@
 // Bu dosya araclar/commitleri_guncelle.py tarafından üretilir; elle düzenlemeyin.
 window.DEPOGOZ_COMMITLER = [
   {
+    "kisa": "844c5e5",
+    "hash": "844c5e59359967e325f537f9bbea9af3485b0ac8",
+    "yazar": "estella34",
+    "tarih": "2026-11-22T16:24:26+03:00",
+    "mesaj": "arayüz: kabin görselleri önbellekten eski gelmesin; 80 → 8000 yönlendirme birimi",
+    "dosya": 6
+  },
+  {
+    "kisa": "107842f",
+    "hash": "107842f34909fe5afa7af4cc003256dcd4ead0d7",
+    "yazar": "estella34",
+    "tarih": "2026-11-22T16:08:26+03:00",
+    "mesaj": "docs: commit listesi güncellendi",
+    "dosya": 1
+  },
+  {
     "kisa": "dc66681",
     "hash": "dc66681cae89c1d1748004b45a83c384b2005cd3",
     "yazar": "estella34",
