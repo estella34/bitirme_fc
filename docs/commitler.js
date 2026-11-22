@@ -1,6 +1,86 @@
 // Bu dosya araclar/commitleri_guncelle.py tarafından üretilir; elle düzenlemeyin.
 window.DEPOGOZ_COMMITLER = [
   {
+    "kisa": "16d8a5e",
+    "hash": "16d8a5ec65b28469f73287c2f896ed4935955ea0",
+    "yazar": "estella34",
+    "tarih": "2026-11-22T23:36:28+03:00",
+    "mesaj": "docs: sade ayarlar dalı devir notuna ve günlüğe işlendi",
+    "dosya": 2
+  },
+  {
+    "kisa": "aef015c",
+    "hash": "aef015c4f5dfdd29fe4b180fb2b996c890554110",
+    "yazar": "estella34",
+    "tarih": "2026-11-22T23:35:58+03:00",
+    "mesaj": "tarama: hedefli koridor taraması; önizlemede yeni kod görünce durup okur, kodsuz yerde durmaz",
+    "dosya": 7
+  },
+  {
+    "kisa": "c8b3902",
+    "hash": "c8b3902485fe0e5264c9edcce19a6823341f7ede",
+    "yazar": "estella34",
+    "tarih": "2026-11-22T23:30:09+03:00",
+    "mesaj": "arayüz: Robot sayfası; nokta bulutu robot modeli ve ölçüler tek yerde (cm, °)",
+    "dosya": 7
+  },
+  {
+    "kisa": "2c73ebd",
+    "hash": "2c73ebd3755e02d9a70d10700cb133da011467f4",
+    "yazar": "estella34",
+    "tarih": "2026-11-22T23:26:36+03:00",
+    "mesaj": "kol: tuş atamaları ayarlardan; PS4 kolu çizimli atama ekranı",
+    "dosya": 11
+  },
+  {
+    "kisa": "b972c0f",
+    "hash": "b972c0f3736fd24efcce0ca96f760a946f3fe874",
+    "yazar": "estella34",
+    "tarih": "2026-11-22T23:19:12+03:00",
+    "mesaj": "dijital ikiz: serbest kamera; W/A/S/D gezin, Q/E alçal-yüksel, Shift hızlı, sağ tuşla fareyle bak",
+    "dosya": 3
+  },
+  {
+    "kisa": "7998aaf",
+    "hash": "7998aafd98b286c9586aa35530dd9a9fc653c269",
+    "yazar": "estella34",
+    "tarih": "2026-11-22T23:17:52+03:00",
+    "mesaj": "arayüz: simülasyon denetimleri kaldırıldı (üst çubuk, ayarlar, genel bakış, giriş); dijital ikiz kaldı",
+    "dosya": 7
+  },
+  {
+    "kisa": "962d97f",
+    "hash": "962d97fa22d4bd65eeb529a82fffde4cd997396a",
+    "yazar": "estella34",
+    "tarih": "2026-11-22T23:16:58+03:00",
+    "mesaj": "derinlik: RealSense 30 kare/sn, ön görüş saniyede 30 kareye kadar çekilir",
+    "dosya": 2
+  },
+  {
+    "kisa": "38ba3a6",
+    "hash": "38ba3a6e037b757b484a33e0e40022202ee5d8ec",
+    "yazar": "estella34",
+    "tarih": "2026-11-22T23:16:35+03:00",
+    "mesaj": "arayüz: üst çubukta tek durum göstergesi; mantar acil stop her sayfada üst çubukta aynı yerde",
+    "dosya": 3
+  },
+  {
+    "kisa": "92f3fbb",
+    "hash": "92f3fbb42d59b9b0c1f20cb591f0f0f9c31b1262",
+    "yazar": "estella34",
+    "tarih": "2026-11-22T23:15:07+03:00",
+    "mesaj": "kimlik: kullanıcı adı serbest, parola yalnız en az 8 karakter, yöneticinin verdiği parola zorla değiştirtilmez",
+    "dosya": 8
+  },
+  {
+    "kisa": "1e05468",
+    "hash": "1e05468577f14840b6ea406be4a63dd5321df644",
+    "yazar": "estella34",
+    "tarih": "2026-11-22T22:27:14+03:00",
+    "mesaj": "docs: commit listesi güncellendi",
+    "dosya": 1
+  },
+  {
     "kisa": "7ae07fc",
     "hash": "7ae07fcad5f172fe44ea1e2bb0ee5abfa480f053",
     "yazar": "estella34",
