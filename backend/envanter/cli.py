@@ -96,6 +96,21 @@ def _list_users() -> None:
         )
 
 
+def _pi_kapat(only_on_poweroff: bool, listen_s: float) -> None:
+    from .db import init_db
+    from .services.pi_kapat import shutdown_all, system_powering_off
+
+    if only_on_poweroff and not system_powering_off():
+        print("Sistem kapanmıyor (yeniden başlatma ya da servis durdurma): Pi'ler kapatılmadı.")
+        return
+    init_db()
+    results = shutdown_all(listen_s=listen_s)
+    if not results:
+        print("Kapatılacak kamera Pi'si bulunamadı (ayarda adres yok, ağda duyuru gelmedi).")
+    for target, ok, msg in results:
+        print(f"{target.cam_id:<8} {target.url:<28} {'tamam' if ok else 'HATA':<6} {msg}")
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(prog="depogoz", description="DepoGöz depo envanter sistemi")
     sub = parser.add_subparsers(dest="cmd", required=True)
@@ -138,6 +153,18 @@ def main() -> None:
 
     bench = sub.add_parser("benchmark", help="Bozuk/hasarlı QR okuma dayanıklılık testini çalıştır")
     bench.add_argument("--code", default="KL-992104", help="Test edilecek etiket metni")
+
+    pik = sub.add_parser(
+        "pi-kapat", help="Ağdaki kamera Pi'lerini düzgünce kapat (Jetson kapanırken çalışır)"
+    )
+    pik.add_argument(
+        "--yalniz-kapanista",
+        action="store_true",
+        help="Yalnız sistem kapanıyorsa çalış (yeniden başlatmada ve servis durdurmada Pi'lere dokunma)",
+    )
+    pik.add_argument(
+        "--dinle", type=float, default=7.0, help="Ağ duyurularını dinleme süresi, sn (varsayılan 7)"
+    )
 
     args = parser.parse_args()
     if args.cmd == "serve":
@@ -184,6 +211,8 @@ def main() -> None:
         print(f"'{args.code}' etiketi için dayanıklılık benchmarkı çalıştırılıyor...")
         results = run_benchmark(sample_text=args.code)
         print_benchmark_table(results)
+    elif args.cmd == "pi-kapat":
+        _pi_kapat(args.yalniz_kapanista, args.dinle)
 
 
 if __name__ == "__main__":

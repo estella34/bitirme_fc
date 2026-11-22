@@ -278,3 +278,107 @@ def test_sim_camera_sees_nothing_when_facing_away(sim_robot):
     target = rt.world.camera_target("left", 250)
     assert target.location is None
     assert rt.world.camera_target("right", 250).location == "A01-1-1"
+
+
+def test_agent_shutdown(agent, monkeypatch):
+    """Jetson kapanırken Pi'yi kapatan uç: anahtar, izin ve deneme kipi."""
+    import httpx
+
+    mod = sys.modules["depogoz_cam"]
+    url, _, camera = agent(key="anahtar-1")
+    assert httpx.post(f"{url}/api/shutdown").status_code == 401
+    h = {"X-DepoGoz-Key": "anahtar-1"}
+
+    # sahte kamerayla (geliştirme bilgisayarı) asla gerçekten kapatmaz
+    r = httpx.post(f"{url}/api/shutdown", headers=h).json()
+    assert r["ok"] and r["dry_run"]
+
+    camera.model = "imx519"  # gerçek Pi gibi davran
+    calls = []
+    monkeypatch.setattr(mod, "poweroff", lambda: calls.append(1))
+    monkeypatch.setattr(mod, "can_poweroff", lambda: False)
+    r = httpx.post(f"{url}/api/shutdown", headers=h)
+    assert r.status_code == 503 and "izni yok" in r.text
+
+    monkeypatch.setattr(mod, "can_poweroff", lambda: True)
+    r = httpx.post(f"{url}/api/shutdown", headers=h)
+    assert r.status_code == 200 and "kapanıyor" in r.json()["message"]
+    assert not calls  # yanıt gittikten sonra kapatılır
+    deadline = time.monotonic() + 3
+    while not calls and time.monotonic() < deadline:
+        time.sleep(0.05)
+    assert calls == [1]
+
+
+def test_pi_kapat_reaches_configured_and_announced_agents(agent, monkeypatch):
+    """`depogoz pi-kapat`: ayardaki adres ve ağ duyurusu; anahtar ve hatalar raporlanır."""
+    from types import SimpleNamespace
+
+    from envanter.services import pi_kapat
+    from envanter.services.settings_store import CameraSettings
+
+    url1, _, _ = agent("cam1", key="k")
+    url2, _, _ = agent("cam2", key="k")
+    cams = CameraSettings(
+        nodes=[
+            CameraNode(id="cam1", name="Kamera 1", address=url1),
+            CameraNode(id="cam2", name="Kamera 2", address="auto"),
+            CameraNode(id="cam3", name="Kamera 3", address="http://127.0.0.1:9"),
+            CameraNode(id="cam4", name="Kamera 4", address="http://x", enabled=False),
+        ],
+        shared_key="k",
+    )
+    monkeypatch.setattr(pi_kapat, "store", SimpleNamespace(cameras=cams))
+    port2 = int(url2.rsplit(":", 1)[1])
+    seen = {}
+
+    def fake_listen(seconds, wanted=None):
+        seen["wanted"] = wanted
+        return {"cam2": pi_kapat.Target("cam2", f"http://127.0.0.1:{port2}", "duyuru")}
+
+    monkeypatch.setattr(pi_kapat, "listen_for_agents", fake_listen)
+    res = {t.cam_id: (ok, msg, t.source) for t, ok, msg in pi_kapat.shutdown_all(listen_s=1)}
+    assert seen["wanted"] == {"cam2"}
+    assert res["cam1"][0] and res["cam1"][2] == "ayar" and "deneme" in res["cam1"][1]
+    assert res["cam2"][0] and res["cam2"][2] == "duyuru"
+    assert not res["cam3"][0] and "bağlantı" in res["cam3"][1]
+    assert "cam4" not in res
+
+    cams.shared_key = "yanlis"
+    res = {t.cam_id: (ok, msg) for t, ok, msg in pi_kapat.shutdown_all(listen_s=1)}
+    assert not res["cam1"][0] and "anahtar" in res["cam1"][1]
+
+
+def test_pi_kapat_skips_reboot(monkeypatch):
+    from envanter.services import pi_kapat
+
+    class R:
+        def __init__(self, out):
+            self.stdout = out
+
+    monkeypatch.setattr(pi_kapat.subprocess, "run", lambda *a, **k: R("12 reboot.target start waiting\n"))
+    assert not pi_kapat.system_powering_off()
+    monkeypatch.setattr(pi_kapat.subprocess, "run", lambda *a, **k: R("7 poweroff.target start waiting\n"))
+    assert pi_kapat.system_powering_off()
+
+
+def test_listen_for_agents_reads_announcements():
+    import socket as so
+
+    from envanter.services import pi_kapat
+
+    got = {}
+
+    def listen():
+        got.update(pi_kapat.listen_for_agents(3.0, wanted={"cam7"}))
+
+    th = threading.Thread(target=listen)
+    th.start()
+    time.sleep(0.3)
+    s = so.socket(so.AF_INET, so.SOCK_DGRAM)
+    s.sendto(b"bozuk", ("127.0.0.1", pi_kapat.DISCOVERY_PORT))
+    msg = {"svc": "depogoz-cam", "id": "cam7", "port": 8081}
+    s.sendto(json.dumps(msg).encode(), ("127.0.0.1", pi_kapat.DISCOVERY_PORT))
+    s.close()
+    th.join(5)
+    assert got["cam7"].url == "http://127.0.0.1:8081" and got["cam7"].source == "duyuru"

@@ -72,6 +72,10 @@ window.DEPOGOZ = {
 
   gunluk: [
     { tarih: "2026-11-22", tur: "ilerleme", kisi: "Ekip", asama: "C",
+      baslik: "Jetson kapanırken kamera Pi'leri de kapanıyor",
+      metin: "Pi'nin gücü çalışırken çekildiği için bir SD kart bozulmuştu. Artık Jetson kapatılınca (güç butonu dahil) Jetson ağdaki kamera Pi'lerine kapatma komutu gönderiyor; Pi'ler düzgünce kapanıyor. Yeniden başlatmada Pi'lere dokunulmuyor. Gerçek donanımda henüz denenmedi.",
+      etiketler: ["kamera", "pi", "jetson", "güç"] },
+    { tarih: "2026-11-22", tur: "ilerleme", kisi: "Ekip", asama: "C",
       baslik: "Raf kamerası Pi 4'te yeniden kuruldu, otomatik odak çalışıyor",
       metin: "Ölen SD kartın yerine eski Jetson kartına Raspberry Pi OS Lite kuruldu. Kamera önce hiç görünmedi: HAT'ten gelen kablo Pi'de kamera yerine ekran (DISPLAY) yuvasına takılıymış. Yuva düzelince RX2 seçildi, ajan cam1 olarak kuruldu ve Orin kamerayı buldu. Odak: mercek donanımı sağlamdı, sistemin IMX519 ayar dosyasında odak algoritması yoktu; imx708'in odak bölümü IMX519'a uyarlanıp ajanın klasörüne kondu, artık açılışta kendisi odaklanıyor (~2,2 sn).",
       etiketler: ["kamera", "pi", "odak"] },

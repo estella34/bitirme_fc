@@ -5,6 +5,12 @@
 
 **Tek cümleyle:** Girişli yeni arayüz, robot denetim katmanı (sürüş, engel koruması, görevler), simülasyon, Pi kamera ajanı ve sürüş kartı firmware'i yazıldı ve simülasyonda uçtan uca doğrulandı; **gerçek donanımda hiçbir şey denenmedi** ve sıradaki iş budur.
 
+## Ek 6 (22 Kasım akşamı): Jetson kapanınca kamera Pi'leri de kapanıyor, dal `ozellik/pi-kapat`
+
+- Pi ajanına `POST /api/shutdown` (sürüm 1.2.0); `kur.sh` yalnız `systemctl poweroff` için parolasız sudo izni yazar. Jetson'da `depogoz pi-kapat` komutu ve `jetson/depogoz-pi-kapat.service` birimi: Jetson kapanırken (güç butonu dahil) Pi'lere kapatma isteği gider; yeniden başlatmada gitmez. Ayrıntı: [pi/KAMERA_DUGUMU.md](pi/KAMERA_DUGUMU.md) §9b.
+- Sebep: bir SD kart Pi çalışırken güç çekildiği için bozuldu.
+- Doğrulanan: testler (sahte ajanla gerçek HTTP; anahtar, izin, deneme kipi, ayar ve duyuru yolları, yeniden başlatmayı ayırt etme). **Doğrulanmadı:** gerçek Pi'nin bu uçla kapanması ve Jetson'ın gerçek kapanışında birimin çalışması (kurulum bekliyor).
+
 ## Ek 5 (22 Kasım, Ömerhan): kit kameraları Pi 4 + CamArray HAT ile çalıştı
 
 Dal `ozellik/pi-hat-kanal` (GitHub'a itilmedi; `main`'e almadan önce sorun).

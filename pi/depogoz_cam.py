@@ -13,6 +13,7 @@ yapılmaz: Jetson kareyi çeker, çözer ve envantere işler.
   POST /api/focus           {"position": 2.5}   mercek konumu, diyoptri (0 = sonsuz)
   POST /api/autofocus       bir kez otomatik odakla, bulunan konumu sabitle
   POST /api/controls        {"ExposureTime": 4000, "AnalogueGain": 4.0, ...}
+  POST /api/shutdown        Pi'yi kapatır (Jetson kapanırken çağırır; `depogoz pi-kapat`)
 
 Ağda bulunma: birkaç saniyede bir UDP 45454'e duyuru yayınlar; Jetson adresi buradan öğrenir
 (DHCP adresi değişse de çalışır). Güvenlik: DEPOGOZ_KEY verilmişse her istekte
@@ -54,7 +55,7 @@ import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlsplit
 
-VERSION = "1.1.0"
+VERSION = "1.2.0"
 DISCOVERY_PORT = 45454
 DISCOVERY_PERIOD_S = 3.0
 BOUNDARY = "kare"
@@ -526,6 +527,31 @@ def announce(cfg: Config, camera: BaseCamera, stop: threading.Event) -> None:
     sock.close()
 
 
+# --------------------------------------------------------------------------- kapatma
+
+# Jetson kapanırken Pi'ler de kapansın diye (Jetson'da depogoz-pi-kapat birimi). Servis kullanıcısı
+# root değildir; kur.sh yalnız bu komut için parolasız sudo izni verir (/etc/sudoers.d/depogoz-cam).
+# Pi'nin gücü çalışırken çekilince SD kart bozuluyordu (22 Kasım); kapatma düzgün yapılmalı.
+POWEROFF_CMD = ["sudo", "-n", "/usr/bin/systemctl", "poweroff"]
+
+
+def can_poweroff() -> bool:
+    """Servis kullanıcısının parolasız kapatma izni var mı?"""
+    try:
+        r = subprocess.run(["sudo", "-n", "-l", *POWEROFF_CMD[2:]], capture_output=True, timeout=5)
+    except (OSError, subprocess.SubprocessError):
+        return False
+    return r.returncode == 0
+
+
+def poweroff() -> None:
+    log.warning("Kapatma isteği: Pi kapatılıyor")
+    try:
+        subprocess.run(POWEROFF_CMD, check=True, timeout=30)
+    except (OSError, subprocess.SubprocessError) as e:
+        log.error("Pi kapatılamadı: %s", e)
+
+
 # --------------------------------------------------------------------------- HTTP
 
 PAGE = """<!doctype html><meta charset="utf-8"><title>DepoGöz {id}</title>
@@ -626,6 +652,19 @@ def make_handler(cfg: Config, camera: BaseCamera):
                 pass
             self.close_connection = True
 
+        def _shutdown(self) -> None:
+            if camera.model == "mock":
+                # Sahte kamerayla (geliştirme bilgisayarı) asla gerçekten kapatma
+                log.info("Kapatma isteği (deneme kipi: kapatılmadı)")
+                self._json({"ok": True, "dry_run": True, "message": f"{cfg.cam_id}: deneme, kapatılmadı"})
+                return
+            if not can_poweroff():
+                self._error(503, "Pi kendini kapatamıyor: kapatma izni yok (Pi'de sudo ./kur.sh'yi yeniden çalıştırın)")
+                return
+            self._json({"ok": True, "message": f"{cfg.cam_id} kapanıyor"})
+            # yanıt gittikten sonra kapat
+            threading.Timer(1.0, poweroff).start()
+
         def do_POST(self) -> None:
             if not self._authorized():
                 return
@@ -638,6 +677,8 @@ def make_handler(cfg: Config, camera: BaseCamera):
                     self._json(camera.autofocus())
                 elif path == "/api/controls":
                     self._json(camera.set_controls(body))
+                elif path == "/api/shutdown":
+                    self._shutdown()
                 else:
                     self._error(404, "Bulunamadı")
             except CameraError as e:

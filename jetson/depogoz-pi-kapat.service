@@ -1,0 +1,30 @@
+# Jetson kapanırken kamera Pi'lerini de düzgünce kapatan systemd birimi (`depogoz pi-kapat`).
+#
+# Neden: Pi'nin gücü çalışırken kesilince SD kart bozulabiliyor (22 Kasım'da bir kart böyle öldü).
+# Jetson hangi yoldan kapatılırsa kapatılsın (güç butonu, `sudo poweroff`, masaüstü menüsü) bu
+# birim durdurulurken Pi'lere kapatma isteği gider. Yeniden başlatmada (reboot) ve yalnız
+# DepoGöz servisi yeniden başlatılırken Pi'lere dokunulmaz.
+#
+# Kurulum:
+#   sudo cp jetson/depogoz-pi-kapat.service /etc/systemd/system/
+#   sudo systemctl daemon-reload && sudo systemctl enable --now depogoz-pi-kapat
+# Elle deneme (Pi'leri gerçekten kapatır): depogoz pi-kapat
+# Günlük (kapanıştan sonra): journalctl -b -1 -u depogoz-pi-kapat
+
+[Unit]
+Description=DepoGöz: Jetson kapanırken kamera Pi'lerini kapat
+# Kapanışta ağdan ve DepoGöz sunucusundan önce durdurulur (sıra açılıştakinin tersidir).
+After=network-online.target depogoz.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+User=depogoz_fc
+Environment=ENVANTER_DATA_DIR=/home/depogoz_fc/depogoz-veri
+ExecStart=/bin/true
+ExecStop=/home/depogoz_fc/bitirme/backend/.venv/bin/depogoz pi-kapat --yalniz-kapanista
+TimeoutStopSec=30
+
+[Install]
+WantedBy=multi-user.target

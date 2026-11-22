@@ -162,7 +162,7 @@ Ayarlar `/etc/default/depogoz-cam` dosyasındaki ortam değişkenleridir. Deği�
 | `DEPOGOZ_HAT_CHANNEL` | boş | CamArray HAT'te kullanılacak giriş (0..3 = RX0..RX3). Boş: HAT yok |
 | `DEPOGOZ_HAT_BUS` | `10` | HAT'in I2C hattı (Pi 3/4: 10; Pi 5: CAM1 için 4, CAM0 için 6) |
 
-Odak ve pozlama çalışırken DepoGöz arayüzünden de değiştirilir (**Kameralar** sayfası); ajanın uçları: `POST /api/focus`, `POST /api/autofocus`, `POST /api/controls`.
+Odak ve pozlama çalışırken DepoGöz arayüzünden de değiştirilir (**Kameralar** sayfası); ajanın uçları: `POST /api/focus`, `POST /api/autofocus`, `POST /api/controls` (ayrıca `POST /api/shutdown`, §9b).
 
 ## 8. Bellek ve çözünürlük
 
@@ -183,6 +183,17 @@ python3 pi/depogoz_cam.py --mock --id cam1 --port 8081
 ```
 
 Sonra DepoGöz'ü gerçek donanım kipinde başlatıp (`depogoz serve --real`) **Ayarlar → Kameralar**'da `cam1`'in adresine `http://127.0.0.1:8081` yazın. Sahte kameranın gösterdiği kod `DEPOGOZ_MOCK_CODE` ile değiştirilir.
+
+## 9b. Jetson kapanınca Pi'ler de kapanır
+
+Pi'nin gücü çalışırken kesilince SD kart bozulabilir (22 Kasım'da bir kart böyle öldü). Bu yüzden Jetson kapanırken kamera Pi'leri de düzgünce kapatılır:
+
+- **Pi:** ajanın `POST /api/shutdown` ucu (anahtar varsa ister). `kur.sh` servis kullanıcısına yalnız `systemctl poweroff` için parolasız sudo izni verir (`/etc/sudoers.d/depogoz-cam`). İzin yoksa uç 503 döner. Sahte kamerayla (`--mock`) asla gerçekten kapatmaz.
+- **Jetson:** `depogoz pi-kapat` ayarda adresi yazılı `pi` düğümlerine ve ~7 sn içinde ağ duyurusu gelen bütün ajanlara kapatma isteği gönderir. `jetson/depogoz-pi-kapat.service` bunu Jetson kapanırken çalıştırır (güç butonu, `sudo poweroff`, menü fark etmez). **Yeniden başlatmada ve DepoGöz servisi yeniden başlatılırken Pi'lere dokunmaz.**
+- Kurulum: Pi'de `sudo ./kur.sh cam1 --hat-kanal 2` (yeniden), Jetson'da birim dosyasının başındaki iki komut.
+- Elle: `depogoz pi-kapat` (Pi'leri gerçekten kapatır). Kapanıştan sonra Jetson'daki günlük: `journalctl -b -1 -u depogoz-pi-kapat`.
+- Güvenlik: paylaşılan anahtar boşsa ağdaki herkes Pi'yi kapatabilir (diğer uçlarda olduğu gibi). Anahtar önerilir: Jetson'da **Ayarlar → Kameralar → Paylaşılan anahtar**, Pi'de `kur.sh ... --key AYNI_ANAHTAR`.
+- Pi'yi kapattıktan sonra yeniden açmak için gücü çekip takmak gerekir (Pi 4'te açma düğmesi yok); bu kapalıyken güvenlidir.
 
 ## 10. Sorun giderme
 

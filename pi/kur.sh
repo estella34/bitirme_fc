@@ -16,13 +16,15 @@
 #   4. depogoz-cam servisini kurar ve açılışta başlayacak şekilde etkinleştirir
 #   5. IMX519 için otomatik odaklı kamera ayar dosyasını (imx519_af.json) kurar: sistemin
 #      kendi imx519.json'unda odak algoritması yok, mercek hiç oynamıyordu (22 Kasım)
+#   6. Servis kullanıcısına yalnız `systemctl poweroff` için parolasız sudo izni verir:
+#      Jetson kapanırken Pi'yi de düzgünce kapatır (/api/shutdown, Jetson'da depogoz pi-kapat)
 #
 # Ne YAPMAZ: Arducam'ın paketlerini kurmaz, sistemin libcamera dosyalarını değiştirmez,
 # ağ ayarlarına dokunmaz. Birden fazla kez çalıştırılabilir.
 
 set -euo pipefail
 
-usage() { sed -n '2,21p' "$0"; exit "${1:-0}"; }
+usage() { sed -n '2,23p' "$0"; exit "${1:-0}"; }
 
 CAM_ID=""
 KEY=""
@@ -92,6 +94,17 @@ if [[ "$HAT" == "-" ]]; then
     set_conf DEPOGOZ_HAT_CHANNEL ""
 elif [[ -n "$HAT" ]]; then
     set_conf DEPOGOZ_HAT_CHANNEL "$HAT"
+fi
+
+log "Kapatma izni: $RUN_USER yalnız 'systemctl poweroff' için parolasız sudo"
+SUDOERS=/etc/sudoers.d/depogoz-cam
+printf '# DepoGöz kamera düğümü: Jetson kapanırken Pi de kapansın (pi/kur.sh)\n%s ALL=(root) NOPASSWD: /usr/bin/systemctl poweroff\n' "$RUN_USER" > "$SUDOERS.yeni"
+chmod 440 "$SUDOERS.yeni"
+if visudo -cf "$SUDOERS.yeni" >/dev/null; then
+    mv "$SUDOERS.yeni" "$SUDOERS"
+else
+    rm -f "$SUDOERS.yeni"
+    echo "Uyarı: sudoers denetimi başarısız, kapatma izni verilmedi" >&2
 fi
 
 log "Servis kuruluyor (kullanıcı: $RUN_USER)"
