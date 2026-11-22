@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 
 /** Hedef kare aralığı: RealSense 15 kare/sn verir. Ağ ya da sunucu yavaşsa kendiliğinden düşer. */
-const FRAME_MS = 66;
+const FRAME_MS = 33; // en çok ~30 kare/sn (kameranın verdiği kadar)
 
 /**
  * Ön kameradan kareleri tek tek çeker (saniyede ~15'e kadar).

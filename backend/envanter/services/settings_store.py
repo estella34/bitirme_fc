@@ -135,7 +135,9 @@ class DepthSettings(_Section):
     serial: str = ""  # boş: ilk bulunan cihaz
     width: int = Field(424, ge=160, le=1280)
     height: int = Field(240, ge=120, le=720)
-    fps: int = Field(15, ge=5, le=60)
+    # D435 renkli 848x480 ve derinlik 424x240'ta 30 kare/sn verir; engel için nokta bulutu yine
+    # ~6 Hz üretilir (depth.PROCESS_PERIOD_S), artan yalnız ön görüşün akıcılığıdır.
+    fps: int = Field(30, ge=5, le=60)
     color: bool = True  # sürüş ekranındaki ön görüş için renkli akış
     # Renkli akışın çözünürlüğü. D435'in desteklediği 16:9 kiplerinden biri olmalı; hepsi aynı
     # görüş açısını verir (yol çizgileri değişmez). Yüksek çözünürlük ağı ve işlemciyi biraz yorar.
