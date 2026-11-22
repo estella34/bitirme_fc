@@ -162,10 +162,27 @@ alan = cokgen([(1939, 936), (2025, 936), (2025, 1000), (2003, 1094), (1944, 1094
 kol = alan & (LUM < 92)
 kol = daralt(genislet(kol, 2), 2)
 kol = delikleri_doldur(kol)
+# Topuzun açık renkli kapağı parlaklık eşiğinde kalıyordu: kolun tepesinde saydam delik vardı.
+# Kapak fotoğraftan elle ölçüldü (22 Kasım).
+kapak = cokgen([(1946, 960), (1949, 954), (1956, 950), (1968, 947), (1980, 946), (1992, 946), (1998, 948),
+                (2003, 951), (2007, 954), (2011, 958), (2015, 963), (2018, 967), (2021, 972), (2021, 980), (1946, 980)])
+kol = (kol & ~kutu(0, 0, W, 960)) | kapak
 kol &= alan
+# Solundaki anahtar plakasının kenarı (x ≤ 1940) kola dahil değil; önceden kolla birlikte
+# kayan siyah bir şerit gibi görünüyordu.
+kol &= ~kutu(0, 0, 1941, H)
 yer["joystick"] = sprite("joystick", kol) | {"px": 1972, "py": 1094}
 sil(genislet(genislet(kol, 3) | (alan & (LUM < 120)), 4) & ~kutu(0, 1090, W, H) & ~kutu(2021, 0, W, H), tohum=1,
     haric=(LUM < 75) & kutu(1880, 880, 2080, 1150))
+# Silme anahtar plakasının sağ ucunu da yiyordu; kol yana yatınca plaka kesik görünüyordu.
+# Plakanın sağ ucu fotoğraftan geri konur: kenarı x ≈ 1940, üst köşe yuvarlak, alt kenarı
+# gölgesiyle birlikte.
+plaka = kutu(1920, 916, 1941, 1026)
+plaka &= ~(kutu(1933, 916, 1941, 924) & ~elips(1933, 924, 8, 8))
+plaka &= ~(kutu(1934, 1019, 1941, 1026) & ~elips(1934, 1019, 7, 7))
+ZEMIN[plaka] = FOTO[plaka]
+_kenar = kutu(1939, 924, 1941, 1018)
+ZEMIN[_kenar] *= 0.7
 
 # ---------------------------------------------------------------- döner düğmeler
 # Yuvarlak taban dönünce aynı görünür; sabit kalır. Yalnız tutma çubuğu döner.
@@ -173,7 +190,10 @@ sil(genislet(genislet(kol, 3) | (alan & (LUM < 120)), 4) & ~kutu(0, 1090, W, H) 
 # bu yüzden dönme merkezi çubuğun kendi ortasıdır.
 
 # yön seçici (GERİ / N / İLERİ)
-yon = cokgen([(2102, 954), (2131, 941), (2162, 1030), (2151, 1047), (2120, 1047)])
+# Yalnız tutma çubuğu: önceden yanındaki plaka parçası ve plakanın alt kenarı da katmandaydı,
+# düğme dönünce siyah bir uç gibi birlikte dönüyordu (22 Kasım).
+yon = cokgen([(2096, 958), (2101, 951), (2112, 947), (2128, 946), (2132, 950), (2153, 1012), (2152, 1021),
+              (2141, 1032), (2131, 1037), (2121, 1036), (2113, 1030)])
 yer["yon"] = sprite("yon", yon, yumusak=0.9) | {"px": 2133, "py": 995, "k": 0.86, "aci0": -36}
 etiket_yon = (kutu(2031, 926, 2078, 950) | kutu(2052, 944, 2070, 968) | kutu(2071, 911, 2114, 936) | kutu(2085, 932, 2100, 954) | kutu(2114, 931, 2154, 955) | kutu(2114, 948, 2136, 974)) & ~genislet(yon, 1)
 sil(genislet(yon, 4) | etiket_yon, tohum=2, dokulu=False)
