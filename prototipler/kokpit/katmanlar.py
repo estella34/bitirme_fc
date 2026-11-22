@@ -199,6 +199,17 @@ ZEMIN[sap_alan] = FOTO[sap_alan]
 anahtar = cokgen([(1876, 969), (1904, 969), (1912, 999), (1880, 999)])
 yer["anahtar"] = sprite("anahtar", anahtar, yumusak=0.6, pay=2) | {"dx": -7, "dy": -36}
 sil(genislet(anahtar, 1), tohum=5)
+# Yuva: kol yukarı kalkınca altında görünen oyuk. Çevreden doldurulunca puslu gri kalıyordu;
+# gerçek anahtarda burası kapkaranlıktır (22 Kasım).
+yuva = cokgen([(1870, 954), (1903, 954), (1911, 997), (1878, 997)])
+_x0, _y0, _x1, _y1 = bbox(yuva, 4)
+_alfa = np.asarray(
+    Image.fromarray(yuva[_y0:_y1, _x0:_x1].astype(np.uint8) * 255).filter(ImageFilter.GaussianBlur(0.8))
+).astype(np.float32)[..., None] / 255
+_dikey = np.linspace(0, 1, _y1 - _y0, dtype=np.float32)[:, None, None]
+_koyu = np.array([17, 17, 19], np.float32) + 5 * (1 - _dikey)  # üst kenar az daha açık
+_koyu = _koyu + np.random.default_rng(6).normal(0, 1.2, (_y1 - _y0, _x1 - _x0, 1)).astype(np.float32)
+ZEMIN[_y0:_y1, _x0:_x1] = ZEMIN[_y0:_y1, _x0:_x1] * (1 - _alfa) + _koyu * _alfa
 yer["anahtar_isik"] = {"x": 1879, "y": 926, "w": 11, "h": 32}
 
 # ---------------------------------------------------------------- lambalar (yanık hâlleri ayrı katman)

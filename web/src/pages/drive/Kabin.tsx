@@ -347,8 +347,13 @@ export function Kabin({
       if (Math.abs(j.x) < 0.002) j.x = 0;
       if (Math.abs(j.y) < 0.002) j.y = 0;
       if (joyImg.current) {
-        const sy = 1 - 0.12 * j.y;
-        const sx = 1 - 0.02 * Math.abs(j.y);
+        // Kol yukarıdan bakılarak görülüyor: ileri itilince uzaklaşıp kısalır; geri çekilince
+        // sürücüye doğru yatar, yine kısalır ve topuzu yaklaştığı için hafif büyür. (Önceden
+        // geri çekince yukarı uzuyordu, 22 Kasım.)
+        const ileri = Math.max(0, j.y);
+        const geri = Math.max(0, -j.y);
+        const sy = 1 - 0.12 * ileri - 0.2 * geri;
+        const sx = 1 - 0.02 * ileri + 0.05 * geri;
         joyImg.current.style.transform = `rotate(${(j.x * 13).toFixed(2)}deg) scale(${sx.toFixed(3)},${sy.toFixed(3)})`;
       }
       // tutuluyor mu: sürükleme ya da sürüş tuşu (ölü adam anahtarı)
