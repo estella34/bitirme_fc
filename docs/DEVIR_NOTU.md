@@ -16,6 +16,9 @@ Dal `ozellik/pi-hat-kanal` (GitHub'a itilmedi; `main`'e almadan önce sorun).
 - **Dikkat:** HAT'te **boş bir kanal seçilip kamera başlatılırsa** çekim zaman aşımına düşüyor ve HAT ondan sonra hiçbir kanaldan (dörtlü kip dahil) kare vermiyor; **yalnız gücü kesip vermek** düzeltiyor. Boş kanal seçmeyin.
 - **Odak çalışmıyor:** stok `imx519.json`'da `rpi.af` yok; libcamera `AfMode`/`LensPosition`'ı listeliyor ama merceği sürmüyor (0–32 taraması netliği değiştirmedi). Ajan artık bunu kare üst verisinde `AfState` olmamasından anlıyor ve "Odak denetimi yok" uyarısı veriyor. Çözüm adayı: `rpi.af` bölümlü kendi ayar dosyası ya da Arducam paketleri. Kod okuma oranı bundan etkilenir.
 - **Doğrulanmadı:** Pi'nin modem üzerinden Orin'e bağlanması (Pi dizüstüne ICS ile bağlıydı, `192.168.137.214`); Orin'in duyuruyu alıp `cam1`'i bulması; Orin'de kod okuma.
+- **Son durum (22 Kasım akşamı):** Pi modeme takıldı ama ilk açılışta yeşil ışık sürekli yandı (Pi 4'te genelde SD kart okunamıyor demek); sebep bakılmadı. Gün içinde Pi'nin gücü çalışırken birkaç kez çekildi; kart yerinden oynamış ya da dosya sistemi bozulmuş olabilir. Önce kartı yeniden takın, çalışan 5 V 3 A adaptörle deneyin.
+- **Robotta besleme (öneri, ölçülmedi):** 24 V bataryadan direğe çekilen hatta 5 V regülatör var, 4,8 V'a ayarlı. Pi 4 ~4,63 V altında düşük voltaj bildirir; kablo kaybıyla 4,8 V sınırda kalır. Pi'nin girişinde yük altında **5,1 V** ölçülecek şekilde ayarlanmalı (5,25 V'u geçmeden); regülatör ≥3 A sürekli vermeli, beslemede USB-C tercih edilmeli. Sonra çekim sırasında `vcgencmd get_throttled` `0x0` kalmalı.
+- **Önerilen düzen (karar değil):** Pi kodu çözmez, kareyi Orin çeker ve çözer (K-011 aynen). Normal taramada HAT'in dördü-bir-arada kipi (3 kamera tek karede, ~4 MP'şer), okunamayan kolide tek kanal 16 MP önerildi; ajan şimdilik yalnız tek kanal destekliyor.
 
 ## Ek 4 (21 Kasım): kabin görünümü, tek çubuklu kol, ilk Pi kamera denemesi
 
