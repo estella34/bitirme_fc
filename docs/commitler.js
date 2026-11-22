@@ -1,6 +1,22 @@
 // Bu dosya araclar/commitleri_guncelle.py tarafından üretilir; elle düzenlemeyin.
 window.DEPOGOZ_COMMITLER = [
   {
+    "kisa": "8b15478",
+    "hash": "8b15478494822c886f7b919833bb0666ea925a37",
+    "yazar": "estella34",
+    "tarih": "2026-11-23T00:08:38+03:00",
+    "mesaj": "sürüş: ön görüş kameranın temposunda akıyor; sistem sayfasında sıcaklık hatası giderildi",
+    "dosya": 9
+  },
+  {
+    "kisa": "83bb2c9",
+    "hash": "83bb2c907b1e6e3e66c041ccac0525e5add8df70",
+    "yazar": "estella34",
+    "tarih": "2026-11-22T23:36:28+03:00",
+    "mesaj": "docs: commit listesi güncellendi",
+    "dosya": 1
+  },
+  {
     "kisa": "16d8a5e",
     "hash": "16d8a5ec65b28469f73287c2f896ed4935955ea0",
     "yazar": "estella34",
