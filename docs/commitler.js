@@ -1,6 +1,22 @@
 // Bu dosya araclar/commitleri_guncelle.py tarafından üretilir; elle düzenlemeyin.
 window.DEPOGOZ_COMMITLER = [
   {
+    "kisa": "41d4902",
+    "hash": "41d49025f6d3479ce6ad0ba92362ddeba3d5befa",
+    "yazar": "estella34",
+    "tarih": "2026-11-22T22:22:31+03:00",
+    "mesaj": "docs: Jetson'da pi-kapat birimi kuruldu",
+    "dosya": 1
+  },
+  {
+    "kisa": "94d199c",
+    "hash": "94d199cf21d919b0b6d978c6b98c5a3471e1a146",
+    "yazar": "estella34",
+    "tarih": "2026-11-22T22:21:48+03:00",
+    "mesaj": "docs: commit listesi güncellendi",
+    "dosya": 1
+  },
+  {
     "kisa": "0357645",
     "hash": "03576453d20192c97a9c72c5a7003684c9b8b8b5",
     "yazar": "estella34",
