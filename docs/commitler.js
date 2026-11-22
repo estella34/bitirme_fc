@@ -1,6 +1,22 @@
 // Bu dosya araclar/commitleri_guncelle.py tarafından üretilir; elle düzenlemeyin.
 window.DEPOGOZ_COMMITLER = [
   {
+    "kisa": "8e97074",
+    "hash": "8e970749862387c67c222a5831607e8d1f368a17",
+    "yazar": "Ömerhan Sancak",
+    "tarih": "2026-11-22T18:24:42+03:00",
+    "mesaj": "docs: Pi 4 + HAT son durumu, robotta 5 V besleme önerisi",
+    "dosya": 1
+  },
+  {
+    "kisa": "4e7b5d8",
+    "hash": "4e7b5d8518cc4ddc947947cc3d9e56d5e65a9705",
+    "yazar": "Ömerhan Sancak",
+    "tarih": "2026-11-22T17:39:13+03:00",
+    "mesaj": "docs: commit listesi güncellendi",
+    "dosya": 1
+  },
+  {
     "kisa": "31279e9",
     "hash": "31279e9dce41da0d40791face6b5137bf79b3e12",
     "yazar": "Ömerhan Sancak",
