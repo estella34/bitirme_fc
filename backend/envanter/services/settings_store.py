@@ -40,6 +40,11 @@ class RobotSettings(_Section):
 
     # Gerçek donanım yerine sanal robot. ENVANTER_SIMULATION ortam değişkeni bunu ezer.
     simulation: bool = Field(default_factory=lambda: not is_jetson())
+    # Görünüm ölçüleri (Robot sayfasındaki model): hesaplara girmez, yalnız çizimi doğru yapar.
+    wheelbase_m: float = Field(0.40, ge=0.05, le=3.0)  # ön ve arka teker merkezleri arası
+    wheel_width_m: float = Field(0.09, ge=0.01, le=0.5)
+    deck_height_m: float = Field(0.22, ge=0.02, le=2.0)  # gövde üst plakasının yerden yüksekliği
+    mast_x_m: float = Field(-0.05, ge=-2.0, le=2.0)  # direğin dönme merkezine göre konumu (ileri +)
     # Sol ve sağ teker izleri arasındaki mesafe (m).
     track_width_m: float = Field(0.40, gt=0.05, le=2.0)
     wheel_diameter_m: float = Field(0.10, gt=0.01, le=1.0)

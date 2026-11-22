@@ -34,6 +34,7 @@ const NAV: { group: string; items: NavItem[] }[] = [
     items: [
       { page: "kameralar", label: "Kameralar", icon: "camera" },
       { page: "cihazlar", label: "Cihazlar", icon: "devices" },
+      { page: "robot", label: "Robot", icon: "drive" },
     ],
   },
   {

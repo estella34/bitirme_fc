@@ -26,6 +26,7 @@ export type Page =
   | "envanter"
   | "kameralar"
   | "cihazlar"
+  | "robot"
   | "ayarlar"
   | "okuma";
 export const PAGES: Page[] = [
@@ -37,6 +38,7 @@ export const PAGES: Page[] = [
   "envanter",
   "kameralar",
   "cihazlar",
+  "robot",
   "ayarlar",
   "okuma",
 ];

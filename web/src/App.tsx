@@ -10,6 +10,7 @@ import { DrivePage } from "./pages/DrivePage";
 import { LoginPage } from "./pages/LoginPage";
 import { OverviewPage } from "./pages/OverviewPage";
 import { ReviewPage } from "./pages/ReviewPage";
+import { RobotPage } from "./pages/RobotPage";
 import { ScansPage } from "./pages/ScansPage";
 import { StockPage } from "./pages/StockPage";
 import { SettingsPage } from "./pages/settings/SettingsPage";
@@ -49,6 +50,7 @@ export function App() {
         {page === "envanter" && <StockPage />}
         {page === "kameralar" && <CameraPage />}
         {page === "cihazlar" && <DevicesPage />}
+        {page === "robot" && <RobotPage />}
         {page === "ayarlar" && <SettingsPage />}
         {page === "okuma" && <DecodePage />}
       </Shell>
