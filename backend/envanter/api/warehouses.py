@@ -2,9 +2,11 @@
 
 from __future__ import annotations
 
+import json
 from datetime import datetime, timezone
 
-from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi import APIRouter, Depends, HTTPException, Request, Response
+from fastapi.concurrency import run_in_threadpool
 from pydantic import BaseModel, Field
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session, selectinload
@@ -245,11 +247,22 @@ def twin(warehouse_id: int, session: Session = Depends(get_session)) -> dict:
     }
 
 
+MAP_SEND_MAX = 300_000  # arayüz en çok 800 bin hücre tutar; canlı eklemelere yer kalsın
+
+
+def _map_json(warehouse_id: int) -> bytes:
+    cells = get_map_store().cells(warehouse_id, limit=MAP_SEND_MAX)
+    return json.dumps({"resolution": RESOLUTION_M, "cells": cells.ravel().tolist()}).encode()
+
+
 @router.get("/warehouses/{warehouse_id}/map")
-def lidar_map(warehouse_id: int) -> dict:
-    """Birikmiş LiDAR haritası: voksel indeksleri [ix, iy, iz, ...] düz liste."""
-    cells = get_map_store().cells(warehouse_id)
-    return {"resolution": RESOLUTION_M, "cells": cells.ravel().tolist()}
+async def lidar_map(warehouse_id: int) -> Response:
+    """Birikmiş LiDAR haritası: voksel indeksleri [ix, iy, iz, ...] düz liste.
+
+    Çok büyük harita eşit aralıkla seyreltilir ve JSON iş parçacığında hazırlanır: 2 milyon
+    hücrelik harita önceden her sayfa açılışında sunucuyu ~5 sn donduruyordu (22 Kasım)."""
+    body = await run_in_threadpool(_map_json, warehouse_id)
+    return Response(body, media_type="application/json")
 
 
 @router.post("/warehouses/{warehouse_id}/map/reset")

@@ -480,3 +480,23 @@ def test_obstacle_slowdown_keeps_turn_arc(sim_robot, monkeypatch):
         rt.teleop("c1", "yonetici", 0.0, -1.0, True)
         rt.step(0.05)
     assert rt.w == pytest.approx(-rc.manual_turn_rps, rel=0.05)
+
+
+def test_map_store_appends_instead_of_rewriting(tmp_path):
+    """Harita her kayıtta baştan yazılmaz; ek dosya açılışta birleştirilir."""
+    import numpy as np
+
+    from envanter.services import mapping
+
+    ms = mapping.MapStore(tmp_path)
+    ms.add_world_points(1, np.array([[1.0, 1.0, 0.5], [2.0, 1.0, 0.5]]))
+    ms.flush()
+    assert not (tmp_path / "map-1.npy").exists() and (tmp_path / "map-1.ek.bin").exists()
+    ms.add_world_points(1, np.array([[3.0, 1.0, 0.5]]))
+    ms.flush()
+    again = mapping.MapStore(tmp_path)
+    assert again.size(1) == 3
+    assert (tmp_path / "map-1.npy").exists() and not (tmp_path / "map-1.ek.bin").exists()
+    assert len(again.cells(1, limit=2)) == 2
+    again.reset_map(1)
+    assert not list(tmp_path.glob("map-1*")) and again.size(1) == 0

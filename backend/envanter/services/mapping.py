@@ -75,6 +75,7 @@ class MapStore:
         self._dir = directory
         self._dir.mkdir(parents=True, exist_ok=True)
         self._cells: dict[int, set[int]] = {}
+        self._pending: dict[int, list[int]] = {}  # diske henüz eklenmemiş yeni hücreler
         self._dirty_since: dict[int, float] = {}
         self._robots: dict[int, RobotState] = {}
         self._lock = threading.Lock()
@@ -83,13 +84,30 @@ class MapStore:
     def _path(self, warehouse_id: int) -> Path:
         return self._dir / f"map-{warehouse_id}.npy"
 
+    def _log_path(self, warehouse_id: int) -> Path:
+        """Son tam kayıttan sonra eklenen hücreler (ham int64, yalnız sonuna yazılır)."""
+        return self._dir / f"map-{warehouse_id}.ek.bin"
+
     def _cells_for(self, warehouse_id: int) -> set[int]:
         cells = self._cells.get(warehouse_id)
         if cells is None:
             p = self._path(warehouse_id)
             cells = set(np.load(p).tolist()) if p.exists() else set()
+            log = self._log_path(warehouse_id)
+            if log.exists():
+                raw = log.read_bytes()
+                raw = raw[: len(raw) - len(raw) % 8]  # yarım kalmış son yazma
+                cells.update(np.frombuffer(raw, dtype=np.int64).tolist())
+                self._write_full(warehouse_id, cells)  # birleştir: açılışta bir kez
             self._cells[warehouse_id] = cells
         return cells
+
+    def _write_full(self, warehouse_id: int, cells: set[int]) -> None:
+        arr = np.fromiter(cells, dtype=np.int64, count=len(cells))
+        tmp = self._path(warehouse_id).with_suffix(".tmp.npy")
+        np.save(tmp, arr)
+        tmp.replace(self._path(warehouse_id))
+        self._log_path(warehouse_id).unlink(missing_ok=True)
 
     def add_world_points(self, warehouse_id: int, world: np.ndarray) -> np.ndarray:
         """Noktaları haritaya ekler; yeni dolan voksellerin (N,3) indekslerini döndürür."""
@@ -102,40 +120,59 @@ class MapStore:
             new = [k for k in keys.tolist() if k not in cells]
             cells.update(new)
             if new:
+                self._pending.setdefault(warehouse_id, []).extend(new)
                 self._dirty_since.setdefault(warehouse_id, time.time())
             self._maybe_persist(warehouse_id)
         return unpack(np.asarray(new, dtype=np.int64)) if new else np.empty((0, 3), np.int64)
 
-    def cells(self, warehouse_id: int) -> np.ndarray:
+    def cells(self, warehouse_id: int, limit: int | None = None) -> np.ndarray:
+        """Haritanın hücreleri (N,3). `limit` verilirse eşit aralıkla seyreltilir."""
         with self._lock:
-            keys = np.fromiter(self._cells_for(warehouse_id), dtype=np.int64)
+            src = self._cells_for(warehouse_id)
+            keys = np.fromiter(src, dtype=np.int64, count=len(src))
+        if limit is not None and keys.size > limit:
+            keys = keys[:: -(-keys.size // limit)]
         return unpack(keys) if keys.size else np.empty((0, 3), np.int64)
+
+    def size(self, warehouse_id: int) -> int:
+        with self._lock:
+            return len(self._cells_for(warehouse_id))
+
+    def _drop_files(self, warehouse_id: int) -> None:
+        self._path(warehouse_id).unlink(missing_ok=True)
+        self._log_path(warehouse_id).unlink(missing_ok=True)
+        self._pending.pop(warehouse_id, None)
+        self._dirty_since.pop(warehouse_id, None)
 
     def reset(self, warehouse_id: int) -> None:
         with self._lock:
             self._cells[warehouse_id] = set()
-            self._path(warehouse_id).unlink(missing_ok=True)
-            self._dirty_since.pop(warehouse_id, None)
+            self._drop_files(warehouse_id)
             self._robots.pop(warehouse_id, None)
 
     def reset_map(self, warehouse_id: int) -> None:
         """Yalnız haritayı ve izi siler; robotun konumu kalır."""
         with self._lock:
             self._cells[warehouse_id] = set()
-            self._path(warehouse_id).unlink(missing_ok=True)
-            self._dirty_since.pop(warehouse_id, None)
+            self._drop_files(warehouse_id)
             robot = self._robots.get(warehouse_id)
             if robot is not None:
                 robot.trail.clear()
 
     def _maybe_persist(self, warehouse_id: int, force: bool = False) -> None:
+        """Yeni hücreleri ek dosyanın sonuna yazar.
+
+        Önceden her ~3 sn bütün harita baştan yazılıyordu: 2 milyon hücrede ~230 ms sürüyor,
+        o sırada sunucu donuyor, sürüş ekranında görüntü takılıyordu (22 Kasım). Tam kayıt
+        artık yalnız harita yüklenirken, ek dosya birleştirilirken yapılır.
+        """
         since = self._dirty_since.get(warehouse_id)
         if since is None or (not force and time.time() - since < _PERSIST_EVERY_S):
             return
-        arr = np.fromiter(self._cells_for(warehouse_id), dtype=np.int64)
-        tmp = self._path(warehouse_id).with_suffix(".tmp.npy")
-        np.save(tmp, arr)
-        tmp.replace(self._path(warehouse_id))
+        new = self._pending.pop(warehouse_id, None)
+        if new:
+            with self._log_path(warehouse_id).open("ab") as f:
+                np.asarray(new, dtype=np.int64).tofile(f)
         self._dirty_since.pop(warehouse_id, None)
 
     def flush(self) -> None:
