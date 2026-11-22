@@ -1,6 +1,46 @@
 // Bu dosya araclar/commitleri_guncelle.py tarafından üretilir; elle düzenlemeyin.
 window.DEPOGOZ_COMMITLER = [
   {
+    "kisa": "ea9b9ec",
+    "hash": "ea9b9ec94568aaa4a799d73cc78b384472d0552b",
+    "yazar": "estella34",
+    "tarih": "2026-11-22T15:57:51+03:00",
+    "mesaj": "docs: saat sıçraması, ana sayfa ön görüşü ve kaldırılan panel devir notuna işlendi",
+    "dosya": 2
+  },
+  {
+    "kisa": "25661a4",
+    "hash": "25661a4b6ebf983d18995cd8c887b131d38e1828",
+    "yazar": "estella34",
+    "tarih": "2026-11-22T15:57:11+03:00",
+    "mesaj": "sürüş: ön görüş kabin ön camı gibi; eski panel ve dokunmatik kollar kaldırıldı",
+    "dosya": 8
+  },
+  {
+    "kisa": "b76458d",
+    "hash": "b76458dd6d695833dd6e945da9f5d945cfea1e2e",
+    "yazar": "estella34",
+    "tarih": "2026-11-22T15:57:11+03:00",
+    "mesaj": "kabin: joystick geri çekilince kısalır, anahtar yuvası koyu",
+    "dosya": 3
+  },
+  {
+    "kisa": "7bc7f1e",
+    "hash": "7bc7f1e893b4bc008b205ca82807a329d9d0a8a7",
+    "yazar": "estella34",
+    "tarih": "2026-11-22T15:57:11+03:00",
+    "mesaj": "kimlik: saat sıçrayınca oturumlar düşmesin",
+    "dosya": 2
+  },
+  {
+    "kisa": "2495e44",
+    "hash": "2495e44b2b80c24d2b7c39c851edb13a7b34cbb3",
+    "yazar": "estella34",
+    "tarih": "2026-11-22T02:09:16+03:00",
+    "mesaj": "docs: commit listesi güncellendi",
+    "dosya": 1
+  },
+  {
     "kisa": "2ee6c3d",
     "hash": "2ee6c3d621fd49c21cd88c9bd8c5bd3711c0bd59",
     "yazar": "estella34",
