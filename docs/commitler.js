@@ -1,6 +1,22 @@
 // Bu dosya araclar/commitleri_guncelle.py tarafından üretilir; elle düzenlemeyin.
 window.DEPOGOZ_COMMITLER = [
   {
+    "kisa": "31279e9",
+    "hash": "31279e9dce41da0d40791face6b5137bf79b3e12",
+    "yazar": "Ömerhan Sancak",
+    "tarih": "2026-11-22T17:39:09+03:00",
+    "mesaj": "pi: CamArray HAT kanal seçimi, odak algoritması yoksa doğru uyarı",
+    "dosya": 6
+  },
+  {
+    "kisa": "738a142",
+    "hash": "738a142a965c13fa70befc0799b5585888bfd65d",
+    "yazar": "estella34",
+    "tarih": "2026-11-22T16:31:58+03:00",
+    "mesaj": "docs: commit listesi güncellendi",
+    "dosya": 1
+  },
+  {
     "kisa": "71ba1b9",
     "hash": "71ba1b965cd3be73259e7190a7220b8f05b5db94",
     "yazar": "estella34",
