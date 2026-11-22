@@ -1,14 +1,23 @@
 import { useEffect, useState } from "react";
 
-/** Hedef kare aralığı: RealSense 15 kare/sn verir. Ağ ya da sunucu yavaşsa kendiliğinden düşer. */
-const FRAME_MS = 33; // en çok ~30 kare/sn (kameranın verdiği kadar)
+/** Sunucu "yeni kareyi bekle"yi bilmiyorsa (eski sürüm) yoklama aralığı. */
+const FRAME_MS = 33;
 
 /**
- * Ön kameradan kareleri tek tek çeker (saniyede ~15'e kadar).
+ * Ön kameradan kareleri tek tek çeker, kameranın kendi temposunda.
+ *
+ * Her istek bir önceki karenin numarasını (`after`) yollar; sunucu yeni kare çıkınca yanıt
+ * verir. Önceden sabit aralıkla yokluyorduk: kamera 15 kare/sn verirken istekler 20–30/sn
+ * gidiyor, bazı kareler iki kez gösterilip bazıları atlanıyordu. Robot dururken fark
+ * edilmiyor, sürerken görüntü takılır gibi akıyordu (22 Kasım).
+ *
+ * Kare, gösterilmeden önce çözülür (decode): yeni kare ekrana yarım ya da gecikmeli
+ * düşmez, çözme işi sayfanın geri kalanını bekletmez.
  *
  * Neden akış (multipart MJPEG) değil: kamera bir an kopunca ya da Wi-Fi takılınca akış biter,
- * Safari bunu hata olarak bildirmez ve görüntü sayfa yenilenene kadar siyah kalırdı. Kare kare
- * çekmede başarısız bir istek yalnız o kareyi kaçırır; sonraki istek görüntüyü geri getirir.
+ * Safari bunu hata olarak bildirmez ve görüntü sayfa yenilenene kadar siyah kalırdı. Kare
+ * kare çekmede başarısız bir istek yalnız o kareyi kaçırır; sonraki istek görüntüyü geri
+ * getirir.
  */
 export function useFrontFrame(
   view: "color" | "depth",
@@ -25,6 +34,7 @@ export function useFrontFrame(
     }
     let alive = true;
     let url: string | null = null;
+    let seq: string | null = null; // son gösterilen karenin numarası
     let misses = 0;
     let frames = 0;
     let since = performance.now();
@@ -36,32 +46,49 @@ export function useFrontFrame(
         wait = 1000; // sekme arkadayken kamera ve ağ boşuna yorulmasın
       } else {
         try {
-          const res = await fetch(`/api/robot/front.jpg?view=${view}&w=${width}`, {
+          const after = seq != null ? `&after=${seq}` : "";
+          const res = await fetch(`/api/robot/front.jpg?view=${view}&w=${width}${after}`, {
             credentials: "same-origin",
             cache: "no-store",
           });
           if (!res.ok) throw new Error(String(res.status));
-          const next = URL.createObjectURL(await res.blob());
-          if (!alive) {
-            URL.revokeObjectURL(next);
-            return;
-          }
-          if (url) URL.revokeObjectURL(url);
-          url = next;
-          setSrc(next);
+          const got = res.headers.get("X-Frame");
+          const blob = await res.blob();
+          if (!alive) return;
           misses = 0;
           setLost(false);
-          frames += 1;
+          if (got == null || got !== seq) {
+            // yeni kare: önce çöz, sonra göster
+            const next = URL.createObjectURL(blob);
+            const img = new Image();
+            img.src = next;
+            try {
+              await img.decode();
+            } catch {
+              /* çözülemedi: yine de gösterilsin, tarayıcı kendisi dener */
+            }
+            if (!alive) {
+              URL.revokeObjectURL(next);
+              return;
+            }
+            if (url) URL.revokeObjectURL(url);
+            url = next;
+            setSrc(next);
+            frames += 1;
+          }
+          seq = got;
           const now = performance.now();
           if (now - since >= 2000) {
             setFps(Math.round((frames * 1000) / (now - since)));
             frames = 0;
             since = now;
           }
-          // istek ne kadar sürdüyse o kadar az bekle (yavaş ağda bekleme sıfıra iner)
-          wait = Math.max(0, FRAME_MS - (now - started));
+          // Sunucu yeni kareyi bekleyip veriyorsa hemen sonrakini iste; eski sunucuda
+          // istek ne kadar sürdüyse o kadar az bekle.
+          wait = got != null ? 0 : Math.max(0, FRAME_MS - (now - started));
         } catch {
           misses += 1;
+          seq = null;
           if (misses >= 6) setLost(true); // ~1 sn kare gelmedi
           wait = misses >= 6 ? 1000 : 250;
         }

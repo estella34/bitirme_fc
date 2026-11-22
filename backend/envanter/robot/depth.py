@@ -76,6 +76,8 @@ class DepthCamera(Protocol):
     def latest(self) -> DepthFrame | None: ...
     def status(self) -> dict: ...
     def jpeg(self, view: str = "color", max_w: int = 640) -> bytes | None: ...
+    def jpeg_frame(self, view: str = "color", max_w: int = 640) -> tuple[int, bytes] | None: ...
+    def frame_seq(self, view: str = "color") -> int: ...
 
 
 def project(
@@ -132,10 +134,21 @@ class _Base:
         self._info: dict = {}
         self._fps = 0.0
         self._jpeg_cache: tuple | None = None
+        # Her yeni karede artan sıra numarası: sürüş ekranı "şundan yenisi" diye bekler, aynı
+        # kareyi iki kez almaz, kameranın kendi temposunda akar.
+        self._seq = {"color": 0, "depth": 0}
 
     def latest(self) -> DepthFrame | None:
         with self._lock:
             return self._frame
+
+    def _source(self, view: str) -> str:
+        """jpeg(view) hangi görüntüyü verir: renkli yoksa derinlik haritası."""
+        return "color" if view == "color" and self._color is not None else "depth"
+
+    def frame_seq(self, view: str = "color") -> int:
+        with self._lock:
+            return self._seq[self._source(view)]
 
     def status(self) -> dict:
         with self._lock:
@@ -152,26 +165,32 @@ class _Base:
             }
 
     def jpeg(self, view: str = "color", max_w: int = 640) -> bytes | None:
+        got = self.jpeg_frame(view, max_w)
+        return got[1] if got else None
+
+    def jpeg_frame(self, view: str = "color", max_w: int = 640) -> tuple[int, bytes] | None:
+        """Son karenin JPEG'i ve sıra numarası."""
         with self._lock:
-            color, depth = self._color, self._depth
-        src = color if view == "color" and color is not None else depth
+            source = self._source(view)
+            src = self._color if source == "color" else self._depth
+            seq = self._seq[source]
         if src is None:
             return None
         # Aynı kare birden çok sekmeye / istemciye gidiyorsa bir kez sıkıştır.
-        key = (id(src), view, max_w)
+        key = (source, seq, view, max_w)
         cached = self._jpeg_cache
         if cached is not None and cached[0] == key:
-            return cached[1]
-        if src is color:
-            data = encode_jpeg(color, max_w, 82)
+            return seq, cached[1]
+        if source == "color":
+            data = encode_jpeg(src, max_w, 82)
         else:
             img = colorize(src, self.cfg.max_range_m)
             if img.shape[1] < max_w:  # küçük sanal görüntüyü bloklu büyüt
                 k = max(1, max_w // img.shape[1])
                 img = np.repeat(np.repeat(img, k, axis=0), k, axis=1)
             data = encode_jpeg(img, max_w, 80)
-        self._jpeg_cache = (key, data, src)  # src tutulur: id() başka diziye geçmesin
-        return data
+        self._jpeg_cache = (key, data)
+        return seq, data
 
 
 class SimDepth(_Base):
@@ -202,6 +221,7 @@ class SimDepth(_Base):
                     self.cfg.max_range_m,
                 )
                 self._depth = depth
+                self._seq["depth"] += 1
                 self._frame = DepthFrame(
                     time.monotonic(), project(depth, *self.world.depth_intrinsics(), self.cfg)
                 )
@@ -300,6 +320,7 @@ class RealSenseDepth(_Base):
                         color = np.asanyarray(c.get_data()).copy()
                         with self._lock:
                             self._color = color
+                            self._seq["color"] += 1
                     if now - last < PROCESS_PERIOD_S:
                         continue
                     last = now
@@ -312,6 +333,7 @@ class RealSenseDepth(_Base):
                     )
                     with self._lock:
                         self._depth, self._frame = depth, frame
+                        self._seq["depth"] += 1
                         if not self.cfg.color:
                             self._color = None
             except Exception as e:  # kamera yok, kablo çıktı, akış açılamadı

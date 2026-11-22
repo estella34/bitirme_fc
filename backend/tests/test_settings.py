@@ -113,3 +113,30 @@ def test_system_info_and_backup(client):
     r = client.get("/api/system/backup")
     assert r.status_code == 200 and r.content[:15] == b"SQLite format 3"
     assert isinstance(client.get("/api/system/logs").json(), list)
+
+
+def test_host_info_skips_unreadable_thermal_zone(monkeypatch):
+    """Jetson'da kapalı sensörün dosyası okunurken TypeError gelir; sayfa çökmemeli."""
+    from envanter.api import system
+
+    class Zone:
+        def __init__(self, text):
+            self.text = text
+
+        def read_text(self):
+            if self.text is None:
+                raise TypeError("can't concat NoneType to bytes")  # EAGAIN, gerçek Jetson
+            return self.text
+
+    class FakePath:
+        def __init__(self, p):
+            self.p = str(p)
+
+        def glob(self, _):
+            return [Zone("54625\n"), Zone(None), Zone("55781\n")]
+
+        def read_text(self):
+            raise OSError("meminfo yok")
+
+    monkeypatch.setattr(system, "Path", FakePath)
+    assert system._host()["cpu_temp_c"] == 55.8

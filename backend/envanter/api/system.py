@@ -96,7 +96,10 @@ def _host() -> dict:
             t = int(zone.read_text().strip()) / 1000
             if 0 < t < 150:
                 temps.append(t)
-        except (OSError, ValueError):
+        # Jetson'da kapalı görü hızlandırıcılarının (cv0–cv2) sensörü "şu an okunamıyor"
+        # (EAGAIN) döner; Python bunu OSError değil TypeError olarak fırlatıyor ve sistem
+        # sayfası ara sıra 500 veriyordu (22 Kasım).
+        except (OSError, ValueError, TypeError):
             pass
     if temps:
         out["cpu_temp_c"] = round(max(temps), 1)

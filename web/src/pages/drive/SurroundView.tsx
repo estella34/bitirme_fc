@@ -34,21 +34,30 @@ export function SurroundView({
     const ctx = canvas.getContext("2d")!;
     const colors = readPalette();
     let raf = 0;
+    // Yalnız veri ya da boyut değişince çiz: veri saniyede ~10 kez gelir, ekran 60–120 kez
+    // yenilenir. Her karede baştan çizmek boşuna işlemci ve pil harcıyordu.
+    let drawnOpts: unknown = null;
+    let drawnScan: unknown = null;
     const draw = () => {
       const dpr = window.devicePixelRatio || 1;
       const w = canvas.clientWidth;
       const h = canvas.clientHeight;
       if (w > 0 && h > 0) {
-        if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
+        const resized = canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr);
+        if (resized) {
           canvas.width = Math.round(w * dpr);
           canvas.height = Math.round(h * dpr);
         }
-        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-        drawSurroundings(ctx, w, h, {
-          ...latest.current,
-          scan: scan.current,
-          colors,
-        });
+        if (resized || drawnOpts !== latest.current || drawnScan !== scan.current) {
+          drawnOpts = latest.current;
+          drawnScan = scan.current;
+          ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+          drawSurroundings(ctx, w, h, {
+            ...latest.current,
+            scan: scan.current,
+            colors,
+          });
+        }
       }
       raf = requestAnimationFrame(draw);
     };

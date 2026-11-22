@@ -168,6 +168,36 @@ def test_front_view_and_lidar(client, sim_robot):
     assert len(pts) > 40 and len(pts) % 2 == 0
 
 
+def test_front_frame_waits_for_new_frame(client, sim_robot, monkeypatch):
+    """Sürüş ekranı "şu kareden yenisi" diye ister: aynı kare ikinci kez gelmez."""
+    from envanter.api import robot as robot_api
+
+    monkeypatch.setattr(robot_api, "FRAME_WAIT_S", 0.3)
+    for _ in range(4):
+        sim_robot.step(0.05)
+    q = {"view": "depth"}
+    seq = int(client.get("/api/robot/front.jpg", params=q).headers["X-Frame"])
+
+    # Yeni kare yokken bekler; süre dolunca son kareyi verir (bağlantı askıda kalmaz).
+    t0 = time.monotonic()
+    same = client.get("/api/robot/front.jpg", params={**q, "after": seq})
+    assert same.status_code == 200 and int(same.headers["X-Frame"]) == seq
+    assert time.monotonic() - t0 >= 0.25
+
+    # Kamera yeni kare üretince beklemeden onu verir.
+    for _ in range(4):
+        sim_robot.step(0.05)
+    t0 = time.monotonic()
+    fresh = client.get("/api/robot/front.jpg", params={**q, "after": seq})
+    assert int(fresh.headers["X-Frame"]) > seq and fresh.content[:2] == b"\xff\xd8"
+    assert time.monotonic() - t0 < 0.2
+
+    # Sayaç geriye düştüyse (kamera yeniden kuruldu) beklemez.
+    t0 = time.monotonic()
+    client.get("/api/robot/front.jpg", params={**q, "after": seq + 1000})
+    assert time.monotonic() - t0 < 0.2
+
+
 def test_devices_overview(client, sim_robot):
     data = client.get("/api/devices").json()
     ids = [d["id"] for d in data["devices"]]

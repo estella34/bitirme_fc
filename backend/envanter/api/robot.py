@@ -6,6 +6,7 @@ import asyncio
 import contextlib
 import json
 import secrets
+import time
 
 import numpy as np
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response, WebSocket
@@ -27,6 +28,8 @@ router = APIRouter(tags=["robot"])
 
 _BOUNDARY = "kare"
 TELEOP_STATE_HZ = 10
+FRAME_WAIT_S = 1.0  # yeni kare en çok bu kadar beklenir; gelmezse son kare verilir
+FRAME_POLL_S = 0.004
 
 
 def runtime() -> RobotRuntime:
@@ -149,20 +152,49 @@ def lidar() -> dict:
     return {"points": rt.lidar_preview(720), "frame": "robot"}
 
 
-def _front(view: str, w: int) -> bytes:
+def _front_frame(view: str, w: int) -> tuple[int, bytes]:
     rt = runtime()
     if rt.depth is None:
         raise HTTPException(503, "Derinlik kamerası kapalı (Ayarlar → Derinlik kamerası)")
-    data = rt.depth.jpeg(view, w)
-    if data is None:
+    got = rt.depth.jpeg_frame(view, w)
+    if got is None:
         raise HTTPException(503, "Derinlik kamerasından görüntü gelmiyor")
-    return data
+    return got
+
+
+def _front(view: str, w: int) -> bytes:
+    return _front_frame(view, w)[1]
+
+
+async def _wait_new_frame(view: str, after: int) -> None:
+    """Sıra numarası `after` olan kareden yenisi çıkana kadar bekler (en çok FRAME_WAIT_S).
+
+    Sayaç geriye düştüyse (kamera yeniden kuruldu) ya da başka görüntü türüne geçildiyse
+    beklemez.
+    """
+    rt = runtime()
+    deadline = time.monotonic() + FRAME_WAIT_S
+    while rt.depth is not None and rt.depth.frame_seq(view) == after:
+        if time.monotonic() >= deadline:
+            return
+        await asyncio.sleep(FRAME_POLL_S)
 
 
 @router.get("/robot/front.jpg")
-async def front_jpeg(view: str = "color", w: int = Query(640, ge=160, le=1280)) -> Response:
-    data = await run_in_threadpool(_front, view, w)
-    return Response(data, media_type="image/jpeg", headers={"Cache-Control": "no-store"})
+async def front_jpeg(
+    view: str = "color",
+    w: int = Query(640, ge=160, le=1280),
+    after: int | None = Query(None, ge=0),
+) -> Response:
+    """Ön kameranın son karesi. `after` verilirse o kareden yenisi çıkınca döner: sürüş ekranı
+    böylece her kareyi bir kez, kameranın temposunda alır (yoklamayla kareler ikilenip
+    atlanıyor, görüntü takılır gibi akıyordu). Karenin numarası `X-Frame` başlığındadır."""
+    if after is not None:
+        await _wait_new_frame(view, after)
+    seq, data = await run_in_threadpool(_front_frame, view, w)
+    return Response(
+        data, media_type="image/jpeg", headers={"Cache-Control": "no-store", "X-Frame": str(seq)}
+    )
 
 
 @router.get("/robot/front/stream")

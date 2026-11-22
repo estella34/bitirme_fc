@@ -24,7 +24,7 @@ window.DEPOGOZ = {
     ekip: ["Emre Erçin", "Ömerhan Sancak"],
     // GitHub deposu "kullanici/depo" biçiminde. Boş bırakılırsa bağlantılar gizlenir.
     github: "estella34/bitirme_fc",
-    sonGuncelleme: "2026-11-22"
+    sonGuncelleme: "2026-11-23"
   },
 
   asamalar: [
@@ -71,6 +71,10 @@ window.DEPOGOZ = {
   ],
 
   gunluk: [
+    { tarih: "2026-11-23", tur: "sorun", kisi: "Emre", asama: "I",
+      baslik: "Sürüş ekranındaki takılma: kamera kareleri ikileniyordu",
+      metin: "Robottaki kolla sürerken ön görüntü takılır gibi akıyordu; robot sorunsuzdu. Tarayıcı kamerayı sabit aralıkla yokluyor, kamera daha yavaş kare verdiği için kareler ikilenip atlanıyordu. Artık tarayıcı 'şu kareden yenisini ver' diye istiyor, sunucu yeni kare çıkınca gönderiyor. Simülasyonda ikilenen kare 268'den 0'a, kareler arası sapma 17 ms'den 5 ms'ye, tarayıcı yükü yarıya indi. Sistem sayfasındaki sıcaklık hatası (Jetson'da kapalı sensör) da giderildi.",
+      etiketler: ["arayüz", "kamera", "sürüş", "performans"] },
     { tarih: "2026-11-22", tur: "ilerleme", kisi: "Emre", asama: "I",
       baslik: "Sade ayarlar, kol tuş ataması, Robot sayfası ve hedefli koridor taraması",
       metin: "Araç şarjdayken: kullanıcı adı serbest, parola en az 8 karakter; üst çubukta tek durum ve her sayfada aynı yerde mantar acil stop; simülasyon arayüzden kalktı; dijital ikizde W/A/S/D ile serbest kamera; RealSense 30 kare/sn. Oyun kolu için PS4 çizimli tuş atama ekranı (robottaki ve bilgisayardaki kol aynı atamaları kullanır). Robot sayfası: ölçülerden üretilen nokta bulutu model, değerler cm/° olarak tek yerde. Koridor taraması artık önizlemede kod görünce durup okuyor; simülasyonda aynı 15 gözü 14 yerine 6 çekimle okudu. Yalnız simülasyonda denendi, 237 test geçti.",

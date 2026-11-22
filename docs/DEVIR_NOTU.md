@@ -1,4 +1,4 @@
-# Devir notu (son güncelleme 22 Kasım 2026 gece)
+# Devir notu (son güncelleme 23 Kasım 2026)
 
 > Bu not, işi devralacak kişi ya da yapay zekâ içindir. **Önce bunu okuyun.**
 > Bu çalışma `ozellik/profesyonel-arayuz-robot` dalında yapıldı ve 16 Kasım'da kullanıcının isteğiyle **`main`'e alındı** (önce `main`'deki 15 Kasım belge güncellemeleri dala birleştirildi, sonra `main` ileri sarıldı). Yeni iş yine ayrı bir dalda yapılır; `main`'e almadan önce kullanıcıya sorun.
@@ -7,7 +7,7 @@
 
 ## ŞİMDİ YAPILACAKLAR (22 Kasım gece bırakıldığı yer)
 
-Güncel kod **`ozellik/sade-ayarlar`** dalında (GitHub'da; `main`'e alınmadı). Bu dal `ozellik/pi-kapat`'ın üstündedir (içinde `ozellik/pi-hat-kanal` da var). **Jetson henüz `ozellik/pi-kapat` dalında çalışıyor**; robot açılınca bu dal Jetson'a gönderilip derlenmeli ve servis yeniden başlatılmalı (sunucu kodu değişti). Bu dalda neler var: aşağıdaki "Ek 7".
+Güncel kod **`ozellik/sade-ayarlar`** dalında (GitHub'da; `main`'e alınmadı). Bu dal `ozellik/pi-kapat`'ın üstündedir (içinde `ozellik/pi-hat-kanal` da var). **Jetson bu dalda çalışıyor** (22 Kasım 21:21'de gönderildi, servis yeniden başlatıldı; testler Jetson'ın Python 3.10'unda geçti, kayıtlı ayarlar yeni kodla okunuyor). Bu dalda neler var: aşağıdaki "Ek 8" ve "Ek 7". Robotta hâlâ yapılacak: Ayarlar → Derinlik kamerası → Kare hızı 30 (kayıtlı değer 15), Robot sayfasına gerçek ölçüler.
 
 **Pi (`depogoz-pi1`, Pi 4, modemde `192.168.1.217`, kullanıcı `depogoz`) açılınca, sırayla:**
 1. Pi iki kez gücü kesilerek kapandı (pil bitti). Önce sağlam mı bak: `ssh depogoz@depogoz-pi1.local 'vcgencmd get_throttled; rpicam-hello --list-cameras; systemctl is-active depogoz-cam'` → `throttled=0x0`, `imx519 [4656x3496]`, `active`.
@@ -29,6 +29,14 @@ Güncel kod **`ozellik/sade-ayarlar`** dalında (GitHub'da; `main`'e alınmadı)
 - Pi'de saat yanlış (modemin interneti yok); kamerayı etkilemez.
 - Koridor taramasında sürüş kartı iki kez kısa süre sustu ve bir kez "LiDAR verisi kesildi" ile duraklandı; ikinci denemede olmadı. Tekrarlarsa: `journalctl -u depogoz | grep -E "Sürüş kartı|LiDAR"` ve aynı anda Arduino'nun kendiliğinden yeniden başlayıp başlamadığı (motor gürültüsü/besleme) incelenmeli.
 - Jetson'da kalıcı günlük yok (`journalctl -b -1` çalışmıyor); kapanıştaki `pi-kapat` çıktısı sonradan görülemez. İstenirse `/var/log/journal` açılır.
+
+## Ek 8 (23 Kasım): sürüş ekranında takılma, sistem sayfasında sıcaklık hatası
+
+- **Sorun:** sürüş ekranında görüntü, robottaki kolla sürerken hafif takılır gibi akıyordu; robot ve komutlar sorunsuzdu. Sebep: tarayıcı ön kamerayı sabit aralıkla (~30/sn) yokluyordu, kamera 15 kare/sn veriyordu; kareler ikilenip atlanıyordu (robotun kaydında saniyede 14–30 düzensiz istek). Ekrandaki FPS de ikilenen kareleri sayıyordu.
+- **Düzeltme:** kameraya kare sıra numarası (`depth._seq`, `frame_seq`, `jpeg_frame`); `GET /api/robot/front.jpg?after=N` N'den yeni kare çıkınca döner (en çok 1 sn bekler), numara `X-Frame` başlığında. `useFrontFrame` her kareyi bir kez ister, göstermeden önce çözer (`img.decode()`), FPS yalnız yeni kareleri sayar. Çevre haritası (`SurroundView`) her ekran karesinde değil, yalnız veri değişince çizilir.
+- **Ölçüm** (simülasyon, görünmez Chrome, 10 sn kabinden sürüş): ikilenen kare 268 → 0, yeni kareler arası sapma 17 → 5 ms, tarayıcının ana iş parçacığı 99 → 50 ms/sn; sürüş sayfasında 69 → 18 ms/sn.
+- **Sistem sayfası:** Jetson'da kapalı görü hızlandırıcılarının sıcaklık dosyası (cv0–cv2) okunurken `TypeError` geliyordu ve `/api/system` 500 dönüyordu; artık o sensör atlanıyor.
+- **Doğrulanmadı:** gerçek robotta akıcılık (kullanıcı görmedi), Wi-Fi'de 30 kare/sn.
 
 ## Ek 7 (22 Kasım gece): sade ayarlar, kol ataması, Robot sayfası, hedefli tarama, dal `ozellik/sade-ayarlar`
 
