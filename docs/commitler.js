@@ -1,6 +1,22 @@
 // Bu dosya araclar/commitleri_guncelle.py tarafından üretilir; elle düzenlemeyin.
 window.DEPOGOZ_COMMITLER = [
   {
+    "kisa": "dc66681",
+    "hash": "dc66681cae89c1d1748004b45a83c384b2005cd3",
+    "yazar": "estella34",
+    "tarih": "2026-11-22T16:08:26+03:00",
+    "mesaj": "kabin: joystick kapağı dolu, plaka kenarı sabit, yön düğmesinde siyah uç yok",
+    "dosya": 6
+  },
+  {
+    "kisa": "2ec437b",
+    "hash": "2ec437b7896dc3e6076192711bd24f71a88bbe71",
+    "yazar": "estella34",
+    "tarih": "2026-11-22T15:57:51+03:00",
+    "mesaj": "docs: commit listesi güncellendi",
+    "dosya": 1
+  },
+  {
     "kisa": "ea9b9ec",
     "hash": "ea9b9ec94568aaa4a799d73cc78b384472d0552b",
     "yazar": "estella34",
