@@ -42,13 +42,13 @@ const SES_KEY = "depogoz.drive.kabinSes";
 const YON_ACI: Record<string, number> = { "-1": -60, "0": -34, "1": -8 };
 const HIZ_ACI = [-98, -68, -38];
 const YON_AD: Record<string, string> = { "-1": "GERİ", "0": "BOŞ", "1": "İLERİ" };
-const KIP_AD = ["HASSAS", "NORMAL", "HIZLI"];
+export const KIP_AD = ["HASSAS", "NORMAL", "HIZLI"];
 const KAM_KONUM = ["SOL ÜST", "SOL ALT", "SAĞ ÜST", "SAĞ ALT"];
 
 const LAMBA_AD = ["ACİL STOP", "ENGEL · DUR", "ENGEL · YAVAŞ", "LiDAR", "HAZIR", "BAĞLANTI"];
 const LAMBA_RENK = ["255,40,30", "255,70,60", "255,150,30", "40,230,90", "60,255,110", "60,140,255"];
 
-const ONCAM = (() => {
+export const ONCAM = (() => {
   const xs = Y.oncam.map((p) => p[0]);
   const ys = Y.oncam.map((p) => p[1]);
   const x = Math.min(...xs);
@@ -102,19 +102,24 @@ const dondur = (b: { k: number; aci0: number }, aci: number) =>
  * çizgi ön camın alt üçte birinde biter; üç çift kısa mesafe çizgisi; dönüşe göre bükülür.
  * Hareket varsa bükülme gerçek dönüş hızından, yerinde dururken kolun yatayından gelir.
  * Kamera önde olduğu için yalnız ileri giderken çizilir.
+ *
+ * Sürüş sayfasındaki "Ön görüş" kartı da bunu kullanır (`wdenBuk`: orada joystick yok, bükülme
+ * her zaman gerçek dönüş hızından gelir).
  */
-function KabinYol({
+export function KabinYol({
   state,
   safety,
   yon,
   kol,
   durdu,
+  wdenBuk = false,
 }: {
   state: TeleopState | null;
   safety: SafetyCfg;
   yon: number;
   kol: { x: number; y: number };
   durdu: boolean;
+  wdenBuk?: boolean;
 }) {
   const v = state?.v ?? 0;
   const w = state?.w ?? 0;
@@ -127,7 +132,7 @@ function KabinYol({
   // titretiyordu (22 Kasım).
   const wMax = state?.limits?.turn || 1;
   const kabindenSurus = Math.abs(kol.x) > 0.01 || Math.abs(kol.y) > 0.01;
-  const bukum = Math.max(-1.5, Math.min(1.5, kabindenSurus ? kol.x * 1.2 : state?.source === "kol" ? (-w / wMax) * 1.5 : 0));
+  const bukum = Math.max(-1.5, Math.min(1.5, kabindenSurus ? kol.x * 1.2 : state?.source === "kol" || wdenBuk ? (-w / wMax) * 1.5 : 0));
   // fotoğraf koordinatları (ön camın kaybolma noktası 1376, 418)
   const VX = 1376;
   const TABAN = 895;
@@ -229,7 +234,6 @@ export function Kabin({
   canDrive,
   scale,
   onScale,
-  onPanel,
   onClose,
 }: {
   state: TeleopState | null;
@@ -239,7 +243,6 @@ export function Kabin({
   canDrive: boolean;
   scale: number;
   onScale: (v: number) => void;
-  onPanel: () => void;
   onClose: () => void;
 }) {
   const can = useStore((s) => s.can);
@@ -850,9 +853,6 @@ export function Kabin({
       </div>
 
       <div className="kb-dugmeler">
-        <button type="button" onClick={onPanel} title="Endüstriyel panel görünümü">
-          Panel
-        </button>
         <button
           type="button"
           aria-pressed={ses}

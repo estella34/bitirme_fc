@@ -2,7 +2,6 @@
 
 export const PREF = {
   scale: "depogoz.drive.scale",
-  touch: "depogoz.drive.touch",
 } as const;
 
 /**
@@ -36,15 +35,6 @@ function write(key: string, value: string): void {
   }
 }
 
-export function readFlag(key: string, fallback: boolean): boolean {
-  const v = read(key);
-  return v == null ? fallback : v === "1";
-}
-
-export function writeFlag(key: string, value: boolean): void {
-  write(key, value ? "1" : "0");
-}
-
 export function readScale(): number {
   const v = Number(read(PREF.scale));
   return SPEED_MODES.find((m) => Math.abs(m.scale - v) < 1e-6)?.scale ?? SPEED_MODES[1].scale;
@@ -52,10 +42,4 @@ export function readScale(): number {
 
 export function writeScale(value: number): void {
   write(PREF.scale, String(value));
-}
-
-/** Dokunmatik ekran mı (telefon, tablet)? */
-export function touchScreen(): boolean {
-  if (typeof window === "undefined") return false;
-  return !!window.matchMedia?.("(any-pointer: coarse)").matches || navigator.maxTouchPoints > 0;
 }

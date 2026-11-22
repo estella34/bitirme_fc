@@ -1841,13 +1841,140 @@ button.loctag:hover {
   background: #05090f;
   overflow: hidden;
 }
-.viewport img,
-.viewport .ck-guides {
+.viewport img {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
   object-fit: contain;
+}
+/* Ön görüş kabinin ön camıyla aynı oranda: görüntü kutuyu doldurur, yol çizgileri oturur */
+.viewport.is-oncam img {
+  object-fit: cover;
+}
+.viewport .kb-yol-not {
+  bottom: 22%;
+  padding: 3px 10px;
+  font-size: 13px;
+}
+.fv-osd {
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 8px;
+  color: #e8f0e6;
+  font: 600 11px var(--mono);
+  letter-spacing: 0.06em;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.8);
+  pointer-events: none;
+}
+.fv-osd-ust {
+  top: 8px;
+  flex-wrap: wrap;
+  justify-content: flex-start;
+}
+.fv-osd-ust > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 7px;
+  border-radius: 3px;
+  background: rgba(0, 0, 0, 0.55);
+}
+.fv-osd-alt {
+  bottom: 8px;
+}
+.fv-osd .is-dim {
+  color: #a9b6a6;
+}
+.fv-osd .is-warn {
+  color: #ffc857;
+}
+.fv-osd .is-bad {
+  color: #ff6b5b;
+}
+.fv-rec {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #ff3b30;
+  box-shadow: 0 0 6px #ff3b30;
+  animation: fv-rec 1.4s steps(2, jump-none) infinite;
+}
+.fv-rec.is-off {
+  background: #6b7280;
+  box-shadow: none;
+  animation: none;
+}
+@keyframes fv-rec {
+  50% {
+    opacity: 0.25;
+  }
+}
+.fv-gosterge {
+  display: grid;
+  gap: 1px;
+  padding: 5px 9px;
+  border-radius: 4px;
+  background: rgba(0, 0, 0, 0.55);
+}
+.fv-gosterge.is-sag {
+  text-align: right;
+}
+.fv-gosterge > small {
+  font-size: 10px;
+  color: #a9b6a6;
+}
+.fv-gosterge b {
+  font: 700 20px var(--mono);
+  letter-spacing: 0;
+  color: #fff;
+}
+.fv-gosterge b small {
+  font-size: 11px;
+  color: #c8d2c6;
+}
+.fv-vites {
+  display: flex;
+  gap: 3px;
+  padding: 4px;
+  border-radius: 4px;
+  background: rgba(0, 0, 0, 0.55);
+}
+.fv-vites span {
+  width: 24px;
+  padding: 3px 0;
+  border-radius: 3px;
+  text-align: center;
+  color: #7c877a;
+  font: 700 13px var(--mono);
+}
+.fv-vites span.is-aktif {
+  background: #f59e0b;
+  color: #111;
+}
+.fv-uyari {
+  position: absolute;
+  top: 40%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  max-width: calc(100% - 24px);
+  padding: 6px 14px;
+  border: 1px solid rgba(255, 90, 70, 0.7);
+  border-radius: 4px;
+  background: rgba(60, 0, 0, 0.75);
+  color: #ffd9d4;
+  font: 700 13px var(--mono);
+  letter-spacing: 0.06em;
+  text-align: center;
+}
+@media (prefers-reduced-motion: reduce) {
+  .fv-rec {
+    animation: none;
+  }
 }
 .viewport-msg {
   position: absolute;
@@ -1932,445 +2059,7 @@ button.loctag:hover {
   }
 }
 
-/* --- tam ekran sürüş: endüstriyel kumanda paneli (her temada karanlık) ------------------
-   Mat antrasit yüzey, çelik gri sınırlar, keskin köşeler; uyarılar sanayi sarısı ve acil kırmızı.
-   Bütün sayılar eş genişlikli yazı: değerler değişirken yazı zıplamaz. */
-.cockpit {
-  --ck-bg: #141619;
-  --ck-panel: rgba(20, 22, 25, 0.88);
-  --ck-line: rgba(255, 255, 255, 0.14);
-  --ck-text: #e5e7eb;
-  --ck-dim: #9ca3af;
-  --ck-amber: #f59e0b;
-  --ck-red: #dc2626;
-  --ck-green: #22c55e;
-  position: fixed;
-  inset: 0;
-  z-index: 900;
-  background: #0b0c0e;
-  color: var(--ck-text);
-  font-family: var(--sans);
-  overflow: hidden;
-  -webkit-user-select: none;
-  user-select: none;
-}
-.cockpit b,
-.cockpit small,
-.ck-led,
-.ck-tag {
-  font-variant-numeric: tabular-nums;
-}
-/* Telefon dikey tutulunca panel yan çevrilir (tarayıcı ekranı kendisi döndüremez). */
-.cockpit.is-rotated {
-  inset: auto;
-  top: 0;
-  left: 100vw;
-  width: 100vh;
-  width: 100dvh;
-  height: 100vw;
-  transform: rotate(90deg);
-  transform-origin: 0 0;
-}
-.ck-stage {
-  position: absolute;
-  inset: 0;
-}
-.ck-stage img,
-.ck-guides {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
-}
-.ck-guide-label {
-  font: 600 4.6px var(--mono);
-  letter-spacing: 0.04em;
-}
-.ck-msg {
-  position: absolute;
-  inset: 0;
-  display: grid;
-  place-content: center;
-  color: var(--ck-dim);
-  font: 500 15px var(--mono);
-  letter-spacing: 0.12em;
-}
-.ck-top {
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-height: 56px;
-  padding: 6px 12px 6px 6px;
-  background: var(--ck-panel);
-  border-bottom: 1px solid var(--ck-line);
-}
-.ck-grow {
-  flex: 1;
-}
-.ck-leds {
-  display: flex;
-  gap: 4px;
-}
-.ck-led {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  height: 28px;
-  padding: 0 9px;
-  border: 1px solid var(--ck-line);
-  border-radius: 2px;
-  background: #0b0c0e;
-  color: var(--ck-dim);
-  font: 600 11px var(--mono);
-  letter-spacing: 0.08em;
-  white-space: nowrap;
-}
-.ck-led > i {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: #374151;
-}
-.ck-led > b {
-  color: var(--ck-text);
-  font-weight: 500;
-}
-.ck-led.is-ok > i {
-  background: var(--ck-green);
-  box-shadow: 0 0 6px var(--ck-green);
-}
-.ck-led.is-warn > i {
-  background: var(--ck-amber);
-  box-shadow: 0 0 6px var(--ck-amber);
-}
-.ck-led.is-bad > i {
-  background: var(--ck-red);
-  box-shadow: 0 0 6px var(--ck-red);
-}
-.ck-tag {
-  height: 28px;
-  padding: 0 9px;
-  border: 1px solid var(--ck-line);
-  border-radius: 2px;
-  color: var(--ck-text);
-  font: 600 11px/26px var(--mono);
-  letter-spacing: 0.08em;
-  white-space: nowrap;
-}
-.ck-tag.is-dim {
-  color: var(--ck-dim);
-}
-.ck-btn {
-  display: inline-grid;
-  place-items: center;
-  min-width: 40px;
-  height: 40px;
-  padding: 0 10px;
-  border: 1px solid var(--ck-line);
-  border-radius: 3px;
-  background: #1c1f23;
-  color: var(--ck-text);
-  font: 600 14px var(--mono);
-  cursor: pointer;
-}
-.ck-btn:hover {
-  border-color: rgba(255, 255, 255, 0.3);
-}
-.ck-btn:focus-visible,
-.ck-menu button:focus-visible,
-.ck-estop:focus-visible {
-  outline: 2px solid var(--ck-amber);
-  outline-offset: 2px;
-}
-.ck-view {
-  min-width: 52px;
-  letter-spacing: 0.08em;
-}
-.ck-menu-wrap {
-  position: relative;
-}
-.ck-menu {
-  position: absolute;
-  top: calc(100% + 6px);
-  right: 0;
-  display: grid;
-  min-width: 250px;
-  border: 1px solid var(--ck-line);
-  border-radius: 3px;
-  background: #1c1f23;
-  z-index: 2;
-}
-.ck-menu button {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 12px;
-  padding: 12px 14px;
-  border: 0;
-  border-bottom: 1px solid var(--ck-line);
-  background: none;
-  color: var(--ck-text);
-  font: 14px var(--sans);
-  text-align: left;
-  cursor: pointer;
-}
-.ck-menu button:last-child {
-  border-bottom: 0;
-}
-.ck-menu b {
-  color: var(--ck-amber);
-  font: 600 11px var(--mono);
-}
-.ck-menu kbd {
-  color: var(--ck-dim);
-  font: 11px var(--mono);
-}
-
-/* Mantar acil stop: sarı-siyah şeritli taban üstünde kırmızı mantar */
-.ck-estop {
-  position: relative;
-  flex: none;
-  width: 64px;
-  height: 64px;
-  margin: -2px 4px -10px 0;
-  border: 0;
-  border-radius: 50%;
-  background: repeating-linear-gradient(45deg, #facc15 0 7px, #111 7px 14px);
-  cursor: pointer;
-  z-index: 1;
-}
-.ck-estop > span {
-  position: absolute;
-  inset: 7px;
-  display: grid;
-  place-items: center;
-  border-radius: 50%;
-  background: radial-gradient(circle at 38% 32%, #f87171, #dc2626 45%, #7f1d1d);
-  box-shadow:
-    0 3px 0 #450a0a,
-    0 6px 14px rgba(0, 0, 0, 0.6);
-  color: #fff;
-  font: 800 12px var(--mono);
-  letter-spacing: 0.08em;
-}
-.ck-estop:active > span {
-  transform: translateY(2px);
-  box-shadow: 0 1px 0 #450a0a;
-}
-.ck-estop-banner {
-  position: absolute;
-  top: 72px;
-  left: 50%;
-  transform: translateX(-50%);
-  display: grid;
-  grid-template-columns: auto auto auto;
-  align-items: center;
-  gap: 4px 14px;
-  padding: 12px 16px;
-  border: 2px solid var(--ck-red);
-  border-radius: 3px;
-  background: rgba(69, 10, 10, 0.92);
-}
-.ck-estop-banner b {
-  color: #fecaca;
-  font: 800 18px var(--mono);
-  letter-spacing: 0.1em;
-}
-.ck-estop-banner span {
-  color: #fecaca;
-  font-size: 13px;
-}
-.ck-estop-banner button {
-  height: 36px;
-  padding: 0 16px;
-  border: 1px solid #fecaca;
-  border-radius: 3px;
-  background: none;
-  color: #fff;
-  font: 600 14px var(--sans);
-  cursor: pointer;
-}
-.ck-estop-banner small {
-  grid-column: 1 / -1;
-  color: #fca5a5;
-  font-size: 12px;
-}
-/* Sol üst: çevre (LiDAR) */
-.ck-radar {
-  position: absolute;
-  top: 68px;
-  left: 12px;
-  width: clamp(170px, 19vw, 260px);
-  padding: 6px;
-  border: 1px solid var(--ck-line);
-  border-radius: 3px;
-  background: var(--ck-panel);
-}
-.ck-radar canvas {
-  display: block;
-  width: 100%;
-  aspect-ratio: 1;
-}
-.ck-radar span {
-  display: block;
-  margin-top: 5px;
-  color: var(--ck-dim);
-  font: 600 10px var(--mono);
-  letter-spacing: 0.1em;
-}
-
-/* Sağ üst: hız ve tork */
-.ck-tele {
-  position: absolute;
-  top: 68px;
-  right: 12px;
-  display: grid;
-  gap: 6px;
-  width: 168px;
-  padding: 10px 12px;
-  border: 1px solid var(--ck-line);
-  border-radius: 3px;
-  background: var(--ck-panel);
-}
-.ck-tele-v b {
-  font: 500 38px/1 var(--mono);
-}
-.ck-tele-v small {
-  margin-left: 4px;
-  color: var(--ck-dim);
-  font: 12px var(--mono);
-}
-.ck-tele-w {
-  color: var(--ck-dim);
-  font: 13px var(--mono);
-}
-.ck-torques {
-  display: flex;
-  justify-content: space-around;
-  margin-top: 4px;
-}
-.ck-torque {
-  display: grid;
-  justify-items: center;
-  gap: 3px;
-  color: var(--ck-dim);
-  font: 11px var(--mono);
-}
-.ck-torque span {
-  color: var(--ck-text);
-  font-weight: 600;
-}
-.ck-torque-track {
-  position: relative;
-  width: 18px;
-  height: 96px;
-  border: 1px solid var(--ck-line);
-  background: repeating-linear-gradient(to top, #1f2328 0 7px, #0b0c0e 7px 8px);
-}
-.ck-torque-track > b {
-  position: absolute;
-  left: 2px;
-  right: 2px;
-  background: var(--ck-green);
-}
-.ck-torque-track > b.is-over {
-  background: var(--ck-amber);
-}
-.ck-torque-limit {
-  position: absolute;
-  left: -4px;
-  right: -4px;
-  height: 2px;
-  margin-bottom: -1px;
-  background: var(--ck-red);
-}
-.ck-torque-zero {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 50%;
-  height: 1px;
-  background: rgba(255, 255, 255, 0.35);
-}
-.ck-amps {
-  color: #fbbf24;
-}
-.ck-tele-note {
-  color: #6b7280;
-  font: 10px var(--mono);
-}
-
-/* Alt orta: yakınlık yayları */
-.ck-prox {
-  position: absolute;
-  left: 50%;
-  bottom: 10px;
-  width: 200px;
-  transform: translateX(-50%);
-  pointer-events: none;
-}
-.ck-prox svg {
-  display: block;
-  width: 100%;
-  overflow: visible;
-}
-.ck-prox-arc {
-  fill: none;
-  stroke: rgba(255, 255, 255, 0.22);
-  stroke-width: 8;
-}
-.ck-prox-arc.is-inner {
-  stroke-width: 4;
-  opacity: 0.6;
-}
-.ck-prox .is-slow .ck-prox-arc {
-  stroke: var(--ck-amber);
-}
-.ck-prox .is-stop .ck-prox-arc {
-  stroke: var(--ck-red);
-  animation: ck-blink 0.6s steps(2, start) infinite;
-}
-.ck-prox-label {
-  fill: #fff;
-  font: 600 12px var(--mono);
-  paint-order: stroke;
-  stroke: #000;
-  stroke-width: 3px;
-}
-.ck-prox-body {
-  fill: #1c1f23;
-  stroke: rgba(255, 255, 255, 0.6);
-  stroke-width: 1.5;
-}
-.ck-prox-nose {
-  fill: none;
-  stroke: var(--ck-amber);
-  stroke-width: 2;
-}
-.ck-prox-off {
-  display: block;
-  margin-top: 2px;
-  color: var(--ck-amber);
-  font: 600 11px var(--mono);
-  text-align: center;
-}
-@keyframes ck-blink {
-  to {
-    visibility: hidden;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .ck-prox .is-stop .ck-prox-arc {
-    animation: none;
-  }
-}
-
-/* Hız kademeleri (sürüş sayfası ve tam ekran) */
+/* Hız kademeleri (sürüş sayfası) */
 .speed-steps {
   display: inline-grid;
   grid-auto-flow: column;
@@ -2408,28 +2097,6 @@ button.loctag:hover {
 .speed-steps button b {
   font-size: 15px;
   letter-spacing: 0.02em;
-}
-.speed-steps.is-dark {
-  gap: 2px;
-  padding: 2px;
-  border-color: rgba(255, 255, 255, 0.14);
-  border-radius: 3px;
-  background: #0b0c0e;
-}
-.speed-steps.is-dark button {
-  min-width: 64px;
-  padding: 4px 8px 3px;
-  border-radius: 2px;
-  color: #9ca3af;
-}
-.speed-steps.is-dark button b {
-  font: 600 12px var(--mono);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-}
-.speed-steps.is-dark button[aria-checked="true"] {
-  background: #f59e0b;
-  color: #111;
 }
 
 /* Kamera altındaki gösterge paneli */
@@ -2545,202 +2212,7 @@ button.loctag:hover {
 .dash-go {
   min-height: 44px;
 }
-.viewport-badge {
-  position: absolute;
-  top: 10px;
-  left: 10px;
-}
 
-/* Dokunmatik kollar: sol dikey yön kolu, sağ yatay dönüş kolu (yaylı, N'ye döner) */
-.touch-drive {
-  position: absolute;
-  inset: auto 0 0 0;
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-end;
-  padding: 0 16px calc(14px + env(safe-area-inset-bottom));
-  pointer-events: none;
-}
-.touch-drive.is-disabled {
-  opacity: 0.35;
-}
-.lever {
-  position: relative;
-  pointer-events: auto;
-  touch-action: none;
-  border: 1px solid rgba(255, 255, 255, 0.18);
-  border-radius: 4px;
-  background:
-    linear-gradient(rgba(255, 255, 255, 0.06), rgba(255, 255, 255, 0.06)) center / 6px 100% no-repeat,
-    rgba(20, 22, 25, 0.86);
-}
-.lever-h {
-  background:
-    linear-gradient(rgba(255, 255, 255, 0.06), rgba(255, 255, 255, 0.06)) center / 100% 6px no-repeat,
-    rgba(20, 22, 25, 0.86);
-}
-.lever.is-held {
-  border-color: var(--ck-amber, #f59e0b);
-}
-.lever-v {
-  width: 96px;
-  height: min(46vh, 320px);
-}
-.lever-h {
-  width: min(40vw, 340px);
-  height: 96px;
-}
-.lever-knob {
-  position: absolute;
-  width: 76px;
-  height: 60px;
-  border: 1px solid #000;
-  border-radius: 3px;
-  background:
-    repeating-linear-gradient(to bottom, rgba(0, 0, 0, 0.35) 0 2px, transparent 2px 6px) center / 70% 60% no-repeat,
-    linear-gradient(#6b7280, #374151);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.35),
-    0 4px 10px rgba(0, 0, 0, 0.6);
-}
-.lever-v .lever-knob {
-  left: 50%;
-  transform: translate(-50%, -50%);
-}
-.lever-h .lever-knob {
-  top: 50%;
-  width: 60px;
-  height: 76px;
-  transform: translate(-50%, -50%);
-  background:
-    repeating-linear-gradient(to right, rgba(0, 0, 0, 0.35) 0 2px, transparent 2px 6px) center / 60% 70% no-repeat,
-    linear-gradient(90deg, #6b7280, #374151);
-}
-.lever.is-held .lever-knob {
-  border-color: var(--ck-amber, #f59e0b);
-}
-.lever-mark,
-.lever-n {
-  position: absolute;
-  color: #9ca3af;
-  font: 600 10px var(--mono);
-  letter-spacing: 0.08em;
-  pointer-events: none;
-}
-.lever-n {
-  color: var(--ck-amber, #f59e0b);
-  font-size: 12px;
-}
-.lever-v .lever-n {
-  left: 6px;
-  top: 50%;
-  transform: translateY(-50%);
-}
-.lever-h .lever-n {
-  top: 6px;
-  left: 50%;
-  transform: translateX(-50%);
-}
-.lever-top {
-  top: 8px;
-  left: 50%;
-  transform: translateX(-50%);
-  white-space: nowrap;
-}
-.lever-bottom {
-  bottom: 8px;
-  left: 50%;
-  transform: translateX(-50%);
-  white-space: nowrap;
-}
-.lever-left {
-  left: 10px;
-  bottom: 8px;
-}
-.lever-right {
-  right: 10px;
-  bottom: 8px;
-}
-
-/* Kollar açıkken orta alt ve köşeler kollara yer açar */
-.cockpit.has-touch .ck-prox {
-  bottom: 8px;
-  width: 170px;
-}
-
-/* Telefon ve küçük ekranlar (yatay ya da yan çevrilmiş) */
-@media (max-height: 520px), (max-width: 520px) {
-  .ck-top {
-    gap: 6px;
-    min-height: 48px;
-    padding: 4px 8px 4px 4px;
-  }
-  .ck-estop {
-    width: 52px;
-    height: 52px;
-    margin-bottom: -8px;
-  }
-  .ck-tag,
-  .ck-led:not(:first-child) {
-    display: none;
-  }
-  .speed-steps.is-dark button {
-    min-width: 0;
-    padding: 3px 7px;
-  }
-  .speed-steps.is-dark button small {
-    display: none;
-  }
-  .ck-btn {
-    min-width: 36px;
-    height: 36px;
-  }
-  .ck-radar {
-    top: 58px;
-    width: 120px;
-  }
-  .ck-tele {
-    top: 58px;
-    width: 132px;
-    padding: 6px 8px;
-  }
-  .ck-tele-v b {
-    font-size: 26px;
-  }
-  .ck-torque-track {
-    height: 56px;
-  }
-  .ck-tele-note {
-    display: none;
-  }
-  .lever-v {
-    width: 84px;
-    height: min(58vh, 260px);
-  }
-  .lever-h {
-    width: min(34vw, 260px);
-    height: 84px;
-  }
-  .cockpit.has-touch .ck-radar {
-    display: none;
-  }
-  .cockpit.has-touch .ck-prox {
-    width: 140px;
-  }
-  .ck-estop-banner {
-    top: 56px;
-  }
-}
-/* Yan çevrilmiş dikey telefonda "yükseklik" ekranın genişliğidir */
-.cockpit.is-rotated .lever-v {
-  height: min(58vw, 260px);
-}
-.cockpit.is-rotated .lever-h {
-  width: min(34vh, 260px);
-}
-.cockpit.is-rotated .ck-radar {
-  display: none;
-}
 @media (max-width: 1100px) {
   .dash {
     grid-template-columns: auto minmax(0, 1fr);

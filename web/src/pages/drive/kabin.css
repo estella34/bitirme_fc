@@ -61,12 +61,6 @@
   height: 100%;
   object-fit: cover;
 }
-.kb-oncam .ck-guides {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-}
 .kb-sinyal {
   position: absolute;
   inset: 0;

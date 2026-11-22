@@ -9,15 +9,13 @@ export function SpeedSteps({
   value,
   onChange,
   maxSpeed,
-  dark,
 }: {
   value: number;
   onChange: (v: number) => void;
   maxSpeed: number;
-  dark?: boolean;
 }) {
   return (
-    <div className={`speed-steps${dark ? " is-dark" : ""}`} role="radiogroup" aria-label="Hız kipi">
+    <div className="speed-steps" role="radiogroup" aria-label="Hız kipi">
       {SPEED_MODES.map((m) => (
         <button
           key={m.label}

@@ -6,9 +6,8 @@ import { attempt, useStore } from "../store";
 import { Teleop, type PadInfo } from "../teleop";
 import type { CameraInfo, MissionKind, TeleopState } from "../types";
 import { Badge, Button, Card, Field, NumberInput, Select, Switch, Tabs, useInterval } from "../ui";
-import { Cockpit, Guides, type CamMount } from "./drive/Cockpit";
 import { DriveDash } from "./drive/DriveDash";
-import { Kabin } from "./drive/Kabin";
+import { KIP_AD, Kabin, KabinYol, ONCAM } from "./drive/Kabin";
 import { SPEED_MODES, readScale, writeScale } from "./drive/prefs";
 import { SurroundView } from "./drive/SurroundView";
 import { SAFETY_DEFAULT, type SafetyCfg } from "./drive/surroundings";
@@ -25,11 +24,9 @@ export function DrivePage() {
   const [scale, setScale] = useState(readScale);
   const [safety, setSafety] = useState<SafetyCfg>(SAFETY_DEFAULT);
   const [lidar, setLidar] = useState({ x: 0.25, y: 0 });
-  const [cam, setCam] = useState<CamMount>({ x: 0.3, y: 0, z: 0.2, pitch: 0 });
   const scan = useRef<number[]>([]);
-  // Tam ekran sürüş: kabin (varsayılan) ya da endüstriyel panel. Yalnız düğmeyle açılır;
-  // sürmeye başlamak (gaz) tam ekrana geçirmez.
-  const [fullView, setFullView] = useState<null | "kabin" | "panel">(null);
+  // Tam ekran sürüş kabini. Yalnız düğmeyle açılır; sürmeye başlamak (gaz) tam ekrana geçirmez.
+  const [fullView, setFullView] = useState(false);
 
   useEffect(() => {
     teleop.onState = (s) => {
@@ -50,8 +47,6 @@ export function DrivePage() {
         setSafety({ ...SAFETY_DEFAULT, ...(b.values.safety as Partial<SafetyCfg>) });
         const l = b.values.lidar as { x_m?: number; y_m?: number } | undefined;
         if (l) setLidar({ x: l.x_m ?? 0.25, y: l.y_m ?? 0 });
-        const d = b.values.depth as { x_m?: number; y_m?: number; z_m?: number; pitch_deg?: number } | undefined;
-        if (d) setCam({ x: d.x_m ?? 0.3, y: d.y_m ?? 0, z: d.z_m ?? 0.2, pitch: d.pitch_deg ?? 0 });
       })
       .catch(() => {});
     return () => teleop.stop();
@@ -81,7 +76,7 @@ export function DrivePage() {
   const mode = state?.mode ?? "offline";
   const busyElsewhere = !!state?.holder && !state.control;
 
-  const openCockpit = () => setFullView("kabin");
+  const openCockpit = () => setFullView(true);
   const changeScale = (v: number) => {
     setScale(v);
     writeScale(v);
@@ -121,7 +116,7 @@ export function DrivePage() {
         </div>
       </header>
 
-      {fullView === "kabin" && (
+      {fullView && (
         <Kabin
           state={state}
           link={link}
@@ -130,29 +125,21 @@ export function DrivePage() {
           canDrive={canDrive}
           scale={scale}
           onScale={changeScale}
-          onPanel={() => setFullView("panel")}
-          onClose={() => setFullView(null)}
-        />
-      )}
-      {fullView === "panel" && (
-        <Cockpit
-          state={state}
-          link={link}
-          scan={scan}
-          safety={safety}
-          lidar={lidar}
-          cam={cam}
-          teleop={teleop}
-          canDrive={canDrive}
-          scale={scale}
-          onScale={changeScale}
-          onClose={() => setFullView(null)}
+          onClose={() => setFullView(false)}
         />
       )}
 
       <div className="drive-layout">
         <div className="drive-main">
-          <FrontView hasDepth={!!state?.depth && !fullView} state={state} safety={safety} cam={cam} />
+          <FrontView
+            hasDepth={!!state?.depth && !fullView}
+            state={state}
+            safety={safety}
+            teleop={teleop}
+            link={link}
+            scale={scale}
+            canDrive={canDrive}
+          />
           <CameraStrip />
           <DriveDash state={state} scale={scale} onScale={changeScale} pad={pad} canDrive={canDrive} onOpen={openCockpit} />
         </div>
@@ -184,19 +171,54 @@ function SafetyBadge({ state }: { state: TeleopState | null }) {
   return <Badge tone="ok">Yol açık</Badge>;
 }
 
+/** Hız kademesinin adı (kabin ekranındakiyle aynı). */
+function kipAdi(scale: number): string {
+  const i = SPEED_MODES.findIndex((m) => Math.abs(m.scale - scale) < 1e-6);
+  return KIP_AD[i < 0 ? 1 : i];
+}
+
+const ENGEL: Record<string, string> = {
+  off: "KORUMA KAPALI",
+  stop: "ENGEL · DUR",
+  slow: "ENGEL · YAVAŞ",
+  blind: "ARKA GÖRÜLMÜYOR",
+};
+
+/**
+ * Ön görüş: kabinin ön camındaki görünümün aynısı (renkli yol çizgileri, mesafe metreleri,
+ * ekran yazıları). Görüntü türü kabinle ve robottaki kolun L2'siyle ortaktır; izleyici
+ * rolü sunucudakini değiştiremediği için yalnız kendi ekranında değiştirir.
+ */
 function FrontView({
   hasDepth,
   state,
   safety,
-  cam,
+  teleop,
+  link,
+  scale,
+  canDrive,
 }: {
   hasDepth: boolean;
   state: TeleopState | null;
   safety: SafetyCfg;
-  cam: CamMount;
+  teleop: Teleop;
+  link: { ok: boolean; error?: string };
+  scale: number;
+  canDrive: boolean;
 }) {
-  const [view, setView] = useState<"color" | "depth">("color");
-  const { src, lost } = useFrontFrame(view, hasDepth);
+  const [yerel, setYerel] = useState<"color" | "depth">("color");
+  const view = canDrive ? (state?.front_view === "depth" ? "depth" : "color") : yerel;
+  const setView = (v: "color" | "depth") => (canDrive ? teleop.setView(v) : setYerel(v));
+  const { src, lost, fps } = useFrontFrame(view, hasDepth);
+  const goruntu = hasDepth && !!src && !lost;
+  const mode = state?.mode ?? "offline";
+  const estop = mode === "estop";
+  const yon = state?.gear ?? 1;
+  const v = state?.v ?? 0;
+  const w = state?.w ?? 0;
+  const level = state?.safety?.level;
+  const lat = teleop.latencyMs;
+  const kaynak = state?.source === "kol" ? "ROBOTTAKİ KOL" : state?.source === "web" ? "ARAYÜZ" : "—";
   return (
     <Card
       className="front-card"
@@ -213,25 +235,61 @@ function FrontView({
         />
       }
     >
-      <div className="viewport">
-        {hasDepth && src && !lost ? (
+      <div className="viewport is-oncam" style={{ aspectRatio: `${ONCAM.w} / ${ONCAM.h}` }}>
+        {goruntu ? (
           <>
-            <img src={src} alt="Robotun önündeki kameranın görüntüsü" />
-            <Guides state={state} safety={safety} cam={cam} view={view} />
-            <div className="viewport-badge">
-              <SafetyBadge state={state} />
-            </div>
+            <img src={src} alt={view === "depth" ? "Robotun önü, derinlik görüntüsü" : "Robotun önü, renkli kamera"} />
+            <KabinYol state={state} safety={safety} yon={yon} kol={{ x: 0, y: 0 }} durdu={estop} wdenBuk />
           </>
-        ) : hasDepth ? (
-          <p className="viewport-msg">
-            {src ? "Görüntü kesildi, yeniden bağlanıyor…" : "Görüntü bekleniyor…"}
-          </p>
         ) : (
           <p className="viewport-msg">
-            Derinlik kamerasından görüntü yok.
-            <small>RealSense takılı mı? Cihazlar sayfasına bakın.</small>
+            {!hasDepth ? "Derinlik kamerasından görüntü yok." : src ? "Görüntü kesildi, yeniden bağlanıyor…" : "Görüntü bekleniyor…"}
+            {!hasDepth && <small>RealSense takılı mı? Cihazlar sayfasına bakın.</small>}
           </p>
         )}
+        <div className="fv-osd fv-osd-ust">
+          <span>
+            <i className={goruntu ? "fv-rec" : "fv-rec is-off"} />
+            {view === "depth" ? "DERİNLİK" : "ÖN KAMERA"} · {goruntu ? `${fps || "…"} FPS` : "YOK"}
+          </span>
+          <span className={estop ? "is-bad" : undefined}>{MODE[mode].toLocaleUpperCase("tr")}</span>
+          <span className="is-dim">KUMANDA: {kaynak}</span>
+          <span className={!link.ok ? "is-bad" : lat != null && lat > 250 ? "is-warn" : undefined}>
+            LINK {link.ok ? (lat != null ? `${lat} ms` : "—") : "YOK"}
+          </span>
+        </div>
+        {state?.drive_fault && !estop && <div className="fv-uyari">SÜRÜCÜ ARIZASI · MOTORLAR DURDURULDU</div>}
+        {estop && (
+          <div className="fv-uyari" role="alert">
+            ACİL DURUŞ{state?.estop_reason ? ` · ${state.estop_reason}` : ""}
+          </div>
+        )}
+        <div className="fv-osd fv-osd-alt">
+          <div className="fv-gosterge">
+            <small>HIZ</small>
+            <b>
+              {fmtNum(Math.abs(v), 2)} <small>m/s{v < -0.01 ? " GERİ" : ""}</small>
+            </b>
+            <small>KİP: {kipAdi(scale)}</small>
+          </div>
+          <div className="fv-vites" aria-label={`Yön: ${yon < 0 ? "geri" : yon > 0 ? "ileri" : "boş"}`}>
+            {[-1, 0, 1].map((g) => (
+              <span key={g} className={g === yon ? "is-aktif" : undefined}>
+                {g < 0 ? "G" : g > 0 ? "İ" : "N"}
+              </span>
+            ))}
+          </div>
+          <div className="fv-gosterge is-sag">
+            <small>DÖNÜŞ</small>
+            <b>
+              {w >= 0 ? "+" : "−"}
+              {fmtNum(Math.abs((w * 180) / Math.PI), 0)} <small>°/s</small>
+            </b>
+            <small className={level === "stop" ? "is-bad" : level === "slow" || level === "blind" ? "is-warn" : undefined}>
+              {!state?.lidar ? "LiDAR VERİSİ YOK" : ENGEL[level ?? "off"] ?? "YOL AÇIK"}
+            </small>
+          </div>
+        </div>
       </div>
     </Card>
   );
