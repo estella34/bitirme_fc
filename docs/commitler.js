@@ -1,6 +1,22 @@
 // Bu dosya araclar/commitleri_guncelle.py tarafından üretilir; elle düzenlemeyin.
 window.DEPOGOZ_COMMITLER = [
   {
+    "kisa": "71ba1b9",
+    "hash": "71ba1b965cd3be73259e7190a7220b8f05b5db94",
+    "yazar": "estella34",
+    "tarih": "2026-11-22T16:31:58+03:00",
+    "mesaj": "docs: depogoz.fc modemde tanımlandı",
+    "dosya": 1
+  },
+  {
+    "kisa": "7458fa8",
+    "hash": "7458fa888a4ec3d10d9e62c3448a1a0632679ce3",
+    "yazar": "estella34",
+    "tarih": "2026-11-22T16:31:26+03:00",
+    "mesaj": "docs: commit listesi güncellendi",
+    "dosya": 1
+  },
+  {
     "kisa": "61e8eba",
     "hash": "61e8ebaed63eb31f56928bc01b3894a2d8bf07b9",
     "yazar": "estella34",
