@@ -205,7 +205,7 @@ Kit kameraları saat sinyalini HAT'ten alır; Pi'ye doğrudan takılınca sensö
 22 Kasım'da denenen düzen:
 
 - HAT'in **MIPI_TX0** çıkışı → Pi 4'ün CAMERA girişi; kameralar HAT'in **RX** girişlerine.
-- HAT'in altındaki 2 × 3 dişi yuva Pi'nin GPIO başlığının **1–6. pinlerine** oturur (SD kart ucundaki köşe: 3,3 V, +5 V, +5 V, I2C, GND); HAT'in gücü oradan gelir. Type-C girişine güç vermek gerekmedi. Bu pinler dolu olduğu için Pi'yi USB-C'den besleyin.
+- HAT'in altındaki 2 × 3 dişi yuva Pi'nin GPIO başlığının **1–6. pinlerine** oturur (SD kart ucundaki köşe: 3,3 V, +5 V, +5 V, I2C, GND); HAT'in gücü oradan gelir. Type-C girişine güç vermek gerekmedi. Bu pinler dolu olduğu için Pi iki yoldan beslenir: Pi'nin kendi USB-C'si ya da **HAT'in USB-C'si** (HAT'e verilen 5 V yuva üzerinden Pi'nin 5 V hattına geçiyor ve Pi açılıyor; 22 Kasım'da adaptörle denendi). İkincisinde Pi'nin giriş koruması atlanır: 5,1 V, en çok 5,25 V; iki kaynağı aynı anda takmayın.
 - `config.txt` §2'deki gibi (`dtoverlay=imx519`). Açılışta HAT dördü-bir-arada kipindedir: tek karede dört kamera, her biri 2328×1748.
 - Ajan `--hat-kanal N` ile açılışta yalnız RXN'yi etkinleştirir; kare o kameranın tam çözünürlüğüdür (4656×3496). Ölçülen: tam kare ~1,35 sn, önizleme ~0,07 sn (Pi 4, dizüstünden).
 - Elle kanal seçimi (Arducam): `i2cset -y 10 0x24 0x24 0x22` (RX2). `0x02/0x12/0x22/0x32` = RX0..RX3, `0x00` = dördü bir arada.
