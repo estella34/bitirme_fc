@@ -5,6 +5,18 @@
 
 **Tek cümleyle:** Girişli yeni arayüz, robot denetim katmanı (sürüş, engel koruması, görevler), simülasyon, Pi kamera ajanı ve sürüş kartı firmware'i yazıldı ve simülasyonda uçtan uca doğrulandı; **gerçek donanımda hiçbir şey denenmedi** ve sıradaki iş budur.
 
+## Ek 5 (22 Kasım, Ömerhan): kit kameraları Pi 4 + CamArray HAT ile çalıştı
+
+Dal `ozellik/pi-hat-kanal` (GitHub'a itilmedi; `main`'e almadan önce sorun).
+
+- **Kit kameraları HAT'siz çalışmıyor, kesinleşti (S-006).** Kart UC-873 Rev.D; Arducam şemasına göre sensörün 24 MHz saati 3 pedli bir 0 Ω direnç yerinden seçiliyor (R3: karttaki osilatör, R4: kablonun 18. bacağı = HAT'ten gelen saat). Kit kartlarında direnç R4'te. Pi 3'te I2C taraması: 0x0c (odak) ve 0x50 (EEPROM) cevap veriyor, 0x1a (sensör) saat olmadığı için vermiyor. Yazılımla çözümü yok; direnci R3'e taşımak (lehim) ya da HAT kullanmak gerekiyor. Ekip lehim yapmamaya ve şimdilik HAT kullanmaya karar verdi.
+- **Düzen (deneysel):** CamArray HAT → **Raspberry Pi 4 Model B (2 GB)**, 3 kamera RX0–RX2'de, yalnız **RX2** kullanılıyor (tek kamera). Pi 4'te aynı SD kart (Raspberry Pi OS 2026-10-06, 64 bit, trixie), `camera_auto_detect=0` + `dtoverlay=imx519`. HAT gücünü Pi'nin GPIO başlığının 35–40. pinlerinden alıyor; HAT'in Type-C girişine güç verilmedi, gerek olmadı.
+- **Ajan:** `DEPOGOZ_HAT_CHANNEL` (0..3) eklendi; açılışta HAT'i tek kanal kipine alır (`i2c-10`, 0x24, yazmaç 0x24 = `(kanal<<4)|0x02`). i2c-tools ve sudo gerekmez (kullanıcı `i2c` grubunda). Kurulum: `sudo ./kur.sh cam1 --hat-kanal 2`. `kur.sh` paketler kuruluysa artık internet aramıyor.
+- **Doğrulanan (gerçek donanım):** servis açılışta kendiliğinden RX2'yi seçip başlıyor (güç kesip verilerek denendi); dizüstünden (Orin'in yaptığı gibi) 16 MP kare **~1,35 sn**, önizleme ~0,07 sn; UDP 45454 duyurusu dizüstünde alındı. Voltaj düşüşü yok, ~50 °C.
+- **Dikkat:** HAT'te **boş bir kanal seçilip kamera başlatılırsa** çekim zaman aşımına düşüyor ve HAT ondan sonra hiçbir kanaldan (dörtlü kip dahil) kare vermiyor; **yalnız gücü kesip vermek** düzeltiyor. Boş kanal seçmeyin.
+- **Odak çalışmıyor:** stok `imx519.json`'da `rpi.af` yok; libcamera `AfMode`/`LensPosition`'ı listeliyor ama merceği sürmüyor (0–32 taraması netliği değiştirmedi). Ajan artık bunu kare üst verisinde `AfState` olmamasından anlıyor ve "Odak denetimi yok" uyarısı veriyor. Çözüm adayı: `rpi.af` bölümlü kendi ayar dosyası ya da Arducam paketleri. Kod okuma oranı bundan etkilenir.
+- **Doğrulanmadı:** Pi'nin modem üzerinden Orin'e bağlanması (Pi dizüstüne ICS ile bağlıydı, `192.168.137.214`); Orin'in duyuruyu alıp `cam1`'i bulması; Orin'de kod okuma.
+
 ## Ek 4 (21 Kasım): kabin görünümü, tek çubuklu kol, ilk Pi kamera denemesi
 
 **Kabin görünümü** (dal `ozellik/kabin-surus`, 22 Kasım'da kullanıcının isteğiyle `main`'e alındı):
@@ -208,7 +220,7 @@ Eski "Demo taramayı başlat" kaldırıldı; yerine simülasyon kipi ve **Genel 
 - Koridor taraması gerçek (açık çerçeveli) rafta denenmedi; simülasyonda raflar dolu gövdedir.
 - Arayüz Jetson'daki tarayıcıda ve gerçek kameralarla denenmedi.
 - Kabin görünümüyle gerçek robot sürülmedi; tek çubuklu kol robotta denenmedi (Ek 4).
-- Pi'de IMX519 görüntü yongası I2C'den cevap vermiyor; kamera ajanı Pi'ye kurulmadı (Ek 4).
+- Kit kameraları Pi'ye doğrudan bağlanınca çalışmıyor (saat HAT'ten geliyor); Pi 4 + HAT ile RX2'den görüntü alındı ve ajan kuruldu, ama Orin'e modem üzerinden bağlanması ve otomatik odak denenmedi / çalışmıyor (Ek 5).
 - Gerçek robotta konum **açık çevrim tahmindir** (enkoder yok): dijital ikizdeki robot simgesi kayar; operatör "Konumu ayarla" ile düzeltir. Tam tur gerçek robotta bilerek kapalıdır.
 
 ## Kalan işler (sırayla)

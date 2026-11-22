@@ -6,6 +6,8 @@
 #   sudo ./kur.sh cam2 --key GIZLI     # Jetson'la paylaşılan anahtarı da ayarla
 #   sudo ./kur.sh cam3 --overlay       # config.txt'ye IMX519 satırlarını da ekle (yeniden başlatma ister)
 #   sudo ./kur.sh cam4 --hostname      # bilgisayar adını depogoz-cam4 yap
+#   sudo ./kur.sh cam1 --hat-kanal 2   # kamera CamArray HAT'in RX2 girişinde (B0388 kiti)
+#                                      # (--hat-yok: HAT ayarını kaldırır)
 #
 # Ne yapar:
 #   1. python3-picamera2 paketini kurar
@@ -18,16 +20,21 @@
 
 set -euo pipefail
 
-usage() { sed -n '2,17p' "$0"; exit "${1:-0}"; }
+usage() { sed -n '2,19p' "$0"; exit "${1:-0}"; }
 
 CAM_ID=""
 KEY=""
+HAT=""
 OVERLAY=0
 SET_HOSTNAME=0
 while [[ $# -gt 0 ]]; do
     case "$1" in
         cam[0-9]*) CAM_ID="$1" ;;
         --key) KEY="${2:?--key bir değer ister}"; shift ;;
+        --hat-kanal)
+            HAT="${2:?--hat-kanal 0..3 ister}"; shift
+            [[ "$HAT" =~ ^[0-3]$ ]] || { echo "--hat-kanal 0, 1, 2 ya da 3 olmalı" >&2; exit 1; } ;;
+        --hat-yok) HAT="-" ;;
         --overlay) OVERLAY=1 ;;
         --hostname) SET_HOSTNAME=1 ;;
         -h|--help) usage ;;
@@ -44,9 +51,13 @@ RUN_USER="${SUDO_USER:-pi}"
 id "$RUN_USER" >/dev/null 2>&1 || { echo "Kullanıcı bulunamadı: $RUN_USER (sudo ile kendi kullanıcınızdan çalıştırın)" >&2; exit 1; }
 log() { printf '\n\033[1;32m==> %s\033[0m\n' "$*"; }
 
-log "Paketler kuruluyor (python3-picamera2)"
-apt-get update
-DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends python3-picamera2 python3-pil
+if python3 -c "import picamera2, PIL" 2>/dev/null; then
+    log "Paketler zaten kurulu (python3-picamera2, python3-pil)"
+else
+    log "Paketler kuruluyor (python3-picamera2)"
+    apt-get update
+    DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends python3-picamera2 python3-pil
+fi
 
 log "Ajan /opt/depogoz-cam altına kopyalanıyor"
 install -D -m 755 "$HERE/depogoz_cam.py" /opt/depogoz-cam/depogoz_cam.py
@@ -64,10 +75,15 @@ set_conf() {  # set_conf ANAHTAR DEĞER: satır varsa değiştir, yoksa ekle (de
 set_conf DEPOGOZ_CAM_ID "$CAM_ID"
 [[ -n "$KEY" ]] && set_conf DEPOGOZ_KEY "$KEY"
 grep -q "^DEPOGOZ_PORT=" "$CONF" || echo "DEPOGOZ_PORT=8080" >> "$CONF"
+if [[ "$HAT" == "-" ]]; then
+    set_conf DEPOGOZ_HAT_CHANNEL ""
+elif [[ -n "$HAT" ]]; then
+    set_conf DEPOGOZ_HAT_CHANNEL "$HAT"
+fi
 
 log "Servis kuruluyor (kullanıcı: $RUN_USER)"
 sed "s/^User=.*/User=$RUN_USER/" "$HERE/depogoz-cam.service" > /etc/systemd/system/depogoz-cam.service
-usermod -aG video "$RUN_USER"
+usermod -aG video,i2c "$RUN_USER"
 systemctl daemon-reload
 systemctl enable depogoz-cam
 

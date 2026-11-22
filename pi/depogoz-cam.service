@@ -12,7 +12,7 @@ Wants=network-online.target
 
 [Service]
 User=pi
-SupplementaryGroups=video
+SupplementaryGroups=video i2c
 EnvironmentFile=-/etc/default/depogoz-cam
 ExecStart=/usr/bin/python3 /opt/depogoz-cam/depogoz_cam.py
 Restart=always

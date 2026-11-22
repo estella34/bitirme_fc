@@ -2,6 +2,7 @@
 
 > **Durum (16 Kasım 2026):** Ajan sahte kamerayla, gerçek HTTP üzerinden uçtan uca test edildi (ajan → kamera merkezi → kod çözme → mutabakat). **Gerçek Pi + IMX519 ile henüz denenmedi**; kurulum betiği de bir Pi'de hiç çalıştırılmadı. İlk denemede çıkan her farkı bu dosyaya işleyin.
 > **İlk Pi denemesi (21 Kasım):** `depogoz-pi1` (Pi 3 B, Debian 13 trixie). Kamera algılanmadı: sürücü `chip id 519` okuyamıyor (`error -5`). Güç hattı elle açılıp I2C taranınca kamera kartında odak motoru (0x0c) ve EEPROM (0x50) cevap verdi, görüntü yongası (0x1a) vermedi; kablo ve CSI girişi sağlam. Pi sürekli düşük gerilim bildirdi. Ayrıntı ve sıradaki adımlar: [DEVIR_NOTU.md](../DEVIR_NOTU.md) Ek 4.
+> **22 Kasım:** Kit kameraları HAT'siz çalışmıyor (saat sinyali HAT'ten geliyor, kartta 0 Ω direnç R4'te). Deneysel düzen: **CamArray HAT → Pi 4**, yalnız RX2 kullanılıyor (§11). Ajan bu düzende kuruldu ve açılışta kendiliğinden geliyor; otomatik odak çalışmıyor (§3). Ayrıntı: [DEVIR_NOTU.md](../DEVIR_NOTU.md) Ek 5.
 > İlgili kararlar: [K-009 ve K-011](../KARARLAR.md). Router ve ağ testi: [araclar/ag_testi](../../araclar/ag_testi/README.md).
 
 Dört raf kamerasının her biri kendi Raspberry Pi 3'üne CSI ile bağlıdır. Pi'ler Ethernet ile router'a, router Jetson'a bağlıdır. Her Pi'de tek dosyalık bir ajan çalışır ([pi/depogoz_cam.py](../../pi/depogoz_cam.py)): kamerayı açık tutar ve küçük bir HTTP arayüzü sunar. **Kod çözme Pi'de yapılmaz.** Jetson kareyi çeker, çözer ve envantere işler; Pi yalnız "ağ kamerası"dır.
@@ -67,6 +68,8 @@ rpicam-still -n -t 2000 --autofocus-mode auto --autofocus-on-capture -o deneme.j
 
 Bu paketler olmadan ajan yine çalışır; yalnız odak sabit kalır ve arayüzde kameranın yanında **"Odak denetimi yok"** uyarısı görünür. Koli etiketini okumak için odak şart olduğundan bu adımı atlamayın.
 
+> **22 Kasım, trixie (libcamera 0.7.2):** Stok `/usr/share/libcamera/ipa/rpi/vc4/imx519.json`'da odak algoritması (`rpi.af`) yok. libcamera `AfMode` ve `LensPosition`'ı yine listeliyor ama merceği sürmüyor; `rpicam-still` "no AF algorithm" uyarısı veriyor. Arducam paketlerinin trixie'de kurulup kurulmadığı denenmedi. Ajan odak yokluğunu ilk karenin üst verisinde `AfState` olmamasından anlar.
+
 ## 4. Ajanı kurmak
 
 `pi/` klasörünü Pi'ye kopyalayın ve kurulum betiğini çalıştırın. Betik birden fazla kez çalıştırılabilir.
@@ -95,6 +98,7 @@ sudo reboot
 | `--overlay` | `config.txt`'ye §2'deki iki satırı ekler (yeniden başlatma ister) |
 | `--hostname` | Bilgisayar adını `depogoz-cam1` yapar |
 | `--key ANAHTAR` | Jetson'la paylaşılan anahtar. **Ayarlar → Kameralar → Paylaşılan anahtar** ile aynı olmalı. Verilmezse doğrulama yapılmaz |
+| `--hat-kanal N` | Kamera CamArray HAT'in RXN girişinde (0..3); §11. `--hat-yok` ayarı kaldırır |
 
 Betiğin yaptıkları: `python3-picamera2` paketini kurar, ajanı `/opt/depogoz-cam/` altına koyar, ayarları `/etc/default/depogoz-cam` dosyasına yazar, `depogoz-cam` servisini kurup açılışta başlayacak şekilde etkinleştirir. Arducam paketlerine (§3) ve ağ ayarına dokunmaz.
 
@@ -153,6 +157,8 @@ Ayarlar `/etc/default/depogoz-cam` dosyasındaki ortam değişkenleridir. Deği�
 | `DEPOGOZ_STILL` | `4656x3496` | Kod okuma için tam çekim boyutu |
 | `DEPOGOZ_FOCUS` | boş | Açılıştaki mercek konumu (diyoptri, 0 = sonsuz). Boşsa açılışta bir kez otomatik odak yapılır |
 | `DEPOGOZ_HFLIP` / `DEPOGOZ_VFLIP` | boş | `1`: görüntüyü yatay / dikey çevir |
+| `DEPOGOZ_HAT_CHANNEL` | boş | CamArray HAT'te kullanılacak giriş (0..3 = RX0..RX3). Boş: HAT yok |
+| `DEPOGOZ_HAT_BUS` | `10` | HAT'in I2C hattı (Pi 3/4: 10; Pi 5: CAM1 için 4, CAM0 için 6) |
 
 Odak ve pozlama çalışırken DepoGöz arayüzünden de değiştirilir (**Kameralar** sayfası); ajanın uçları: `POST /api/focus`, `POST /api/autofocus`, `POST /api/controls`.
 
@@ -187,3 +193,16 @@ Sonra DepoGöz'ü gerçek donanım kipinde başlatıp (`depogoz serve --real`) *
 | Görüntü ters ya da yan | `DEPOGOZ_HFLIP` / `DEPOGOZ_VFLIP` ya da **Ayarlar → Kameralar → Görüntüyü döndür** |
 | İstekler 401 dönüyor | Pi'deki `DEPOGOZ_KEY` ile DepoGöz'deki paylaşılan anahtar farklı |
 | Kareler bulanık | Önce **Otomatik odakla**. Hareket bulanıklığıysa pozlamayı kısaltın, ışığı artırın; robot çekimden önce durup bekler (**Ayarlar → Tarama → Durduktan sonra bekleme**) |
+| HAT'li düzende "Camera frontend has timed out" | Seçili RX girişinde kamera yok ya da HAT takıldı. Boş kanal bir kez seçilince HAT hiçbir kanaldan kare vermiyor: **Pi'nin gücünü kesip verin** (`reboot` HAT'i sıfırlamayabilir) |
+
+## 11. CamArray HAT ile (B0388 kit kameraları)
+
+Kit kameraları saat sinyalini HAT'ten alır; Pi'ye doğrudan takılınca sensör I2C'den cevap vermez (`failed to read chip id 519, error -5`). Kartta (UC-873) saat kaynağını 3 pedli bir 0 Ω direnç seçer: kit sürümünde R4 (kablodan gelen saat), tek satılan sürümde R3 (karttaki 24 MHz osilatör). Lehim yapılmayacaksa HAT gerekir.
+
+22 Kasım'da denenen düzen:
+
+- HAT'in **MIPI_TX0** çıkışı → Pi 4'ün CAMERA girişi; kameralar HAT'in **RX** girişlerine.
+- HAT'in altındaki 2 × 3 dişi yuva Pi'nin GPIO başlığının USB tarafındaki son altı pinine (35–40) oturur; güç oradan gelir. Type-C girişine güç vermek gerekmedi.
+- `config.txt` §2'deki gibi (`dtoverlay=imx519`). Açılışta HAT dördü-bir-arada kipindedir: tek karede dört kamera, her biri 2328×1748.
+- Ajan `--hat-kanal N` ile açılışta yalnız RXN'yi etkinleştirir; kare o kameranın tam çözünürlüğüdür (4656×3496). Ölçülen: tam kare ~1,35 sn, önizleme ~0,07 sn (Pi 4, dizüstünden).
+- Elle kanal seçimi (Arducam): `i2cset -y 10 0x24 0x24 0x22` (RX2). `0x02/0x12/0x22/0x32` = RX0..RX3, `0x00` = dördü bir arada.

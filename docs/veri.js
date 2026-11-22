@@ -71,6 +71,10 @@ window.DEPOGOZ = {
   ],
 
   gunluk: [
+    { tarih: "2026-11-22", tur: "ilerleme", kisi: "Ömerhan", asama: "I",
+      baslik: "Kit kameraları Pi 4 + CamArray HAT ile çalıştı; ajan RX2'den kare veriyor",
+      metin: "Kit kameralarının HAT'siz neden çalışmadığı kesinleşti: kartta sensörün 24 MHz saati 0 Ω bir dirençle seçiliyor ve kit sürümünde saat HAT'ten bekleniyor (Pi 3'te I2C'de odak çipi ve EEPROM cevap verdi, sensör vermedi). Lehim yerine HAT kullanıldı: HAT Pi 4'e (2 GB) takıldı, 3 kameradan 16 MP görüntü alındı. Kamera ajanına HAT kanal seçimi eklendi; Pi açılınca RX2'yi seçip kendiliğinden başlıyor, 16 MP kare ~1,35 sn'de çekiliyor. Otomatik odak stok yazılımda yok; Orin'e modem üzerinden bağlantı henüz denenmedi.",
+      etiketler: ["kamera", "pi", "donanım"] },
     { tarih: "2026-11-22", tur: "sorun", kisi: "Ekip", asama: "I",
       baslik: "Sürüş sırasında giriş ekranına düşme: Jetson'ın saati sıçrıyor",
       metin: "Kolla sürerken arayüz giriş ekranına attı. Sebep kol değil, Jetson'ın saatiydi: saat pili olmadığı için açılışta ~2 gün geride başlıyor, internet gelince NTP saati bir anda ileri alıyor ve oturum 12 saatten uzun boşta sayılıp siliniyordu. Artık saat sıçrayınca oturum zamanları da kaydırılıyor. Aynı gün ana sayfadaki ön görüş kabinin ön camına benzetildi (yol çizgileri, metreler, ekran yazıları), eski endüstriyel panel ve dokunmatik kollar kaldırıldı.",

@@ -26,6 +26,13 @@ Ayarlar ortam değişkenleridir (/etc/default/depogoz-cam):
   DEPOGOZ_STILL      tam çekim boyutu, 4656x3496
   DEPOGOZ_FOCUS      açılıştaki mercek konumu (diyoptri); boşsa bir kez otomatik odak
   DEPOGOZ_HFLIP / DEPOGOZ_VFLIP   1: görüntüyü çevir
+  DEPOGOZ_HAT_CHANNEL  Kamera Arducam CamArray HAT'e (B0388 dörtlü kit) takılıysa kullanılacak
+                     giriş: 0..3 (HAT'teki RX0..RX3). Boş: HAT yok, kamera doğrudan Pi'de
+  DEPOGOZ_HAT_BUS    HAT'in I2C hattı, 10 (Pi 3/4). Pi 5'te CAM1 için 4, CAM0 için 6
+
+HAT'te ajan açılışta yalnız seçilen girişi etkinleştirir (tek kanal kipi); kare o kameranın
+tam çözünürlüğüdür. Pi her açıldığında HAT dördü-bir-arada kipine döndüğü için seçim her
+açılışta yeniden yapılır.
 
 Bağımlılık: yalnız python3-picamera2 (Raspberry Pi OS Bullseye/Bookworm). Python 3.9+.
 Kamera olmadan denemek için: `python3 depogoz_cam.py --mock` (Pillow gerekir).
@@ -47,7 +54,7 @@ import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlsplit
 
-VERSION = "1.0.0"
+VERSION = "1.1.0"
 DISCOVERY_PORT = 45454
 DISCOVERY_PERIOD_S = 3.0
 BOUNDARY = "kare"
@@ -77,6 +84,11 @@ class Config:
         self.hflip = env.get("DEPOGOZ_HFLIP") == "1"
         self.vflip = env.get("DEPOGOZ_VFLIP") == "1"
         self.mock_code = env.get("DEPOGOZ_MOCK_CODE", "")
+        hat = env.get("DEPOGOZ_HAT_CHANNEL", "").strip()
+        self.hat_channel = int(hat) if hat else None
+        if self.hat_channel is not None and not 0 <= self.hat_channel <= 3:
+            raise SystemExit(f"DEPOGOZ_HAT_CHANNEL 0..3 olmalı, verilen: {hat}")
+        self.hat_bus = int(env.get("DEPOGOZ_HAT_BUS", "10"))
 
 
 class CameraError(RuntimeError):
@@ -84,6 +96,26 @@ class CameraError(RuntimeError):
 
 
 # --------------------------------------------------------------------------- kamera
+
+HAT_I2C_ADDR = 0x24  # CamArray HAT'in kanal seçici yongası
+HAT_MODE_REG = 0x24
+I2C_SLAVE = 0x0703
+
+
+def hat_select(bus: int, channel: int) -> None:
+    """CamArray HAT'i tek kanal kipine alır: 0x02, 0x12, 0x22, 0x32 → RX0..RX3.
+
+    Arducam'ın `i2cset -y 10 0x24 0x24 0x22` komutunun karşılığı; i2c-tools gerekmez.
+    Kullanıcının `i2c` grubunda olması yeter (sudo gerekmez).
+    """
+    import fcntl
+
+    fd = os.open(f"/dev/i2c-{bus}", os.O_RDWR)
+    try:
+        fcntl.ioctl(fd, I2C_SLAVE, HAT_I2C_ADDR)
+        os.write(fd, bytes([HAT_MODE_REG, (channel << 4) | 0x02]))
+    finally:
+        os.close(fd)
 
 
 class BaseCamera:
@@ -189,6 +221,7 @@ class BaseCamera:
             "warning": self._warning or system_warning(),
             "temp_c": cpu_temp(),
             "uptime_s": round(time.monotonic() - STARTED),
+            "hat_channel": self.cfg.hat_channel,
             **self.extra_status(),
         }
 
@@ -210,6 +243,17 @@ class PiCamera(BaseCamera):
     def open(self) -> None:
         from picamera2 import Picamera2
 
+        if self.cfg.hat_channel is not None:
+            try:
+                hat_select(self.cfg.hat_bus, self.cfg.hat_channel)
+            except OSError as e:
+                raise CameraError(
+                    f"CamArray HAT'te RX{self.cfg.hat_channel} seçilemedi "
+                    f"(i2c-{self.cfg.hat_bus}, 0x{HAT_I2C_ADDR:02x}): {e}. "
+                    "HAT takılı mı, kullanıcı i2c grubunda mı?"
+                ) from e
+            log.info("CamArray HAT: yalnız RX%s etkin", self.cfg.hat_channel)
+            time.sleep(0.2)
         self.cam = Picamera2()
         props = self.cam.camera_properties
         self.model = str(props.get("Model", "kamera"))
@@ -219,6 +263,10 @@ class PiCamera(BaseCamera):
         self._configure_preview()
         self.cam.start()
         time.sleep(1.0)  # pozlama ve beyaz dengesi otursun
+        try:
+            self._af_algo = "AfState" in self.cam.capture_metadata()
+        except Exception as e:
+            log.warning("Kare üst verisi okunamadı: %s", e)
         if self.focus_info()["supported"]:
             try:
                 if self.cfg.focus is not None:
@@ -229,8 +277,8 @@ class PiCamera(BaseCamera):
                 log.warning("Açılışta odak ayarlanamadı: %s", e)
         else:
             self._warning = (
-                "Odak denetimi yok: Arducam libcamera paketleri kurulu mu? "
-                "(docs/pi/KAMERA_DUGUMU.md)"
+                "Odak denetimi yok: kamera ayar dosyasında odak algoritması (rpi.af) yok, "
+                "mercek sabit kalıyor (docs/pi/KAMERA_DUGUMU.md §3)"
             )
 
     def _transform(self):
@@ -304,7 +352,10 @@ class PiCamera(BaseCamera):
 
     def focus_info(self) -> dict:
         ctrl = self.cam.camera_controls.get("LensPosition")
-        if not ctrl:
+        # Ayar dosyasında odak algoritması (rpi.af) yoksa libcamera AfMode ve LensPosition'ı yine
+        # listeler ama merceği sürmez (22 Kasım, stok imx519.json). Bunu karelerin üst verisinde
+        # AfState olmamasından anlarız (open içinde ölçülür).
+        if not ctrl or not getattr(self, "_af_algo", True):
             return {"supported": False}
         lo, hi, _default = ctrl
         return {
