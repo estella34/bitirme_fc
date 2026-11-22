@@ -362,11 +362,17 @@ def test_pi_kapat_skips_reboot(monkeypatch):
     assert pi_kapat.system_powering_off()
 
 
-def test_listen_for_agents_reads_announcements():
+def test_listen_for_agents_reads_announcements(monkeypatch):
     import socket as so
 
     from envanter.services import pi_kapat
 
+    # Ayrı bir port: aynı makinede çalışan DepoGöz sunucusu 45454'ü dinliyorsa tekil (unicast)
+    # paketi o alırdı (Jetson'da testler böyle düştü). Gerçekte duyuru yayındır, ikisine de gider.
+    with so.socket(so.AF_INET, so.SOCK_DGRAM) as probe:
+        probe.bind(("127.0.0.1", 0))
+        port = probe.getsockname()[1]
+    monkeypatch.setattr(pi_kapat, "DISCOVERY_PORT", port)
     got = {}
 
     def listen():
@@ -376,9 +382,9 @@ def test_listen_for_agents_reads_announcements():
     th.start()
     time.sleep(0.3)
     s = so.socket(so.AF_INET, so.SOCK_DGRAM)
-    s.sendto(b"bozuk", ("127.0.0.1", pi_kapat.DISCOVERY_PORT))
+    s.sendto(b"bozuk", ("127.0.0.1", port))
     msg = {"svc": "depogoz-cam", "id": "cam7", "port": 8081}
-    s.sendto(json.dumps(msg).encode(), ("127.0.0.1", pi_kapat.DISCOVERY_PORT))
+    s.sendto(json.dumps(msg).encode(), ("127.0.0.1", port))
     s.close()
     th.join(5)
     assert got["cam7"].url == "http://127.0.0.1:8081" and got["cam7"].source == "duyuru"
