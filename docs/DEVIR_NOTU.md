@@ -11,7 +11,7 @@
 - Sebep: bir SD kart Pi çalışırken güç çekildiği için bozuldu.
 - Aynı dalda arayüz: sürüş sayfasında tek acil dur (eski paneldeki mantar düğme; üst çubuktaki bu sayfada gizli), kumanda paneli (hız kipi, WASD anlatımı) kaldırıldı. **Sürüş yalnız kabinden:** `teleop.driveEnabled` kabin açıkken true; ana sayfada klavye ve bilgisayardaki kol robotu yürütmez, Boşluk ve koldaki R2 acil dur her yerde çalışır. Sayfa başlığında kiple aynı olan durum yazılmaz (önce "Hazır Hazır"). Ekranda görülmedi (tarayıcı girişi yapılamadı); Jetson'da derlendi.
 - Koridor taraması robotta denendi (22 Kasım, 19,8 m, 33 çekim, "raf bitti"). İlk denemede sürüş kartı iki kez sustu (1,5 sn veri yok, sonra "Write timeout"; USB düşmedi) ve görev "LiDAR verisi kesildi" diye duraklayıp durdu; ikinci denemede hiç olmadı, Jetson VDD_IN 4,95 V'ta sabitti. Sebep bulunmadı; Arduino'nun motor gürültüsüyle yeniden başlaması şüphesi var. Kamera ayarlarında yan hâlâ varsayılan (sol) olduğu için robot rafı solda aradı; Kamera 1 sağ ve 2000 mm yapılmalı.
-- Doğrulanan: testler (sahte ajanla gerçek HTTP; anahtar, izin, deneme kipi, ayar ve duyuru yolları, yeniden başlatmayı ayırt etme). **Doğrulanmadı:** gerçek Pi'nin bu uçla kapanması ve Jetson'ın gerçek kapanışında birimin çalışması (kurulum bekliyor).
+- Doğrulanan: testler (sahte ajanla gerçek HTTP; anahtar, izin, deneme kipi, ayar ve duyuru yolları, yeniden başlatmayı ayırt etme). Jetson'da `depogoz-pi-kapat` birimi kuruldu ve etkin (22 Kasım); sunucu çalışırken yayın duyurusunun komuta ulaştığı Jetson'da denendi. **Doğrulanmadı:** gerçek Pi'nin bu uçla kapanması (Pi'de `kur.sh` yeniden çalıştırılmadı) ve Jetson'ın gerçek kapanışında birimin çalışması.
 
 ## Ek 5 (22 Kasım, Ömerhan): kit kameraları Pi 4 + CamArray HAT ile çalıştı
 
