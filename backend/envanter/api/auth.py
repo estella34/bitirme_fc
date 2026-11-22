@@ -3,9 +3,10 @@
 from __future__ import annotations
 
 from datetime import datetime, timedelta, timezone
+from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
-from pydantic import BaseModel, Field
+from pydantic import AfterValidator, BaseModel, Field
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
@@ -16,6 +17,7 @@ from ..models import AuthSession, Role, User
 from ..security import (
     SESSION_COOKIE,
     burn_password_check,
+    canonical_username,
     hash_password,
     login_throttle,
     needs_rehash,
@@ -31,7 +33,21 @@ from .deps import Principal, client_ip, current_principal, resolve_principal
 
 router = APIRouter(prefix="/auth", tags=["kimlik"])
 
-USERNAME_PATTERN = r"^[a-z0-9][a-z0-9._-]{2,31}$"
+def normalize_username(value: str) -> str:
+    """Kullanıcı adı serbesttir (Türkçe harf, boşluk, rakam…): baştaki/sondaki boşluk atılır,
+    küçük harfe çevrilir (giriş büyük-küçük harf ayırmaz). Yalnız boş olamaz, 64 karakteri
+    geçemez ve görünmez denetim karakteri içeremez."""
+    name = canonical_username(value)
+    if not name:
+        raise ValueError("Kullanıcı adı boş olamaz.")
+    if len(name) > 64:
+        raise ValueError("Kullanıcı adı en fazla 64 karakter olabilir.")
+    if any(ord(c) < 32 or ord(c) == 127 for c in name):
+        raise ValueError("Kullanıcı adında görünmez karakter olamaz.")
+    return name
+
+
+Username = Annotated[str, AfterValidator(normalize_username)]
 
 
 def user_dict(u: User) -> dict:
@@ -102,7 +118,7 @@ def auth_status(request: Request, session: Session = Depends(get_session)) -> di
 
 
 class SetupBody(BaseModel):
-    username: str = Field(pattern=USERNAME_PATTERN)
+    username: Username
     full_name: str = Field(default="", max_length=128)
     password: str = Field(min_length=1, max_length=256)
 
@@ -140,7 +156,7 @@ def login(
     body: LoginBody, request: Request, response: Response, session: Session = Depends(get_session)
 ) -> dict:
     sec = store.security
-    username = body.username.strip().lower()
+    username = canonical_username(body.username)
     ip = client_ip(request)
     key = f"{username}|{ip}"
 

@@ -20,12 +20,12 @@ def _create_admin(username: str, full_name: str, password: str | None) -> None:
 
     from .db import SessionLocal, init_db
     from .models import Role, User
-    from .security import hash_password, password_problem
+    from .security import canonical_username, hash_password, password_problem
     from .services.audit import audit
     from .services.settings_store import store
 
     init_db()
-    username = username.strip().lower()
+    username = canonical_username(username)
     password = password or _password()
     problem = password_problem(password, username, store.security.password_min_length)
     if problem:
@@ -53,12 +53,12 @@ def _reset_password(username: str, password: str | None) -> None:
 
     from .db import SessionLocal, init_db
     from .models import AuthSession, User
-    from .security import hash_password, password_problem
+    from .security import canonical_username, hash_password, password_problem
     from .services.audit import audit
     from .services.settings_store import store
 
     init_db()
-    username = username.strip().lower()
+    username = canonical_username(username)
     with SessionLocal() as session:
         user = session.scalar(select(User).where(User.username == username))
         if user is None:

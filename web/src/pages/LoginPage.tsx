@@ -124,8 +124,7 @@ function SetupForm() {
       useStore.setState((s) => ({ authStatus: s.authStatus && { ...s.authStatus, setup_required: false } }));
       await signedIn(user);
     } catch (err) {
-      const text = (err as Error).message;
-      setError(text.includes("pattern") ? "Kullanıcı adı 3–32 karakter; küçük harf, rakam, nokta, tire." : text);
+      setError((err as Error).message);
     } finally {
       setBusy(false);
     }
@@ -141,7 +140,7 @@ function SetupForm() {
       <Field label="Ad soyad" wide>
         {(id) => <TextInput id={id} value={fullName} autoComplete="name" autoFocus onChange={(e) => setFullName(e.target.value)} />}
       </Field>
-      <Field label="Kullanıcı adı" hint="Küçük harf, rakam, nokta ya da tire; en az 3 karakter" wide>
+      <Field label="Kullanıcı adı" hint="İstediğiniz gibi; girişte büyük-küçük harf fark etmez." wide>
         {(id) => (
           <TextInput
             id={id}

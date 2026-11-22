@@ -16,7 +16,7 @@ from ..security import hash_password, new_api_key, password_problem, token_hash
 from ..services.audit import audit
 from ..services.inventory import iso
 from ..services.settings_store import SECTIONS, store
-from .auth import USERNAME_PATTERN, user_dict
+from .auth import Username, user_dict
 from .deps import Principal, client_ip, require_admin, require_operator
 
 router = APIRouter(tags=["yönetim"])
@@ -57,7 +57,7 @@ def list_users(
 
 
 class UserCreate(BaseModel):
-    username: str = Field(pattern=USERNAME_PATTERN)
+    username: Username
     full_name: str = Field(default="", max_length=128)
     role: RoleName = "viewer"
     password: str = Field(min_length=1, max_length=256)
@@ -80,7 +80,7 @@ def create_user(
         full_name=body.full_name.strip(),
         role=Role(body.role),
         password_hash=hash_password(body.password),
-        must_change_password=True,  # geçici parolayı yönetici belirledi
+        must_change_password=False,  # basit kullanım: yöneticinin verdiği parola geçerli
     )
     session.add(user)
     session.commit()
@@ -146,7 +146,7 @@ def reset_password(
     if problem:
         raise HTTPException(422, problem)
     user.password_hash = hash_password(body.password)
-    user.must_change_password = user.id != admin.user_id
+    user.must_change_password = False  # basit kullanım: yöneticinin verdiği parola geçerli
     for row in session.scalars(select(AuthSession).where(AuthSession.user_id == user.id)):
         if row.id != admin.session_id:
             session.delete(row)

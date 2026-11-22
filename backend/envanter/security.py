@@ -92,16 +92,19 @@ def token_hash(token: str) -> str:
     return hashlib.sha256(token.encode()).hexdigest()
 
 
+def canonical_username(raw: str) -> str:
+    """Kullanıcı adının karşılaştırma biçimi: boşluklar kırpılır, küçük harfe çevrilir. Türkçe
+    "İ" önce "i" yapılır (Python "İ".lower() → "i̇" verir ve "YENİ" ile "yeni" eşleşmezdi)."""
+    return raw.strip().replace("İ", "i").lower()
+
+
 def password_problem(password: str, username: str, min_length: int) -> str | None:
-    """Parola kabul edilemiyorsa nedenini döndürür (Türkçe, kullanıcıya gösterilir)."""
+    """Parola kabul edilemiyorsa nedenini döndürür (Türkçe, kullanıcıya gösterilir).
+    Tek kural uzunluk (Ayarlar → Güvenlik → En kısa parola, varsayılan 8); içerik serbest."""
     if len(password) < min_length:
         return f"Parola en az {min_length} karakter olmalı."
     if len(password) > 256:
         return "Parola en fazla 256 karakter olabilir."
-    if password.lower() == username.lower():
-        return "Parola kullanıcı adıyla aynı olamaz."
-    if len(set(password)) < 3:
-        return "Parola çok basit; farklı karakterler kullanın."
     return None
 
 

@@ -55,7 +55,12 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
     let detail = res.statusText;
     try {
       const body = await res.json();
-      detail = typeof body.detail === "string" ? body.detail : JSON.stringify(body.detail);
+      detail =
+        typeof body.detail === "string"
+          ? body.detail
+          : Array.isArray(body.detail) // doğrulama hatası: alan iletilerini okunur birleştir
+            ? body.detail.map((d: { msg?: string }) => String(d.msg ?? "").replace(/^Value error, /, "")).join(" ")
+            : JSON.stringify(body.detail);
     } catch {
       /* gövde JSON değil */
     }

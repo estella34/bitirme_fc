@@ -26,10 +26,12 @@ def test_password_hash_roundtrip():
 
 
 def test_password_policy():
+    """Tek kural uzunluk: içerik serbest (kullanıcının isteği, 22 Kasım 2026)."""
     assert password_problem("kısa", "ali", 8)
-    assert password_problem("ali-veli", "ali-veli", 8)
-    assert password_problem("aaaaaaaaaa", "ali", 8)
+    assert password_problem("ali-veli", "ali-veli", 8) is None
+    assert password_problem("aaaaaaaa", "ali", 8) is None
     assert password_problem("yeterince-uzun-1", "ali", 8) is None
+    assert password_problem("x" * 257, "ali", 8)
 
 
 def test_throttle_locks_and_doubles():
@@ -122,24 +124,20 @@ def test_roles(client, make_user):
     assert operator.get("/api/system/logs").status_code == 403
 
 
-def test_new_user_must_change_password(client, anon):
+def test_new_user_can_work_and_change_own_password(client, anon):
+    """Yöneticinin verdiği parola geçerlidir (zorla değiştirtme yok); kullanıcı isterse değiştirir."""
     r = client.post(
         "/api/users",
-        json={"username": "yeni.kisi", "role": "operator", "password": "gecici-parola"},
+        json={"username": "  Yeni Kişi ", "role": "operator", "password": "gecici-parola"},
     )
+    assert r.status_code == 201 and r.json()["username"] == "yeni kişi"  # serbest ad, küçük harf
     uid = r.json()["id"]
     try:
-        assert r.json()["must_change_password"] is True
+        assert r.json()["must_change_password"] is False
         c = TestClient(anon.app)
-        assert (
-            c.post(
-                "/api/auth/login", json={"username": "yeni.kisi", "password": "gecici-parola"}
-            ).status_code
-            == 200
-        )
-        blocked = c.get("/api/warehouses")
-        assert blocked.status_code == 403 and "parola" in blocked.json()["detail"]
-        assert c.get("/api/auth/me").status_code == 200  # kimlik uçları açık kalır
+        login = {"username": "YENİ KİŞİ", "password": "gecici-parola"}  # Türkçe büyük harf
+        assert c.post("/api/auth/login", json=login).status_code == 200
+        assert c.get("/api/warehouses").status_code == 200
         bad = c.post(
             "/api/auth/password", json={"current_password": "gecici-parola", "new_password": "kisa"}
         )
@@ -166,12 +164,9 @@ def test_user_admin_guards(client, make_user):
         ).status_code
         == 409
     )
-    assert (
-        client.post(
-            "/api/users", json={"username": "Büyük Harf", "password": "baska-parola-1"}
-        ).status_code
-        == 422
-    )
+    for bad_name in ("   ", "x" * 65, "sekme\tli"):  # boş, çok uzun, görünmez karakter
+        r = client.post("/api/users", json={"username": bad_name, "password": "baska-parola-1"})
+        assert r.status_code == 422, bad_name
 
     op = make_user("operator")
     uid = next(u["id"] for u in client.get("/api/users").json() if u["username"] == op.username)

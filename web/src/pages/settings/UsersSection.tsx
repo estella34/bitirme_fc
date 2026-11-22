@@ -145,8 +145,7 @@ function UserDialog({ onClose, onDone }: { onClose: () => void; onDone: () => vo
       onDone();
       onClose();
     } catch (e) {
-      const text = (e as Error).message;
-      setError(text.includes("pattern") ? "Kullanıcı adı 3–32 karakter; küçük harf, rakam, nokta, tire." : text);
+      setError((e as Error).message);
     } finally {
       setBusy(false);
     }
@@ -170,7 +169,7 @@ function UserDialog({ onClose, onDone }: { onClose: () => void; onDone: () => vo
         <Field label="Ad soyad" wide>
           {(id) => <TextInput id={id} value={fullName} autoFocus onChange={(e) => setFullName(e.target.value)} />}
         </Field>
-        <Field label="Kullanıcı adı" hint="Küçük harf, rakam, nokta ya da tire" wide>
+        <Field label="Kullanıcı adı" hint="İstediğiniz gibi; girişte büyük-küçük harf fark etmez." wide>
           {(id) => <TextInput id={id} value={username} autoCapitalize="none" spellCheck={false} autoComplete="off" onChange={(e) => setUsername(e.target.value)} />}
         </Field>
         <Field label="Rol" hint={ROLE[role].hint} wide>
@@ -184,7 +183,7 @@ function UserDialog({ onClose, onDone }: { onClose: () => void; onDone: () => vo
             </Select>
           )}
         </Field>
-        <Field label="Geçici parola" hint="Kullanıcı ilk girişte kendi parolasını belirlemek zorundadır." wide error={error}>
+        <Field label="Parola" hint="En az 8 karakter. Kullanıcı sonra kendi parolasını değiştirebilir." wide error={error}>
           {(id) => <TextInput id={id} value={password} autoComplete="new-password" spellCheck={false} onChange={(e) => setPassword(e.target.value)} />}
         </Field>
       </div>
@@ -229,7 +228,7 @@ function PasswordDialog({ user, onClose, onDone }: { user: User; onClose: () => 
         </>
       }
     >
-      <Field label="Geçici parola" hint="Kullanıcı ilk girişte değiştirmek zorundadır. Parolayı kendisine güvenli bir yoldan iletin." wide error={error}>
+      <Field label="Yeni parola" hint="En az 8 karakter. Parolayı kullanıcıya güvenli bir yoldan iletin." wide error={error}>
         {(id) => <TextInput id={id} value={password} autoFocus autoComplete="new-password" spellCheck={false} onChange={(e) => setPassword(e.target.value)} />}
       </Field>
     </Modal>
