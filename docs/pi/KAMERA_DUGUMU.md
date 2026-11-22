@@ -2,7 +2,7 @@
 
 > **Durum (16 Kasım 2026):** Ajan sahte kamerayla, gerçek HTTP üzerinden uçtan uca test edildi (ajan → kamera merkezi → kod çözme → mutabakat). **Gerçek Pi + IMX519 ile henüz denenmedi**; kurulum betiği de bir Pi'de hiç çalıştırılmadı. İlk denemede çıkan her farkı bu dosyaya işleyin.
 > **İlk Pi denemesi (21 Kasım):** `depogoz-pi1` (Pi 3 B, Debian 13 trixie). Kamera algılanmadı: sürücü `chip id 519` okuyamıyor (`error -5`). Güç hattı elle açılıp I2C taranınca kamera kartında odak motoru (0x0c) ve EEPROM (0x50) cevap verdi, görüntü yongası (0x1a) vermedi; kablo ve CSI girişi sağlam. Pi sürekli düşük gerilim bildirdi. Ayrıntı ve sıradaki adımlar: [DEVIR_NOTU.md](../DEVIR_NOTU.md) Ek 4.
-> **22 Kasım:** Kit kameraları HAT'siz çalışmıyor (saat sinyali HAT'ten geliyor, kartta 0 Ω direnç R4'te). Deneysel düzen: **CamArray HAT → Pi 4**, yalnız RX2 kullanılıyor (§11). Ajan bu düzende kuruldu ve açılışta kendiliğinden geliyor; otomatik odak çalışmıyor (§3). Ayrıntı: [DEVIR_NOTU.md](../DEVIR_NOTU.md) Ek 5.
+> **22 Kasım:** Kit kameraları HAT'siz çalışmıyor (saat sinyali HAT'ten geliyor, kartta 0 Ω direnç R4'te). Deneysel düzen: **CamArray HAT → Pi 4**, yalnız RX2 kullanılıyor (§11). Ajan bu düzende kuruldu ve açılışta kendiliğinden geliyor. Otomatik odak, depodaki `pi/imx519_af.json` ile çalışıyor (§3; aynı gün akşam, yeni SD kartla). Ayrıntı: [DEVIR_NOTU.md](../DEVIR_NOTU.md) Ek 5.
 > İlgili kararlar: [K-009 ve K-011](../KARARLAR.md). Router ve ağ testi: [araclar/ag_testi](../../araclar/ag_testi/README.md).
 
 Dört raf kamerasının her biri kendi Raspberry Pi 3'üne CSI ile bağlıdır. Pi'ler Ethernet ile router'a, router Jetson'a bağlıdır. Her Pi'de tek dosyalık bir ajan çalışır ([pi/depogoz_cam.py](../../pi/depogoz_cam.py)): kamerayı açık tutar ve küçük bir HTTP arayüzü sunar. **Kod çözme Pi'de yapılmaz.** Jetson kareyi çeker, çözer ve envantere işler; Pi yalnız "ağ kamerası"dır.
@@ -69,6 +69,8 @@ rpicam-still -n -t 2000 --autofocus-mode auto --autofocus-on-capture -o deneme.j
 Bu paketler olmadan ajan yine çalışır; yalnız odak sabit kalır ve arayüzde kameranın yanında **"Odak denetimi yok"** uyarısı görünür. Koli etiketini okumak için odak şart olduğundan bu adımı atlamayın.
 
 > **22 Kasım, trixie (libcamera 0.7.2):** Stok `/usr/share/libcamera/ipa/rpi/vc4/imx519.json`'da odak algoritması (`rpi.af`) yok. libcamera `AfMode` ve `LensPosition`'ı yine listeliyor ama merceği sürmüyor; `rpicam-still` "no AF algorithm" uyarısı veriyor. Arducam paketlerinin trixie'de kurulup kurulmadığı denenmedi. Ajan odak yokluğunu ilk karenin üst verisinde `AfState` olmamasından anlar.
+
+> **Çözüm (22 Kasım akşamı, Pi 4 + HAT, doğrulandı):** Mercek donanımı sağlam: `v4l2-ctl -d /dev/v4l-subdev1 -c focus_absolute=N` ile AK7375 0–4095 arası sürülünce netlik değişiyor; 2–4 m'deki sahne için tepe ~1050. Depodaki `pi/imx519_af.json` = stok `imx519.json` + imx708'in `rpi.af` bölümü, eşleme `"map": [0.0, 950, 15.0, 4000]` (diyoptri → mercek kodu; 950 ölçüme dayanıyor, 4000 tahmin). `kur.sh` bu dosyayı `/opt/depogoz-cam/ipa/rpi/vc4/imx519.json`'a koyar ve `LIBCAMERA_IPA_CONFIG_PATH=/opt/depogoz-cam/ipa` yazar; libcamera önce oraya bakar. `LIBCAMERA_RPI_TUNING_FILE` ve `LIBCAMERA_RPI_VC4_TUNING_FILE` libcamera 0.7.2'de **işe yaramadı** (günlükte hâlâ stok dosya). Denetim: `journalctl -u depogoz-cam | grep "tuning file"` → `/opt/depogoz-cam/ipa/...`; `/api/status` → `focus.supported: true`. Otomatik odak ~2,2 sn; açılışta bir kez yapılır. Yakın mesafede (< 50 cm) doğruluğu ölçülmedi. Arducam paketleri gerekmedi.
 
 ## 4. Ajanı kurmak
 
@@ -188,7 +190,8 @@ Sonra DepoGöz'ü gerçek donanım kipinde başlatıp (`depogoz serve --real`) *
 |---|---|
 | Kamera **Cihazlar**'da görünmüyor | Jetson'dan `curl http://PI_ADRESI:8080/api/status`. Yanıt geliyorsa duyuru ulaşmıyordur: adresi elle yazın (§6). Gelmiyorsa kablo, IP ve `systemctl status depogoz-cam` |
 | Servis sürekli yeniden başlıyor | `journalctl -u depogoz-cam -n 50`. Çoğunlukla kamera algılanmıyordur (§1, §2) |
-| "Odak denetimi yok" uyarısı | Arducam paketleri kurulu değil (§3) |
+| "Odak denetimi yok" uyarısı | Ayar dosyasında odak algoritması yok: `kur.sh`'yi depodaki `imx519_af.json` yanındayken yeniden çalıştırın (§3) |
+| `No cameras available!`, I2C'de hiçbir şey yok (0x24 bile) | HAT'ten gelen şerit kablo Pi'de **DISPLAY** yuvasına takılı olabilir; **CAMERA** yuvası mikro HDMI'larla ses jakının arasındadır (22 Kasım'da bu yüzden bir saat kaybedildi) |
 | "Tam çözünürlük alınamadı" uyarısı | CMA belleği (§8) |
 | Görüntü ters ya da yan | `DEPOGOZ_HFLIP` / `DEPOGOZ_VFLIP` ya da **Ayarlar → Kameralar → Görüntüyü döndür** |
 | İstekler 401 dönüyor | Pi'deki `DEPOGOZ_KEY` ile DepoGöz'deki paylaşılan anahtar farklı |

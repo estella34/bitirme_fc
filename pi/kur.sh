@@ -14,13 +14,15 @@
 #   2. depogoz_cam.py dosyasını /opt/depogoz-cam altına koyar
 #   3. /etc/default/depogoz-cam dosyasına kamera kimliğini (ve anahtarı) yazar
 #   4. depogoz-cam servisini kurar ve açılışta başlayacak şekilde etkinleştirir
+#   5. IMX519 için otomatik odaklı kamera ayar dosyasını (imx519_af.json) kurar: sistemin
+#      kendi imx519.json'unda odak algoritması yok, mercek hiç oynamıyordu (22 Kasım)
 #
-# Ne YAPMAZ: Arducam'ın odak denetimi paketlerini kurmaz (docs/pi/KAMERA_DUGUMU.md §3),
+# Ne YAPMAZ: Arducam'ın paketlerini kurmaz, sistemin libcamera dosyalarını değiştirmez,
 # ağ ayarlarına dokunmaz. Birden fazla kez çalıştırılabilir.
 
 set -euo pipefail
 
-usage() { sed -n '2,19p' "$0"; exit "${1:-0}"; }
+usage() { sed -n '2,21p' "$0"; exit "${1:-0}"; }
 
 CAM_ID=""
 KEY=""
@@ -62,6 +64,16 @@ fi
 log "Ajan /opt/depogoz-cam altına kopyalanıyor"
 install -D -m 755 "$HERE/depogoz_cam.py" /opt/depogoz-cam/depogoz_cam.py
 
+# Otomatik odak: libcamera, LIBCAMERA_IPA_CONFIG_PATH'teki klasörde <ipa>/<sensör>.json'u
+# sistemdekinden önce arar. Ortam değişkeniyle dosya vermek (LIBCAMERA_RPI_TUNING_FILE,
+# LIBCAMERA_RPI_VC4_TUNING_FILE) libcamera 0.7'de işe yaramadı. Pi 5'te klasör rpi/pisp olur;
+# bu dosya yalnız Pi 3/4 (vc4) için ölçüldü.
+AF_DIR=/opt/depogoz-cam/ipa
+if [[ -f "$HERE/imx519_af.json" ]]; then
+    log "Otomatik odaklı IMX519 ayar dosyası: $AF_DIR/rpi/vc4/imx519.json"
+    install -D -m 644 "$HERE/imx519_af.json" "$AF_DIR/rpi/vc4/imx519.json"
+fi
+
 log "Ayar dosyası: /etc/default/depogoz-cam"
 CONF=/etc/default/depogoz-cam
 touch "$CONF"
@@ -75,6 +87,7 @@ set_conf() {  # set_conf ANAHTAR DEĞER: satır varsa değiştir, yoksa ekle (de
 set_conf DEPOGOZ_CAM_ID "$CAM_ID"
 [[ -n "$KEY" ]] && set_conf DEPOGOZ_KEY "$KEY"
 grep -q "^DEPOGOZ_PORT=" "$CONF" || echo "DEPOGOZ_PORT=8080" >> "$CONF"
+[[ -f "$AF_DIR/rpi/vc4/imx519.json" ]] && set_conf LIBCAMERA_IPA_CONFIG_PATH "$AF_DIR"
 if [[ "$HAT" == "-" ]]; then
     set_conf DEPOGOZ_HAT_CHANNEL ""
 elif [[ -n "$HAT" ]]; then

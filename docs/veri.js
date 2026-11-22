@@ -71,6 +71,10 @@ window.DEPOGOZ = {
   ],
 
   gunluk: [
+    { tarih: "2026-11-22", tur: "ilerleme", kisi: "Ekip", asama: "C",
+      baslik: "Raf kamerası Pi 4'te yeniden kuruldu, otomatik odak çalışıyor",
+      metin: "Ölen SD kartın yerine eski Jetson kartına Raspberry Pi OS Lite kuruldu. Kamera önce hiç görünmedi: HAT'ten gelen kablo Pi'de kamera yerine ekran (DISPLAY) yuvasına takılıymış. Yuva düzelince RX2 seçildi, ajan cam1 olarak kuruldu ve Orin kamerayı buldu. Odak: mercek donanımı sağlamdı, sistemin IMX519 ayar dosyasında odak algoritması yoktu; imx708'in odak bölümü IMX519'a uyarlanıp ajanın klasörüne kondu, artık açılışta kendisi odaklanıyor (~2,2 sn).",
+      etiketler: ["kamera", "pi", "odak"] },
     { tarih: "2026-11-22", tur: "ilerleme", kisi: "Ömerhan", asama: "I",
       baslik: "Kit kameraları Pi 4 + CamArray HAT ile çalıştı; ajan RX2'den kare veriyor",
       metin: "Kit kameralarının HAT'siz neden çalışmadığı kesinleşti: kartta sensörün 24 MHz saati 0 Ω bir dirençle seçiliyor ve kit sürümünde saat HAT'ten bekleniyor (Pi 3'te I2C'de odak çipi ve EEPROM cevap verdi, sensör vermedi). Lehim yerine HAT kullanıldı: HAT Pi 4'e (2 GB) takıldı, 3 kameradan 16 MP görüntü alındı. Kamera ajanına HAT kanal seçimi eklendi; Pi açılınca RX2'yi seçip kendiliğinden başlıyor, 16 MP kare ~1,35 sn'de çekiliyor. Otomatik odak stok yazılımda yok; Orin'e modem üzerinden bağlantı henüz denenmedi.",
