@@ -1,6 +1,22 @@
 // Bu dosya araclar/commitleri_guncelle.py tarafından üretilir; elle düzenlemeyin.
 window.DEPOGOZ_COMMITLER = [
   {
+    "kisa": "5fd9e41",
+    "hash": "5fd9e41c9077982c1a7854099d2c068a6d7e72ca",
+    "yazar": "estella34",
+    "tarih": "2026-11-22T22:26:46+03:00",
+    "mesaj": "Merge remote-tracking branch 'origin/ozellik/pi-hat-kanal' into ozellik/pi-kapat",
+    "dosya": 0
+  },
+  {
+    "kisa": "0180e58",
+    "hash": "0180e58b2065ccd8efd119e985cbf48b383b34bb",
+    "yazar": "estella34",
+    "tarih": "2026-11-22T22:22:31+03:00",
+    "mesaj": "docs: commit listesi güncellendi",
+    "dosya": 1
+  },
+  {
     "kisa": "41d4902",
     "hash": "41d49025f6d3479ce6ad0ba92362ddeba3d5befa",
     "yazar": "estella34",
@@ -39,6 +55,38 @@ window.DEPOGOZ_COMMITLER = [
     "tarih": "2026-11-22T22:19:31+03:00",
     "mesaj": "test: duyuru dinleme testi ayrı portta (Jetson'da sunucu 45454'ü dinliyor)",
     "dosya": 1
+  },
+  {
+    "kisa": "9f8141f",
+    "hash": "9f8141f7c20e98fc225503607bf48e9ff9c1f7db",
+    "yazar": "Ömerhan Sancak",
+    "tarih": "2026-11-22T20:34:06+03:00",
+    "mesaj": "docs: commit listesi güncellendi",
+    "dosya": 1
+  },
+  {
+    "kisa": "867fb30",
+    "hash": "867fb30415c0e33759f5b623a3b4f8f72fbc839b",
+    "yazar": "Ömerhan Sancak",
+    "tarih": "2026-11-22T20:34:06+03:00",
+    "mesaj": "docs: HAT'in USB-C girişi Pi'yi de besliyor (denendi)",
+    "dosya": 2
+  },
+  {
+    "kisa": "88c994e",
+    "hash": "88c994e9c184ef7b8bec007fedca27d9ad6c8622",
+    "yazar": "Ömerhan Sancak",
+    "tarih": "2026-11-22T20:29:39+03:00",
+    "mesaj": "docs: commit listesi güncellendi",
+    "dosya": 1
+  },
+  {
+    "kisa": "873b446",
+    "hash": "873b4469aaaccc985d5a59ede479b2c24c19c43b",
+    "yazar": "Ömerhan Sancak",
+    "tarih": "2026-11-22T20:29:16+03:00",
+    "mesaj": "docs: CamArray HAT Pi'nin 1–6. pinlerine oturuyor (35–40 değil)",
+    "dosya": 2
   },
   {
     "kisa": "fcccf91",
