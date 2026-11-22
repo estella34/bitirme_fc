@@ -107,6 +107,7 @@ function Rail() {
 const SIM_SPEEDS = [1, 2, 4, 8, 16];
 
 function TopBar() {
+  const page = useStore((s) => s.route.page);
   const warehouses = useStore((s) => s.warehouses);
   const warehouseId = useStore((s) => s.warehouseId);
   const loadWarehouse = useStore((s) => s.loadWarehouse);
@@ -195,7 +196,8 @@ function TopBar() {
           </span>
         )}
 
-        <EstopButton />
+        {/* Sürüş sayfasının kendi mantar düğmesi var; iki acil dur yan yana olmasın */}
+        {page !== "surus" && <EstopButton />}
         <UserMenu />
       </div>
 

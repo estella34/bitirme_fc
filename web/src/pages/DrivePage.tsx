@@ -1,12 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { api } from "../api";
 import { MISSION_KIND, MODE, ROBOT_STATE, fmtNum } from "../format";
-import { EstopButton } from "../shell/Shell";
 import { attempt, useStore } from "../store";
-import { Teleop, type PadInfo } from "../teleop";
+import { Teleop } from "../teleop";
 import type { CameraInfo, MissionKind, TeleopState } from "../types";
 import { Badge, Button, Card, Field, NumberInput, Select, Switch, Tabs, useInterval } from "../ui";
-import { DriveDash } from "./drive/DriveDash";
 import { KIP_AD, Kabin, KabinYol, ONCAM } from "./drive/Kabin";
 import { SPEED_MODES, readScale, writeScale } from "./drive/prefs";
 import { SurroundView } from "./drive/SurroundView";
@@ -20,7 +18,6 @@ export function DrivePage() {
   const teleop = useMemo(() => new Teleop(), []);
   const [state, setState] = useState<TeleopState | null>(null);
   const [link, setLink] = useState<{ ok: boolean; error?: string }>({ ok: false });
-  const [pad, setPad] = useState<PadInfo>({ available: true, connected: false, name: null });
   const [scale, setScale] = useState(readScale);
   const [safety, setSafety] = useState<SafetyCfg>(SAFETY_DEFAULT);
   const [lidar, setLidar] = useState({ x: 0.25, y: 0 });
@@ -70,11 +67,11 @@ export function DrivePage() {
       writeScale(ps);
     }
   }, [state?.pad_scale]); // eslint-disable-line react-hooks/exhaustive-deps
-  useInterval(() => setPad(teleop.pad()), 1000);
 
   const canDrive = can("operator");
   const mode = state?.mode ?? "offline";
   const busyElsewhere = !!state?.holder && !state.control;
+  const stateLabel = ROBOT_STATE[state?.state ?? ""] ?? state?.state;
 
   const openCockpit = () => setFullView(true);
   const changeScale = (v: number) => {
@@ -99,7 +96,8 @@ export function DrivePage() {
                 <Badge tone={mode === "estop" ? "bad" : mode === "offline" ? "warn" : mode === "idle" ? "neutral" : "ok"}>
                   {MODE[mode]}
                 </Badge>
-                <span>{ROBOT_STATE[state?.state ?? ""] ?? state?.state}</span>
+                {/* Durum, kiple aynıysa yinelenmesin (önce "Hazır Hazır" yazıyordu) */}
+                {stateLabel && stateLabel !== MODE[mode] && <span>{stateLabel}</span>}
                 {state?.source && <span>· kaynak: {state.source === "kol" ? "robottaki kol" : (state.holder ?? "arayüz")}</span>}
                 {busyElsewhere && <span className="warn">· denetim şu an {state?.holder} kullanıcısında</span>}
               </>
@@ -112,7 +110,7 @@ export function DrivePage() {
               Sürüşe başla
             </Button>
           )}
-          <EstopButton large />
+          <MantarAcilDur teleop={teleop} />
         </div>
       </header>
 
@@ -141,7 +139,6 @@ export function DrivePage() {
             canDrive={canDrive}
           />
           <CameraStrip />
-          <DriveDash state={state} scale={scale} onScale={changeScale} pad={pad} canDrive={canDrive} onOpen={openCockpit} />
         </div>
         <div className="drive-side">
           <Card className="lidar-card" title="Çevre" aside={<SafetyBadge state={state} />}>
@@ -156,6 +153,52 @@ export function DrivePage() {
         </div>
       </div>
     </main>
+  );
+}
+
+/**
+ * Sürüş sayfasının acil dur düğmesi: eski endüstriyel paneldeki mantar. Üst çubuktaki acil dur bu
+ * sayfada gizlenir (iki düğme olmasın). Acil duruştayken basılı görünür; operatör kaldırabilir.
+ */
+function MantarAcilDur({ teleop }: { teleop: Teleop }) {
+  const robot = useStore((s) => s.robot);
+  const can = useStore((s) => s.can);
+  const [busy, setBusy] = useState(false);
+  const active = !!robot?.estop;
+  const available = !!robot?.online && robot.mode !== undefined;
+  const stop = () => {
+    teleop.estop();
+    void attempt(() => api.estop("Sürüş sayfasından acil dur"));
+  };
+  const reset = async () => {
+    setBusy(true);
+    await attempt(() => api.estopReset());
+    setBusy(false);
+  };
+  return (
+    <div className="mantar">
+      {active && (
+        <div className="mantar-durum" role="alert">
+          <b>ACİL DURUŞ</b>
+          {robot?.estop_reason && <small>{robot.estop_reason}</small>}
+          {can("operator") && (
+            <button type="button" disabled={busy} onClick={reset}>
+              Kaldır
+            </button>
+          )}
+        </div>
+      )}
+      <button
+        type="button"
+        className={`mantar-dugme${active ? " is-basili" : ""}`}
+        onClick={stop}
+        disabled={!available && !active}
+        aria-label="Acil dur"
+        title={available ? "Robotu hemen durdurur ve kilitler (Boşluk)" : "Robot çalışma zamanı kapalı"}
+      >
+        <span>STOP</span>
+      </button>
+    </div>
   );
 }
 

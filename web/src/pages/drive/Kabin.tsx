@@ -317,6 +317,7 @@ export function Kabin({
 
   useEffect(() => {
     teleop.keyDrive = false; // W/A/S/D'yi kabin yorumlar (yön seçici, gaz/fren)
+    teleop.driveEnabled = true; // bu tarayıcıdan sürüş yalnız kabin açıkken
     let raf = 0;
     let onceki = performance.now();
     let uyari = 0;
@@ -384,7 +385,7 @@ export function Kabin({
     raf = requestAnimationFrame(dongu);
     return () => {
       cancelAnimationFrame(raf);
-      teleop.keyDrive = true;
+      teleop.driveEnabled = false;
       teleop.stick = { v: 0, w: 0, active: false };
     };
   }, [teleop]);

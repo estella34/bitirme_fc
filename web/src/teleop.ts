@@ -76,11 +76,17 @@ export class Teleop {
   /** Ölü adam şu an basılı mı (tuş, dokunmatik ya da bilgisayardaki kol). */
   deadman = false;
   /**
-   * Klavyenin sürüş tuşları (W/A/S/D, oklar) doğrudan sürsün mü. Kabin görünümü tuşları kendisi
-   * yorumlar (yön seçici, gaz/fren) ve ekran kumandası girişinden yollar; o sırada kapatılır.
-   * Boşluk (acil dur) her durumda çalışır.
+   * Klavyenin sürüş tuşları (W/A/S/D, oklar) doğrudan sürsün mü. Kapalı: sürüş yalnız kabinden
+   * yapılır ve kabin tuşları kendisi yorumlar (yön seçici, gaz/fren), ekran kumandası girişinden
+   * yollar. Boşluk (acil dur) her durumda çalışır.
    */
-  keyDrive = true;
+  keyDrive = false;
+  /**
+   * Bu tarayıcıdan sürülebilir mi? Yalnız kabin açıkken (22 Kasım: ana sayfada sürüş olmasın).
+   * Kapalıyken klavye, ekran kumandası ve bilgisayardaki kol robotu yürütmez; acil dur (Boşluk,
+   * kolda R2) ve kolun yön / hız / görüntü düğmeleri çalışmaya devam eder.
+   */
+  driveEnabled = false;
   /** Son ölçülen bağlantı gecikmesi (ms, gidiş-dönüş); ölçülmediyse null. */
   latencyMs: number | null = null;
   private padScale: number | null = null;
@@ -176,7 +182,8 @@ export class Teleop {
 
   /** Bütün kaynakları birleştirip o anki sürüş isteğini verir. */
   input(): DriveInput {
-    const pad = this.readPad();
+    const pad = this.readPad(); // kapalıyken de okunur: R2 acil dur her yerde çalışsın
+    if (!this.driveEnabled) return { v: 0, w: 0, deadman: false, source: null };
     if (pad) return pad;
     if (this.stick.active) {
       return { v: this.stick.v * this.scale, w: this.stick.w * this.scale, deadman: true, source: "kumanda" };
