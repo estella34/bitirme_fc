@@ -1,6 +1,22 @@
 // Bu dosya araclar/commitleri_guncelle.py tarafından üretilir; elle düzenlemeyin.
 window.DEPOGOZ_COMMITLER = [
   {
+    "kisa": "b2d28b4",
+    "hash": "b2d28b492a36c454162c218f73c27b1817687669",
+    "yazar": "estella34",
+    "tarih": "2026-11-22T20:25:42+03:00",
+    "mesaj": "pi: Jetson kapanırken kamera Pi'leri de kapanır",
+    "dosya": 9
+  },
+  {
+    "kisa": "70bac8d",
+    "hash": "70bac8d710bacef878ebda2c9db57a7fffd36ed5",
+    "yazar": "estella34",
+    "tarih": "2026-11-22T20:18:41+03:00",
+    "mesaj": "docs: commit listesi güncellendi",
+    "dosya": 1
+  },
+  {
     "kisa": "a213867",
     "hash": "a2138671f4a26c48b691a10bed129c724f400d47",
     "yazar": "estella34",
