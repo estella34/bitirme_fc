@@ -1,9 +1,34 @@
-# Devir notu (son güncelleme 21 Kasım 2026)
+# Devir notu (son güncelleme 22 Kasım 2026 gece)
 
 > Bu not, işi devralacak kişi ya da yapay zekâ içindir. **Önce bunu okuyun.**
 > Bu çalışma `ozellik/profesyonel-arayuz-robot` dalında yapıldı ve 16 Kasım'da kullanıcının isteğiyle **`main`'e alındı** (önce `main`'deki 15 Kasım belge güncellemeleri dala birleştirildi, sonra `main` ileri sarıldı). Yeni iş yine ayrı bir dalda yapılır; `main`'e almadan önce kullanıcıya sorun.
 
 **Tek cümleyle:** Girişli yeni arayüz, robot denetim katmanı (sürüş, engel koruması, görevler), simülasyon, Pi kamera ajanı ve sürüş kartı firmware'i yazıldı ve simülasyonda uçtan uca doğrulandı; **gerçek donanımda hiçbir şey denenmedi** ve sıradaki iş budur.
+
+## ŞİMDİ YAPILACAKLAR (22 Kasım gece bırakıldığı yer)
+
+Güncel kod **`ozellik/pi-kapat`** dalında (GitHub'da; `main`'e alınmadı). İçinde `ozellik/pi-hat-kanal` (HAT kanalı, otomatik odak), Pi kapatma ve sürüş sayfası değişiklikleri var. Jetson bu dalda çalışıyor.
+
+**Pi (`depogoz-pi1`, Pi 4, modemde `192.168.1.217`, kullanıcı `depogoz`) açılınca, sırayla:**
+1. Pi iki kez gücü kesilerek kapandı (pil bitti). Önce sağlam mı bak: `ssh depogoz@depogoz-pi1.local 'vcgencmd get_throttled; rpicam-hello --list-cameras; systemctl is-active depogoz-cam'` → `throttled=0x0`, `imx519 [4656x3496]`, `active`.
+2. Yeni ajanı (1.2.0, `/api/shutdown`) kopyala ve kurulumu yeniden çalıştır (Mac'te depo kökünden):
+   ```bash
+   scp -r pi/* depogoz@depogoz-pi1.local:~/depogoz-pi/
+   ssh -t depogoz@depogoz-pi1.local 'cd ~/depogoz-pi && sudo ./kur.sh cam1 --hat-kanal 2'
+   ```
+   Bu, otomatik odak dosyasını ve **kapatma iznini** (`/etc/sudoers.d/depogoz-cam`) de kurar.
+3. Denetim: `curl -s http://depogoz-pi1.local:8080/api/status` → `"version": "1.2.0"`, `"hat_channel": 2`, `focus.supported: true`.
+4. Jetson'da kapatmayı dene: Jetson'ın **güç tuşuna** bas. Önce Pi'nin yeşil ışığı sönmeli, sonra Jetson kapanmalı. (Jetson'da `depogoz-pi-kapat` birimi kurulu ve etkin.)
+5. DepoGöz → Ayarlar → Kameralar: **Kamera 1 yan Sağ, yükseklik ~2000 mm** (ölçülünce düzelt); **Kamera 2–4 devre dışı** (bağlı değiller, her çekimde hata sayıyorlar).
+6. QR testi: Kameralar → cam1 → Otomatik odakla → Çek ve oku; 30 cm / 50 cm / 1 m. Sonra raf ya da duvardaki QR etiketleriyle koridor taraması.
+
+**Bilinenler / dikkat:**
+- Pi'nin gücünü çalışırken çekme: önce `sudo poweroff` (ya da Jetson'ı kapat, Pi'yi o kapatır). Bir SD kart böyle bozuldu.
+- HAT'ten gelen şerit kablo Pi'de **CAMERA** yuvasına (mikro HDMI'lar ile ses jakı arası) takılmalı; DISPLAY'e takılıyken hiçbir şey görünmüyor.
+- Pi'de `config.txt`'de `dtoverlay=camarray-guc` satırı var (kamera güç hattını sürekli açık tutar, hata ararken eklendi). Gerekmiyor, zararsız; kaldırmak istenirse satırı silip yeniden başlat.
+- Pi'de saat yanlış (modemin interneti yok); kamerayı etkilemez.
+- Koridor taramasında sürüş kartı iki kez kısa süre sustu ve bir kez "LiDAR verisi kesildi" ile duraklandı; ikinci denemede olmadı. Tekrarlarsa: `journalctl -u depogoz | grep -E "Sürüş kartı|LiDAR"` ve aynı anda Arduino'nun kendiliğinden yeniden başlayıp başlamadığı (motor gürültüsü/besleme) incelenmeli.
+- Jetson'da kalıcı günlük yok (`journalctl -b -1` çalışmıyor); kapanıştaki `pi-kapat` çıktısı sonradan görülemez. İstenirse `/var/log/journal` açılır.
 
 ## Ek 6 (22 Kasım akşamı): Jetson kapanınca kamera Pi'leri de kapanıyor, dal `ozellik/pi-kapat`
 
