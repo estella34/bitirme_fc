@@ -71,6 +71,10 @@ window.DEPOGOZ = {
   ],
 
   gunluk: [
+    { tarih: "2026-11-22", tur: "ilerleme", kisi: "Emre", asama: "I",
+      baslik: "Sade ayarlar, kol tuş ataması, Robot sayfası ve hedefli koridor taraması",
+      metin: "Araç şarjdayken: kullanıcı adı serbest, parola en az 8 karakter; üst çubukta tek durum ve her sayfada aynı yerde mantar acil stop; simülasyon arayüzden kalktı; dijital ikizde W/A/S/D ile serbest kamera; RealSense 30 kare/sn. Oyun kolu için PS4 çizimli tuş atama ekranı (robottaki ve bilgisayardaki kol aynı atamaları kullanır). Robot sayfası: ölçülerden üretilen nokta bulutu model, değerler cm/° olarak tek yerde. Koridor taraması artık önizlemede kod görünce durup okuyor; simülasyonda aynı 15 gözü 14 yerine 6 çekimle okudu. Yalnız simülasyonda denendi, 237 test geçti.",
+      etiketler: ["arayüz", "kol", "tarama", "robot"] },
     { tarih: "2026-11-22", tur: "ilerleme", kisi: "Ekip", asama: "C",
       baslik: "Jetson kapanırken kamera Pi'leri de kapanıyor",
       metin: "Pi'nin gücü çalışırken çekildiği için bir SD kart bozulmuştu. Artık Jetson kapatılınca (güç butonu dahil) Jetson ağdaki kamera Pi'lerine kapatma komutu gönderiyor; Pi'ler düzgünce kapanıyor. Yeniden başlatmada Pi'lere dokunulmuyor. Gerçek donanımda henüz denenmedi.",

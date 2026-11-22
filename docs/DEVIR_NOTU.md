@@ -7,7 +7,7 @@
 
 ## ŞİMDİ YAPILACAKLAR (22 Kasım gece bırakıldığı yer)
 
-Güncel kod **`ozellik/pi-kapat`** dalında (GitHub'da; `main`'e alınmadı). İçinde `ozellik/pi-hat-kanal` (HAT kanalı, otomatik odak), Pi kapatma ve sürüş sayfası değişiklikleri var. Jetson bu dalda çalışıyor.
+Güncel kod **`ozellik/sade-ayarlar`** dalında (GitHub'da; `main`'e alınmadı). Bu dal `ozellik/pi-kapat`'ın üstündedir (içinde `ozellik/pi-hat-kanal` da var). **Jetson henüz `ozellik/pi-kapat` dalında çalışıyor**; robot açılınca bu dal Jetson'a gönderilip derlenmeli ve servis yeniden başlatılmalı (sunucu kodu değişti). Bu dalda neler var: aşağıdaki "Ek 7".
 
 **Pi (`depogoz-pi1`, Pi 4, modemde `192.168.1.217`, kullanıcı `depogoz`) açılınca, sırayla:**
 1. Pi iki kez gücü kesilerek kapandı (pil bitti). Önce sağlam mı bak: `ssh depogoz@depogoz-pi1.local 'vcgencmd get_throttled; rpicam-hello --list-cameras; systemctl is-active depogoz-cam'` → `throttled=0x0`, `imx519 [4656x3496]`, `active`.
@@ -29,6 +29,18 @@ Güncel kod **`ozellik/pi-kapat`** dalında (GitHub'da; `main`'e alınmadı). İ
 - Pi'de saat yanlış (modemin interneti yok); kamerayı etkilemez.
 - Koridor taramasında sürüş kartı iki kez kısa süre sustu ve bir kez "LiDAR verisi kesildi" ile duraklandı; ikinci denemede olmadı. Tekrarlarsa: `journalctl -u depogoz | grep -E "Sürüş kartı|LiDAR"` ve aynı anda Arduino'nun kendiliğinden yeniden başlayıp başlamadığı (motor gürültüsü/besleme) incelenmeli.
 - Jetson'da kalıcı günlük yok (`journalctl -b -1` çalışmıyor); kapanıştaki `pi-kapat` çıktısı sonradan görülemez. İstenirse `/var/log/journal` açılır.
+
+## Ek 7 (22 Kasım gece): sade ayarlar, kol ataması, Robot sayfası, hedefli tarama, dal `ozellik/sade-ayarlar`
+
+Kullanıcının isteğiyle, araç kapalıyken (batarya şarjda) yapıldı. **Hepsi yalnız simülasyonda denendi; robotta denenmedi.** 237 test geçti.
+- **Hesaplar:** kullanıcı adı serbest (Türkçe harf, boşluk, büyük harf; karşılaştırma küçük harfle, Türkçe İ dahil: `security.canonical_username`). Parolada tek kural en az 8 karakter (Ayarlar → Oturum güvenliği). Yöneticinin verdiği parola zorla değiştirtilmez.
+- **Üst çubuk:** "Canlı" ayrı yazı değil, robot durumunun içinde ("Bağlantı koptu"). **Mantar acil stop her sayfada üst çubukta** aynı yerde (sürüş sayfasındaki kendi düğmesi kalktı).
+- **Simülasyon arayüzden kaldırıldı** (üst çubuk etiketi, ayar düğmesi, genel bakıştaki tur, giriş ekranı). Sunucudaki `--sim` geliştirme ve testler için duruyor.
+- **Dijital ikiz:** "Serbest" kamera; W/A/S/D gezin, Q/E alçal-yüksel, Shift hızlı, sağ fare tuşuyla bak.
+- **RealSense 30 kare/sn** (önce ayar 15 ve sayfa en çok ~15 kare istiyordu). Robotta kayıtlı ayar 15 kaldıysa Ayarlar → Derinlik kamerası → Kare hızı 30 yapılmalı.
+- **Kol tuş ataması** (Ayarlar → Oyun kolu → Tuş ataması): PS4 çizimi; koldaki tuşa basınca seçilir, işi listeden atanır. İşler: hareket izni (ölü adam), acil dur, kaldır, kaldırma değiştiricisi (R1+R2), yön ileri/geri, hız +/−, ön görüntü. Sürüş çubuğu sol/sağ, ok tuşlarıyla sürüş açılıp kapanır. Ölü adam ve acil dur atanmadan kaydedilmez, bir tuş tek işe atanır (`GamepadSettings.bindings`). Robottaki kol (`runtime._pad_buttons`) ve tarayıcıdaki kol (`teleop.ts`) aynı atamaları kullanır.
+- **Robot sayfası** (Donanım → Robot): ölçülerden üretilen nokta bulutu robot modeli; gövde, tekerler, LiDAR, ön kamera değerleri cm/° olarak, robot/koruma/LiDAR/derinlik ayarlarına birlikte kaydedilir. Görünüm için `wheelbase_m`, `wheel_width_m`, `deck_height_m`, `mast_x_m` eklendi (hesaplara girmez). **Gerçek ölçüler girilmeli** (şu an varsayılanlar: teker 10 cm, LiDAR 25 cm, kamera 20 cm…).
+- **Hedefli koridor taraması** (varsayılan): robot yavaşça (`creep_speed_mps` 0,15) ilerlerken kameraların önizlemesinde kod arar (`runtime.submit_detect`, `decoder.quick_texts`), yeni kod görünce durup tam çözünürlükte çeker; kod görülmese de en çok `max_gap_m` (2 m) aralıkla çeker; önizleme gecikirse `detect_max_travel_m`'den (0,12 m) fazla kör ilerlemez. Simülasyonda aynı 15 gözü 14 yerine 6 çekimle okudu. Eski kip "Sabit aralıkla" seçilebilir. **Robotta doğrulanacak:** Pi önizlemesinin (960 px) gerçek etiketleri seçip seçemediği, önizleme süresi.
 
 ## Ek 6 (22 Kasım akşamı): Jetson kapanınca kamera Pi'leri de kapanıyor, dal `ozellik/pi-kapat`
 
