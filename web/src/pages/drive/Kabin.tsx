@@ -34,6 +34,8 @@ import { useFrontFrame } from "./useFrontFrame";
 import "./kabin.css";
 
 const IMG = `${import.meta.env.BASE_URL}kabin/`;
+/** Görsel adreslerine eklenen içerik özeti: katmanlar yenilenince tarayıcı eskisini göstermez. */
+const V = `?v=${Y.surum}`;
 const FW = Y.foto.w;
 const FH = Y.foto.h;
 const SES_KEY = "depogoz.drive.kabinSes";
@@ -571,7 +573,7 @@ export function Kabin({
       <div className="kb-kap" ref={kap}>
         <div className="kb-sahne" ref={sahne}>
           <div className="kb-tuval" ref={tuval}>
-            <img className="kb-zemin" src={`${IMG}zemin.jpg`} alt="" draggable={false} />
+            <img className="kb-zemin" src={`${IMG}zemin.jpg${V}`} alt="" draggable={false} />
 
             {/* ön cam = ön kamera ekranı */}
             <div className="kb-oncam" style={{ ...kutu(ONCAM), clipPath: ONCAM.clip }}>
@@ -688,7 +690,7 @@ export function Kabin({
                       background: `radial-gradient(circle, rgba(${LAMBA_RENK[i]},.75) 0, rgba(${LAMBA_RENK[i]},.18) 34%, transparent 66%)`,
                     }}
                   />
-                  <img className={`kb-lamba${cls}`} src={`${IMG}lamba-${i}.png`} alt="" style={kutu(b)} draggable={false} />
+                  <img className={`kb-lamba${cls}`} src={`${IMG}lamba-${i}.png${V}`} alt="" style={kutu(b)} draggable={false} />
                 </span>
               );
             })}
@@ -738,21 +740,21 @@ export function Kabin({
             {/* hareketli parçalar */}
             <img
               className="kb-parca kb-yay"
-              src={`${IMG}anahtar.png`}
+              src={`${IMG}anahtar.png${V}`}
               alt=""
               draggable={false}
               style={{ ...kutu(Y.anahtar), transform: derinlik ? `translate(${Y.anahtar.dx}px,${Y.anahtar.dy}px)` : undefined }}
             />
             <img
               className="kb-parca kb-dugme"
-              src={`${IMG}yon.png`}
+              src={`${IMG}yon.png${V}`}
               alt=""
               draggable={false}
               style={{ ...kutu(Y.yon), transformOrigin: `${Y.yon.px - Y.yon.x}px ${Y.yon.py - Y.yon.y}px`, transform: dondur(Y.yon, YON_ACI[String(yon)]) }}
             />
             <img
               className="kb-parca kb-dugme"
-              src={`${IMG}hiz.png`}
+              src={`${IMG}hiz.png${V}`}
               alt=""
               draggable={false}
               style={{ ...kutu(Y.hiz), transformOrigin: `${Y.hiz.px - Y.hiz.x}px ${Y.hiz.py - Y.hiz.y}px`, transform: dondur(Y.hiz, HIZ_ACI[kip]) }}
@@ -760,14 +762,14 @@ export function Kabin({
             <img
               ref={joyImg}
               className="kb-parca kb-joy"
-              src={`${IMG}joystick.png`}
+              src={`${IMG}joystick.png${V}`}
               alt=""
               draggable={false}
               style={{ ...kutu(Y.joystick), transformOrigin: `${Y.joystick.px - Y.joystick.x}px ${Y.joystick.py - Y.joystick.y}px` }}
             />
             <img
               className={`kb-parca kb-stop${estop ? " is-basili" : ""}${cevir ? " is-cevir" : ""}`}
-              src={`${IMG}stop.png`}
+              src={`${IMG}stop.png${V}`}
               alt=""
               draggable={false}
               style={kutu(Y.stop)}

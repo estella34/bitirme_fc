@@ -315,8 +315,16 @@ print("tamam:", ", ".join(sorted(p.name for p in CIKTI.iterdir())))
 WEB = BURASI.parents[1] / "web"
 HEDEF = WEB / "public" / "kabin"
 HEDEF.mkdir(parents=True, exist_ok=True)
+import hashlib  # noqa: E402
+
+ozet = hashlib.sha256()
 for ad in ["zemin.jpg", "joystick.png", "yon.png", "hiz.png", "stop.png", "anahtar.png"] + [f"lamba-{i}.png" for i in range(6)]:
-    (HEDEF / ad).write_bytes((CIKTI / ad).read_bytes())
+    veri = (CIKTI / ad).read_bytes()
+    (HEDEF / ad).write_bytes(veri)
+    ozet.update(veri)
 web_yer = {k: yer[k] for k in ["foto", "joystick", "yon", "hiz", "stop", "anahtar", "anahtar_isik", "lambalar", "ekranlar", "ekran_led", "oncam"]}
+# Görsellerin adı hiç değişmiyor; tarayıcı eskisini önbellekten göstermesin diye adreslerine
+# içerik özeti eklenir (?v=...). Özet derlenen JS'e girer, görsel değişince adres de değişir.
+web_yer["surum"] = ozet.hexdigest()[:10]
 (WEB / "src" / "pages" / "drive" / "kabin-yerlesim.json").write_text(json.dumps(web_yer, ensure_ascii=False, indent=1) + "\n")
 print("web'e aktarıldı:", HEDEF)

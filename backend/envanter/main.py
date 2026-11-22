@@ -144,7 +144,9 @@ def create_app() -> FastAPI:
                 raise HTTPException(404)
             f = (dist / path).resolve()
             if path and f.is_file() and dist.resolve() in f.parents:
-                return FileResponse(f)
+                # Adı içeriğe göre değişmeyen dosyalar (kabin görselleri, simgeler): tarayıcı
+                # her seferinde sorsun (değişmediyse 304). Yoksa Safari eskisini saatlerce gösterir.
+                return FileResponse(f, headers={"Cache-Control": "no-cache"})
             return FileResponse(dist / "index.html", headers={"Cache-Control": "no-cache"})
 
     return app

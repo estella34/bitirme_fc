@@ -1,0 +1,23 @@
+# Arayüzü portsuz açmak için: Jetson'ın 80. portuna gelen istekleri DepoGöz'ün 8000 portuna
+# yönlendirir. http://depogoz.local/ ve http://192.168.1.112/ çalışır; :8000 de çalışmaya devam eder.
+# Sunucu yine sıradan kullanıcıyla 8000'de çalışır (80'i dinlemek root ister).
+# Kurulum:
+#   sudo cp jetson/depogoz-port80.service /etc/systemd/system/
+#   sudo systemctl daemon-reload && sudo systemctl enable --now depogoz-port80
+# Kaldırma:
+#   sudo systemctl disable --now depogoz-port80
+
+[Unit]
+Description=DepoGöz arayüzü: 80 → 8000 yönlendirmesi
+After=network-pre.target docker.service
+Wants=network-pre.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+# Kural zaten varsa ikinci kez eklenmez.
+ExecStart=/bin/sh -c '/usr/sbin/iptables -t nat -C PREROUTING -p tcp --dport 80 -j REDIRECT --to-ports 8000 2>/dev/null || /usr/sbin/iptables -t nat -I PREROUTING -p tcp --dport 80 -j REDIRECT --to-ports 8000'
+ExecStop=/usr/sbin/iptables -t nat -D PREROUTING -p tcp --dport 80 -j REDIRECT --to-ports 8000
+
+[Install]
+WantedBy=multi-user.target
