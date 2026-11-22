@@ -1,6 +1,22 @@
 // Bu dosya araclar/commitleri_guncelle.py tarafından üretilir; elle düzenlemeyin.
 window.DEPOGOZ_COMMITLER = [
   {
+    "kisa": "867fb30",
+    "hash": "867fb30415c0e33759f5b623a3b4f8f72fbc839b",
+    "yazar": "Ömerhan Sancak",
+    "tarih": "2026-11-22T20:34:06+03:00",
+    "mesaj": "docs: HAT'in USB-C girişi Pi'yi de besliyor (denendi)",
+    "dosya": 2
+  },
+  {
+    "kisa": "88c994e",
+    "hash": "88c994e9c184ef7b8bec007fedca27d9ad6c8622",
+    "yazar": "Ömerhan Sancak",
+    "tarih": "2026-11-22T20:29:39+03:00",
+    "mesaj": "docs: commit listesi güncellendi",
+    "dosya": 1
+  },
+  {
     "kisa": "873b446",
     "hash": "873b4469aaaccc985d5a59ede479b2c24c19c43b",
     "yazar": "Ömerhan Sancak",
