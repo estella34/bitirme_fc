@@ -1,6 +1,38 @@
 // Bu dosya araclar/commitleri_guncelle.py tarafından üretilir; elle düzenlemeyin.
 window.DEPOGOZ_COMMITLER = [
   {
+    "kisa": "0357645",
+    "hash": "03576453d20192c97a9c72c5a7003684c9b8b8b5",
+    "yazar": "estella34",
+    "tarih": "2026-11-22T22:21:48+03:00",
+    "mesaj": "docs: sürüş sayfası, koridor taraması denemesi devir notuna işlendi",
+    "dosya": 1
+  },
+  {
+    "kisa": "6effd3e",
+    "hash": "6effd3eb64fae544c911ae0c180003dde7ead2ad",
+    "yazar": "estella34",
+    "tarih": "2026-11-22T22:21:31+03:00",
+    "mesaj": "sürüş: ana sayfada tek acil dur (mantar), sürüş yalnız kabinde, çift Hazır yok",
+    "dosya": 6
+  },
+  {
+    "kisa": "d6273a7",
+    "hash": "d6273a7b7ba8b9287f4dd0c4155bbd7633d0b32f",
+    "yazar": "estella34",
+    "tarih": "2026-11-22T22:19:31+03:00",
+    "mesaj": "test: duyuru dinleme testi ayrı portta (Jetson'da sunucu 45454'ü dinliyor)",
+    "dosya": 1
+  },
+  {
+    "kisa": "fcccf91",
+    "hash": "fcccf91854415d2b593f67765a0cf092dd3eba42",
+    "yazar": "estella34",
+    "tarih": "2026-11-22T20:25:43+03:00",
+    "mesaj": "docs: commit listesi güncellendi",
+    "dosya": 1
+  },
+  {
     "kisa": "b2d28b4",
     "hash": "b2d28b492a36c454162c218f73c27b1817687669",
     "yazar": "estella34",
