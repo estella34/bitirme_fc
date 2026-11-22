@@ -9,7 +9,7 @@
 
 **Kabin görünümü** (dal `ozellik/kabin-surus`, 22 Kasım'da kullanıcının isteğiyle `main`'e alındı):
 - "Sürüşe başla" artık kabin fotoğrafı üzerinde tam ekran sürüş açar (`web/src/pages/drive/Kabin.tsx`). Ön cam gerçek ön kamera (RealSense) ve fren eşikli yol çizgileri; dört ekran raf kameraları (dokununca elle taramada çeker); joystick (sürükle ya da W/A/S/D: yukarı gaz, aşağı fren, yanlar dönüş), yön seçici GERİ·N·İLERİ (Q/E; N'de yürümez, hareket hâlinde ters yöne geçilmez), hız düğmesi HASSAS·NORMAL·HIZLI (V), anahtar renkli/derinlik (L), mantar gerçek acil stop (acil duruştayken basmak kaldırır, operatör). Lambalar yalnız gösterge: STOP, ENGEL·DUR, ENGEL·YAVAŞ, LiDAR, HAZIR, BAĞLANTI.
-- Komutlar teleop'un ekran kumandası girişinden gider (`teleop.stick`); kabin açıkken teleop'un kendi W/A/S/D'si kapalıdır (`teleop.keyDrive`), Boşluk acil dur her zaman çalışır. Eski endüstriyel panel kabindeki "Panel" düğmesiyle açılır.
+- Komutlar teleop'un ekran kumandası girişinden gider (`teleop.stick`); kabin açıkken teleop'un kendi W/A/S/D'si kapalıdır (`teleop.keyDrive`), Boşluk acil dur her zaman çalışır. Eski endüstriyel panel ve dokunmatik kollar 22 Kasım akşamı kaldırıldı (aşağıda).
 - "Sürünce tam ekrana geç" ve 10 sn sonra kendiliğinden kapanma kaldırıldı: tam ekran yalnız düğmeyle açılır.
 - Aynı gün ikinci tur: joystick aşağı artık fren değil, seçili yönün tersine gider (İLERİ'de geri, GERİ'de ileri); hareket hâlinde ya da kol tutulurken yön seçici yalnız N'e alınır. Ön camda prototipteki gibi kırmızı/sarı/yeşil, dönüşe göre bükülen yol çizgileri (gerçek dur/yavaşla eşikleri; çizgilerin zemine doğru oturması için Ayarlar → Derinlik kamerası montaj değerleri ölçülmeli). Yan camlar karartma perdesiyle kapalı. Üst bilgi şeridi büyütüldü.
 - **Ön görüş ~6 → ~15 kare/sn** (`robot/depth.py`): renkli kare her RealSense karesinde saklanıyor; nokta bulutu (engel koruması) yine ~6 Hz. JPEG aynı kare için önbellekte. Kamera kopunca son kare artık sunulmaz. Sunucu yeniden başlatılınca etkinleşir; gerçek RealSense'le ölçülmedi.
@@ -26,10 +26,17 @@
 - Kabin: yol çizgileri prototiptekiyle aynı (görüntü üzerinde sabit, kamera montajına bağlı değil); yan camlar bulanık koyu film.
 - Hassas kip artık elle sürüş hızının 0,12'si (robottaki 0,6 m/s · 2 rad/s ayarında ~0,07 m/s, 0,24 rad/s); Normal 0,45. Hassasta robot hiç kıpırdamıyorsa (özellikle yerinde dönüşte) Ayarlar → Robot → En küçük PWM artırılmalı; gerçek robotta denenmedi. Yol çizgilerinin eşiklerinde metreler var (konumları temsilî).
 
-**Kolun yeni tuş düzeni (22 Kasım, dal `ozellik/kol-tuslari`, `main`'e alınmadı; robotta denendi, sorun yok):**
+**Kolun yeni tuş düzeni (22 Kasım, dal `ozellik/kol-tuslari`, aynı gün `main`'e alındı; robotta denendi, sorun yok):**
 - R2 acil dur (tetik sonuna yakın, ~%80 basılmalı) · R1+R2 kaldırır (R2'den ≥1 sn sonra, önce R1 sonra R2; L1 ve çubuk bırakılmış) · OPTIONS da kaldırır · ○/□ yön ileri/geri (GERİ · N · İLERİ) · △/✕ hız kademesi · L2 ön görüntü renkli ↔ derinlik. Koldan "şimdi çek" ve L2 hassas kip kalktı.
 - Yön, hız kademesi ve ön görüntü sunucuda (`runtime.gear`, `pad_scale`, `front_view`): kol ve kabin aynısını görür ve değiştirir. Kol kabin gibi yön seçiciye uyar (N'de yürümez). Kabindeki joystick robottaki kolun çubuğunu izler (`pad_stick`, yalnız gösterir). Kolun varsayılan kademesi Normal.
 - R2 analog tetiği hafif basılınca ya da bırakılırken titreyince acil dur sayılmıyor (önce R1+R2 ile kaldırır kaldırmaz yeniden düşüyordu).
+
+**22 Kasım akşamı (dal `ozellik/kabin-ana-sayfa`):**
+- **Sürüş sırasında giriş ekranına düşme:** sebep kol değil Jetson'ın saatiydi. Jetson saat pilsiz açılıyor, saat ~2 gün geride başlıyor; internet gelince NTP saati bir anda ileri aldı (15:36:53) ve oturum "12 saatten uzun boşta" sayılıp silindi. R2'ye basmak aynı saniyeye denk gelmişti. Artık duvar saati ile `CLOCK_BOOTTIME` farkı birden değişirse oturum zamanları aynı miktar kaydırılıyor (`api/deps.py`); gerçekten boşta kalan oturum yine kapanıyor (iki test). Kalıcı çözüm: Jetson'a saat pili.
+- **Ana sayfadaki ön görüş kabin ön camı gibi:** renkli yol çizgileri ve metreler, üstte görüntü/FPS, kip, kumanda kaynağı, LINK; altta hız, G/N/İ, dönüş, engel durumu; acil duruş ve sürücü arızası ortada. Renkli/derinlik seçimi kabin ve kolun L2'siyle ortak (izleyici rolü yalnız kendi ekranında değiştirir). Eski kamera-modelli kılavuz (`Guides`) kaldırıldı.
+- **Eski endüstriyel panel (`Cockpit.tsx`) ve dokunmatik kollar (`TouchDrive.tsx`) kaldırıldı**; kabindeki "Panel" düğmesi de.
+- Kabin: joystick geri çekilince yukarı uzamak yerine kısalıyor; renkli/derinlik anahtarının kolu kalkınca altındaki yuva koyu (puslu gri dolgu düzeltildi).
+- **Doğrulanmadı:** yeni ön görüş ve kabin değişiklikleri ekranda görülmedi (yalnız tip denetimi, derleme ve 229 test); saat sıçraması düzeltmesi gerçek bir NTP sıçramasında denenmedi.
 
 **İlk Pi kamera denemesi** (`depogoz-pi1`, Raspberry Pi 3 B, Debian 13 trixie, kullanıcı `depogoz`, Mac'e USB-Ethernet ile):
 - `config.txt`'de `camera_auto_detect=0` + `dtoverlay=imx519` vardı; kamera **görünmüyor**: `imx519 10-001a: failed to read chip id 519, error -5`.

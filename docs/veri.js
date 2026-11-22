@@ -24,7 +24,7 @@ window.DEPOGOZ = {
     ekip: ["Emre Erçin", "Ömerhan Sancak"],
     // GitHub deposu "kullanici/depo" biçiminde. Boş bırakılırsa bağlantılar gizlenir.
     github: "estella34/bitirme_fc",
-    sonGuncelleme: "2026-11-21"
+    sonGuncelleme: "2026-11-22"
   },
 
   asamalar: [
@@ -71,6 +71,10 @@ window.DEPOGOZ = {
   ],
 
   gunluk: [
+    { tarih: "2026-11-22", tur: "sorun", kisi: "Ekip", asama: "I",
+      baslik: "Sürüş sırasında giriş ekranına düşme: Jetson'ın saati sıçrıyor",
+      metin: "Kolla sürerken arayüz giriş ekranına attı. Sebep kol değil, Jetson'ın saatiydi: saat pili olmadığı için açılışta ~2 gün geride başlıyor, internet gelince NTP saati bir anda ileri alıyor ve oturum 12 saatten uzun boşta sayılıp siliniyordu. Artık saat sıçrayınca oturum zamanları da kaydırılıyor. Aynı gün ana sayfadaki ön görüş kabinin ön camına benzetildi (yol çizgileri, metreler, ekran yazıları), eski endüstriyel panel ve dokunmatik kollar kaldırıldı.",
+      etiketler: ["kimlik", "arayüz", "jetson"] },
     { tarih: "2026-11-22", tur: "ilerleme", kisi: "Ekip", asama: "I",
       baslik: "Kolun yeni tuş düzeni; yön, hız ve görüntü kabinle ortak",
       metin: "PS4 kolunda R2 acil dur, R1+R2 kaldır, ○/□ yön seçici, △/✕ hız kademesi, L2 ön görüntü. Yön, hız ve görüntü sunucuda tutuluyor; kol ve kabin aynısını görüyor, kabindeki joystick kolun çubuğunu izliyor. İlk denemede robot kendi kendine acil duruşa düşüyordu: R2 analog tetiği hafif basılınca ve bırakılırken titriyordu; artık sonuna yakın basılması gerekiyor ve R1+R2 sonrası titreme yok sayılıyor. Robotta denendi, sorun yok.",
