@@ -2122,6 +2122,42 @@ button.loctag:hover {
   color: var(--muted);
   font-size: 12px;
 }
+/* Üst çubuktaki boyut: çubuğun yüksekliğine sığar, durum yazısı solunda tek satır */
+.mantar.is-ust {
+  gap: 10px;
+}
+.mantar.is-ust .mantar-dugme {
+  width: 46px;
+  height: 46px;
+}
+.mantar.is-ust .mantar-dugme > span {
+  inset: 5px;
+  font-size: 9px;
+  box-shadow:
+    0 3px 0 #450a0a,
+    0 5px 10px rgba(0, 0, 0, 0.45);
+}
+.mantar.is-ust .mantar-durum {
+  max-width: 220px;
+  text-align: right;
+}
+.mantar.is-ust .mantar-durum b {
+  font-size: 13px;
+}
+.mantar.is-ust .mantar-durum small {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.mantar-kaldir {
+  padding: 6px 12px;
+  border: 1px solid var(--bad, #dc2626);
+  border-radius: 6px;
+  background: none;
+  color: var(--text);
+  font: 600 13px var(--sans);
+  cursor: pointer;
+}
 .mantar-durum button {
   justify-self: start;
   margin-top: 4px;

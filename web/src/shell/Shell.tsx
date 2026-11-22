@@ -107,7 +107,6 @@ function Rail() {
 const SIM_SPEEDS = [1, 2, 4, 8, 16];
 
 function TopBar() {
-  const page = useStore((s) => s.route.page);
   const warehouses = useStore((s) => s.warehouses);
   const warehouseId = useStore((s) => s.warehouseId);
   const loadWarehouse = useStore((s) => s.loadWarehouse);
@@ -117,14 +116,22 @@ function TopBar() {
   const can = useStore((s) => s.can);
   const mission = robot?.online ? robot.mission : null;
 
-  const robotText = !robot?.online
+  // Bağlantı durumu ayrı bir "Canlı" yazısı olarak değil, robot durumunun içinde gösterilir
+  // (önce "Canlı" ve "Hazır" yan yana yazıyordu).
+  const robotText = conn !== "open"
+    ? conn === "connecting"
+      ? "Bağlanıyor…"
+      : "Bağlantı koptu"
+    : !robot?.online
     ? "Robot çevrimdışı"
     : mission && robot.mode !== "manual" && robot.mode !== "estop"
       ? `${MISSION_KIND[mission.kind].label} · ${mission.status === "paused" ? "duraklatıldı" : (ROBOT_STATE[robot.state] ?? robot.state).toLowerCase()}`
       : robot.mode
         ? MODE[robot.mode]
         : (ROBOT_STATE[robot.state] ?? robot.state);
-  const tone = !robot?.online
+  const tone = conn !== "open"
+    ? "warn"
+    : !robot?.online
     ? "off"
     : robot.mode === "estop"
       ? "bad"
@@ -161,10 +168,6 @@ function TopBar() {
       </div>
 
       <div className="status-cluster">
-        <span className={`conn conn-${conn}`} title={conn === "open" ? "Canlı bağlantı açık" : "Bağlantı kuruluyor"}>
-          {conn === "open" ? "Canlı" : conn === "connecting" ? "Bağlanıyor" : "Bağlantı koptu"}
-        </span>
-
         <button type="button" className={`robot-pill tone-${tone}`} onClick={() => go("surus")} title="Sürüş ve görev ekranı">
           <i />
           <span>{robotText}</span>
@@ -196,8 +199,7 @@ function TopBar() {
           </span>
         )}
 
-        {/* Sürüş sayfasının kendi mantar düğmesi var; iki acil dur yan yana olmasın */}
-        {page !== "surus" && <EstopButton />}
+        <EstopButton />
         <UserMenu />
       </div>
 
@@ -217,8 +219,12 @@ function TopBar() {
   );
 }
 
-/** Acil duruş: her sayfada, tek tıkla. Oturum açmış herkes basabilir; kaldırmak operatör işi. */
-export function EstopButton({ large }: { large?: boolean }) {
+/**
+ * Acil duruş: her sayfada üst çubukta aynı yerde, mantar düğme (sarı-siyah şeritli taban üstünde
+ * kırmızı). Oturum açmış herkes basabilir; acil duruştayken yanında "Kaldır" çıkar (operatör).
+ * Sürüş sayfasında Boşluk tuşu ve koldaki R2 de acil dur yapar.
+ */
+export function EstopButton() {
   const robot = useStore((s) => s.robot);
   const can = useStore((s) => s.can);
   const [busy, setBusy] = useState(false);
@@ -231,32 +237,30 @@ export function EstopButton({ large }: { large?: boolean }) {
     setBusy(false);
   };
 
-  if (active) {
-    return (
-      <div className={`estop is-active${large ? " is-large" : ""}`} role="alert">
-        <span>
-          <b>ACİL DURUŞ</b>
-          <small>{robot?.estop_reason}</small>
-        </span>
-        {can("operator") && (
-          <button type="button" disabled={busy} onClick={() => run(() => api.estopReset())}>
-            Kaldır
-          </button>
-        )}
-      </div>
-    );
-  }
   return (
-    <button
-      type="button"
-      className={`estop${large ? " is-large" : ""}`}
-      disabled={busy || !available}
-      onClick={() => run(() => api.estop())}
-      title={available ? "Robotu hemen durdurur ve kilitler" : "Robot çalışma zamanı kapalı"}
-    >
-      <i aria-hidden="true" />
-      ACİL DUR
-    </button>
+    <div className="mantar is-ust">
+      {active && (
+        <div className="mantar-durum" role="alert">
+          <b>ACİL DURUŞ</b>
+          {robot?.estop_reason && <small>{robot.estop_reason}</small>}
+        </div>
+      )}
+      {active && can("operator") && (
+        <button type="button" className="mantar-kaldir" disabled={busy} onClick={() => run(() => api.estopReset())}>
+          Kaldır
+        </button>
+      )}
+      <button
+        type="button"
+        className={`mantar-dugme${active ? " is-basili" : ""}`}
+        onClick={() => run(() => api.estop())}
+        disabled={busy || (!available && !active)}
+        aria-label="Acil dur"
+        title={available ? "Robotu hemen durdurur ve kilitler" : "Robot çalışma zamanı kapalı"}
+      >
+        <span>STOP</span>
+      </button>
+    </div>
   );
 }
 

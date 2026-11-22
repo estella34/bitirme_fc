@@ -110,7 +110,6 @@ export function DrivePage() {
               Sürüşe başla
             </Button>
           )}
-          <MantarAcilDur teleop={teleop} />
         </div>
       </header>
 
@@ -153,52 +152,6 @@ export function DrivePage() {
         </div>
       </div>
     </main>
-  );
-}
-
-/**
- * Sürüş sayfasının acil dur düğmesi: eski endüstriyel paneldeki mantar. Üst çubuktaki acil dur bu
- * sayfada gizlenir (iki düğme olmasın). Acil duruştayken basılı görünür; operatör kaldırabilir.
- */
-function MantarAcilDur({ teleop }: { teleop: Teleop }) {
-  const robot = useStore((s) => s.robot);
-  const can = useStore((s) => s.can);
-  const [busy, setBusy] = useState(false);
-  const active = !!robot?.estop;
-  const available = !!robot?.online && robot.mode !== undefined;
-  const stop = () => {
-    teleop.estop();
-    void attempt(() => api.estop("Sürüş sayfasından acil dur"));
-  };
-  const reset = async () => {
-    setBusy(true);
-    await attempt(() => api.estopReset());
-    setBusy(false);
-  };
-  return (
-    <div className="mantar">
-      {active && (
-        <div className="mantar-durum" role="alert">
-          <b>ACİL DURUŞ</b>
-          {robot?.estop_reason && <small>{robot.estop_reason}</small>}
-          {can("operator") && (
-            <button type="button" disabled={busy} onClick={reset}>
-              Kaldır
-            </button>
-          )}
-        </div>
-      )}
-      <button
-        type="button"
-        className={`mantar-dugme${active ? " is-basili" : ""}`}
-        onClick={stop}
-        disabled={!available && !active}
-        aria-label="Acil dur"
-        title={available ? "Robotu hemen durdurur ve kilitler (Boşluk)" : "Robot çalışma zamanı kapalı"}
-      >
-        <span>STOP</span>
-      </button>
-    </div>
   );
 }
 
