@@ -1,6 +1,22 @@
 // Bu dosya araclar/commitleri_guncelle.py tarafından üretilir; elle düzenlemeyin.
 window.DEPOGOZ_COMMITLER = [
   {
+    "kisa": "cf4acc4",
+    "hash": "cf4acc485aef49253bbe23945ff76a8ea5b9291f",
+    "yazar": "estella34",
+    "tarih": "2026-11-23T17:23:02+03:00",
+    "mesaj": "firmware: enkoder pinleri A2–A5 (VNH5019 akım ölçümüyle çakışmasın), sürüm 1.3.1",
+    "dosya": 3
+  },
+  {
+    "kisa": "105e5fd",
+    "hash": "105e5fd553fb2b2f15a6d1ccc10d2ceb7aa0b979",
+    "yazar": "estella34",
+    "tarih": "2026-11-23T17:18:50+03:00",
+    "mesaj": "docs: commit listesi güncellendi",
+    "dosya": 1
+  },
+  {
     "kisa": "c8cbd19",
     "hash": "c8cbd1954c3282c0ef086e7ae40d272854292709",
     "yazar": "estella34",
