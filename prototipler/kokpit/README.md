@@ -40,18 +40,18 @@ Yalnız `sablon.html` değiştiyse `paketle.py` yeterli.
 
 ## Canlı kabin (ikinci fotoğraf, 23 Kasım)
 
-Sürüş sayfasındaki kabin artık `kaynak-kabin-2.jpg`'den (2000×1116, ön camı yeşil) `katmanlar2.py` ile üretilir:
+Sürüş sayfasındaki kabin artık `kaynak-kabin-3.jpg`'den (2000×1116) `katmanlar2.py` ile üretilir. Fotoğraf boyama alanlarıyla üretildi: ön cam düz yeşil, büyük ekran düz mavi, küçük ekran düz macenta, plakalarda yazı yok; bu alanların yeri renklerden otomatik bulunur, yalnız kumandalar elle ölçülür:
 
 ```bash
 backend/.venv/bin/python prototipler/kokpit/katmanlar2.py
 ```
 
 - Fotoğraf eski koordinat düzeni bozulmasın diye 2752×1536'ya büyütülür.
-- Ön cam: yeşilden çıkarılan yumuşak kenarlı maske (`oncam-maske.png`); silecekler maskenin içinde kalır, görüntü onları örter.
+- Ön cam: maske (`oncam-maske.png`) geometriyle kurulur: yeşilin sınırına uydurulan dört doğru, ölçülen yarıçapla yuvarlatılmış köşeler, 4 kat büyük çizilip küçültülerek yumuşatılmış kenar. Pikselden alınınca üretilmiş görseldeki basamaklar yüzünden kenar tırtıklı görünüyordu.
 - Büyük ekran radar (LiDAR çevre görünümü), küçük ekran QR kameraları (dokundukça sıradaki).
 - Döner düğmelerin baskıları silinir; arayüz yazıları ve çentikleri `kabin-yerlesim.json`'daki açılardan basar.
 
-Bu araç `web/public/kabin/` ve `web/src/pages/drive/kabin-yerlesim.json`'u yazar. `katmanlar.py` artık yalnız prototipi besler. Eski (4 ekranlı) kabine dönmek için git'te `3cbbd20`'deki `web/public/kabin/`, `kabin-yerlesim.json`, `Kabin.tsx` ve `kabin.css` geri alınır.
+Bu araç `web/public/kabin/` ve `web/src/pages/drive/kabin-yerlesim.json`'u yazar. `katmanlar.py` artık yalnız prototipi besler. Eski (4 ekranlı) kabine dönmek için git'te `3cbbd20`'deki `web/public/kabin/`, `kabin-yerlesim.json`, `Kabin.tsx` ve `kabin.css` geri alınır. Yeşil camlı ilk deneme (silecekli fotoğraf, `kaynak-kabin-2.jpg`) `1059e74`'te.
 
 ## Robota bağlarken
 

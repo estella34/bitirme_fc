@@ -108,11 +108,13 @@ function oturt(w: number, h: number, q: number[][]): string {
 }
 // Büyük ekran: radar (LiDAR çevre görünümü). Küçük ekran: QR okuyan raf kameraları (dokundukça
 // sıradakine geçer).
+// İç boyutlar camın oranından: görüntü çekiştirilmeden oturur.
+const oran = (q: number[][]) => Math.hypot(q[3][0] - q[0][0], q[3][1] - q[0][1]) / Math.hypot(q[1][0] - q[0][0], q[1][1] - q[0][1]);
 const RADAR_W = 900;
-const RADAR_H = 300;
+const RADAR_H = Math.round(RADAR_W * oran(Y.radar));
 const RADAR_MATRIS = oturt(RADAR_W, RADAR_H, Y.radar);
 const QR_W = 400;
-const QR_H = 455;
+const QR_H = Math.round(QR_W * oran(Y.qr));
 const QR_MATRIS = oturt(QR_W, QR_H, Y.qr);
 const kapsa = (q: number[][]) => {
   const xs = q.map((p) => p[0]);
@@ -826,10 +828,10 @@ export function Kabin({
                   <line
                     key={a}
                     className="kb-cizik"
-                    x1={b.px + Math.sin(r) * (b.r - 2)}
-                    y1={b.py - Math.cos(r) * (b.r - 2) * b.k}
-                    x2={b.px + Math.sin(r) * (b.r + 6)}
-                    y2={b.py - Math.cos(r) * (b.r + 6) * b.k}
+                    x1={b.px + Math.sin(r) * (b.r - 8)}
+                    y1={b.py - Math.cos(r) * (b.r - 8) * b.k}
+                    x2={b.px + Math.sin(r) * (b.r - 1)}
+                    y2={b.py - Math.cos(r) * (b.r - 1) * b.k}
                   />
                 );
               })}
