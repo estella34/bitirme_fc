@@ -115,17 +115,17 @@ const Channel CHANNELS[MOTOR_CHANNELS] = {
 
 // --- 4) İsteğe bağlı donanım -----------------------------------------------------------
 
-// Teker enkoderleri (motorlara takılınca 1 yapın). Pinler A1..A4'tür (PCINT kesmeleri):
-//   sol A → A1, sol B → A2, sağ A → A3, sağ B → A4.  Enkoder beslemesi 5 V ve GND.
+// Teker enkoderleri (motorlara takılınca 1 yapın). Her taraftan bir motorun enkoderi yeter
+// (aynı taraftaki iki motor birlikte sürülür). Pinler A2..A5'tir (PCINT kesmeleri, port C):
+//   sol A → A2, sol B → A3, sağ A → A4, sağ B → A5.  Enkoder beslemesi 5 V ve GND.
+// A0-A1 VNH5019 kalkanının akım ölçümünde (23 Kasım'a kadar A1..A4'teydi, çakışıyordu).
+// A4-A5 Uno'nun I2C hattıdır: Arduino'ya I2C aygıt (IMU vb.) takılmayacak; IMU Jetson'a.
 // Açınca DepoGöz'de Ayarlar → Robot → "Enkoder sayımı"nı da girin.
 #ifndef ENCODERS
 #define ENCODERS 0
 #endif
-#if ENCODERS && DRIVER_STYLE == STYLE_VNH5019
-#error "VNH5019 karti A0-A1'i akim olcumune ayirir; enkoder pinleri (A1-A4) cakisir"
-#endif
 #if ENCODERS && DRIVER_STYLE == STYLE_L298N && MOTOR_CHANNELS == 4
-#error "L298N 4 kanal duzeni A0-A2 pinlerini kullanir; enkoder (A1-A4) ile birlikte olmaz"
+#error "L298N 4 kanal duzeni A0-A2 pinlerini kullanir; enkoder (A2-A5) ile birlikte olmaz"
 #endif
 
 // Batarya gerilimi ölçümü: gerilim bölücünün orta ucu bu analog pine. Yoksa NO_PIN.

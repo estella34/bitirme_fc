@@ -31,7 +31,7 @@
 #include "config.h"
 
 #define FW_NAME "depogoz-surus"
-#define FW_VERSION "1.3.0"
+#define FW_VERSION "1.3.1"
 
 #if MOTOR_CHANNELS != 2 && MOTOR_CHANNELS != 4
 #error "MOTOR_CHANNELS 2 ya da 4 olmali"
@@ -241,11 +241,11 @@ static void stopNow() {
 // --- enkoderler ----------------------------------------------------------------------
 
 #if ENCODERS
-// A1..A4 (PORTC bit 1..4): sol A, sol B, sağ A, sağ B. Her kenarda 4× çözme.
+// A2..A5 (PORTC bit 2..5): sol A, sol B, sağ A, sağ B. Her kenarda 4× çözme.
 static const int8_t QUAD[16] = {0, -1, 1, 0, 1, 0, 0, -1, -1, 0, 0, 1, 0, 1, -1, 0};
 
 ISR(PCINT1_vect) {
-  uint8_t now = (PINC >> 1) & 0x0F;
+  uint8_t now = (PINC >> 2) & 0x0F;
   uint8_t l = ((encPrev & 0x03) << 2) | (now & 0x03);
   uint8_t r = (((encPrev >> 2) & 0x03) << 2) | ((now >> 2) & 0x03);
   encCount[0] += QUAD[l];
@@ -432,9 +432,9 @@ void setup() {
   TCCR2B = (TCCR2B & 0xF8) | 0x02;   // Timer2 (3, 11): ön bölücü 8 → ~3,9 kHz
 #endif
 #if ENCODERS
-  for (uint8_t p = A1; p <= A4; p++) pinMode(p, INPUT_PULLUP);
-  encPrev = (PINC >> 1) & 0x0F;
-  PCMSK1 |= 0x1E;                    // PCINT9..12 (A1..A4)
+  for (uint8_t p = A2; p <= A5; p++) pinMode(p, INPUT_PULLUP);
+  encPrev = (PINC >> 2) & 0x0F;
+  PCMSK1 |= 0x3C;                    // PCINT10..13 (A2..A5)
   PCICR |= (1 << PCIE1);
 #endif
   Serial.begin(115200);
