@@ -134,7 +134,10 @@ def mask_posts(pts: np.ndarray) -> np.ndarray:
         for b in rc.batteries
         if b.z_m - POST_MASK_MARGIN_M <= above <= b.z_m + b.height_m + POST_MASK_MARGIN_M
     ]
-    if not (posts or batteries) or not len(pts):
+    # Kule, gövde profillerinin üstündeki platformdan yukarı çıkar.
+    mast_base = max((p.height_m for p in posts), default=0.0)
+    mast = [rc.mast_x_m, rc.mast_x_m - rc.mast_gap_m] if above >= mast_base else []
+    if not (posts or batteries or mast) or not len(pts):
         return pts
     sc = store.safety
     body = (np.abs(pts[:, 0]) <= sc.robot_length_m / 2) & (np.abs(pts[:, 1]) <= sc.robot_width_m / 2)
@@ -144,6 +147,9 @@ def mask_posts(pts: np.ndarray) -> np.ndarray:
     for p in posts:
         half = p.size_m / 2 + POST_MASK_MARGIN_M
         hit |= (np.abs(pts[:, 0] - p.x_m) <= half) & (np.abs(pts[:, 1] - p.y_m) <= half)
+    half = rc.mast_size_m / 2 + POST_MASK_MARGIN_M
+    for x in mast:
+        hit |= (np.abs(pts[:, 0] - x) <= half) & (np.abs(pts[:, 1]) <= half)
     for b in batteries:
         dx, dy = (b.width_m, b.length_m) if b.across else (b.length_m, b.width_m)
         hit |= (np.abs(pts[:, 0] - b.x_m) <= dx / 2 + POST_MASK_MARGIN_M) & (

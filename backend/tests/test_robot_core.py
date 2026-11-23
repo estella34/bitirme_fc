@@ -370,6 +370,32 @@ def test_lidar_drops_points_on_battery_only_at_scan_height():
         store.update("robot", {"batteries": old[0], "posts": old[1]})
 
 
+def test_lidar_drops_points_on_mast_only_above_platform():
+    """Kulenin iki profiline düşen noktalar yalnız LiDAR platformun üstündeyken atılır."""
+    import numpy as np
+
+    from envanter.robot.runtime import mask_posts
+    from envanter.services.settings_store import store
+
+    rc = store.robot
+    old_z = store.lidar.z_m
+    platform = rc.deck_height_m + max(p.height_m for p in rc.posts)
+    pts = np.array(
+        [
+            [rc.mast_x_m, 0.0],
+            [rc.mast_x_m - rc.mast_gap_m, 0.0],
+            [store.safety.robot_length_m / 2 + 0.05, 0.0],  # gövdenin önünde engel
+        ]
+    )
+    try:
+        store.update("lidar", {"z_m": platform + 0.05})
+        assert mask_posts(pts).tolist() == [pts[2].tolist()]
+        store.update("lidar", {"z_m": rc.deck_height_m + 0.10})
+        assert len(mask_posts(pts)) == 3
+    finally:
+        store.update("lidar", {"z_m": old_z})
+
+
 def test_lidar_drops_points_on_body_posts():
     """Gövdedeki profillere düşen noktalar atılır; gövde dışındaki engel asla atılmaz."""
     import numpy as np

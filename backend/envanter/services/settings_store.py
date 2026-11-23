@@ -96,7 +96,10 @@ class RobotSettings(_Section):
     wheelbase_m: float = Field(0.40, ge=0.05, le=3.0)  # ön ve arka teker merkezleri arası
     wheel_width_m: float = Field(0.09, ge=0.01, le=0.5)
     deck_height_m: float = Field(0.22, ge=0.02, le=2.0)  # gövde üst plakasının yerden yüksekliği
-    mast_x_m: float = Field(-0.05, ge=-2.0, le=2.0)  # direğin dönme merkezine göre konumu (ileri +)
+    # Kule iki dik profildir: öndeki LiDAR'ın arkasında, öteki onun biraz gerisinde.
+    mast_x_m: float = Field(-0.05, ge=-2.0, le=2.0)  # öndeki profilin ortası, dönme merkezinden ileri +
+    mast_gap_m: float = Field(0.045, ge=0.0, le=1.0)  # arkadaki profil bunun kadar geride (ortadan ortaya)
+    mast_size_m: float = Field(0.02, ge=0.005, le=0.2)  # profillerin kesit kenarı
     # Gövde üstündeki dik profiller. LiDAR'ın tarama düzlemini kesenlerin noktaları atılır.
     posts: list[PostSettings] = Field(default_factory=_default_posts, max_length=12)
     batteries: list[BatterySettings] = Field(default_factory=_default_batteries, max_length=6)

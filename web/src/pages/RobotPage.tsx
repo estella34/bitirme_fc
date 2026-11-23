@@ -29,7 +29,9 @@ const GROUPS: { part: RobotPart; title: string; lead?: string; fields: FieldDef[
       { section: "safety", key: "robot_width_m", label: "En dış genişlik", unit: "cm", hint: "Tekerler dahil." },
       { section: "safety", key: "side_margin_m", label: "Yan güvenlik payı", unit: "cm" },
       { section: "robot", key: "deck_height_m", label: "Üst plakanın yüksekliği", unit: "cm" },
-      { section: "robot", key: "mast_x_m", label: "Kulenin yeri (merkezden ileri +)", unit: "cm" },
+      { section: "robot", key: "mast_x_m", label: "Kulenin ön profili (merkezden ileri +)", unit: "cm", hint: "LiDAR'ın arkasındaki dik profilin ortası." },
+      { section: "robot", key: "mast_gap_m", label: "Arka profil ne kadar geride", unit: "cm", hint: "İki dik profilin ortaları arası." },
+      { section: "robot", key: "mast_size_m", label: "Kule profilinin kesiti", unit: "cm" },
     ],
   },
   {
@@ -207,6 +209,8 @@ export function RobotPage() {
       : null,
     cam: { x: get("depth", "x_m"), y: get("depth", "y_m"), z: get("depth", "z_m"), pitch: get("depth", "pitch_deg") },
     mastX: get("robot", "mast_x_m"),
+    mastGap: get("robot", "mast_gap_m"),
+    mastSize: get("robot", "mast_size_m") || 0.02,
     rackCams,
   };
 

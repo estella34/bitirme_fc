@@ -74,6 +74,8 @@ export interface RobotDims {
   bumper: FrontBumper | null;
   cam: { x: number; y: number; z: number; pitch: number };
   mastX: number;
+  mastGap: number; // arkadaki kule profilinin öndekinden uzaklığı
+  mastSize: number;
   rackCams: { name: string; h: number; side: "left" | "right" | "front" }[];
 }
 
@@ -250,15 +252,16 @@ export function buildCloud(d: RobotDims, highlight: RobotPart | null, bg: string
       cloud.line([cx, cy, cz], [cx + dir[0] * len, cy + dir[1] * len, cz + dir[2] * len], COLORS.kamera, "kamera", 0.012, () => 0.6);
     }
 
-  // Direk: yukarı doğru çıkar ve kaybolur
+  // Kule: LiDAR'ın arkasında iki dik profil; yukarı doğru çıkar ve kaybolur
   const base = postTop + 0.01;
   const top = base + 1.3;
-  for (const dy of [-0.025, 0.025])
-    for (const dx of [-0.02, 0.02])
-      cloud.line([d.mastX + dx, dy, base], [d.mastX + dx, dy, top], COLORS.direk, "direk", STEP, (t) => t ** 1.4);
-  for (let z = base + 0.25; z < top; z += 0.25) {
-    const t = (z - base) / (top - base);
-    cloud.line([d.mastX - 0.02, -0.025, z], [d.mastX - 0.02, 0.025, z], COLORS.direk, "direk", STEP, () => t ** 1.4);
+  const ms = d.mastSize / 2;
+  for (const mx of d.mastGap > 0 ? [d.mastX, d.mastX - d.mastGap] : [d.mastX]) {
+    for (const dy of [-ms, ms])
+      for (const dx of [-ms, ms]) cloud.line([mx + dx, dy, base], [mx + dx, dy, top], COLORS.direk, "direk", 0.006, (t) => t ** 1.4);
+    // sigma profilin yüzlerindeki kanal: ortadan bir çizgi
+    for (const [dx, dy] of [[ms, 0], [-ms, 0], [0, ms], [0, -ms]])
+      cloud.line([mx + dx, dy, base], [mx + dx, dy, top], COLORS.direk, "direk", 0.012, (t) => Math.min(1, 0.35 + t ** 1.4));
   }
   // Raf kameraları direkte, baktıkları yana
   for (const rc of d.rackCams) {
