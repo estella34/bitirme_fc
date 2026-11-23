@@ -203,8 +203,10 @@ if not (KLASIK / "yerlesim.json").exists():
     subprocess.run([sys.executable, str(BURASI / "katmanlar.py")], check=True)
 klasik_yer = json.loads((KLASIK / "yerlesim.json").read_text())
 klasik = np.asarray(Image.open(KLASIK / "zemin.jpg").convert("RGB")).astype(np.float32)
-konsol = cokgen([(1752, 878), (2312, 878), (2345, 955), (2575, 1330), (2575, 1400), (2290, 1400),
-                 (2268, 1300), (1985, 1292), (1752, 1292)])
+# Sağ kenar üstte yeni fotoğraftaki konsolun kenarını izler: eski konsol orada daha geniş, perdenin
+# konsola yakın parçasını eski fotoğrafın koyu camıyla örtüyordu. Altta (priz kapağı) eski kenar.
+konsol = cokgen([(1752, 878), (2191, 878), (2236, 960), (2286, 1030), (2341, 1090), (2526, 1250),
+                 (2575, 1330), (2575, 1400), (2290, 1400), (2268, 1300), (1985, 1292), (1752, 1292)])
 ka = yumusat(konsol.astype(np.float32), 5)[..., None]
 ZEMIN[:] = ZEMIN * (1 - ka) + klasik * ka
 # Eski kabinde de mantarın altı kırmızı saptan dolmuştu: basınca mantarın üstünde kızarıklık
