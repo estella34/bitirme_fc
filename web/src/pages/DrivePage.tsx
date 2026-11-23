@@ -132,6 +132,8 @@ export function DrivePage() {
           scale={scale}
           onScale={changeScale}
           onClose={() => setFullView(false)}
+          scan={scan}
+          lidar={lidar}
         />
       )}
 

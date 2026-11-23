@@ -71,6 +71,10 @@ window.DEPOGOZ = {
   ],
 
   gunluk: [
+    { tarih: "2026-11-23", tur: "ilerleme", kisi: "Emre", asama: "I",
+      baslik: "Sürüş kabini yeni fotoğrafla: radar ekranı ve QR kamera ekranı",
+      metin: "Kabin, ön camı yeşil çekilmiş yeni bir fotoğrafa geçti. Ön kamera görüntüsü camın gerçek şekline (yuvarlak köşeler) oturuyor, silecekler silindi. Panelde dört küçük ekran yerine bir büyük ekranda LiDAR radarı, bir küçük ekranda QR kameraları var; küçük ekrana dokundukça sıradaki kameraya geçiliyor. Joystick, yön ve hız düğmeleri, anahtar, lambalar ve acil stop eskisi gibi çalışıyor.",
+      etiketler: ["arayüz", "kabin", "sürüş"] },
     { tarih: "2026-11-23", tur: "sorun", kisi: "Emre", asama: "I",
       baslik: "Asıl takılma sebebi: harita her 3 saniyede baştan yazılıyordu",
       metin: "Sunucu 3,5–7 saniye arayla ~230 ms donuyordu. Enkodersiz konum kaydıkça harita 2 milyon hücreye (80 m) büyümüştü ve her ~3 sn baştan diske yazılıyordu; her sayfa açılışında da 27,6 MB'lık harita gönderiliyordu. Artık yalnız yeni hücreler ekleniyor, arayüze seyreltilmiş harita gidiyor. Ayrıca gövdedeki profiller (2 cm sigma) Robot sayfasına eklendi; LiDAR'ın gördüğü profillerin noktaları atılıyor. Sürüş ekranındaki mesafe çizgileri artık yerdeki gerçek mesafede (kameranın yeri, eğimi ve iç parametreleriyle).",

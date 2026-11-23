@@ -310,6 +310,12 @@ Image.fromarray(np.clip(ZEMIN, 0, 255).astype(np.uint8)).save(CIKTI / "zemin.jpg
 print("tamam:", ", ".join(sorted(p.name for p in CIKTI.iterdir())))
 
 # ---------------------------------------------------------------- canlı arayüze aktar (web/)
+# 23 Kasım'dan beri canlı kabin ikinci fotoğraftan (katmanlar2.py) üretilir; bu araç yalnız
+# prototipi (kokpit.html) besler. Eski kabine dönmek için WEB_AKTAR = True yapmak yetmez,
+# Kabin.tsx de 4 ekranlı düzene dönmeli: git'te 3cbbd20'deki hâli.
+WEB_AKTAR = False
+if not WEB_AKTAR:
+    raise SystemExit(0)
 # Sürüş sayfasındaki kabin aynı katmanları kullanır: görseller web/public/kabin/, yerleşim
 # web/src/pages/drive/kabin-yerlesim.json.
 WEB = BURASI.parents[1] / "web"

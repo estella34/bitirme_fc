@@ -591,3 +591,17 @@
   background: rgba(6, 9, 8, 0.7);
   border-radius: 6px;
 }
+
+/* büyük ekran: radar (LiDAR çevre görünümü) */
+.kabin .kb-radar .kb-radar-tuval {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.kb-radar .kb-ekran-osd b,
+.kb-radar .kb-ekran-saat,
+.kb-radar .kb-ekran-durum {
+  font-size: 22px;
+}
