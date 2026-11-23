@@ -1,6 +1,30 @@
 // Bu dosya araclar/commitleri_guncelle.py tarafından üretilir; elle düzenlemeyin.
 window.DEPOGOZ_COMMITLER = [
   {
+    "kisa": "d6d89c7",
+    "hash": "d6d89c7bf5bf5504326f9a204f60487c9e24e383",
+    "yazar": "estella34",
+    "tarih": "2026-11-23T11:27:42+03:00",
+    "mesaj": "robot: gövde profilleri ve LiDAR maskesi; sürüş ekranında mesafe çizgileri gerçek",
+    "dosya": 15
+  },
+  {
+    "kisa": "df614d2",
+    "hash": "df614d2a660f559603c9d1f28b9519f62fafa75f",
+    "yazar": "estella34",
+    "tarih": "2026-11-23T00:22:01+03:00",
+    "mesaj": "harita: kayıt artımlı, arayüze seyreltilmiş harita; sunucunun periyodik donması giderildi",
+    "dosya": 3
+  },
+  {
+    "kisa": "73032a6",
+    "hash": "73032a600ef8259c5383797d67cf9b8128fa2d22",
+    "yazar": "estella34",
+    "tarih": "2026-11-23T00:08:38+03:00",
+    "mesaj": "docs: commit listesi güncellendi",
+    "dosya": 1
+  },
+  {
     "kisa": "8b15478",
     "hash": "8b15478494822c886f7b919833bb0666ea925a37",
     "yazar": "estella34",
