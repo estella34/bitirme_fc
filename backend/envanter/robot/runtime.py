@@ -817,10 +817,15 @@ class RobotRuntime:
         else:
             # Yavaşlarken (özellikle engel önünde) ivme sınırı üç kat gevşer: çabuk durur.
             braking = abs(tv) < abs(self.v)
-            # Elle sürüşte bırakınca (hedef 0) daha da çabuk: robot "kaymaya" devam etmesin.
             released = (mode == "manual" and tv == 0.0) or (manual is None and mode == "idle")
-            brake = 6.0 if released else 3.0
-            self.v = slew(self.v, tv, rc.accel_mps2 * (brake if braking else 1.0) * dt)
+            engel = safety.level in ("slow", "stop")
+            if braking and released and not engel:
+                # Bırakınca yumuşak duruş (23 Kasım, kullanıcı isteği; önce 6× frenle şak diye
+                # duruyordu). Önde engel varsa bu dala girilmez: fren sert kalır.
+                rate = max(rc.release_decel_mps2, rc.accel_mps2)
+            else:
+                rate = rc.accel_mps2 * (3.0 if braking else 1.0)
+            self.v = slew(self.v, tv, rate * dt)
             if arc_k:
                 # Yay: dönüş hedefi istenen hızdan değil, robotun o anki hızından: ileri ile dönüş
                 # birlikte başlar (önce ileri gidip sonra dönmesin), yay yarıçapı sabit kalır.

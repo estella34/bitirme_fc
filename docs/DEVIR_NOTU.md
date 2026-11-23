@@ -39,6 +39,8 @@ Güncel kod **`ozellik/sade-ayarlar`** dalında (GitHub'da; `main`'e alınmadı)
 - **Envanter:** "Gözler" (varsayılan; raf, kat, beklenen/okunan, fark, durum, inceleme; raf ve durum süzgeci, satırdan Onayla/Düzeltildi) ve "Koliler" görünümü. Dışa aktar menüsü ve "Biçimler ve sütunlar" penceresi.
 - **Veri biçimleri:** `services/veri_bicimleri.py` tek tanım; `GET /api/formats`, `GET /api/export/{stok|goz_durumu|sayim_farki}.csv?warehouse_id=&ayrac=;|,|tab`. İçe aktarma WMS başlık karşılıklarını tanır (bin, sku, barcode, qty…). Belge: [VERI_BICIMLERI.md](VERI_BICIMLERI.md).
 - **Okuma testi:** "Kamera" (canlı okuma: kareler `/api/decode?robust=false` ile sürekli çözülür, kodlar görüntüde işaretlenir; "Fotoğraf çek ve oku" ayrıntılı) ve "Dosya yükle". Kamera yalnız HTTPS ya da localhost'ta açılır; robot adresinde HTTPS yoksa uyarı çıkar. Sahte kamerayla (Chrome) uçtan uca denendi.
+- **Bırakınca yumuşak duruş:** elle sürüşte W/kol bırakılınca robot `robot.release_decel_mps2` (varsayılan 1,0 m/s²) ile durur; önce 6× frenle şak diye duruyordu. Önde engel varken (slow/stop), acil duruşta ve sürücü arızasında fren sert kalır; dönüşü bırakınca dönme yine hemen kesilir. Ölü adam testi (1 sn içinde dur) aynen geçiyor.
+- **Jetson'da test notu:** simülasyon testleri sensör bayatlığını duvar saatiyle ölçüyor; servis çalışırken Jetson'da çalıştırılınca (dosya 50 sn yerine 10 dk) engel ve hedefli koridor testleri rastgele kayabiliyor. Tek başına geçiyorlar; testleri robotta servis durdurulmuşken ya da Mac'te çalıştırın.
 - **Doğrulanmadı:** robotta; gerçek telefon kamerasıyla canlı okuma.
 
 ## Ek 8 (23 Kasım): sürüş ekranında takılma, harita donması, gövde profilleri, gerçek mesafe çizgileri

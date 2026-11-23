@@ -79,6 +79,9 @@ class RobotSettings(_Section):
     auto_turn_rps: float = Field(0.8, gt=0.05, le=6.0)
     # İvme sınırları (yumuşak kalkış/duruş).
     accel_mps2: float = Field(0.6, gt=0.05, le=10.0)
+    # Elle sürüşte bırakınca (W / kol bırakıldı) yavaşlama: robot şak diye değil yumuşakça durur.
+    # Engel, acil duruş ve sürücü arızası bundan etkilenmez; onlarda fren sert kalır.
+    release_decel_mps2: float = Field(1.0, ge=0.4, le=10.0)
     turn_accel_rps2: float = Field(2.5, gt=0.1, le=30.0)
     # Sürüş kartı (Arduino) seri portu. "auto": USB kimliğinden ve el sıkışmadan bulunur.
     drive_port: str = "auto"

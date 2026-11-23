@@ -527,3 +527,18 @@ def test_gear_returns_to_neutral_when_idle(sim_robot):
     for _ in range(8):
         rt.step(0.5)
     assert rt.gear == 0
+
+
+def test_released_stop_is_gentle_but_bounded(sim_robot):
+    """Bırakınca robot yumuşakça durur (bir an daha kayar) ama bir saniye içinde durur."""
+    rt = sim_robot
+    drive(rt, 1.0, 0.0, 1.5)
+    v0 = rt.v
+    assert v0 > 0.2
+    rt.teleop("test", "operator", 0.0, 0.0, False)
+    rt.step(0.05)
+    rt.step(0.05)
+    assert 0 < rt.v < v0  # şak diye değil
+    for _ in range(18):
+        rt.step(0.05)
+    assert rt.v == 0

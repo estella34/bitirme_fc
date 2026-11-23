@@ -72,6 +72,13 @@ export const SECTIONS: SectionDef[] = [
       { type: "number", key: "auto_speed_mps", label: "Otonom hız", unit: "m/s" },
       { type: "number", key: "auto_turn_rps", label: "Otonom dönüş hızı", unit: "rad/s" },
       { type: "number", key: "accel_mps2", label: "İvme", unit: "m/s²", hint: "Düşük değer: yumuşak kalkış ve duruş." },
+      {
+        type: "number",
+        key: "release_decel_mps2",
+        label: "Bırakınca yavaşlama",
+        unit: "m/s²",
+        hint: "W ya da kol bırakılınca robot bu yavaşlamayla durur (1,0: 0,6 m/s'den ~0,6 sn, ~18 cm). Önde engel varsa ve acil duruşta fren yine sert.",
+      },
       { type: "number", key: "turn_accel_rps2", label: "Dönüş ivmesi", unit: "rad/s²" },
       {
         type: "number",
