@@ -4069,3 +4069,16 @@ button.loctag:hover {
     grid-template-columns: minmax(0, 1fr);
   }
 }
+/* Sunucunun son okumasından çizilen çerçeve yarım saniyede söner (asılı kalmasın). */
+.cam-isaret.is-soner {
+  animation: cam-soner 0.7s ease-in forwards;
+}
+@keyframes cam-soner {
+  0%,
+  45% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}

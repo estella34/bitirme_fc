@@ -115,6 +115,29 @@ interface Bulunan {
 }
 
 const CANLI_GENISLIK = 1280; // canlı okumada gönderilen karenin genişliği (hız için)
+
+/** Tarayıcının kendi barkod algılayıcısı (Chrome'da var): çerçeveyi her görüntü karesinde,
+ * kodun üstünde çizmek için. Okuma ve liste yine sunucudaki çözücüyle (robotla aynı) yapılır. */
+type Algilanan = { rawValue: string; cornerPoints: { x: number; y: number }[] };
+type Algilayici = { detect: (k: HTMLVideoElement) => Promise<Algilanan[]> };
+type AlgilayiciSinifi = {
+  new (o?: { formats?: string[] }): Algilayici;
+  getSupportedFormats?: () => Promise<string[]>;
+};
+const ISTENEN_BICIMLER = ["qr_code", "data_matrix", "code_128", "code_39", "ean_13", "ean_8", "upc_a", "itf", "aztec", "pdf417"];
+
+async function yerelAlgilayici(): Promise<Algilayici | null> {
+  const Sinif = (window as unknown as { BarcodeDetector?: AlgilayiciSinifi }).BarcodeDetector;
+  if (!Sinif) return null;
+  try {
+    const var_ = (await Sinif.getSupportedFormats?.()) ?? ISTENEN_BICIMLER;
+    const bicim = ISTENEN_BICIMLER.filter((b) => var_.includes(b));
+    return bicim.length ? new Sinif({ formats: bicim }) : null;
+  } catch {
+    return null;
+  }
+}
+const IZ_ARA_MS = 66; // yerel algılayıcı ~15 kez/sn
 const CANLI_ARA_MS = 250;
 
 function Kamera(props: { onCek: (b: Blob) => void; cekiliyor: boolean }) {
@@ -143,6 +166,50 @@ function KameraAkisi({ onCek, cekiliyor }: { onCek: (b: Blob) => void; cekiliyor
   const [canli, setCanli] = useState(true);
   const [kare, setKare] = useState<{ w: number; h: number; codes: DecodeResult["codes"]; ms: number } | null>(null);
   const [bulunan, setBulunan] = useState<Map<string, Bulunan>>(new Map());
+  // Kodun üstünde duran çerçeve: tarayıcı algılayıcısı varsa her karede, yoksa sunucunun son
+  // okumasından (o zaman yarım saniyede söner; önce ekranda asılı kalıyordu).
+  const [iz, setIz] = useState<{ w: number; h: number; kutular: { text: string; pts: [number, number][] }[] } | null>(null);
+  const [yerel, setYerel] = useState(false);
+  const [sunucuSayac, setSunucuSayac] = useState(0);
+
+  useEffect(() => {
+    if (!akim) return;
+    let calisiyor = true;
+    let raf = 0;
+    let son = 0;
+    void yerelAlgilayici().then((det) => {
+      if (!det || !calisiyor) return;
+      setYerel(true);
+      let mesgul = false;
+      const dongu = (t: number) => {
+        if (!calisiyor) return;
+        raf = requestAnimationFrame(dongu);
+        const v = video.current;
+        if (mesgul || t - son < IZ_ARA_MS || !v || !v.videoWidth) return;
+        son = t;
+        mesgul = true;
+        det
+          .detect(v)
+          .then((bul) => {
+            if (!calisiyor) return;
+            setIz({
+              w: v.videoWidth,
+              h: v.videoHeight,
+              kutular: bul.map((b) => ({ text: b.rawValue, pts: b.cornerPoints.map((p) => [p.x, p.y] as [number, number]) })),
+            });
+          })
+          .catch(() => {})
+          .finally(() => (mesgul = false));
+      };
+      raf = requestAnimationFrame(dongu);
+    });
+    return () => {
+      calisiyor = false;
+      cancelAnimationFrame(raf);
+      setYerel(false);
+      setIz(null);
+    };
+  }, [akim]);
 
   useEffect(() => {
     let iptal = false;
@@ -201,6 +268,7 @@ function KameraAkisi({ onCek, cekiliyor }: { onCek: (b: Blob) => void; cekiliyor
             const r = await api.decode(b, false);
             if (!calisiyor) return;
             setKare({ w: r.width, h: r.height, codes: r.codes, ms: r.elapsed_ms });
+            if (r.codes.length) setSunucuSayac((n) => n + 1);
             if (r.codes.length) {
               const simdi = Date.now();
               setBulunan((eski) => {
@@ -233,8 +301,26 @@ function KameraAkisi({ onCek, cekiliyor }: { onCek: (b: Blob) => void; cekiliyor
     <div className="cam-test">
       <div className="cam-sahne">
         <video ref={video} playsInline muted aria-label="Kamera görüntüsü" />
-        {kare && (
-          <svg className="cam-isaret" viewBox={`0 0 ${kare.w} ${kare.h}`} preserveAspectRatio="xMidYMid meet" aria-hidden="true">
+        {yerel && iz && (
+          <svg className="cam-isaret" viewBox={`0 0 ${iz.w} ${iz.h}`} preserveAspectRatio="xMidYMid meet" aria-hidden="true">
+            {iz.kutular.map((k, i) => (
+              <g key={i}>
+                <polygon points={k.pts.map((p) => p.join(",")).join(" ")} />
+                <text x={Math.min(...k.pts.map((p) => p[0]))} y={Math.min(...k.pts.map((p) => p[1])) - 10}>
+                  {k.text}
+                </text>
+              </g>
+            ))}
+          </svg>
+        )}
+        {!yerel && kare && kare.codes.length > 0 && (
+          <svg
+            key={sunucuSayac}
+            className="cam-isaret is-soner"
+            viewBox={`0 0 ${kare.w} ${kare.h}`}
+            preserveAspectRatio="xMidYMid meet"
+            aria-hidden="true"
+          >
             {kare.codes.map((c) => (
               <g key={c.text + c.polygon[0].join()}>
                 <polygon points={c.polygon.map((p) => p.join(",")).join(" ")} />
