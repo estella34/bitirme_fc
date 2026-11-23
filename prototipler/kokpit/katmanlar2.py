@@ -165,16 +165,21 @@ for ad, boya in [("radar", mavilik), ("qr", macentalik)]:
 
 # ---------------------------------------------------------------- lambalar (yanık hâlleri ayrı katman)
 LAMBALAR = [(1160, 690), (1222, 691), (1160, 747), (1224, 747), (1167, 805), (1230, 805)]
-SONUK_FOTO = {0, 3}  # fotoğrafta soluk: yanık hâli için parlatılır
+# Fotoğrafta sönük çekilmiş lambaların yanık hâli, aynı renkteki gerçekten yanık lambadan alınır
+# (0 acil stop ← 1 kırmızı, 3 LiDAR ← 4 yeşil). Parlaklığı artırarak "yakınca" yapay duruyordu.
+YANIK_KAYNAK = {0: 1, 3: 4}
 r = s(23)
 yer["lambalar"] = []
 for i, (cx, cy) in enumerate(LAMBALAR):
     cx, cy = s(cx, cy)
     m = elips(cx, cy, r, r)
     kaynak = None
-    if i in SONUK_FOTO:
+    if i in YANIK_KAYNAK:
+        jx, jy = s(*LAMBALAR[YANIK_KAYNAK[i]])
+        dx, dy = jx - cx, jy - cy
+        x0, y0, x1, y1 = bbox(m, 6)
         kaynak = FOTO.copy()
-        kaynak[m] = np.clip(FOTO[m] * 2.1 + 18, 0, 255)
+        kaynak[y0:y1, x0:x1] = FOTO[y0 + dy:y1 + dy, x0 + dx:x1 + dx]
     yer["lambalar"].append(sprite(f"lamba-{i}", m, kaynak=kaynak, yumusak=2.0, pay=2) | {"cx": cx, "cy": cy, "r": r})
     x0, y0, x1, y1 = bbox(m, 2)
     parca = ZEMIN[y0:y1, x0:x1]

@@ -694,7 +694,12 @@ export function Kabin({
       yanson: true,
       deger: level === "stop" ? `${fmtNum(state?.safety?.front_m ?? 0, 2)} m` : geriGidis ? "geri gidiyor" : "yok",
     },
-    { acik: level === "slow" || level === "blind", deger: level === "slow" ? `${fmtNum(state?.safety?.front_m ?? 0, 2)} m` : level === "blind" ? "arka görülmüyor" : "yok" },
+    // Sarı: engel yüzünden yavaşlama. Geri giderken yanmaz ("arka görülmüyor" geri gidişin
+    // olağan hâli; geri gidişi sağ üstteki kırmızı gösterir).
+    {
+      acik: level === "slow" && !geriGidis,
+      deger: level === "slow" && !geriGidis ? `${fmtNum(state?.safety?.front_m ?? 0, 2)} m` : "yok",
+    },
     { acik: !!state?.lidar, deger: state?.lidar ? "bağlı" : "bağlı değil" },
     { acik: link.ok && !estop && mode !== "offline" && yon !== 0, deger: yon === 0 ? "yön boşta" : "hazır" },
     { acik: link.ok, yanson: link.ok && lat != null && lat > 250, deger: link.ok ? (lat != null ? `${lat} ms` : "bağlı") : "yok" },
