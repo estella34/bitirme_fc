@@ -1,6 +1,22 @@
 // Bu dosya araclar/commitleri_guncelle.py tarafından üretilir; elle düzenlemeyin.
 window.DEPOGOZ_COMMITLER = [
   {
+    "kisa": "e45b574",
+    "hash": "e45b57424ee5e070b80ee30e249428514de5c3e6",
+    "yazar": "estella34",
+    "tarih": "2026-11-23T12:30:24+03:00",
+    "mesaj": "arayüz: kabinde eski konsol; geri gidişte kırmızı lamba, mesafe çizgileri kalır",
+    "dosya": 10
+  },
+  {
+    "kisa": "c62e69b",
+    "hash": "c62e69bec07063f1811dadd4668256a52071f7c5",
+    "yazar": "estella34",
+    "tarih": "2026-11-23T12:10:21+03:00",
+    "mesaj": "docs: commit listesi güncellendi",
+    "dosya": 1
+  },
+  {
     "kisa": "7bed63b",
     "hash": "7bed63bee8d6eafb5f1a4ca80092c677190c94cc",
     "yazar": "estella34",
