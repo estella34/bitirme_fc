@@ -164,7 +164,9 @@ for ad, boya in [("radar", mavilik), ("qr", macentalik)]:
     ZEMIN[:] = ZEMIN * (1 - b3) + np.array([5, 6, 7], np.float32) * b3
 
 # ---------------------------------------------------------------- lambalar (yanık hâlleri ayrı katman)
-LAMBALAR = [(1160, 690), (1222, 691), (1160, 747), (1224, 747), (1167, 805), (1230, 805)]
+# Merkezler camların renginden ölçüldü (göz kararı ölçüm sağ üst kırmızıda 4-5 px kaymıştı;
+# ondan kopyalanan acil stop lambası yuvasına oturmuyordu).
+LAMBALAR = [(1158.5, 690.2), (1217.6, 693.5), (1161.9, 747.7), (1223.7, 745.9), (1166.0, 805.2), (1230.5, 805.3)]
 # Fotoğrafta sönük çekilmiş lambaların yanık hâli, aynı renkteki gerçekten yanık lambadan alınır
 # (0 acil stop ← 1 kırmızı, 3 LiDAR ← 4 yeşil). Parlaklığı artırarak "yakınca" yapay duruyordu.
 YANIK_KAYNAK = {0: 1, 3: 4}
@@ -216,6 +218,31 @@ pembe = (zR > zG * 1.15) & (zR > zB * 1.1) & (zR > 45) & ~((zR > 120) & (zG > 10
 leke = genislet(elips(2220, 1240, 68, 46) & kutu(0, 0, W, 1226), 2)
 sil(leke, tohum=7, haric=genislet(pembe, 3) & kutu(2130, 1170, 2320, 1340))
 ZEMIN[genislet(k_sap, 1)] = klasik[genislet(k_sap, 1)]
+# Yön plakasının üst bandında eski fotoğrafın yazılarından kalan açık lekeler: yalnız plakanın
+# koyu pikselleriyle yeniden doldurulur (düğmenin tabanına dokunulmaz).
+zl = ZEMIN @ np.array([0.299, 0.587, 0.114], dtype=np.float32)
+# Plakanın ışık geçişi temiz piksellerinden düz bir eğim yüzeyi olarak çıkarılır, lekeli bant bu
+# yüzey + hafif dokuyla doldurulur (çevreden yayarak doldurmak ton farkı bırakıyordu; ikinci
+# dereceden yüzey temiz piksel olmayan üst banda taşıyordu).
+yon_plaka = cokgen([(2025, 913), (2150, 912), (2186, 1046), (2053, 1048)])  # köşeler zeminden ölçüldü
+ic_plaka = daralt(yon_plaka, 3)
+dugme_bolge = elips(2100, 992, 46, 44)
+hedef = daralt(yon_plaka, 1) & kutu(0, 0, W, 962) & ~dugme_bolge
+temiz = ic_plaka & ~dugme_bolge & ~genislet(hedef, 4) & (zl < 60)
+yy_, xx_ = np.nonzero(temiz)
+A = np.column_stack([np.ones_like(xx_), xx_ - 2100, yy_ - 980]).astype(np.float64)
+ty, tx = np.nonzero(hedef)
+At = np.column_stack([np.ones_like(tx), tx - 2100, ty - 980]).astype(np.float64)
+gurultu = np.random.default_rng(8).normal(0, 1.1, len(tx))
+yuzey = np.zeros((len(tx), 3), np.float32)
+for c in range(3):
+    katsayi, *_ = np.linalg.lstsq(A, ZEMIN[yy_, xx_, c].astype(np.float64), rcond=None)
+    deger = ZEMIN[yy_, xx_, c]
+    yuzey[:, c] = np.clip(At @ katsayi, np.percentile(deger, 5), np.percentile(deger, 95)) + gurultu
+ha = yumusat(hedef.astype(np.float32), 5) * daralt(yon_plaka, 1)  # geçiş yumuşak, plakadan taşmaz
+dolu = ZEMIN.copy()
+dolu[ty, tx] = yuzey
+ZEMIN[:] = ZEMIN * (1 - ha[..., None]) + dolu * ha[..., None]
 for ad in ["joystick", "stop", "anahtar", "anahtar_isik"]:
     yer[ad] = klasik_yer[ad]
 yer["yon"] = klasik_yer["yon"] | {"acilar": [-60, -34, -8], "r": 62}
