@@ -1,6 +1,22 @@
 // Bu dosya araclar/commitleri_guncelle.py tarafından üretilir; elle düzenlemeyin.
 window.DEPOGOZ_COMMITLER = [
   {
+    "kisa": "f14eb5d",
+    "hash": "f14eb5de518f8d186b32cb8405b411c364b3772c",
+    "yazar": "estella34",
+    "tarih": "2026-11-23T12:44:01+03:00",
+    "mesaj": "arayüz: kabin lambaları yuvasına oturuyor; yön plakasındaki beyazlık temizlendi",
+    "dosya": 9
+  },
+  {
+    "kisa": "db7217a",
+    "hash": "db7217ae43db3965487d737792f8500683f52e50",
+    "yazar": "estella34",
+    "tarih": "2026-11-23T12:33:28+03:00",
+    "mesaj": "docs: commit listesi güncellendi",
+    "dosya": 1
+  },
+  {
     "kisa": "5de4a02",
     "hash": "5de4a021154b1335540391f368e508d2aad1cf76",
     "yazar": "estella34",
