@@ -77,7 +77,7 @@ window.DEPOGOZ = {
       etiketler: ["enkoder", "firmware", "donanım"] },
     { tarih: "2026-11-23", tur: "ilerleme", kisi: "Emre", asama: "I",
       baslik: "Robot modeline bataryalar, ön koruma ve plaka eklendi",
-      metin: "Robot sayfasında bataryalar ölçü, yer ve hücre sayısıyla eklenip çiziliyor; LiDAR hizasındaki bataryanın noktaları taramadan atılıyor. Ön koruma çubukları ve plaka da modelde. Yerler varsayılan, ölçülüp girilecek. Yalnız simülasyonda denendi.",
+      metin: "Robot sayfasında bataryalar ölçü, yer ve hücre sayısıyla eklenip çiziliyor; LiDAR hizasındaki bataryanın noktaları taramadan atılıyor. Ön koruma çubukları, plaka, iki direkli kule ve LiDAR ile RealSense'in görüş alanları da modelde. Yerler varsayılan, ölçülüp girilecek. Yalnız simülasyonda denendi.",
       etiketler: ["arayüz", "robot", "batarya", "lidar"] },
     { tarih: "2026-11-23", tur: "ilerleme", kisi: "Emre", asama: "I",
       baslik: "Sorun odaklı genel bakış, WMS mantığında envanter, CSV biçimleri, canlı kamera okuma",
