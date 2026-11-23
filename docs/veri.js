@@ -72,6 +72,14 @@ window.DEPOGOZ = {
 
   gunluk: [
     { tarih: "2026-11-23", tur: "ilerleme", kisi: "Emre", asama: "I",
+      baslik: "Enkoder ölçüldü: 1024 sayım, dişli ~310:1; sayımı Pico yapacak",
+      metin: "Sol enkoder elle çevrilerek ölçüldü: iki index arası hep 2048 A kenarı (1024 CPT), tekerin bir turu ~634 bin kenar (2x). Arduino Uno bütün kenarları sayarken kilitlendiği için sayımı ayrı bir Raspberry Pi Pico yapacak; Uno yalnız motor sürecek. Deneme yazılımından sonra sürüş yazılımı 1.3.0 geri yüklendi. Sağ enkoder ve motor çalışırken sayım denenmedi.",
+      etiketler: ["enkoder", "firmware", "donanım"] },
+    { tarih: "2026-11-23", tur: "ilerleme", kisi: "Emre", asama: "I",
+      baslik: "Robot modeline bataryalar, ön koruma ve plaka eklendi",
+      metin: "Robot sayfasında bataryalar ölçü, yer ve hücre sayısıyla eklenip çiziliyor; LiDAR hizasındaki bataryanın noktaları taramadan atılıyor. Ön koruma çubukları ve plaka da modelde. Yerler varsayılan, ölçülüp girilecek. Yalnız simülasyonda denendi.",
+      etiketler: ["arayüz", "robot", "batarya", "lidar"] },
+    { tarih: "2026-11-23", tur: "ilerleme", kisi: "Emre", asama: "I",
       baslik: "Sorun odaklı genel bakış, WMS mantığında envanter, CSV biçimleri, canlı kamera okuma",
       metin: "Genel bakış artık sorunlu gözleri ve aksaklıkları öne çıkaran bir özet; envanterde gözler ve koliler görünümü, raf/durum süzgeçleri ve satırdan inceleme var. Dışa/içe aktarım biçimleri (beklenen stok, göz durumu, sayım farkları) tek yerde tanımlı ve belgeli; WMS başlıkları tanınıyor. Okuma testinde cihaz kamerasıyla canlı QR/barkod okuma eklendi. Sürüşte yön sürerken de değişiyor, 1 dk sürülmezse N'e dönüyor, Boşluk acil dur / iki kez Boşluk kaldır.",
       etiketler: ["arayüz", "envanter", "csv", "kamera"] },
