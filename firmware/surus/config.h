@@ -121,6 +121,9 @@ const Channel CHANNELS[MOTOR_CHANNELS] = {
 // A0-A1 VNH5019 kalkanının akım ölçümünde (23 Kasım'a kadar A1..A4'teydi, çakışıyordu).
 // A4-A5 Uno'nun I2C hattıdır: Arduino'ya I2C aygıt (IMU vb.) takılmayacak; IMU Jetson'a.
 // Açınca DepoGöz'de Ayarlar → Robot → "Enkoder sayımı"nı da girin.
+// DİKKAT: robottaki enkoder 1024 CPT, dişli ~310:1 (23 Kasım'da ölçüldü): teker turunda ~1,27
+// milyon kenar. Bu kesme (~12,6 µs) o hıza yetişmez; Uno komutları ve bekçiyi işleyemez.
+// Bu hâliyle 1 yapıp SÜRMEYİN: yalnız motor gücü kapalıyken elle denemek için.
 #ifndef ENCODERS
 #define ENCODERS 0
 #endif
