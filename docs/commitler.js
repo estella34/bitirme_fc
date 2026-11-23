@@ -1,6 +1,38 @@
 // Bu dosya araclar/commitleri_guncelle.py tarafından üretilir; elle düzenlemeyin.
 window.DEPOGOZ_COMMITLER = [
   {
+    "kisa": "299dbc0",
+    "hash": "299dbc0a5d44329200caecd5e68df9632765c7de",
+    "yazar": "estella34",
+    "tarih": "2026-11-23T23:49:11+03:00",
+    "mesaj": "docs: görüş alanları ve elle sürüş ivmeleri",
+    "dosya": 2
+  },
+  {
+    "kisa": "0f2d5b6",
+    "hash": "0f2d5b624637be77a0db896c22af31a30e9f6a8c",
+    "yazar": "estella34",
+    "tarih": "2026-11-23T23:49:11+03:00",
+    "mesaj": "robot: LiDAR ve RealSense görüş alanları nokta bulutuyla",
+    "dosya": 3
+  },
+  {
+    "kisa": "8e9aac0",
+    "hash": "8e9aac0639a007549ac9997ad1cb658eb83882fd",
+    "yazar": "estella34",
+    "tarih": "2026-11-23T23:49:11+03:00",
+    "mesaj": "sürüş: elle kalkış ve duruş ivmesi ayrı ayarlar",
+    "dosya": 4
+  },
+  {
+    "kisa": "99861f4",
+    "hash": "99861f482775472c5c6ff5c1d6a1dbe158bd31a7",
+    "yazar": "estella34",
+    "tarih": "2026-11-23T23:39:19+03:00",
+    "mesaj": "docs: commit listesi güncellendi",
+    "dosya": 1
+  },
+  {
     "kisa": "8a0dcbf",
     "hash": "8a0dcbf1ec9ee7727212f806dc4243c547d23e8d",
     "yazar": "estella34",
