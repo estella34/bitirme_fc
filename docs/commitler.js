@@ -1,6 +1,38 @@
 // Bu dosya araclar/commitleri_guncelle.py tarafından üretilir; elle düzenlemeyin.
 window.DEPOGOZ_COMMITLER = [
   {
+    "kisa": "5168f97",
+    "hash": "5168f973114373b788627ce41ab3c1e69b2d875d",
+    "yazar": "estella34",
+    "tarih": "2026-11-23T23:28:54+03:00",
+    "mesaj": "docs: enkoder ölçümü, Pico kararı, bataryalar",
+    "dosya": 2
+  },
+  {
+    "kisa": "853deae",
+    "hash": "853deaea58e13545894d50486782e285460dca00",
+    "yazar": "estella34",
+    "tarih": "2026-11-23T23:28:54+03:00",
+    "mesaj": "robot: bataryalar, ön koruma ve plaka (ayar, 3B model, Robot sayfası)",
+    "dosya": 6
+  },
+  {
+    "kisa": "d246253",
+    "hash": "d246253fd3dc93dd071c2c23e4afbca109b073f1",
+    "yazar": "estella34",
+    "tarih": "2026-11-23T23:28:54+03:00",
+    "mesaj": "firmware: enkoder açılırsa sürülmemeli uyarısı (ölçülen sayım hızıyla)",
+    "dosya": 1
+  },
+  {
+    "kisa": "c646789",
+    "hash": "c646789317ea7be3d07f2d223baa850c98ad051e",
+    "yazar": "estella34",
+    "tarih": "2026-11-23T17:24:29+03:00",
+    "mesaj": "docs: commit listesi güncellendi",
+    "dosya": 1
+  },
+  {
     "kisa": "c3581f3",
     "hash": "c3581f3190b7b062c6fc86ed34df6389829a0553",
     "yazar": "estella34",
