@@ -76,6 +76,40 @@ const ONCAM_MASKE = {
   WebkitMaskRepeat: "no-repeat",
 } as const;
 
+/**
+ * Camın kenarı (SVG yolu, fotoğraf koordinatı): katman aracının uydurduğu dört köşe ve köşe
+ * yarıçapları. Acil duruşun kırmızı çerçevesi bu yolu izler; önce dikdörtgen kutuya çiziliyordu,
+ * yamuk camın yanlarında kesik görünüyordu.
+ */
+const CAM_YOLU = (() => {
+  const g = Y.oncam_geometri;
+  const k = g.koseler;
+  const n = k.length;
+  const nok = (i: number) => k[(i + n) % n];
+  const teget = (i: number) => {
+    const [px, py] = nok(i);
+    const birim = (q: number[]) => {
+      const dx = q[0] - px;
+      const dy = q[1] - py;
+      const l = Math.hypot(dx, dy);
+      return [dx / l, dy / l];
+    };
+    const u1 = birim(nok(i - 1));
+    const u2 = birim(nok(i + 1));
+    const yari = Math.acos(Math.max(-1, Math.min(1, u1[0] * u2[0] + u1[1] * u2[1]))) / 2;
+    const t = g.yaricap[i] / Math.tan(yari);
+    return { a: [px + u1[0] * t, py + u1[1] * t], b: [px + u2[0] * t, py + u2[1] * t], r: g.yaricap[i] };
+  };
+  const T = k.map((_, i) => teget(i));
+  const f = (v: number) => v.toFixed(1);
+  let d = `M${f(T[0].b[0])} ${f(T[0].b[1])}`;
+  for (let i = 1; i <= n; i++) {
+    const c = T[i % n];
+    d += `L${f(c.a[0])} ${f(c.a[1])}A${f(c.r)} ${f(c.r)} 0 0 1 ${f(c.b[0])} ${f(c.b[1])}`;
+  }
+  return `${d}Z`;
+})();
+
 type Kutu = { x: number; y: number; w: number; h: number };
 const kutu = (b: Kutu) => ({ left: b.x, top: b.y, width: b.w, height: b.h });
 
@@ -732,6 +766,22 @@ export function Kabin({
                     </span>
                   </div>
                 </div>
+                {estop && (
+                  <svg
+                    className="kb-stop-cerceve"
+                    viewBox={`${ONCAM.x} ${ONCAM.y} ${ONCAM.w} ${ONCAM.h}`}
+                    preserveAspectRatio="none"
+                    aria-hidden="true"
+                  >
+                    <defs>
+                      <filter id="kb-stop-isima" x="-5%" y="-5%" width="110%" height="110%">
+                        <feGaussianBlur stdDeviation="14" />
+                      </filter>
+                    </defs>
+                    <path className="kb-stop-isima" d={CAM_YOLU} filter="url(#kb-stop-isima)" />
+                    <path className="kb-stop-kenar" d={CAM_YOLU} />
+                  </svg>
+                )}
                 {estop && (
                   <div className="kb-stop-ekran" role="alert">
                     <b>ACİL DURUŞ</b>
