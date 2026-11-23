@@ -1,6 +1,30 @@
 // Bu dosya araclar/commitleri_guncelle.py tarafından üretilir; elle düzenlemeyin.
 window.DEPOGOZ_COMMITLER = [
   {
+    "kisa": "8a0dcbf",
+    "hash": "8a0dcbf1ec9ee7727212f806dc4243c547d23e8d",
+    "yazar": "estella34",
+    "tarih": "2026-11-23T23:39:19+03:00",
+    "mesaj": "docs: kule aralığı ve en dış genişlik",
+    "dosya": 1
+  },
+  {
+    "kisa": "1494071",
+    "hash": "1494071015bfde0a688b8c9edc38d8a797aed89f",
+    "yazar": "estella34",
+    "tarih": "2026-11-23T23:39:19+03:00",
+    "mesaj": "robot: kule direkleri arası 11,25 cm, modelde raf kameraları kaldırıldı",
+    "dosya": 3
+  },
+  {
+    "kisa": "1fb60ff",
+    "hash": "1fb60ffb0a2e169d41e8daa193cd2490d1d98046",
+    "yazar": "estella34",
+    "tarih": "2026-11-23T23:35:52+03:00",
+    "mesaj": "docs: commit listesi güncellendi",
+    "dosya": 1
+  },
+  {
     "kisa": "f2b188e",
     "hash": "f2b188e0141303d5b9b34a625789e7e9b8b52479",
     "yazar": "estella34",
