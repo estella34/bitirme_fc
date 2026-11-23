@@ -8,7 +8,8 @@ Girdi:  kaynak-kabin-3.jpg (2000x1116). Fotoğraf boyama alanlarıyla üretildi:
         Eski kabinle aynı koordinat düzeninde çalışılsın diye 2752x1536'ya büyütülür (en-boy
         oranı aynı); aşağıdaki elle ölçüler 2000'lik fotoğrafın pikselleridir, S ile çarpılır.
 Çıktı:  katman2/ ve web/public/kabin/ (zemin.jpg, oncam-maske.png, joystick.png, yon.png,
-        hiz.png, stop.png, anahtar.png, lamba-0..5.png), web/src/pages/drive/kabin-yerlesim.json
+        hiz.png, stop.png, anahtar.png, lamba-0..5.png), web/src/pages/drive/kabin-yerlesim.json.
+        Sağ konsol eski kabinden (katmanlar.py'nin katman/ çıktısı) alınır.
 
 Eski fotoğrafın aracı katmanlar.py yalnız prototipi (kokpit.html) besler. Önceki kabinlere
 dönmek için git: 3cbbd20 (dört ekranlı ilk kabin), 1059e74 (yeşil camlı ilk deneme).
@@ -162,69 +163,6 @@ for ad, boya in [("radar", mavilik), ("qr", macentalik)]:
     b3 = yumusat(np.maximum(boya, cokgen(yer[ad]).astype(np.float32)), 0.6)[..., None]
     ZEMIN[:] = ZEMIN * (1 - b3) + np.array([5, 6, 7], np.float32) * b3
 
-# ---------------------------------------------------------------- joystick kolu
-# Kol koyu, arkası gri panel: koyu piksellerden çıkarılır. Soldaki anahtar plakası (x < 1411)
-# ve sağdaki yön plakası (x > 1468) da koyu olduğu için alan dışında.
-alan = cokgen(sp([(1411, 680), (1468, 680), (1468, 796), (1411, 796)]))
-kol = (LUM < 72) & alan
-kol = K.delikleri_doldur(daralt(genislet(kol, 2), 2)) & alan
-gri = FOTO.mean(axis=2, keepdims=True).repeat(3, axis=2)  # kenardaki renk saçağı olmasın
-yer["joystick"] = sprite("joystick", kol, kaynak=gri, yumusak=0.8) | {"px": s(1437), "py": s(797)}
-sil(genislet(kol, 6) & ~kutu(0, s(794), W, H), tohum=1, haric=(LUM < 75) & kutu(*s(1380, 660, 1495, 800)))
-
-# ---------------------------------------------------------------- döner düğmeler (bütün düğme döner)
-# Yön: sivri uçlu düğme, ucu fotoğrafta neredeyse tam yukarıda (+5°). Plaka boş.
-yon = elips(*s(1537, 718), *s(29, 30)) | cokgen(sp([(1532, 686), (1549, 686), (1571, 745), (1556, 752)]))
-yer["yon"] = sprite("yon", yon, yumusak=0.9) | {"px": s(1537), "py": s(718), "k": 0.8, "aci0": 5,
-                                                "acilar": [-45, 5, 50], "r": s(42)}
-sil(genislet(yon, 6), tohum=2, dokulu=False, haric=(LUM > 55) & kutu(*s(1450, 650, 1610, 780)))
-
-# Hız: uzun sırtlı düğme, ucu -15°. Plakanın üstü dar: NORMAL ve HIZLI yazıları plakanın hemen
-# üstüne, panele basılır (kolun ucunun dışında).
-hiz = elips(*s(1598, 822), *s(45, 26)) | cokgen(sp([(1573, 790), (1592, 785), (1604, 806), (1580, 808)]))
-yer["hiz"] = sprite("hiz", hiz, yumusak=0.9) | {"px": s(1598), "py": s(822), "k": 0.58, "aci0": -15,
-                                                "acilar": [-60, -15, 30], "r": s(48)}
-sil(genislet(hiz, 6), tohum=3, dokulu=False, haric=(LUM > 55) & kutu(*s(1480, 780, 1700, 875)))
-
-
-def yazi_yeri(b: dict, aci: float, yaricap: float) -> list[int]:
-    a = math.radians(aci)
-    return [round(b["px"] + yaricap * S * math.sin(a)), round(b["py"] - yaricap * S * math.cos(a) * b["k"]) + 5]
-
-
-# Arayüzün bastığı yazılar: [x, y, yazı, boy, basıklık, tür, değer]; kendi çentik açısında,
-# düğmenin kolunun ucunun dışında.
-yer["yazilar"] = [
-    *[[*yazi_yeri(yer["yon"], aci, r_), ad, 15, 0.85, "yon", deger]
-      for aci, r_, ad, deger in zip(yer["yon"]["acilar"], [58, 50, 58], ["GERİ", "N", "İLERİ"], [-1, 0, 1])],
-    # Hız düğmesinin kolu uzun (ucu merkezden ~60 px): yazılar 74 px'te, NORMAL ve HIZLI
-    # plakanın hemen üstünde panelde.
-    *[[*yazi_yeri(yer["hiz"], aci, 74), ad, 11, 0.7, "hiz", deger]
-      for aci, ad, deger in zip(yer["hiz"]["acilar"], ["HASSAS", "NORMAL", "HIZLI"], [0, 1, 2])],
-]
-
-# ---------------------------------------------------------------- acil stop mantarı
-kirmizi = (R > 95) & (R > G * 1.55) & (R > B * 1.45)
-sapka = kirmizi & elips(*s(1613, 900), *s(45, 26))
-sapka = daralt(K.delikleri_doldur(daralt(genislet(sapka, 2), 2)), 1)
-yer["stop"] = sprite("stop", sapka, yumusak=0.8) | {"px": s(1613), "py": s(900)}
-sap = kirmizi & kutu(*s(1560, 906, 1665, 965)) & ~elips(*s(1613, 900), *s(45, 26))
-sil(genislet(sapka | sap, 3), tohum=4)
-sap_alan = genislet(sap, 1) & ~sapka
-ZEMIN[sap_alan] = FOTO[sap_alan]
-
-# ---------------------------------------------------------------- anahtar (ön görüntü türü)
-# Tırtıklı kapaklı sürgü; kolu altta. Derinliğe geçince yukarı kayar.
-anahtar = cokgen(sp([(1364, 702), (1386, 702), (1390, 727), (1367, 727)]))
-yer["anahtar"] = sprite("anahtar", anahtar, yumusak=0.6, pay=2) | {"dx": s(-2), "dy": s(-24)}
-yuva = cokgen(sp([(1362, 700), (1388, 700), (1392, 729), (1365, 729)]))
-x0, y0, x1, y1 = bbox(yuva, 4)
-ya = yumusat(yuva[y0:y1, x0:x1].astype(np.float32), 0.8)[..., None]
-koyu = np.array([16, 16, 18], np.float32) + np.random.default_rng(6).normal(0, 1.2, (y1 - y0, x1 - x0, 1)).astype(np.float32)
-ZEMIN[y0:y1, x0:x1] = ZEMIN[y0:y1, x0:x1] * (1 - ya) + koyu * ya
-yer["anahtar_isik"] = dict(zip("xywh", s(1362, 671, 22, 8)))
-yer["anahtar_alan"] = dict(zip("xywh", s(1325, 665, 85, 78)))
-
 # ---------------------------------------------------------------- lambalar (yanık hâlleri ayrı katman)
 LAMBALAR = [(1160, 690), (1222, 691), (1160, 747), (1224, 747), (1167, 805), (1230, 805)]
 SONUK_FOTO = {0, 3}  # fotoğrafta soluk: yanık hâli için parlatılır
@@ -244,6 +182,50 @@ for i, (cx, cy) in enumerate(LAMBALAR):
     sonuk = (0.55 * gri_p + 0.45 * parca) * 0.30 + 6
     yumus = yumusat(m[y0:y1, x0:x1].astype(np.float32), 2)[..., None]
     ZEMIN[y0:y1, x0:x1] = parca * (1 - yumus) + sonuk * yumus
+
+# ---------------------------------------------------------------- konsol: eski kabinden
+# Sağ konsol (joystick, yön ve hız düğmeleri, anahtar, acil stop) eski kabin fotoğrafından
+# işlenmiş hâliyle alınır: iki fotoğrafta konsol aynı yerde (merkezler birkaç piksel içinde),
+# eski konsolun düğmeleri ve mantarı düzgün çalışıyordu; yeni fotoğraftan kesilenler dönünce
+# bozuluyordu (23 Kasım). Kolçak ve perdeler yeni fotoğraftan kalır; sınır yumuşatılır.
+KLASIK = BURASI / "katman"
+if not (KLASIK / "yerlesim.json").exists():
+    import subprocess
+    import sys
+
+    subprocess.run([sys.executable, str(BURASI / "katmanlar.py")], check=True)
+klasik_yer = json.loads((KLASIK / "yerlesim.json").read_text())
+klasik = np.asarray(Image.open(KLASIK / "zemin.jpg").convert("RGB")).astype(np.float32)
+konsol = cokgen([(1752, 878), (2312, 878), (2345, 955), (2575, 1330), (2575, 1400), (2290, 1400),
+                 (2268, 1300), (1985, 1292), (1752, 1292)])
+ka = yumusat(konsol.astype(np.float32), 5)[..., None]
+ZEMIN[:] = ZEMIN * (1 - ka) + klasik * ka
+# Eski kabinde de mantarın altı kırmızı saptan dolmuştu: basınca mantarın üstünde kızarıklık
+# kalıyordu. Kırmızımsı pikseller dolguya kaynak olmadan yeniden doldurulur; sap geri konur.
+kf = np.asarray(Image.open(BURASI / "kaynak-kabin.jpg").convert("RGB")).astype(np.float32)
+kR, kG, kB = kf[..., 0], kf[..., 1], kf[..., 2]
+k_sap = ((kR > 95) & (kR > kG * 1.55) & (kR > kB * 1.45)) & kutu(2150, 1262, 2295, 1320) & ~elips(2220, 1240, 66, 44)
+zR, zG, zB = ZEMIN[..., 0], ZEMIN[..., 1], ZEMIN[..., 2]
+pembe = (zR > zG * 1.15) & (zR > zB * 1.1) & (zR > 45) & ~((zR > 120) & (zG > 100))
+# Basınca mantar ~11 px iner: yalnız üst şeridi açığa çıkar; sap ve alt kenar olduğu gibi kalır.
+leke = genislet(elips(2220, 1240, 68, 46) & kutu(0, 0, W, 1226), 2)
+sil(leke, tohum=7, haric=genislet(pembe, 3) & kutu(2130, 1170, 2320, 1340))
+ZEMIN[genislet(k_sap, 1)] = klasik[genislet(k_sap, 1)]
+for ad in ["joystick", "stop", "anahtar", "anahtar_isik"]:
+    yer[ad] = klasik_yer[ad]
+yer["yon"] = klasik_yer["yon"] | {"acilar": [-60, -34, -8], "r": 62}
+yer["hiz"] = klasik_yer["hiz"] | {"acilar": [-98, -68, -38], "r": 66}
+yer["yazilar"] = [
+    [2056, 962, "GERİ", 15, 0.9, "yon", -1],
+    [2087, 940, "N", 16, 0.9, "yon", 0],
+    [2121, 927, "İLERİ", 15, 0.9, "yon", 1],
+    [2108, 1152, "HASSAS", 13, 0.72, "hiz", 0],
+    [2104, 1118, "NORMAL", 13, 0.72, "hiz", 1],
+    [2148, 1100, "HIZLI", 13, 0.72, "hiz", 2],
+]
+yer["anahtar_alan"] = {"x": 1852, "y": 915, "w": 78, "h": 95}
+for ad in ["joystick", "yon", "hiz", "stop", "anahtar"]:
+    (CIKTI / f"{ad}.png").write_bytes((KLASIK / f"{ad}.png").read_bytes())
 
 # ---------------------------------------------------------------- yaz
 Image.fromarray(np.clip(ZEMIN, 0, 255).astype(np.uint8)).save(CIKTI / "zemin.jpg", quality=86, optimize=True, progressive=True)

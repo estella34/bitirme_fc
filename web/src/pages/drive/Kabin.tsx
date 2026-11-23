@@ -194,7 +194,7 @@ export function KabinYol({
   const istenen = Math.abs(kol.y) > 0.05 ? Math.sign(yon * kol.y) : yon;
   const ileri = Math.abs(v) > 0.03 ? v > 0 : istenen > 0;
   if (durdu || yon === 0) return null;
-  if (!ileri) return <span className="kb-yol-not">GERİ · ARKA GÖRÜNTÜ YOK</span>;
+  // Geri giderken de mesafe çizgileri kalır (önün mesafesi); yanında arka görüntü olmadığı yazar.
   // Bükülme (sağa +): kabinden sürülürken yalnız joystick'ten (anında, kararlı); robottaki
   // kolla sürülürken gerçek dönüş hızından. İkisini karıştırmak geçişte çizgiyi sağa-sola
   // titretiyordu (22 Kasım).
@@ -234,6 +234,8 @@ export function KabinYol({
   const uDur = kes(uOf(ham[0].y), 0);
   const uYavas = Math.max(uDur, kes(uOf(ham[1].y), 0.35));
   return (
+    <>
+    {!ileri && <span className="kb-yol-not">GERİ · ARKA GÖRÜNTÜ YOK</span>}
     <svg
       className="kb-yol"
       viewBox={`${ONCAM.x} ${ONCAM.y} ${ONCAM.w} ${ONCAM.h}`}
@@ -271,6 +273,7 @@ export function KabinYol({
         );
       })}
     </svg>
+    </>
   );
 }
 
@@ -680,9 +683,17 @@ export function Kabin({
   /* ---------- lambalar (gerçek durum) ---------- */
   const lat = teleop.latencyMs;
   const ariza = !!state?.drive_fault;
+  // Geri gidiyor mu: vitese değil gerçek gidişe bakılır (İLERİ'de S'ye basmak da, GERİ'de W'ye
+  // basmak da geri gitmektir). Hareket yoksa kolun istediği yön.
+  const geriGidis = Math.abs(state?.v ?? 0) > 0.03 ? (state?.v ?? 0) < 0 : yon * kol.y < -0.05;
   const lamba: { acik: boolean; yanson?: boolean; deger: string }[] = [
     { acik: estop || ariza, yanson: estop || ariza, deger: estop ? state?.estop_reason ?? "etkin" : ariza ? "sürücü arızası" : "kapalı" },
-    { acik: level === "stop", yanson: true, deger: level === "stop" ? `${fmtNum(state?.safety?.front_m ?? 0, 2)} m` : "yok" },
+    // Sağ üst kırmızı: engel yüzünden durma ya da geri gidiş (yanıp söner).
+    {
+      acik: level === "stop" || geriGidis,
+      yanson: true,
+      deger: level === "stop" ? `${fmtNum(state?.safety?.front_m ?? 0, 2)} m` : geriGidis ? "geri gidiyor" : "yok",
+    },
     { acik: level === "slow" || level === "blind", deger: level === "slow" ? `${fmtNum(state?.safety?.front_m ?? 0, 2)} m` : level === "blind" ? "arka görülmüyor" : "yok" },
     { acik: !!state?.lidar, deger: state?.lidar ? "bağlı" : "bağlı değil" },
     { acik: link.ok && !estop && mode !== "offline" && yon !== 0, deger: yon === 0 ? "yön boşta" : "hazır" },
@@ -878,10 +889,10 @@ export function Kabin({
                   <line
                     key={a}
                     className="kb-cizik"
-                    x1={b.px + Math.sin(r) * (b.r - 8)}
-                    y1={b.py - Math.cos(r) * (b.r - 8) * b.k}
-                    x2={b.px + Math.sin(r) * (b.r - 1)}
-                    y2={b.py - Math.cos(r) * (b.r - 1) * b.k}
+                    x1={b.px + Math.sin(r) * (b.r - 2)}
+                    y1={b.py - Math.cos(r) * (b.r - 2) * b.k}
+                    x2={b.px + Math.sin(r) * (b.r + 6)}
+                    y2={b.py - Math.cos(r) * (b.r + 6) * b.k}
                   />
                 );
               })}
