@@ -1,6 +1,22 @@
 // Bu dosya araclar/commitleri_guncelle.py tarafından üretilir; elle düzenlemeyin.
 window.DEPOGOZ_COMMITLER = [
   {
+    "kisa": "5df6552",
+    "hash": "5df65523f265f40f5f186bf865d91f33f7965af6",
+    "yazar": "estella34",
+    "tarih": "2026-11-23T17:01:47+03:00",
+    "mesaj": "sürüş: bırakınca yumuşak duruş (ayarlanabilir); engel ve acil duruşta fren sert kalır",
+    "dosya": 5
+  },
+  {
+    "kisa": "7b4b38e",
+    "hash": "7b4b38e045ce92ac918773d67ca547c23b1395fc",
+    "yazar": "estella34",
+    "tarih": "2026-11-23T16:29:22+03:00",
+    "mesaj": "docs: commit listesi güncellendi",
+    "dosya": 1
+  },
+  {
     "kisa": "7d366ea",
     "hash": "7d366ea75fcbcd88235d5242832f616dc41d372c",
     "yazar": "estella34",
