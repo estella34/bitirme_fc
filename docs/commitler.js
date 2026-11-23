@@ -1,6 +1,22 @@
 // Bu dosya araclar/commitleri_guncelle.py tarafından üretilir; elle düzenlemeyin.
 window.DEPOGOZ_COMMITLER = [
   {
+    "kisa": "c3581f3",
+    "hash": "c3581f3190b7b062c6fc86ed34df6389829a0553",
+    "yazar": "estella34",
+    "tarih": "2026-11-23T17:24:29+03:00",
+    "mesaj": "firmware: testler 1.3.1 sürümünü bekliyor",
+    "dosya": 1
+  },
+  {
+    "kisa": "0d9e14f",
+    "hash": "0d9e14f3e84a5784b8eb09b515bb4ff25d2518a8",
+    "yazar": "estella34",
+    "tarih": "2026-11-23T17:23:03+03:00",
+    "mesaj": "docs: commit listesi güncellendi",
+    "dosya": 1
+  },
+  {
     "kisa": "cf4acc4",
     "hash": "cf4acc485aef49253bbe23945ff76a8ea5b9291f",
     "yazar": "estella34",
