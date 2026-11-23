@@ -211,7 +211,6 @@ export function RobotPage() {
     mastX: get("robot", "mast_x_m"),
     mastGap: get("robot", "mast_gap_m"),
     mastSize: get("robot", "mast_size_m") || 0.02,
-    rackCams,
   };
 
   // Robot bölümünün liste/nesne alanları (bütün olarak gönderilir).
@@ -462,7 +461,7 @@ export function RobotPage() {
             </div>
           </Card>
           <Card title="Raf kameraları">
-            <div id="robot-rafkam" className="robot-group" onMouseEnter={() => setPart("rafkam")}>
+            <div className="robot-group">
               {rackCams.length === 0 ? (
                 <p className="muted">Etkin raf kamerası yok.</p>
               ) : (

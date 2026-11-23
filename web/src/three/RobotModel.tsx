@@ -10,7 +10,7 @@ import { Canvas } from "@react-three/fiber";
 import { useEffect, useMemo } from "react";
 import { BufferAttribute, BufferGeometry, CanvasTexture, Color, SRGBColorSpace } from "three";
 
-export type RobotPart = "govde" | "teker" | "lidar" | "kamera" | "profil" | "direk" | "rafkam" | "batarya" | "tampon" | "merkez";
+export type RobotPart = "govde" | "teker" | "lidar" | "kamera" | "profil" | "direk" | "batarya" | "tampon" | "merkez";
 
 /** Gövdedeki dik profil: konum (dönme merkezinden ileri/sol), üst plakadan yükseklik, kesit. */
 export interface Post {
@@ -76,7 +76,6 @@ export interface RobotDims {
   mastX: number;
   mastGap: number; // arkadaki kule profilinin öndekinden uzaklığı
   mastSize: number;
-  rackCams: { name: string; h: number; side: "left" | "right" | "front" }[];
 }
 
 type V = [number, number, number];
@@ -95,7 +94,6 @@ const COLORS: Record<RobotPart | "plaka" | "lastik" | "jant" | "turuncu" | "tara
   lens: "#111827",
   direk: "#94a3b8",
   profil: "#b6c2ce",
-  rafkam: "#38bdf8",
   batarya: "#facc15",
   tampon: "#aab6c3",
   merkez: "#f2791c",
@@ -263,17 +261,6 @@ export function buildCloud(d: RobotDims, highlight: RobotPart | null, bg: string
     for (const [dx, dy] of [[ms, 0], [-ms, 0], [0, ms], [0, -ms]])
       cloud.line([mx + dx, dy, base], [mx + dx, dy, top], COLORS.direk, "direk", 0.012, (t) => Math.min(1, 0.35 + t ** 1.4));
   }
-  // Raf kameraları direkte, baktıkları yana
-  for (const rc of d.rackCams) {
-    const z = Math.min(rc.h, top - 0.02);
-    const t = (z - base) / (top - base);
-    const s = rc.side === "left" ? 1 : rc.side === "right" ? -1 : 0;
-    const at: V = [d.mastX + (s === 0 ? 0.04 : 0), s * 0.045, z];
-    cloud.box(at, [0.03, 0.03, 0.03], COLORS.rafkam, "rafkam", 0.004);
-    const tip: V = s === 0 ? [at[0] + 0.12, at[1], z] : [at[0], at[1] + s * 0.12, z];
-    cloud.line(at, tip, COLORS.rafkam, "rafkam", 0.01, () => Math.min(0.8, t * 0.6));
-  }
-
   // Dönme merkezi
   cloud.line([-0.06, 0, 0.002], [0.06, 0, 0.002], COLORS.merkez, "merkez", 0.004);
   cloud.line([0, -0.06, 0.002], [0, 0.06, 0.002], COLORS.merkez, "merkez", 0.004);
