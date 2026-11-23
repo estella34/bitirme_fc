@@ -1,6 +1,30 @@
 // Bu dosya araclar/commitleri_guncelle.py tarafından üretilir; elle düzenlemeyin.
 window.DEPOGOZ_COMMITLER = [
   {
+    "kisa": "f2b188e",
+    "hash": "f2b188e0141303d5b9b34a625789e7e9b8b52479",
+    "yazar": "estella34",
+    "tarih": "2026-11-23T23:35:52+03:00",
+    "mesaj": "docs: kule profilleri ve robottaki ölçüler",
+    "dosya": 1
+  },
+  {
+    "kisa": "04bf321",
+    "hash": "04bf32190b08ae4190f73f68820d8ce3b755774c",
+    "yazar": "estella34",
+    "tarih": "2026-11-23T23:35:52+03:00",
+    "mesaj": "robot: kule iki dik profil (yer, aralık, kesit), LiDAR maskesi",
+    "dosya": 5
+  },
+  {
+    "kisa": "49a5f9a",
+    "hash": "49a5f9a616c5f9f872fe9ddd4c46e32bd5bd3e3f",
+    "yazar": "estella34",
+    "tarih": "2026-11-23T23:28:55+03:00",
+    "mesaj": "docs: commit listesi güncellendi",
+    "dosya": 1
+  },
+  {
     "kisa": "5168f97",
     "hash": "5168f973114373b788627ce41ab3c1e69b2d875d",
     "yazar": "estella34",
