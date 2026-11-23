@@ -136,7 +136,7 @@ def test_boot_banner_and_basic_replies(board):
     first = b.boot + b.lines(0.2)
     payload, ok = protocol.unframe(first[0])
     assert ok and protocol.parse_ident(payload) == {
-        "name": "depogoz-surus", "version": "1.3.0", "style": "1", "enc": "0", "motors": "2",
+        "name": "depogoz-surus", "version": "1.3.1", "style": "1", "enc": "0", "motors": "2",
     }  # fmt: skip
     assert all(protocol.unframe(x)[1] for x in first)  # her satırın sağlaması doğru
     b.send("P")
@@ -288,7 +288,7 @@ def test_real_driver_talks_to_real_firmware(board):
         while not (drive.state().connected and drive.state().enabled):
             assert time.monotonic() < end, drive.state()
             time.sleep(0.02)
-        assert drive.state().firmware == "depogoz-surus 1.3.0"
+        assert drive.state().firmware == "depogoz-surus 1.3.1"
         for _ in range(25):
             drive.set(0.6, 0.6)
             time.sleep(0.03)
