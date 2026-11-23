@@ -1,5 +1,15 @@
 import { useEffect, useState } from "react";
 
+/** Kameranın iç parametreleri (görüntü boyutuna bölünmüş) ve gelen görüntünün boyutu. */
+export interface FrameIntr {
+  fx: number;
+  fy: number;
+  cx: number;
+  cy: number;
+  w: number;
+  h: number;
+}
+
 /** Sunucu "yeni kareyi bekle"yi bilmiyorsa (eski sürüm) yoklama aralığı. */
 const FRAME_MS = 33;
 
@@ -23,8 +33,9 @@ export function useFrontFrame(
   view: "color" | "depth",
   enabled: boolean,
   width = 640,
-): { src: string | null; lost: boolean; fps: number } {
+): { src: string | null; lost: boolean; fps: number; intr: FrameIntr | null } {
   const [src, setSrc] = useState<string | null>(null);
+  const [intr, setIntr] = useState<FrameIntr | null>(null);
   const [lost, setLost] = useState(false);
   const [fps, setFps] = useState(0);
   useEffect(() => {
@@ -35,6 +46,7 @@ export function useFrontFrame(
     let alive = true;
     let url: string | null = null;
     let seq: string | null = null; // son gösterilen karenin numarası
+    let intrKey = "";
     let misses = 0;
     let frames = 0;
     let since = performance.now();
@@ -53,6 +65,7 @@ export function useFrontFrame(
           });
           if (!res.ok) throw new Error(String(res.status));
           const got = res.headers.get("X-Frame");
+          const ih = res.headers.get("X-Intrinsics");
           const blob = await res.blob();
           if (!alive) return;
           misses = 0;
@@ -70,6 +83,16 @@ export function useFrontFrame(
             if (!alive) {
               URL.revokeObjectURL(next);
               return;
+            }
+            const key = `${ih}|${img.naturalWidth}x${img.naturalHeight}`;
+            if (key !== intrKey) {
+              intrKey = key;
+              const v = (ih ?? "").split(",").map(Number);
+              setIntr(
+                v.length === 4 && v.every(Number.isFinite) && img.naturalWidth > 0
+                  ? { fx: v[0], fy: v[1], cx: v[2], cy: v[3], w: img.naturalWidth, h: img.naturalHeight }
+                  : null,
+              );
             }
             if (url) URL.revokeObjectURL(url);
             url = next;
@@ -102,5 +125,5 @@ export function useFrontFrame(
       if (url) URL.revokeObjectURL(url);
     };
   }, [view, enabled, width]);
-  return { src, lost, fps: lost ? 0 : fps };
+  return { src, lost, fps: lost ? 0 : fps, intr };
 }

@@ -72,6 +72,10 @@ window.DEPOGOZ = {
 
   gunluk: [
     { tarih: "2026-11-23", tur: "sorun", kisi: "Emre", asama: "I",
+      baslik: "Asıl takılma sebebi: harita her 3 saniyede baştan yazılıyordu",
+      metin: "Sunucu 3,5–7 saniye arayla ~230 ms donuyordu. Enkodersiz konum kaydıkça harita 2 milyon hücreye (80 m) büyümüştü ve her ~3 sn baştan diske yazılıyordu; her sayfa açılışında da 27,6 MB'lık harita gönderiliyordu. Artık yalnız yeni hücreler ekleniyor, arayüze seyreltilmiş harita gidiyor. Ayrıca gövdedeki profiller (2 cm sigma) Robot sayfasına eklendi; LiDAR'ın gördüğü profillerin noktaları atılıyor. Sürüş ekranındaki mesafe çizgileri artık yerdeki gerçek mesafede (kameranın yeri, eğimi ve iç parametreleriyle).",
+      etiketler: ["harita", "performans", "lidar", "arayüz"] },
+    { tarih: "2026-11-23", tur: "sorun", kisi: "Emre", asama: "I",
       baslik: "Sürüş ekranındaki takılma: kamera kareleri ikileniyordu",
       metin: "Robottaki kolla sürerken ön görüntü takılır gibi akıyordu; robot sorunsuzdu. Tarayıcı kamerayı sabit aralıkla yokluyor, kamera daha yavaş kare verdiği için kareler ikilenip atlanıyordu. Artık tarayıcı 'şu kareden yenisini ver' diye istiyor, sunucu yeni kare çıkınca gönderiyor. Simülasyonda ikilenen kare 268'den 0'a, kareler arası sapma 17 ms'den 5 ms'ye, tarayıcı yükü yarıya indi. Sistem sayfasındaki sıcaklık hatası (Jetson'da kapalı sensör) da giderildi.",
       etiketler: ["arayüz", "kamera", "sürüş", "performans"] },

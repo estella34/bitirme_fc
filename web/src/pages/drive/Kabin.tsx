@@ -30,7 +30,7 @@ import { useInterval } from "../../ui";
 import Y from "./kabin-yerlesim.json";
 import { SPEED_MODES } from "./prefs";
 import type { SafetyCfg } from "./surroundings";
-import { useFrontFrame } from "./useFrontFrame";
+import { useFrontFrame, type FrameIntr } from "./useFrontFrame";
 import "./kabin.css";
 
 const IMG = `${import.meta.env.BASE_URL}kabin/`;
@@ -100,8 +100,9 @@ const dondur = (b: { k: number; aci0: number }, aci: number) =>
   `scaleY(${b.k}) rotate(${aci - b.aci0}deg) scaleY(${1 / b.k})`;
 
 /**
- * Ön camdaki yol çizgileri (prototiptekiyle aynı): alttan kırmızı → sarı → yeşil iki kalın
- * çizgi ön camın alt üçte birinde biter; üç çift kısa mesafe çizgisi; dönüşe göre bükülür.
+ * Ön camdaki yol çizgileri (prototiptekiyle aynı görünüm): alttan kırmızı → sarı → yeşil iki
+ * kalın çizgi; üç çift kısa mesafe çizgisi; dönüşe göre bükülür. Mesafe çizgileri ve renk
+ * geçişleri yerdeki gerçek mesafelerin görüntüdeki yerinde (23 Kasım).
  * Hareket varsa bükülme gerçek dönüş hızından, yerinde dururken kolun yatayından gelir.
  * Kamera önde olduğu için yalnız ileri giderken çizilir.
  *
@@ -115,6 +116,8 @@ export function KabinYol({
   kol,
   durdu,
   wdenBuk = false,
+  intr = null,
+  derinlik = false,
 }: {
   state: TeleopState | null;
   safety: SafetyCfg;
@@ -122,6 +125,8 @@ export function KabinYol({
   kol: { x: number; y: number };
   durdu: boolean;
   wdenBuk?: boolean;
+  intr?: FrameIntr | null;
+  derinlik?: boolean;
 }) {
   const v = state?.v ?? 0;
   const w = state?.w ?? 0;
@@ -138,22 +143,35 @@ export function KabinYol({
   // fotoğraf koordinatları (ön camın kaybolma noktası 1376, 418)
   const VX = 1376;
   const TABAN = 895;
-  const UFUK = 594;
   const T_YARI = 300;
   const U_YARI = 95;
+  // Eşik çizgileri ve metreleri: kırmızı = dur, sarı = yavaşla (engel korumasının gerçek
+  // eşikleri), yeşil = 2 m; tampondan itibaren. Yükseklikleri gerçek: yerdeki o mesafe kameranın
+  // yeri, eğimi (Robot sayfası) ve iç parametreleriyle görüntüye izdüşürülür. Kameranın
+  // göremediği kadar yakındaki eşik çizilmez. (Önce sabit yüksekliklerdeydi, 23 Kasım.)
+  const proj = projector(safety, intr, derinlik);
+  const front = safety.robot_length_m / 2;
+  const yAt = (d: number) => proj(front + d, 0)?.[1] ?? null;
+  const ham = [
+    { renk: "rgba(255,80,60,.85)", d: safety.stop_distance_m },
+    { renk: "rgba(255,200,70,.8)", d: safety.slow_distance_m },
+    { renk: "rgba(90,230,130,.75)", d: 2 },
+  ].map((m) => ({ ...m, y: yAt(m.d) }));
+  const ust = ONCAM.y + 40;
+  const gorunen = ham.filter((m): m is typeof m & { y: number } => m.y != null && m.y < TABAN - 4 && m.y > ust);
+  // Çizgiler en uzak işarete kadar uzar (ufuk), yoksa eski yüksekliğinde biter.
+  const UFUK = Math.max(ust, Math.min(594, ...gorunen.map((m) => m.y - 24)));
+  const uOf = (y: number | null) => (y == null ? null : (TABAN - y) / (TABAN - UFUK));
   const kenar = (taraf: number) => {
     const x0 = VX + taraf * T_YARI;
     const x1 = VX + taraf * U_YARI + bukum * 170;
     const cx = VX + taraf * T_YARI * 0.55 + bukum * 40;
     return `M${x0} ${TABAN} Q${cx} ${(TABAN + UFUK) / 2} ${x1} ${UFUK}`;
   };
-  // Eşik çizgileri ve metreleri: kırmızı = dur, sarı = yavaşla (engel korumasının gerçek
-  // eşikleri), yeşil = 2 m. Konumları temsilîdir (ön kameranın montajı ölçülmedi).
-  const isaretler = [
-    { u: 0.18, renk: "rgba(255,80,60,.85)", d: safety.stop_distance_m },
-    { u: 0.45, renk: "rgba(255,200,70,.8)", d: safety.slow_distance_m },
-    { u: 0.8, renk: "rgba(90,230,130,.75)", d: 2 },
-  ];
+  // Renk geçişi de gerçek eşiklerde: dur eşiğine kadar kırmızı, yavaşla eşiğinde sarı.
+  const kes = (u: number | null, yedek: number) => Math.max(0, Math.min(1, u ?? yedek));
+  const uDur = kes(uOf(ham[0].y), 0);
+  const uYavas = Math.max(uDur, kes(uOf(ham[1].y), 0.35));
   return (
     <svg
       className="kb-yol"
@@ -164,22 +182,23 @@ export function KabinYol({
       <defs>
         <linearGradient id="kb-yol-renk" gradientUnits="userSpaceOnUse" x1="0" y1={TABAN} x2="0" y2={UFUK}>
           <stop offset="0" stopColor="rgba(255,80,60,.85)" />
-          <stop offset="0.35" stopColor="rgba(255,200,70,.75)" />
+          <stop offset={uDur} stopColor="rgba(255,80,60,.85)" />
+          <stop offset={uYavas} stopColor="rgba(255,200,70,.75)" />
           <stop offset="1" stopColor="rgba(90,230,130,.55)" />
         </linearGradient>
       </defs>
       {[-1, 1].map((t) => (
         <path key={t} d={kenar(t)} fill="none" stroke="url(#kb-yol-renk)" strokeWidth={5} strokeLinecap="round" />
       ))}
-      {isaretler.map(({ u, renk, d }) => {
-        const y = TABAN + (UFUK - TABAN) * u;
+      {gorunen.map(({ y, renk, d }) => {
+        const u = (TABAN - y) / (TABAN - UFUK);
         const kay = bukum * 170 * u * u;
         const yari = T_YARI + (U_YARI - T_YARI) * u;
         const sol = VX - yari + kay;
         const sag = VX + yari + kay;
         const yazi = `${fmtNum(d, d < 1 ? 2 : 1)} m`;
         return (
-          <g key={u}>
+          <g key={d}>
             <path d={`M${sol} ${y} H${sol + 40} M${sag} ${y} H${sag - 40}`} stroke={renk} strokeWidth={4} strokeLinecap="round" />
             <text x={sag + 14} y={y + 8} className="kb-yol-metre" fill={renk}>
               {yazi}
@@ -192,6 +211,43 @@ export function KabinYol({
       })}
     </svg>
   );
+}
+
+/**
+ * Robot eksenindeki yer noktasını (ileri X, sol Y; m) ön camdaki fotoğraf koordinatına çevirir.
+ * Kameranın yeri ve eğimi ayarlardan, iç parametreleri gelen kareden; kare `object-fit: cover`
+ * ile ön cama yerleştiği için aynı kırpma uygulanır. Kamera görmüyorsa (arkasında) null.
+ */
+export function projector(safety: SafetyCfg, intr: FrameIntr | null, derinlik: boolean) {
+  const cam = safety.cam ?? { x: 0.2, y: 0, z: 0.3, pitch: 0 };
+  // Kareden bilgi gelmezse D435'in kâğıt üstündeki görüş açıları (renkli 69°×42°, derinlik 87°×58°)
+  const [hf, vf] = derinlik ? [87, 58] : [69, 42];
+  const I = intr ?? {
+    fx: 0.5 / Math.tan((hf * Math.PI) / 360),
+    fy: 0.5 / Math.tan((vf * Math.PI) / 360),
+    cx: 0.5,
+    cy: 0.5,
+    w: 16,
+    h: 9,
+  };
+  const sc = Math.max(ONCAM.w / I.w, ONCAM.h / I.h);
+  const ox = ONCAM.x + (ONCAM.w - I.w * sc) / 2;
+  const oy = ONCAM.y + (ONCAM.h - I.h * sc) / 2;
+  const p = (cam.pitch * Math.PI) / 180;
+  const cp = Math.cos(p);
+  const sp = Math.sin(p);
+  return (X: number, Y: number): [number, number] | null => {
+    const dx = X - cam.x;
+    const dy = Y - cam.y;
+    const dz = -cam.z;
+    const zc = cp * dx - sp * dz; // kameranın bakış yönünde uzaklık
+    if (zc < 0.05) return null;
+    const yc = -sp * dx - cp * dz; // görüntüde aşağı
+    const xc = -dy; // görüntüde sağ
+    const u = (I.cx + (I.fx * xc) / zc) * I.w;
+    const vv = (I.cy + (I.fy * yc) / zc) * I.h;
+    return [ox + u * sc, oy + vv * sc];
+  };
 }
 
 /* ---------- kısa mekanik sesler (WebAudio; kapatılabilir) ---------- */
@@ -268,7 +324,7 @@ export function Kabin({
 
   const view = derinlik ? "depth" : "color";
   const hasDepth = !!state?.depth;
-  const { src, lost, fps } = useFrontFrame(view, hasDepth, 1280);
+  const { src, lost, fps, intr } = useFrontFrame(view, hasDepth, 1280);
   const mode = state?.mode ?? "offline";
   const estop = mode === "estop";
   const blocked = !canDrive || !link.ok || estop || mode === "offline";
@@ -581,7 +637,7 @@ export function Kabin({
               {goruntuVar ? (
                 <>
                   <img src={src} alt={derinlik ? "Robotun önü, derinlik görüntüsü" : "Robotun önü, renkli kamera"} />
-                  <KabinYol state={state} safety={safety} yon={yon} kol={kol} durdu={estop} />
+                  <KabinYol state={state} safety={safety} yon={yon} kol={kol} durdu={estop} intr={intr} derinlik={derinlik} />
                 </>
               ) : (
                 <p className="kb-sinyal">

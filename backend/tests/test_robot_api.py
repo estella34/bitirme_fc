@@ -184,18 +184,21 @@ def test_front_frame_waits_for_new_frame(client, sim_robot, monkeypatch):
     assert same.status_code == 200 and int(same.headers["X-Frame"]) == seq
     assert time.monotonic() - t0 >= 0.25
 
-    # Kamera yeni kare üretince beklemeden onu verir.
+    # Kamera yeni kare üretince beklemeden onu verir (süre sınırı uzun: yük altında da sağlam).
+    monkeypatch.setattr(robot_api, "FRAME_WAIT_S", 3.0)
     for _ in range(4):
         sim_robot.step(0.05)
     t0 = time.monotonic()
     fresh = client.get("/api/robot/front.jpg", params={**q, "after": seq})
     assert int(fresh.headers["X-Frame"]) > seq and fresh.content[:2] == b"\xff\xd8"
-    assert time.monotonic() - t0 < 0.2
+    fx, fy, cx, cy = (float(v) for v in fresh.headers["X-Intrinsics"].split(","))
+    assert 0.3 < fx < 2 and 0.3 < fy < 2 and abs(cx - 0.5) < 0.1 and abs(cy - 0.5) < 0.1
+    assert time.monotonic() - t0 < 1.5
 
     # Sayaç geriye düştüyse (kamera yeniden kuruldu) beklemez.
     t0 = time.monotonic()
     client.get("/api/robot/front.jpg", params={**q, "after": seq + 1000})
-    assert time.monotonic() - t0 < 0.2
+    assert time.monotonic() - t0 < 1.5
 
 
 def test_devices_overview(client, sim_robot):

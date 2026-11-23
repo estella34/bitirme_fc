@@ -78,6 +78,7 @@ class DepthCamera(Protocol):
     def jpeg(self, view: str = "color", max_w: int = 640) -> bytes | None: ...
     def jpeg_frame(self, view: str = "color", max_w: int = 640) -> tuple[int, bytes] | None: ...
     def frame_seq(self, view: str = "color") -> int: ...
+    def intrinsics(self, view: str = "color") -> tuple[float, float, float, float] | None: ...
 
 
 def project(
@@ -120,6 +121,11 @@ def colorize(depth_m: np.ndarray, max_range: float) -> np.ndarray:
     return img
 
 
+def _norm_intr(i) -> tuple[float, float, float, float]:
+    """pyrealsense2 iç parametrelerini görüntü boyutuna böler."""
+    return (i.fx / i.width, i.fy / i.height, i.ppx / i.width, i.ppy / i.height)
+
+
 class _Base:
     kind = "?"
 
@@ -137,6 +143,12 @@ class _Base:
         # Her yeni karede artan sıra numarası: sürüş ekranı "şundan yenisi" diye bekler, aynı
         # kareyi iki kez almaz, kameranın kendi temposunda akar.
         self._seq = {"color": 0, "depth": 0}
+        # Görüntü genişliğine/yüksekliğine bölünmüş iç parametreler (fx, fy, cx, cy): sürüş
+        # ekranı yerdeki mesafe çizgilerini bunlarla görüntüye izdüşürür. Ölçeklemeden bağımsız.
+        self._intr: dict[str, tuple[float, float, float, float] | None] = {
+            "color": None,
+            "depth": None,
+        }
 
     def latest(self) -> DepthFrame | None:
         with self._lock:
@@ -145,6 +157,10 @@ class _Base:
     def _source(self, view: str) -> str:
         """jpeg(view) hangi görüntüyü verir: renkli yoksa derinlik haritası."""
         return "color" if view == "color" and self._color is not None else "depth"
+
+    def intrinsics(self, view: str = "color") -> tuple[float, float, float, float] | None:
+        with self._lock:
+            return self._intr[self._source(view)]
 
     def frame_seq(self, view: str = "color") -> int:
         with self._lock:
@@ -202,6 +218,9 @@ class SimDepth(_Base):
         self._running = False
         self._made_at = -1.0  # son karenin sanal zamanı
         self._info = {"model": "Sanal derinlik kamerası"}
+        fx, fy, cx, cy = world.depth_intrinsics()
+        w, h = 2 * cx, 2 * cy
+        self._intr["depth"] = (fx / w, fy / h, cx / w, cy / h)
 
     def start(self) -> None:
         self._running = self._connected = True
@@ -282,6 +301,13 @@ class RealSenseDepth(_Base):
                 intr = (
                     profile.get_stream(rs.stream.depth).as_video_stream_profile().get_intrinsics()
                 )
+                norm = {"depth": _norm_intr(intr), "color": None}
+                if self.cfg.color:
+                    norm["color"] = _norm_intr(
+                        profile.get_stream(rs.stream.color)
+                        .as_video_stream_profile()
+                        .get_intrinsics()
+                    )
                 usb = (
                     device.get_info(rs.camera_info.usb_type_descriptor)
                     if device.supports(rs.camera_info.usb_type_descriptor)
@@ -289,6 +315,7 @@ class RealSenseDepth(_Base):
                 )
                 with self._lock:
                     self._connected, self._error = True, None
+                    self._intr = norm
                     self._info = {
                         "model": device.get_info(rs.camera_info.name),
                         "serial": device.get_info(rs.camera_info.serial_number),

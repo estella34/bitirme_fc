@@ -34,6 +34,21 @@ class GeneralSettings(_Section):
     warehouse_id: int | None = None
 
 
+class PostSettings(_Section):
+    """Gövdenin üstündeki dik profil (ör. 20 mm sigma). Üstündeki platformu ve direği taşır."""
+
+    x_m: float = Field(0.0, ge=-2.0, le=2.0)  # dönme merkezinden ileri +
+    y_m: float = Field(0.0, ge=-2.0, le=2.0)  # sol +
+    height_m: float = Field(0.30, ge=0.01, le=2.0)  # üst plakadan yukarı
+    size_m: float = Field(0.02, ge=0.005, le=0.2)  # profilin kesit kenarı
+
+
+def _default_posts() -> list[PostSettings]:
+    """Sağda 2, solda 2, arkada 1 profil (yerleri ölçülüp Robot sayfasından girilmeli)."""
+    at = [(0.10, 0.17), (-0.10, 0.17), (0.10, -0.17), (-0.10, -0.17), (-0.22, 0.0)]
+    return [PostSettings(x_m=x, y_m=y) for x, y in at]
+
+
 class RobotSettings(_Section):
     """Şasi ve sürüş. Araç dört tekerden çekişli, direksiyonsuz (skid-steer): sol ve sağ
     taraf ayrı sürücülerdedir; dönüş iki tarafın hız farkıyla yapılır."""
@@ -45,6 +60,8 @@ class RobotSettings(_Section):
     wheel_width_m: float = Field(0.09, ge=0.01, le=0.5)
     deck_height_m: float = Field(0.22, ge=0.02, le=2.0)  # gövde üst plakasının yerden yüksekliği
     mast_x_m: float = Field(-0.05, ge=-2.0, le=2.0)  # direğin dönme merkezine göre konumu (ileri +)
+    # Gövde üstündeki dik profiller. LiDAR'ın tarama düzlemini kesenlerin noktaları atılır.
+    posts: list[PostSettings] = Field(default_factory=_default_posts, max_length=12)
     # Sol ve sağ teker izleri arasındaki mesafe (m).
     track_width_m: float = Field(0.40, gt=0.05, le=2.0)
     wheel_diameter_m: float = Field(0.10, gt=0.01, le=1.0)

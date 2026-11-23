@@ -41,7 +41,14 @@ export function DrivePage() {
     api
       .settings()
       .then((b) => {
-        setSafety({ ...SAFETY_DEFAULT, ...(b.values.safety as Partial<SafetyCfg>) });
+        const d = b.values.depth as { x_m?: number; y_m?: number; z_m?: number; pitch_deg?: number } | undefined;
+        const rb = b.values.robot as { manual_arc_radius_m?: number } | undefined;
+        setSafety({
+          ...SAFETY_DEFAULT,
+          ...(b.values.safety as Partial<SafetyCfg>),
+          cam: d ? { x: d.x_m ?? 0.2, y: d.y_m ?? 0, z: d.z_m ?? 0.3, pitch: d.pitch_deg ?? 0 } : undefined,
+          arc_radius_m: rb?.manual_arc_radius_m,
+        });
         const g = b.values.gamepad as Partial<PadConfig> | undefined;
         if (g) teleop.padConfig = { ...DEFAULT_PAD_CONFIG, ...g, bindings: { ...DEFAULT_PAD_CONFIG.bindings, ...g.bindings } };
         const l = b.values.lidar as { x_m?: number; y_m?: number } | undefined;
@@ -207,7 +214,7 @@ function FrontView({
   const [yerel, setYerel] = useState<"color" | "depth">("color");
   const view = canDrive ? (state?.front_view === "depth" ? "depth" : "color") : yerel;
   const setView = (v: "color" | "depth") => (canDrive ? teleop.setView(v) : setYerel(v));
-  const { src, lost, fps } = useFrontFrame(view, hasDepth);
+  const { src, lost, fps, intr } = useFrontFrame(view, hasDepth);
   const goruntu = hasDepth && !!src && !lost;
   const mode = state?.mode ?? "offline";
   const estop = mode === "estop";
@@ -237,7 +244,7 @@ function FrontView({
         {goruntu ? (
           <>
             <img src={src} alt={view === "depth" ? "Robotun önü, derinlik görüntüsü" : "Robotun önü, renkli kamera"} />
-            <KabinYol state={state} safety={safety} yon={yon} kol={{ x: 0, y: 0 }} durdu={estop} wdenBuk />
+            <KabinYol state={state} safety={safety} yon={yon} kol={{ x: 0, y: 0 }} durdu={estop} wdenBuk intr={intr} derinlik={view === "depth"} />
           </>
         ) : (
           <p className="viewport-msg">

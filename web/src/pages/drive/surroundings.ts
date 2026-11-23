@@ -16,6 +16,10 @@ export interface SafetyCfg {
   robot_width_m: number;
   robot_length_m: number;
   side_margin_m: number;
+  /** Ön kameranın yeri (dönme merkezinden; m) ve aşağı eğimi (°): yol çizgilerinin izdüşümü. */
+  cam?: { x: number; y: number; z: number; pitch: number };
+  /** Elle sürüşte tam ileri + tam yanla çizilen yayın yarıçapı (m). */
+  arc_radius_m?: number;
 }
 
 export const SAFETY_DEFAULT: SafetyCfg = {

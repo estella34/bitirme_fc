@@ -340,3 +340,25 @@ def test_pad_uses_bound_deadman_and_chosen_stick():
     assert cmd.v == pytest.approx(1.0)  # sağ çubuk sürer, sol çubuk yok sayılır
     no_dpad = GamepadSettings(dpad_drive=False)
     assert pad_command({"hat_y": -1.0}, {"l1": True}, no_dpad).v == 0.0
+
+
+def test_lidar_drops_points_on_body_posts():
+    """Gövdedeki profillere düşen noktalar atılır; gövde dışındaki engel asla atılmaz."""
+    import numpy as np
+
+    from envanter.robot.runtime import mask_posts
+    from envanter.services.settings_store import store
+
+    p = store.robot.posts[0]
+    pts = np.array(
+        [
+            [p.x_m, p.y_m],  # profilin kendisi
+            [p.x_m + 0.02, p.y_m - 0.01],  # yanı (gürültü)
+            [0.0, 0.0],  # gövdede ama profil yok
+            [store.safety.robot_length_m / 2 + 0.05, p.y_m],  # gövdenin önünde engel
+        ]
+    )
+    out = mask_posts(pts)
+    assert len(out) == 2
+    assert [0.0, 0.0] in out.tolist()
+    assert out[:, 0].max() > store.safety.robot_length_m / 2

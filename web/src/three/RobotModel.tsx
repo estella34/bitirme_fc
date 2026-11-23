@@ -10,7 +10,24 @@ import { Canvas } from "@react-three/fiber";
 import { useMemo } from "react";
 import { BufferAttribute, BufferGeometry, Color } from "three";
 
-export type RobotPart = "govde" | "teker" | "lidar" | "kamera" | "direk" | "rafkam" | "merkez";
+export type RobotPart = "govde" | "teker" | "lidar" | "kamera" | "profil" | "direk" | "rafkam" | "merkez";
+
+/** Gövdedeki dik profil: konum (dönme merkezinden ileri/sol), üst plakadan yükseklik, kesit. */
+export interface Post {
+  x: number;
+  y: number;
+  h: number;
+  size: number;
+}
+
+/** Profil LiDAR'ın tarama düzlemini kesiyor ve görüş açısında mı? (O yönde LiDAR kördür.) */
+export function postInLidarView(p: Post, d: Pick<RobotDims, "deck" | "lidar" | "lidarFov">): boolean {
+  const { x, y, z, yaw } = d.lidar;
+  if (z < d.deck - 0.005 || z > d.deck + p.h + 0.005) return false;
+  const a = Math.atan2(p.y - y, p.x - x) - (yaw * Math.PI) / 180;
+  const rel = Math.atan2(Math.sin(a), Math.cos(a));
+  return Math.abs(rel) <= ((d.lidarFov / 2) * Math.PI) / 180 && Math.hypot(p.x - x, p.y - y) > 0.03;
+}
 
 export interface RobotDims {
   length: number; // gövde boyu (m)
@@ -21,6 +38,8 @@ export interface RobotDims {
   track: number; // sol-sağ teker merkezleri arası
   base: number; // ön-arka teker merkezleri arası
   lidar: { x: number; y: number; z: number; yaw: number };
+  lidarFov: number;
+  posts: Post[];
   cam: { x: number; y: number; z: number; pitch: number };
   mastX: number;
   rackCams: { name: string; h: number; side: "left" | "right" | "front" }[];
@@ -41,6 +60,7 @@ const COLORS: Record<RobotPart | "plaka" | "lastik" | "jant" | "turuncu" | "tara
   kamera: "#d1d5db",
   lens: "#111827",
   direk: "#94a3b8",
+  profil: "#b6c2ce",
   rafkam: "#38bdf8",
   merkez: "#f2791c",
 };
@@ -119,8 +139,28 @@ export function buildCloud(d: RobotDims, highlight: RobotPart | null, bg: string
     for (const y of [-bodyW / 2, bodyW / 2]) cloud.line([-L / 2, y, z], [L / 2, y, z], COLORS.govde, "govde");
   }
   cloud.plane(-L / 2 + 0.01, L / 2 - 0.01, -bodyW / 2 + 0.01, bodyW / 2 - 0.01, d.deck, COLORS.plaka, "govde", 0.014);
-  // Gövde üstündeki profil kafes
-  cloud.box([d.mastX, 0, d.deck + 0.18], [Math.min(L * 0.62, 0.42), bodyW - 0.08, 0.36], COLORS.govde, "govde");
+  // Gövde üstündeki dik profiller (20 mm sigma) ve üstlerindeki platform. LiDAR'ın tarama
+  // düzlemini kesenler turuncu; arkalarında LiDAR'ın göremediği dilim kırmızımsı çizilir.
+  const postTop = d.posts.length ? d.deck + Math.max(...d.posts.map((p) => p.h)) : d.deck;
+  for (const p of d.posts) {
+    const seen = postInLidarView(p, d);
+    cloud.box([p.x, p.y, d.deck + p.h / 2], [p.size, p.size, p.h], seen ? COLORS.turuncu : COLORS.profil, "profil", 0.006);
+    if (seen) {
+      const { x: lx, y: ly, z: lz } = d.lidar;
+      const dist = Math.hypot(p.x - lx, p.y - ly);
+      const a0 = Math.atan2(p.y - ly, p.x - lx);
+      const da = Math.atan2(p.size / 2 + 0.01, dist);
+      for (let a = a0 - da; a <= a0 + da + 1e-9; a += da / 2)
+        cloud.line([lx + dist * Math.cos(a), ly + dist * Math.sin(a), lz], [lx + 0.55 * Math.cos(a), ly + 0.55 * Math.sin(a), lz], "#ef4444", "profil", 0.02, () => 0.5);
+    }
+  }
+  if (d.posts.length >= 2) {
+    const xs = d.posts.map((p) => p.x);
+    const ys = d.posts.map((p) => p.y);
+    const [x0, x1, y0, y1] = [Math.min(...xs) - 0.02, Math.max(...xs) + 0.02, Math.min(...ys) - 0.02, Math.max(...ys) + 0.02];
+    cloud.box([(x0 + x1) / 2, (y0 + y1) / 2, postTop + 0.005], [x1 - x0, y1 - y0, 0.01], COLORS.profil, "profil", 0.008);
+    cloud.plane(x0, x1, y0, y1, postTop + 0.01, COLORS.plaka, "profil", 0.02);
+  }
   // Arka tampon (tutma çubuğu)
   const bx = -L / 2 - 0.07;
   cloud.line([bx, -bodyW / 2 - 0.05, d.deck - 0.06], [bx, bodyW / 2 + 0.05, d.deck - 0.06], COLORS.govde, "govde", 0.006);
@@ -162,18 +202,19 @@ export function buildCloud(d: RobotDims, highlight: RobotPart | null, bg: string
     }
 
   // Direk: yukarı doğru çıkar ve kaybolur
-  const top = d.deck + 1.3;
+  const base = postTop + 0.01;
+  const top = base + 1.3;
   for (const dy of [-0.025, 0.025])
     for (const dx of [-0.02, 0.02])
-      cloud.line([d.mastX + dx, dy, d.deck], [d.mastX + dx, dy, top], COLORS.direk, "direk", STEP, (t) => t ** 1.4);
-  for (let z = d.deck + 0.25; z < top; z += 0.25) {
-    const t = (z - d.deck) / (top - d.deck);
+      cloud.line([d.mastX + dx, dy, base], [d.mastX + dx, dy, top], COLORS.direk, "direk", STEP, (t) => t ** 1.4);
+  for (let z = base + 0.25; z < top; z += 0.25) {
+    const t = (z - base) / (top - base);
     cloud.line([d.mastX - 0.02, -0.025, z], [d.mastX - 0.02, 0.025, z], COLORS.direk, "direk", STEP, () => t ** 1.4);
   }
   // Raf kameraları direkte, baktıkları yana
   for (const rc of d.rackCams) {
     const z = Math.min(rc.h, top - 0.02);
-    const t = (z - d.deck) / (top - d.deck);
+    const t = (z - base) / (top - base);
     const s = rc.side === "left" ? 1 : rc.side === "right" ? -1 : 0;
     const at: V = [d.mastX + (s === 0 ? 0.04 : 0), s * 0.045, z];
     cloud.box(at, [0.03, 0.03, 0.03], COLORS.rafkam, "rafkam", 0.004);

@@ -6,7 +6,7 @@
 import { Suspense, lazy, useEffect, useMemo, useState } from "react";
 import { api } from "../api";
 import { useStore } from "../store";
-import type { RobotDims, RobotPart } from "../three/RobotModel";
+import { postInLidarView, type Post, type RobotDims, type RobotPart } from "../three/RobotModel";
 import { Button, Card, NumberInput, PageHead, useLoad } from "../ui";
 
 const RobotModel = lazy(() => import("../three/RobotModel").then((m) => ({ default: m.RobotModel })));
@@ -29,7 +29,7 @@ const GROUPS: { part: RobotPart; title: string; lead?: string; fields: FieldDef[
       { section: "safety", key: "robot_width_m", label: "En dış genişlik", unit: "cm", hint: "Tekerler dahil." },
       { section: "safety", key: "side_margin_m", label: "Yan güvenlik payı", unit: "cm" },
       { section: "robot", key: "deck_height_m", label: "Üst plakanın yüksekliği", unit: "cm" },
-      { section: "robot", key: "mast_x_m", label: "Direğin yeri (merkezden ileri +)", unit: "cm" },
+      { section: "robot", key: "mast_x_m", label: "Kulenin yeri (merkezden ileri +)", unit: "cm" },
     ],
   },
   {
@@ -52,6 +52,7 @@ const GROUPS: { part: RobotPart; title: string; lead?: string; fields: FieldDef[
       { section: "lidar", key: "y_m", label: "Sol", unit: "cm" },
       { section: "lidar", key: "z_m", label: "Yükseklik", unit: "cm" },
       { section: "lidar", key: "yaw_deg", label: "Dönüklük (sola +)", unit: "°" },
+      { section: "lidar", key: "fov_deg", label: "Kullanılan açı", unit: "°" },
     ],
   },
   {
@@ -62,12 +63,20 @@ const GROUPS: { part: RobotPart; title: string; lead?: string; fields: FieldDef[
       { section: "depth", key: "x_m", label: "İleri", unit: "cm" },
       { section: "depth", key: "y_m", label: "Sol", unit: "cm" },
       { section: "depth", key: "z_m", label: "Yükseklik", unit: "cm" },
-      { section: "depth", key: "pitch_deg", label: "Eğim (aşağı +)", unit: "°" },
+      {
+        section: "depth",
+        key: "pitch_deg",
+        label: "Eğim (aşağı +)",
+        unit: "°",
+        hint: "Telefonun eğim ölçerini kameranın üstüne koyup okuyun. Sürüş ekranındaki mesafe çizgileri buna göre çizilir.",
+      },
     ],
   },
 ];
 
 type Values = Record<string, Record<string, number>>;
+type PostRow = { x_m: number; y_m: number; height_m: number; size_m: number };
+const NEW_POST: PostRow = { x_m: 0, y_m: 0, height_m: 0.3, size_m: 0.02 };
 
 function readBg(): string {
   const v = getComputedStyle(document.documentElement).getPropertyValue("--bg").trim();
@@ -96,6 +105,11 @@ export function RobotPage() {
     return out;
   }, [bundle]);
   useEffect(() => setDraft(saved), [saved]);
+  const savedPosts = useMemo<PostRow[]>(() => ((bundle?.values.robot as { posts?: PostRow[] })?.posts ?? []).map((p) => ({ ...p })), [bundle]);
+  const [posts, setPosts] = useState<PostRow[]>([]);
+  useEffect(() => setPosts(savedPosts), [savedPosts]);
+  const postsDirty = JSON.stringify(posts) !== JSON.stringify(savedPosts);
+  const setPost = (i: number, k: keyof PostRow, v: number) => setPosts((ps) => ps.map((p, j) => (j === i ? { ...p, [k]: v } : p)));
 
   const get = (s: string, k: string) => draft[s]?.[k] ?? 0;
   const set = (s: string, k: string, v: number) => setDraft((d) => ({ ...d, [s]: { ...d[s], [k]: v } }));
@@ -117,19 +131,23 @@ export function RobotPage() {
     track: get("robot", "track_width_m") || 0.4,
     base: get("robot", "wheelbase_m") || 0.4,
     lidar: { x: get("lidar", "x_m"), y: get("lidar", "y_m"), z: get("lidar", "z_m"), yaw: get("lidar", "yaw_deg") },
+    lidarFov: get("lidar", "fov_deg") || 270,
+    posts: posts.map((p): Post => ({ x: p.x_m, y: p.y_m, h: p.height_m, size: p.size_m })),
     cam: { x: get("depth", "x_m"), y: get("depth", "y_m"), z: get("depth", "z_m"), pitch: get("depth", "pitch_deg") },
     mastX: get("robot", "mast_x_m"),
     rackCams,
   };
 
+  const anyDirty = dirtySections.length > 0 || postsDirty;
   const save = async () => {
     setBusy(true);
     try {
       for (const s of dirtySections) {
         const patch: Record<string, number> = {};
         for (const k of Object.keys(draft[s])) if (draft[s][k] !== saved[s]?.[k]) patch[k] = draft[s][k];
-        await api.saveSettings(s, patch);
+        await api.saveSettings(s, s === "robot" && postsDirty ? { ...patch, posts } : patch);
       }
+      if (postsDirty && !dirtySections.includes("robot")) await api.saveSettings("robot", { posts });
       toast("ok", "Ölçüler kaydedildi");
       reload();
     } catch (e) {
@@ -189,6 +207,70 @@ export function RobotPage() {
               </div>
             </Card>
           ))}
+          <Card title="Gövde profilleri">
+            <div
+              id="robot-profil"
+              className={`robot-group${part === "profil" ? " is-on" : ""}`}
+              onMouseEnter={() => setPart("profil")}
+              onFocus={() => setPart("profil")}
+            >
+              <p className="muted">
+                Üst plakadaki dik profiller ve üstlerindeki platform (kule platformun üstünde). Yer dönme merkezinden: ileri +, sol +.
+                LiDAR'ın tarama düzlemini kesen profilin noktaları atılır; arkası LiDAR için kördür.
+              </p>
+              <table className="robot-posts">
+                <thead>
+                  <tr>
+                    <th>#</th>
+                    <th>İleri (cm)</th>
+                    <th>Sol (cm)</th>
+                    <th>Boy (cm)</th>
+                    <th>Kesit (cm)</th>
+                    <th />
+                  </tr>
+                </thead>
+                <tbody>
+                  {posts.map((p, i) => {
+                    const seen = postInLidarView({ x: p.x_m, y: p.y_m, h: p.height_m, size: p.size_m }, dims);
+                    return (
+                      <tr key={i}>
+                        <td>
+                          {i + 1}
+                          {seen && (
+                            <small className="robot-post-lidar" title="LiDAR bu profili görüyor: noktaları atılıyor, arkası kör">
+                              LiDAR
+                            </small>
+                          )}
+                        </td>
+                        {(["x_m", "y_m", "height_m", "size_m"] as const).map((k) => (
+                          <td key={k}>
+                            <NumberInput
+                              value={Math.round(p[k] * 1000) / 10}
+                              aria-label={`Profil ${i + 1} ${{ x_m: "ileri", y_m: "sol", height_m: "boy", size_m: "kesit" }[k]} (cm)`}
+                              disabled={!admin}
+                              onChange={(v) => setPost(i, k, v / 100)}
+                            />
+                          </td>
+                        ))}
+                        <td>
+                          {admin && (
+                            <button type="button" className="link" onClick={() => setPosts((ps) => ps.filter((_, j) => j !== i))}>
+                              Sil
+                            </button>
+                          )}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+              {admin && posts.length < 12 && (
+                <Button variant="ghost" onClick={() => setPosts((ps) => [...ps, { ...NEW_POST }])}>
+                  Profil ekle
+                </Button>
+              )}
+            </div>
+          </Card>
           <Card title="Raf kameraları">
             <div id="robot-rafkam" className="robot-group" onMouseEnter={() => setPart("rafkam")}>
               {rackCams.length === 0 ? (
@@ -207,10 +289,17 @@ export function RobotPage() {
           </Card>
           {admin ? (
             <div className="robot-actions">
-              <Button variant="ghost" disabled={!dirtySections.length} onClick={() => setDraft(saved)}>
+              <Button
+                variant="ghost"
+                disabled={!anyDirty}
+                onClick={() => {
+                  setDraft(saved);
+                  setPosts(savedPosts);
+                }}
+              >
                 Geri al
               </Button>
-              <Button variant="primary" busy={busy} disabled={!dirtySections.length} onClick={save}>
+              <Button variant="primary" busy={busy} disabled={!anyDirty} onClick={save}>
                 Kaydet
               </Button>
             </div>

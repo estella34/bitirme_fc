@@ -3638,3 +3638,49 @@ button.loctag:hover {
     height: 56vh;
   }
 }
+
+.robot-posts {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 8px 0;
+  font-size: 13px;
+}
+.robot-posts th {
+  text-align: left;
+  font-weight: 500;
+  color: var(--muted);
+  padding: 2px 4px;
+}
+.robot-posts td {
+  padding: 2px 4px;
+  vertical-align: middle;
+}
+.robot-posts {
+  table-layout: fixed;
+}
+.robot-posts th:first-child {
+  width: 46px;
+}
+.robot-posts th:last-child {
+  width: 30px;
+}
+.robot-posts .input-unit {
+  width: 100%;
+  min-width: 0;
+}
+.robot-posts .input {
+  width: 100%;
+  min-width: 0;
+  padding-left: 8px;
+  padding-right: 4px;
+}
+.robot-post-lidar {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 0 5px;
+  border-radius: 4px;
+  background: #f59e0b;
+  color: #111;
+  font-size: 10.5px;
+  font-weight: 700;
+}

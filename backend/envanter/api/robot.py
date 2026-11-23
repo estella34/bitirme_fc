@@ -192,9 +192,12 @@ async def front_jpeg(
     if after is not None:
         await _wait_new_frame(view, after)
     seq, data = await run_in_threadpool(_front_frame, view, w)
-    return Response(
-        data, media_type="image/jpeg", headers={"Cache-Control": "no-store", "X-Frame": str(seq)}
-    )
+    headers = {"Cache-Control": "no-store", "X-Frame": str(seq)}
+    rt = runtime()
+    intr = rt.depth.intrinsics(view) if rt.depth is not None else None
+    if intr is not None:  # fx, fy, cx, cy; görüntü genişliği/yüksekliğine bölünmüş
+        headers["X-Intrinsics"] = ",".join(f"{v:.5f}" for v in intr)
+    return Response(data, media_type="image/jpeg", headers=headers)
 
 
 @router.get("/robot/front/stream")

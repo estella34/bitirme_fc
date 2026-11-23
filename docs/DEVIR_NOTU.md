@@ -30,13 +30,17 @@ Güncel kod **`ozellik/sade-ayarlar`** dalında (GitHub'da; `main`'e alınmadı)
 - Koridor taramasında sürüş kartı iki kez kısa süre sustu ve bir kez "LiDAR verisi kesildi" ile duraklandı; ikinci denemede olmadı. Tekrarlarsa: `journalctl -u depogoz | grep -E "Sürüş kartı|LiDAR"` ve aynı anda Arduino'nun kendiliğinden yeniden başlayıp başlamadığı (motor gürültüsü/besleme) incelenmeli.
 - Jetson'da kalıcı günlük yok (`journalctl -b -1` çalışmıyor); kapanıştaki `pi-kapat` çıktısı sonradan görülemez. İstenirse `/var/log/journal` açılır.
 
-## Ek 8 (23 Kasım): sürüş ekranında takılma, sistem sayfasında sıcaklık hatası
+## Ek 8 (23 Kasım): sürüş ekranında takılma, harita donması, gövde profilleri, gerçek mesafe çizgileri
 
 - **Sorun:** sürüş ekranında görüntü, robottaki kolla sürerken hafif takılır gibi akıyordu; robot ve komutlar sorunsuzdu. Sebep: tarayıcı ön kamerayı sabit aralıkla (~30/sn) yokluyordu, kamera 15 kare/sn veriyordu; kareler ikilenip atlanıyordu (robotun kaydında saniyede 14–30 düzensiz istek). Ekrandaki FPS de ikilenen kareleri sayıyordu.
 - **Düzeltme:** kameraya kare sıra numarası (`depth._seq`, `frame_seq`, `jpeg_frame`); `GET /api/robot/front.jpg?after=N` N'den yeni kare çıkınca döner (en çok 1 sn bekler), numara `X-Frame` başlığında. `useFrontFrame` her kareyi bir kez ister, göstermeden önce çözer (`img.decode()`), FPS yalnız yeni kareleri sayar. Çevre haritası (`SurroundView`) her ekran karesinde değil, yalnız veri değişince çizilir.
 - **Ölçüm** (simülasyon, görünmez Chrome, 10 sn kabinden sürüş): ikilenen kare 268 → 0, yeni kareler arası sapma 17 → 5 ms, tarayıcının ana iş parçacığı 99 → 50 ms/sn; sürüş sayfasında 69 → 18 ms/sn.
 - **Sistem sayfası:** Jetson'da kapalı görü hızlandırıcılarının sıcaklık dosyası (cv0–cv2) okunurken `TypeError` geliyordu ve `/api/system` 500 dönüyordu; artık o sensör atlanıyor.
 - **Doğrulanmadı:** gerçek robotta akıcılık (kullanıcı görmedi), Wi-Fi'de 30 kare/sn.
+- **Sunucunun periyodik donması (asıl takılma sebebi):** robottaki harita (`map-1.npy`) ~2 milyon hücreye büyümüştü (enkodersiz konum kaydıkça 80 m'ye yayılmış); her ~3 sn baştan diske yazılıyor ve sunucu ~230 ms donuyordu (ölçüldü: 3,5–7 sn arayla 230–240 ms). Artık yeni hücreler `map-N.ek.bin`'in sonuna eklenir, açılışta birleştirilir. `/warehouses/{id}/map` en çok 300 bin hücre verir, JSON'u iş parçacığında hazırlar (önce her sayfa açılışında ~5 sn donma: 27,6 MB JSON + sıkıştırma). **Robottaki harita bozuk:** dijital ikizde sıfırlanmalı, enkoder gelene kadar "Noktaları haritaya ekle" kapatılmalı (kullanıcıya önerildi, yapılmadı).
+- **Gövde profilleri** (`robot.posts`, 23 Kasım): üst plakada 2 cm sigma profiller (varsayılan sağda 2, solda 2, arkada 1; 30 cm), üstlerinde platform, kule platformun üstünde. Robot sayfasında tablo; LiDAR'ın tarama düzlemini ve görüş açısını kesen profil "LiDAR" işaretli, modelde turuncu ve arkasındaki kör dilim kırmızı. `runtime.mask_posts`: gövde içinde profilin ±(kesit/2+3 cm) çevresindeki LiDAR noktaları atılır (engel koruması gövde dışına baktığı için etkilenmez). **Gerçek yerler girilmeli.**
+- **Mesafe çizgileri gerçek** (23 Kasım): `front.jpg` kameranın iç parametrelerini `X-Intrinsics` başlığında yollar; `Kabin.projector` yerdeki mesafeyi (tampondan) kameranın yeri ve eğimiyle (Robot sayfası) görüntüye izdüşürür. Görünüm aynı kaldı (kullanıcı istedi); yalnız eşik çizgilerinin yüksekliği ve renk geçişi gerçek. Kameranın göremediği kadar yakın eşik çizilmez. Kamera eğimi tahmini 10° girildi; telefonun eğim ölçeriyle ölçülmeli.
+- **Jetson'a gönderilmedi** (Jetson kapalıydı): açılınca dalı gönder, `web`'i derle, servisi yeniden başlat.
 
 ## Ek 7 (22 Kasım gece): sade ayarlar, kol ataması, Robot sayfası, hedefli tarama, dal `ozellik/sade-ayarlar`
 
