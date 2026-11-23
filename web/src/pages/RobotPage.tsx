@@ -137,6 +137,7 @@ export function RobotPage() {
   const [draft, setDraft] = useState<Values>({});
   const [part, setPart] = useState<RobotPart | null>(null);
   const [busy, setBusy] = useState(false);
+  const [showFov, setShowFov] = useState(true);
   const bg = useMemo(readBg, [theme]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const saved = useMemo<Values>(() => {
@@ -253,6 +254,7 @@ export function RobotPage() {
                 dims={dims}
                 highlight={part}
                 bg={bg}
+                showFov={showFov}
                 onPick={(p) => {
                   setPart(p);
                   document.getElementById(`robot-${p}`)?.scrollIntoView({ behavior: "smooth", block: "nearest" });
@@ -260,6 +262,25 @@ export function RobotPage() {
               />
             )}
           </Suspense>
+          <div className="robot-fov">
+            <label>
+              <input type="checkbox" checked={showFov} onChange={(e) => setShowFov(e.target.checked)} />
+              Görüş alanları
+            </label>
+            {showFov && (
+              <>
+                <span>
+                  <i style={{ background: "#f59e0b" }} /> LiDAR görür
+                </span>
+                <span>
+                  <i style={{ background: "#ef4444" }} /> LiDAR kör
+                </span>
+                <span>
+                  <i style={{ background: "#22d3ee" }} /> RealSense görür (zemindeki izi parlak)
+                </span>
+              </>
+            )}
+          </div>
           <p className="robot-help">Sürükle: döndür · tekerlek: yakınlaş · nokta bulutu ölçülerden üretilir</p>
         </div>
         <div className="robot-form">

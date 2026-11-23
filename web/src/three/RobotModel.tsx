@@ -7,7 +7,7 @@
  */
 import { Grid, Html, Line, OrbitControls } from "@react-three/drei";
 import { Canvas } from "@react-three/fiber";
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { BufferAttribute, BufferGeometry, CanvasTexture, Color, SRGBColorSpace } from "three";
 
 export type RobotPart = "govde" | "teker" | "lidar" | "kamera" | "profil" | "direk" | "batarya" | "tampon" | "merkez";
@@ -81,7 +81,7 @@ export interface RobotDims {
 type V = [number, number, number];
 const STEP = 0.008;
 
-const COLORS: Record<RobotPart | "plaka" | "lastik" | "jant" | "turuncu" | "tarama" | "lens", string> = {
+const COLORS: Record<RobotPart | "plaka" | "lastik" | "jant" | "turuncu" | "lens", string> = {
   govde: "#9aa6b2",
   plaka: "#e5e7eb",
   teker: "#4b5563",
@@ -89,7 +89,6 @@ const COLORS: Record<RobotPart | "plaka" | "lastik" | "jant" | "turuncu" | "tara
   jant: "#cbd5e1",
   lidar: "#1f2937",
   turuncu: "#f59e0b",
-  tarama: "#f59e0b",
   kamera: "#d1d5db",
   lens: "#111827",
   direk: "#94a3b8",
@@ -160,7 +159,73 @@ function wheel(cloud: Cloud, cx: number, cy: number, d: number, w: number) {
   }
 }
 
-export function buildCloud(d: RobotDims, highlight: RobotPart | null, bg: string) {
+/** Görüş alanlarının renkleri (Robot sayfasındaki açıklama da bunları kullanır). */
+export const FOV_COLORS = { lidar: "#f59e0b", kor: "#ef4444", kamera: "#22d3ee" };
+const LIDAR_R = 0.6; // çizilen yarıçap; gerçek menzil çok daha uzun
+const CAM_LEN = 0.8;
+const CAM_H = (87 * Math.PI) / 180; // D435 derinlik görüşü: yatay × dikey
+const CAM_V = (58 * Math.PI) / 180;
+
+/** LiDAR'ın taradığı dilim (turuncu noktalar) ve göremediği dilim (kırmızı), tarama düzleminde. */
+function lidarFov(cloud: Cloud, d: RobotDims) {
+  const { x, y, z, yaw } = d.lidar;
+  const half = (Math.min(360, d.lidarFov) / 2) * (Math.PI / 180);
+  const y0 = (yaw * Math.PI) / 180;
+  const dots = (a0: number, a1: number, r: number, color: string, part: RobotPart) => {
+    for (let rr = 0.06; rr < r - 0.015; rr += 0.03) {
+      const n = Math.max(1, Math.round((Math.abs(a1 - a0) * rr) / 0.03));
+      for (let i = 0; i <= n; i++) {
+        const a = a0 + ((a1 - a0) * i) / n;
+        cloud.add([x + rr * Math.cos(a), y + rr * Math.sin(a), z], color, part, 0.45);
+      }
+    }
+    const n = Math.round((Math.abs(a1 - a0) * r) / 0.007);
+    for (let i = 0; i <= n; i++) {
+      const a = a0 + ((a1 - a0) * i) / n;
+      cloud.add([x + r * Math.cos(a), y + r * Math.sin(a), z], color, part);
+    }
+    for (const a of [a0, a1]) cloud.line([x, y, z], [x + r * Math.cos(a), y + r * Math.sin(a), z], color, part, 0.007);
+  };
+  const blind = 2 * Math.PI - 2 * half;
+  dots(y0 - half, y0 + half, LIDAR_R, FOV_COLORS.lidar, "lidar");
+  if (blind > 0.02) dots(y0 + half + 0.03, y0 + half + blind - 0.03, LIDAR_R * 0.7, FOV_COLORS.kor, "lidar");
+}
+
+/** RealSense'in derinlik görüşü (camgöbeği noktalar): yanları seyrek, zemindeki izi ve ucu sık. */
+function camFov(cloud: Cloud, d: RobotDims) {
+  const { x, y, z, pitch } = d.cam;
+  const p = (pitch * Math.PI) / 180;
+  const ray = (u: number, sv: number): V => {
+    const ly = u * Math.tan(CAM_H / 2);
+    const lz = Math.tan(sv);
+    const dx = Math.cos(p) + lz * Math.sin(p);
+    const dz = -Math.sin(p) + lz * Math.cos(p);
+    const t = dz < -1e-6 ? Math.min(CAM_LEN, (z - 0.004) / -dz) : CAM_LEN;
+    return [x + dx * t, y + ly * t, z + dz * t];
+  };
+  const cam: V = [x, y, z];
+  const c = FOV_COLORS.kamera;
+  // Kenarlar: dört köşe ışını ve çerçeve
+  for (const u of [-1, 1]) {
+    for (const sv of [-CAM_V / 2, CAM_V / 2]) cloud.line(cam, ray(u, sv), c, "kamera", 0.007);
+    for (let i = 0; i < 24; i++) cloud.line(ray(u, -CAM_V / 2 + (CAM_V * i) / 24), ray(u, -CAM_V / 2 + (CAM_V * (i + 1)) / 24), c, "kamera", 0.007);
+  }
+  for (const sv of [-CAM_V / 2, CAM_V / 2]) cloud.line(ray(1, sv), ray(-1, sv), c, "kamera", 0.007);
+  // Uç yüzey ve zemindeki iz
+  for (let i = 1; i < 22; i++) {
+    const sv = -CAM_V / 2 + (CAM_V * i) / 22;
+    const onFloor = ray(0, sv)[2] < 0.01;
+    for (let k = 1; k < 36; k++) {
+      const v = ray(-1 + (2 * k) / 36, sv);
+      cloud.add(v, c, "kamera", onFloor ? 0.15 : 0.62);
+    }
+  }
+  // Yan yüzeyler: ışınlar
+  for (const u of [-1, 1])
+    for (let i = 2; i < 24; i += 3) cloud.line(cam, ray(u, -CAM_V / 2 + (CAM_V * i) / 24), c, "kamera", 0.035, () => 0.6);
+}
+
+export function buildCloud(d: RobotDims, highlight: RobotPart | null, bg: string, showFov: boolean) {
   const cloud = new Cloud();
   const L = d.length;
   const bodyW = Math.max(0.1, d.track - d.wheelW - 0.02);
@@ -229,26 +294,14 @@ export function buildCloud(d: RobotDims, highlight: RobotPart | null, bg: string
       cloud.add([lx + 0.025 * Math.cos(a), ly + 0.025 * Math.sin(a), h], window ? COLORS.turuncu : COLORS.lidar, "lidar");
     }
   }
-  // Tarama düzlemi: 270°, 0,35 m yarıçap (seyrek)
-  const yaw = (d.lidar.yaw * Math.PI) / 180;
-  for (let i = 0; i <= 90; i++) {
-    const a = yaw - (135 * Math.PI) / 180 + (i / 90) * ((270 * Math.PI) / 180);
-    cloud.add([lx + 0.35 * Math.cos(a), ly + 0.35 * Math.sin(a), lz], COLORS.tarama, "lidar", 0.55);
-  }
-
-  // Ön kamera (RealSense D435) ve görüş konisi
+  // Ön kamera (RealSense D435); görüş alanları aşağıda dolu çizilir
   const { x: cx, y: cy, z: cz } = d.cam;
   cloud.box([cx, cy, cz], [0.025, 0.09, 0.025], COLORS.kamera, "kamera", 0.004);
   for (const dy of [-0.03, 0, 0.03]) cloud.add([cx + 0.013, cy + dy, cz], COLORS.lens, "kamera");
-  const pitch = (d.cam.pitch * Math.PI) / 180;
-  const hf = (69 / 2) * (Math.PI / 180);
-  const vf = (42 / 2) * (Math.PI / 180);
-  for (const sh of [-1, 1])
-    for (const sv of [-1, 1]) {
-      const dir: V = [1, sh * Math.tan(hf), -Math.tan(pitch) + sv * Math.tan(vf)];
-      const len = 0.35;
-      cloud.line([cx, cy, cz], [cx + dir[0] * len, cy + dir[1] * len, cz + dir[2] * len], COLORS.kamera, "kamera", 0.012, () => 0.6);
-    }
+  if (showFov) {
+    lidarFov(cloud, d);
+    camFov(cloud, d);
+  }
 
   // Kule: LiDAR'ın arkasında iki dik profil; yukarı doğru çıkar ve kaybolur
   const base = postTop + 0.01;
@@ -456,24 +509,33 @@ export function RobotModel({
   highlight,
   onPick,
   bg,
+  showFov,
 }: {
   dims: RobotDims;
   highlight: RobotPart | null;
   onPick: (p: RobotPart) => void;
   bg: string;
+  showFov: boolean;
 }) {
   const geometry = useMemo(() => {
-    const { positions, colors } = buildCloud(dims, highlight, bg);
+    const { positions, colors } = buildCloud(dims, highlight, bg, showFov);
     const g = new BufferGeometry();
     g.setAttribute("position", new BufferAttribute(positions, 3));
     g.setAttribute("color", new BufferAttribute(colors, 3));
     return g;
-  }, [dims, highlight, bg]);
+  }, [dims, highlight, bg, showFov]);
 
+  // Etiketler tuval bağlandıktan sonra eklenmeli: ilk etiket yoksa bazen hiç çizilmiyor.
+  const [ready, setReady] = useState(false);
+  const blind = Math.max(0, 360 - dims.lidarFov);
+  const lidarAt = (a: number, rr: number): V => {
+    const b = a + (dims.lidar.yaw * Math.PI) / 180;
+    return [dims.lidar.x + rr * Math.cos(b), dims.lidar.y + rr * Math.sin(b), dims.lidar.z];
+  };
   const r = dims.wheelD / 2;
   const fy = dims.track / 2 + dims.wheelW / 2 + 0.06;
   return (
-    <Canvas camera={{ position: [0.95, 0.75, 1.05], fov: 40 }} dpr={[1, 2]}>
+    <Canvas camera={{ position: [1.25, 1.0, 1.4], fov: 40 }} dpr={[1, 2]} onCreated={() => setTimeout(() => setReady(true), 50)}>
       <color attach="background" args={[bg]} />
       <points geometry={geometry}>
         <pointsMaterial size={0.0065} vertexColors sizeAttenuation />
@@ -481,6 +543,27 @@ export function RobotModel({
       {dims.batteries.map((b, i) => (
         <BatteryMesh key={i} b={b} deck={dims.deck} dim={!!highlight && highlight !== "batarya"} onPick={() => onPick("batarya")} />
       ))}
+      {ready && showFov && (
+        <>
+          {blind > 1 && (
+            <Html position={t3(lidarAt(Math.PI, LIDAR_R * 0.75))} center zIndexRange={[10, 0]}>
+              <button type="button" className="rm-dim is-kor" onClick={() => onPick("lidar")}>
+                LiDAR kör {Math.round(blind)}°
+              </button>
+            </Html>
+          )}
+          <Html position={t3(lidarAt(0.75, LIDAR_R))} center zIndexRange={[10, 0]}>
+            <button type="button" className="rm-dim is-lidar" onClick={() => onPick("lidar")}>
+              LiDAR görür {Math.round(360 - blind)}°
+            </button>
+          </Html>
+          <Html position={t3([dims.cam.x + CAM_LEN * 0.75, dims.cam.y - 0.25, 0.01])} center zIndexRange={[10, 0]}>
+            <button type="button" className="rm-dim is-kamera" onClick={() => onPick("kamera")}>
+              RealSense görür 87° × 58°
+            </button>
+          </Html>
+        </>
+      )}
       {dims.bumper?.plate && (
         <Plate
           b={dims.bumper}
@@ -498,44 +581,48 @@ export function RobotModel({
         fadeDistance={4}
         infiniteGrid
       />
-      <Dim a={[dims.base / 2, fy, 0]} b={[dims.base / 2, fy, dims.wheelD]} label={`Teker çapı ${cm(dims.wheelD)}`} part="teker" onPick={onPick} />
-      <Dim
-        a={[-dims.base / 2 - r - 0.05, -dims.track / 2, r]}
-        b={[-dims.base / 2 - r - 0.05, dims.track / 2, r]}
-        label={`İz genişliği ${cm(dims.track)}`}
-        part="teker"
-        onPick={onPick}
-      />
-      <Dim a={[-dims.base / 2, fy, r]} b={[dims.base / 2, fy, r]} label={`Dingil arası ${cm(dims.base)}`} part="teker" onPick={onPick} />
-      <Dim
-        a={[-dims.length / 2, -fy, dims.deck]}
-        b={[dims.length / 2, -fy, dims.deck]}
-        label={`Gövde boyu ${cm(dims.length)}`}
-        part="govde"
-        onPick={onPick}
-      />
-      <Dim
-        a={[dims.lidar.x + 0.1, dims.lidar.y, 0]}
-        b={[dims.lidar.x + 0.1, dims.lidar.y, dims.lidar.z]}
-        label={`LiDAR ${cm(dims.lidar.z)}`}
-        part="lidar"
-        onPick={onPick}
-      />
-      <Dim
-        a={[dims.cam.x + 0.06, dims.cam.y - 0.12, 0]}
-        b={[dims.cam.x + 0.06, dims.cam.y - 0.12, dims.cam.z]}
-        label={`Ön kamera ${cm(dims.cam.z)}`}
-        part="kamera"
-        onPick={onPick}
-      />
-      <Html position={t3([0, 0, 0])} center zIndexRange={[10, 0]}>
-        <button type="button" className="rm-dim is-center" onClick={() => onPick("merkez")}>
-          dönme merkezi
-        </button>
-      </Html>
-      <Html position={t3([dims.length / 2 + 0.25, 0, 0.01])} center zIndexRange={[10, 0]}>
-        <span className="rm-dim is-faint">ileri →</span>
-      </Html>
+      {ready && (
+        <>
+          <Dim a={[dims.base / 2, fy, 0]} b={[dims.base / 2, fy, dims.wheelD]} label={`Teker çapı ${cm(dims.wheelD)}`} part="teker" onPick={onPick} />
+          <Dim
+            a={[-dims.base / 2 - r - 0.05, -dims.track / 2, r]}
+            b={[-dims.base / 2 - r - 0.05, dims.track / 2, r]}
+            label={`İz genişliği ${cm(dims.track)}`}
+            part="teker"
+            onPick={onPick}
+          />
+          <Dim a={[-dims.base / 2, fy, r]} b={[dims.base / 2, fy, r]} label={`Dingil arası ${cm(dims.base)}`} part="teker" onPick={onPick} />
+          <Dim
+            a={[-dims.length / 2, -fy, dims.deck]}
+            b={[dims.length / 2, -fy, dims.deck]}
+            label={`Gövde boyu ${cm(dims.length)}`}
+            part="govde"
+            onPick={onPick}
+          />
+          <Dim
+            a={[dims.lidar.x + 0.1, dims.lidar.y, 0]}
+            b={[dims.lidar.x + 0.1, dims.lidar.y, dims.lidar.z]}
+            label={`LiDAR ${cm(dims.lidar.z)}`}
+            part="lidar"
+            onPick={onPick}
+          />
+          <Dim
+            a={[dims.cam.x + 0.06, dims.cam.y - 0.12, 0]}
+            b={[dims.cam.x + 0.06, dims.cam.y - 0.12, dims.cam.z]}
+            label={`Ön kamera ${cm(dims.cam.z)}`}
+            part="kamera"
+            onPick={onPick}
+          />
+          <Html position={t3([0, 0, 0])} center zIndexRange={[10, 0]}>
+            <button type="button" className="rm-dim is-center" onClick={() => onPick("merkez")}>
+              dönme merkezi
+            </button>
+          </Html>
+          <Html position={t3([dims.length / 2 + 0.25, 0, 0.01])} center zIndexRange={[10, 0]}>
+            <span className="rm-dim is-faint">ileri →</span>
+          </Html>
+        </>
+      )}
       <OrbitControls makeDefault target={[0, 0.25, 0]} minDistance={0.4} maxDistance={4} maxPolarAngle={Math.PI / 2.02} />
     </Canvas>
   );
