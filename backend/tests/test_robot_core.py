@@ -342,6 +342,34 @@ def test_pad_uses_bound_deadman_and_chosen_stick():
     assert pad_command({"hat_y": -1.0}, {"l1": True}, no_dpad).v == 0.0
 
 
+def test_lidar_drops_points_on_battery_only_at_scan_height():
+    """LiDAR hizasındaki bataryanın noktaları atılır; LiDAR'ın altında kalan batarya etkilemez."""
+    import numpy as np
+
+    from envanter.robot.runtime import mask_posts
+    from envanter.services.settings_store import BatterySettings, store
+
+    rc = store.robot
+    old = [b.model_dump() for b in rc.batteries], rc.model_dump()["posts"]
+    level = store.lidar.z_m - rc.deck_height_m
+    half_l = store.safety.robot_length_m / 2
+    pts = np.array([[0.0, 0.09], [0.09, 0.0], [half_l + 0.05, 0.0]])  # üstü, yanı, öndeki engel
+
+    def run(**kw):
+        b = BatterySettings(name="B", x_m=0.0, y_m=0.0, length_m=0.16, width_m=0.05, **kw)
+        store.update("robot", {"batteries": [b.model_dump()], "posts": []})
+        return mask_posts(pts)
+
+    try:
+        boyuna = run(z_m=level - 0.02, height_m=0.05)
+        assert boyuna.tolist() == [pts[0].tolist(), pts[2].tolist()]
+        enine = run(z_m=level - 0.02, height_m=0.05, across=True)
+        assert enine.tolist() == [pts[1].tolist(), pts[2].tolist()]
+        assert len(run(z_m=level - 0.30, height_m=0.05)) == 3  # tarama düzleminin çok altında
+    finally:
+        store.update("robot", {"batteries": old[0], "posts": old[1]})
+
+
 def test_lidar_drops_points_on_body_posts():
     """Gövdedeki profillere düşen noktalar atılır; gövde dışındaki engel asla atılmaz."""
     import numpy as np

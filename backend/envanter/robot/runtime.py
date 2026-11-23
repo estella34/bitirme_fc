@@ -120,13 +120,21 @@ POST_MASK_MARGIN_M = 0.03  # profilin çevresinde atılan pay (ölçüm gürült
 
 
 def mask_posts(pts: np.ndarray) -> np.ndarray:
-    """Gövdedeki profillere düşen LiDAR noktalarını atar.
+    """Gövdedeki profillere ve LiDAR hizasındaki bataryalara düşen LiDAR noktalarını atar.
 
-    Yalnız gövdenin içindeki (tamponlar arası, tekerler dahil genişlik) ve bir profilin hemen
-    çevresindeki noktalar atılır: engel koruması gövde dışına baktığı için etkilenmez.
+    Yalnız gövdenin içindeki (tamponlar arası, tekerler dahil genişlik) ve bir profilin ya da
+    bataryanın hemen çevresindeki noktalar atılır: engel koruması gövde dışına baktığı için
+    etkilenmez.
     """
-    posts = store.robot.posts
-    if not posts or not len(pts):
+    rc = store.robot
+    posts = rc.posts
+    above = store.lidar.z_m - rc.deck_height_m  # tarama düzleminin üst plakadan yüksekliği
+    batteries = [
+        b
+        for b in rc.batteries
+        if b.z_m - POST_MASK_MARGIN_M <= above <= b.z_m + b.height_m + POST_MASK_MARGIN_M
+    ]
+    if not (posts or batteries) or not len(pts):
         return pts
     sc = store.safety
     body = (np.abs(pts[:, 0]) <= sc.robot_length_m / 2) & (np.abs(pts[:, 1]) <= sc.robot_width_m / 2)
@@ -136,6 +144,11 @@ def mask_posts(pts: np.ndarray) -> np.ndarray:
     for p in posts:
         half = p.size_m / 2 + POST_MASK_MARGIN_M
         hit |= (np.abs(pts[:, 0] - p.x_m) <= half) & (np.abs(pts[:, 1] - p.y_m) <= half)
+    for b in batteries:
+        dx, dy = (b.width_m, b.length_m) if b.across else (b.length_m, b.width_m)
+        hit |= (np.abs(pts[:, 0] - b.x_m) <= dx / 2 + POST_MASK_MARGIN_M) & (
+            np.abs(pts[:, 1] - b.y_m) <= dy / 2 + POST_MASK_MARGIN_M
+        )
     keep = ~(hit & body)
     return pts if keep.all() else pts[keep]
 

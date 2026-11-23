@@ -49,6 +49,43 @@ def _default_posts() -> list[PostSettings]:
     return [PostSettings(x_m=x, y_m=y) for x, y in at]
 
 
+class BatterySettings(_Section):
+    """Robottaki batarya (Robot sayfasındaki model). Yeri, ortasının dönme merkezine göre yeridir."""
+
+    name: str = Field("Batarya", min_length=1, max_length=32)
+    x_m: float = Field(0.0, ge=-2.0, le=2.0)  # ortası, dönme merkezinden ileri +
+    y_m: float = Field(0.0, ge=-2.0, le=2.0)  # sol +
+    z_m: float = Field(0.0, ge=-1.0, le=2.0)  # altı, üst plakadan yukarı (gövde içindeyse eksi)
+    length_m: float = Field(0.14, ge=0.01, le=1.0)
+    width_m: float = Field(0.065, ge=0.01, le=1.0)
+    height_m: float = Field(0.043, ge=0.005, le=1.0)
+    across: bool = False  # boyu araca enine (sağ-sol) yatıyorsa
+    cells: int = Field(6, ge=1, le=14)  # seri hücre sayısı (6S = 22,2 V anma)
+
+
+def _default_batteries() -> list[BatterySettings]:
+    """Ölçüleri 23 Kasım'da verilen iki 6S batarya; yerleri ölçülüp Robot sayfasından girilmeli."""
+    return [
+        BatterySettings(name="Batarya 1", y_m=0.07, length_m=0.14, width_m=0.065, height_m=0.043),
+        BatterySettings(name="Batarya 2", y_m=-0.07, length_m=0.16, width_m=0.047, height_m=0.048),
+    ]
+
+
+class FrontBumperSettings(_Section):
+    """Öndeki koruma: gövdeden öne iki çubuk, uçlarında lastikten lastiğe çubuk, önünde plaka.
+    Yalnız çizimdir; engel koruması `safety.robot_length_m`'ye bakar (tampon dahil ölçülmeli)."""
+
+    enabled: bool = True
+    rod_offset_m: float = Field(0.045, ge=0.0, le=1.0)  # orta çizgiden sağa ve sola
+    rod_length_m: float = Field(0.045, ge=0.0, le=1.0)  # gövdeden öne
+    height_m: float = Field(0.12, ge=0.0, le=2.0)  # uzun çubuğun ortası, yerden
+    bar_size_m: float = Field(0.02, ge=0.005, le=0.2)  # çubukların kalınlığı
+    bar_length_m: float = Field(0.0, ge=0.0, le=3.0)  # 0: lastikten lastiğe
+    plate_text: str = Field("34 FÇ 1911", max_length=16)  # boşsa plaka çizilmez
+    plate_width_m: float = Field(0.26, ge=0.05, le=1.0)
+    plate_height_m: float = Field(0.055, ge=0.01, le=0.5)
+
+
 class RobotSettings(_Section):
     """Şasi ve sürüş. Araç dört tekerden çekişli, direksiyonsuz (skid-steer): sol ve sağ
     taraf ayrı sürücülerdedir; dönüş iki tarafın hız farkıyla yapılır."""
@@ -62,6 +99,8 @@ class RobotSettings(_Section):
     mast_x_m: float = Field(-0.05, ge=-2.0, le=2.0)  # direğin dönme merkezine göre konumu (ileri +)
     # Gövde üstündeki dik profiller. LiDAR'ın tarama düzlemini kesenlerin noktaları atılır.
     posts: list[PostSettings] = Field(default_factory=_default_posts, max_length=12)
+    batteries: list[BatterySettings] = Field(default_factory=_default_batteries, max_length=6)
+    front_bumper: FrontBumperSettings = Field(default_factory=FrontBumperSettings)
     # Sol ve sağ teker izleri arasındaki mesafe (m).
     track_width_m: float = Field(0.40, gt=0.05, le=2.0)
     wheel_diameter_m: float = Field(0.10, gt=0.01, le=1.0)
