@@ -106,6 +106,9 @@ const STD_INDEX: Record<string, number> = {
   share: 8, options: 9, l3: 10, r3: 11, ps: 16,
 }; // prettier-ignore
 
+/** Boşluk tuşuna bu sürede iki kez basılırsa acil duruş kaldırılır. */
+const SPACE_DOUBLE_MS = 500;
+
 export class Teleop {
   /** Bilgisayara bağlı kolun tuş atamaları; sürüş sayfası ayarlardan doldurur. */
   padConfig: PadConfig = DEFAULT_PAD_CONFIG;
@@ -144,6 +147,7 @@ export class Teleop {
   /** Sunucudan gelen son durum (yön, görüntü türü). */
   last: TeleopState | null = null;
   private estopAt = 0;
+  private lastSpace = 0;
 
   private ws: WebSocket | null = null;
   private keys = new Set<string>();
@@ -352,7 +356,16 @@ export class Teleop {
   private keyDown = (e: KeyboardEvent): void => {
     if (typingInField(e.target) || e.metaKey || e.ctrlKey || e.altKey) return;
     if (e.code === "Space") {
+      // Boşluk: acil dur. Yarım saniye içinde ikinci kez: acil duruşu kaldır (yetki sunucuda).
       e.preventDefault();
+      if (e.repeat) return;
+      const now = performance.now();
+      if (now - this.lastSpace < SPACE_DOUBLE_MS) {
+        this.lastSpace = 0;
+        this.onEstopReset();
+        return;
+      }
+      this.lastSpace = now;
       this.estop();
       return;
     }

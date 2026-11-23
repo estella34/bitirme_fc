@@ -30,6 +30,17 @@ Güncel kod **`ozellik/sade-ayarlar`** dalında (GitHub'da; `main`'e alınmadı)
 - Koridor taramasında sürüş kartı iki kez kısa süre sustu ve bir kez "LiDAR verisi kesildi" ile duraklandı; ikinci denemede olmadı. Tekrarlarsa: `journalctl -u depogoz | grep -E "Sürüş kartı|LiDAR"` ve aynı anda Arduino'nun kendiliğinden yeniden başlayıp başlamadığı (motor gürültüsü/besleme) incelenmeli.
 - Jetson'da kalıcı günlük yok (`journalctl -b -1` çalışmıyor); kapanıştaki `pi-kapat` çıktısı sonradan görülemez. İstenirse `/var/log/journal` açılır.
 
+## Ek 9 (23 Kasım akşamı): sürüş tuşları, genel bakış, envanter (WMS), veri biçimleri, canlı kamera okuma
+
+- **Sürüş:** İLERİ↔GERİ sürerken de değişir (sunucudaki engel kalktı; robot ivme sınırıyla yavaşlayıp döner). 60 sn sürülmezse yön N'e döner (`runtime.GEAR_IDLE_S`, görev sürerken dokunulmaz). Boşluk: acil dur; 0,5 sn içinde iki kez: acil duruşu kaldırır (yetki sunucuda, `teleop.ts`).
+- **Genel bakış:** robot/donanım ayrıntısı kalktı. Durum kutuları (tıklayınca envanter o duruma süzülür, `#envanter/<durum>`), "Dikkat gerektirenler" (acil duruş, pil, bağlantı, kopuk cihaz, sorunlu gözler; önem sırasıyla), raf haritası, son taramalar, olaylar.
+- **Üst çubuk:** robot durum hapı artık yalnız durum (Sürüş kısayolu değil).
+- **Dijital ikiz:** yan panelde iş listesi (göz/koli kodu arama, Sorunlu / İnceleme / Tümü), göz ayrıntısında "Sonraki sorun →".
+- **Envanter:** "Gözler" (varsayılan; raf, kat, beklenen/okunan, fark, durum, inceleme; raf ve durum süzgeci, satırdan Onayla/Düzeltildi) ve "Koliler" görünümü. Dışa aktar menüsü ve "Biçimler ve sütunlar" penceresi.
+- **Veri biçimleri:** `services/veri_bicimleri.py` tek tanım; `GET /api/formats`, `GET /api/export/{stok|goz_durumu|sayim_farki}.csv?warehouse_id=&ayrac=;|,|tab`. İçe aktarma WMS başlık karşılıklarını tanır (bin, sku, barcode, qty…). Belge: [VERI_BICIMLERI.md](VERI_BICIMLERI.md).
+- **Okuma testi:** "Kamera" (canlı okuma: kareler `/api/decode?robust=false` ile sürekli çözülür, kodlar görüntüde işaretlenir; "Fotoğraf çek ve oku" ayrıntılı) ve "Dosya yükle". Kamera yalnız HTTPS ya da localhost'ta açılır; robot adresinde HTTPS yoksa uyarı çıkar. Sahte kamerayla (Chrome) uçtan uca denendi.
+- **Doğrulanmadı:** robotta; gerçek telefon kamerasıyla canlı okuma.
+
 ## Ek 8 (23 Kasım): sürüş ekranında takılma, harita donması, gövde profilleri, gerçek mesafe çizgileri
 
 - **Sorun:** sürüş ekranında görüntü, robottaki kolla sürerken hafif takılır gibi akıyordu; robot ve komutlar sorunsuzdu. Sebep: tarayıcı ön kamerayı sabit aralıkla (~30/sn) yokluyordu, kamera 15 kare/sn veriyordu; kareler ikilenip atlanıyordu (robotun kaydında saniyede 14–30 düzensiz istek). Ekrandaki FPS de ikilenen kareleri sayıyordu.

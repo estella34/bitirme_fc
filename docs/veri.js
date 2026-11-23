@@ -72,6 +72,10 @@ window.DEPOGOZ = {
 
   gunluk: [
     { tarih: "2026-11-23", tur: "ilerleme", kisi: "Emre", asama: "I",
+      baslik: "Sorun odaklı genel bakış, WMS mantığında envanter, CSV biçimleri, canlı kamera okuma",
+      metin: "Genel bakış artık sorunlu gözleri ve aksaklıkları öne çıkaran bir özet; envanterde gözler ve koliler görünümü, raf/durum süzgeçleri ve satırdan inceleme var. Dışa/içe aktarım biçimleri (beklenen stok, göz durumu, sayım farkları) tek yerde tanımlı ve belgeli; WMS başlıkları tanınıyor. Okuma testinde cihaz kamerasıyla canlı QR/barkod okuma eklendi. Sürüşte yön sürerken de değişiyor, 1 dk sürülmezse N'e dönüyor, Boşluk acil dur / iki kez Boşluk kaldır.",
+      etiketler: ["arayüz", "envanter", "csv", "kamera"] },
+    { tarih: "2026-11-23", tur: "ilerleme", kisi: "Emre", asama: "I",
       baslik: "Sürüş kabini yeni fotoğrafla: radar ekranı ve QR kamera ekranı",
       metin: "Kabin, ön camı yeşil çekilmiş yeni bir fotoğrafa geçti. Ön kamera görüntüsü camın gerçek şekline (yuvarlak köşeler) oturuyor, silecekler silindi. Panelde dört küçük ekran yerine bir büyük ekranda LiDAR radarı, bir küçük ekranda QR kameraları var; küçük ekrana dokundukça sıradaki kameraya geçiliyor. Joystick, yön ve hız düğmeleri, anahtar, lambalar ve acil stop eskisi gibi çalışıyor.",
       etiketler: ["arayüz", "kabin", "sürüş"] },

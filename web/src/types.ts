@@ -506,3 +506,14 @@ export interface LogLine {
   logger: string;
   text: string;
 }
+
+/** Dışa / içe aktarılan veri biçimi (sunucu: services/veri_bicimleri.py). */
+export interface DataFormat {
+  ad: string;
+  baslik: string;
+  amac: string;
+  yon: string;
+  adres: string;
+  notlar: string[];
+  sutunlar: { ad: string; aciklama: string; zorunlu: boolean; ornek: string }[];
+}

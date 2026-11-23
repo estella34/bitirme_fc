@@ -112,7 +112,6 @@ function TopBar() {
   const loadWarehouse = useStore((s) => s.loadWarehouse);
   const conn = useStore((s) => s.conn);
   const robot = useStore((s) => s.robot);
-  const go = useStore((s) => s.go);
   const mission = robot?.online ? robot.mission : null;
 
   // Bağlantı durumu ayrı bir "Canlı" yazısı olarak değil, robot durumunun içinde gösterilir
@@ -167,7 +166,8 @@ function TopBar() {
       </div>
 
       <div className="status-cluster">
-        <button type="button" className={`robot-pill tone-${tone}`} onClick={() => go("surus")} title="Sürüş ve görev ekranı">
+        {/* Yalnız durum: sürüş ve görev sol menüde (üstteki kısayollar kaldırıldı, 23 Kasım). */}
+        <div className={`robot-pill tone-${tone}`} role="status">
           <i />
           <span>{robotText}</span>
           {robot?.online && Math.abs(robot.v ?? 0) > 0.01 && <b>{fmtNum(Math.abs(robot.v ?? 0), 2)} m/s</b>}
@@ -177,7 +177,7 @@ function TopBar() {
           {robot?.online && robot.battery_v != null && (
             <em className={robot.battery_low ? "bad" : undefined}>{fmtNum(robot.battery_v, 1)} V</em>
           )}
-        </button>
+        </div>
 
         <EstopButton />
         <UserMenu />

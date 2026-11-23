@@ -374,7 +374,9 @@ def test_pad_gear_buttons_and_stick_follow_selector(sim_robot):
     for _ in range(20):
         rt.step(0.05)
     assert rt.v > 0.1
-    _press(rt, pad, "square", "square")  # hareket hâlinde yalnız N'e iner
+    _press(rt, pad, "square", "square")  # sürerken de geçer: İLERİ → N → GERİ
+    assert rt.gear == -1
+    _press(rt, pad, "circle")
     assert rt.gear == 0
     pad.cmd = PadCommand(connected=True)
     for _ in range(20):
@@ -511,3 +513,17 @@ def test_targeted_aisle_stops_only_for_codes(sim_robot):
     run_until(rt, lambda: rt.missions.current() is None, max_s=4000)
     step_caps = rt.missions.last(m["id"])["result"]["captures"]
     assert targeted_caps < step_caps, (targeted_caps, step_caps)
+
+
+def test_gear_returns_to_neutral_when_idle(sim_robot):
+    """Bir dakika sürülmezse yön seçici N'e döner; sürerken dönmez."""
+    from envanter.robot import runtime as rtmod
+
+    rt = sim_robot
+    rt.set_gear(1)
+    for _ in range(int(rtmod.GEAR_IDLE_S / 0.5) - 4):
+        rt.step(0.5)
+    assert rt.gear == 1
+    for _ in range(8):
+        rt.step(0.5)
+    assert rt.gear == 0

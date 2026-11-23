@@ -46,7 +46,12 @@ export function ReviewPage() {
     <main className="page">
       <PageHead
         title="İnceleme"
-        lead="Robotun emin olamadığı gözler. Sahada kontrol edip sonucu onaylayın ya da düzeltildi olarak işaretleyin; kararı kimin verdiği kayda geçer."
+        lead="Robotun emin olamadığı gözler, kamera görüntüsüyle. Sahada kontrol edip sonucu onaylayın ya da düzeltildi olarak işaretleyin; kararı kimin verdiği kayda geçer. Aynı gözler Envanter → Gözler'de “Yalnız inceleme bekleyen” süzgeciyle de görünür."
+        actions={
+          <button type="button" className="btn" onClick={() => go("envanter", "sorunlu")}>
+            Envanterde sorunlu gözler
+          </button>
+        }
       />
       {error && <p className="error">Kuyruk alınamadı: {error}</p>}
       {items && items.length === 0 && (

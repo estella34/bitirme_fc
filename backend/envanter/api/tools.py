@@ -20,6 +20,7 @@ from ..services.decoder import decode_image
 from ..services.inventory import iso
 from ..services.live import broker
 from ..services.settings_store import store
+from ..services.veri_bicimleri import BICIMLER, DURUM_KODLARI, baslik_cevir, csv_yaz, satirlar
 from .deps import Principal, client_ip, require_admin
 
 router = APIRouter(tags=["araçlar"])
@@ -211,6 +212,33 @@ def export_stock(warehouse_id: int, session: Session = Depends(get_session)) -> 
     )
 
 
+@router.get("/formats")
+def list_formats() -> dict:
+    """Dışa / içe aktarılan veri biçimleri: amaç, sütunlar, örnek (arayüz ve otomasyon için)."""
+    return {"formats": [b.sozluk() for b in BICIMLER.values()], "status_codes": DURUM_KODLARI}
+
+
+@router.get("/export/{ad}.csv")
+def export_format(
+    ad: str, warehouse_id: int, ayrac: str = ";", session: Session = Depends(get_session)
+) -> Response:
+    """Biçimi CSV olarak indirir. Varsayılan ayraç ; (Excel Türkçe); otomasyon için ayrac=, ya da
+    ayrac=tab."""
+    if ad not in BICIMLER or ad == "tarama":
+        raise HTTPException(404, f"Bilinmeyen biçim: {ad}")
+    ayraclar = {";": ";", ",": ",", "tab": "\t"}
+    if ayrac not in ayraclar:
+        raise HTTPException(400, "Ayraç ; , ya da tab olabilir")
+    if session.get(Warehouse, warehouse_id) is None:
+        raise HTTPException(404, "Depo bulunamadı")
+    sutunlar, rows = satirlar(session, warehouse_id, ad)
+    return Response(
+        csv_yaz(sutunlar, rows, ayraclar[ayrac]),
+        media_type="text/csv; charset=utf-8",
+        headers={"Content-Disposition": f'attachment; filename="{ad}-{warehouse_id}.csv"'},
+    )
+
+
 @router.post("/stock/import")
 async def import_stock(
     warehouse_id: int,
@@ -233,9 +261,16 @@ async def import_stock(
     sample = text[:2048]
     delim = ";" if sample.count(";") > sample.count(",") else ","
     reader = csv.DictReader(io.StringIO(text), delimiter=delim)
+    # WMS'lerin yaygın başlık adları da tanınır (sku, barcode, bin, qty…): bkz. veri_bicimleri.
+    if reader.fieldnames:
+        reader.fieldnames = [baslik_cevir(f) or "" for f in reader.fieldnames]
     need = {"location_code", "code"}
     if not reader.fieldnames or not need <= set(reader.fieldnames):
-        raise HTTPException(400, "CSV başlıkları en az location_code ve code içermeli")
+        raise HTTPException(
+            400,
+            "CSV başlıkları en az göz ve koli kodunu içermeli (location_code ve code; "
+            "sku, barcode, bin, location gibi karşılıkları da olur)",
+        )
 
     locs = {
         code: lid

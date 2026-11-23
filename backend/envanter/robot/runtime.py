@@ -113,6 +113,7 @@ REBUILD_SECTIONS = {"robot", "lidar", "depth", "gamepad", "general", "localizati
 POSE_GAIN = 0.5  # konumlama tahminine her güncellemede yaklaşma oranı (yumuşak düzeltme)
 POSE_SNAP_M = 0.5  # tahmin bundan uzaktaysa (ilk oturma) konum doğrudan alınır
 SCAN_LAG_MAX_S = 0.3
+GEAR_IDLE_S = 60.0  # bu kadar süre sürülmezse yön seçici N'e döner
 
 
 POST_MASK_MARGIN_M = 0.03  # profilin çevresinde atılan pay (ölçüm gürültüsü)
@@ -190,6 +191,7 @@ class RobotRuntime:
         self.pad_scale = SPEED_STEPS[1]
         # Kabin ile robottaki kolun paylaştığı seçimler (ikisi de değiştirebilir, ikisi de görür):
         self.gear = 0  # yön seçici: -1 GERİ, 0 N (kol sürmez), 1 İLERİ
+        self._gear_idle_from = 0.0  # son hareketin ya da yön seçiminin zamanı (self.t)
         self.front_view = "color"  # ön görüntü: "color" | "depth"
         self._estop_wall = 0.0
         self._r1_seen = -10.0  # R1'in en son basılı görüldüğü an (R2 titremesine karşı)
@@ -541,15 +543,14 @@ class RobotRuntime:
             return self.pad_scale
 
     def set_gear(self, gear: int) -> int:
-        """Yön seçici (-1, 0, 1). Hareket hâlinde yalnız N'e geçilir: kol aşağıdayken İLERİ↔GERİ
-        değişirse robot bir anda ters yöne atılırdı."""
+        """Yön seçici (-1, 0, 1). Sürerken de değişir (kullanıcı isteği, 23 Kasım): robot bir
+        anda ters yöne atılmaz, ivme sınırıyla yavaşlayıp döner. Acil duruşta yalnız N."""
         g = max(-1, min(1, int(gear)))
         with self._lock:
             if self.estop and g != 0:
                 return self.gear
-            if g != 0 and g != self.gear and abs(self.v) > 0.05:
-                return self.gear
             self.gear = g
+            self._gear_idle_from = self.t
             return g
 
     def step_speed(self, step: int) -> float:
@@ -753,6 +754,12 @@ class RobotRuntime:
         pad = self._pad()
         if self.gamepad is not None:
             self._pad_buttons(self.gamepad.take_events())
+        # Bir süre sürülmezse yön boşa (N) alınır: unutulan İLERİ/GERİ'de kolun bir anda
+        # robotu yürütmesin. Görev sürerken dokunulmaz.
+        if abs(self.v) > 0.02 or abs(self.w) > 0.05 or self.missions.current() is not None:
+            self._gear_idle_from = self.t
+        elif self.gear != 0 and self.t - self._gear_idle_from >= GEAR_IDLE_S:
+            self.gear = 0
         if ds.estop_input and not self.estop:
             self.emergency_stop("sürüş kartı", "Donanım acil stop girişi")
         if self._drive_was_ok and not ds.connected:

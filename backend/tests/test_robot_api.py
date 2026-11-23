@@ -352,6 +352,27 @@ def test_layout_and_stock_management(client, make_user, sim_robot):
         exported = operator.get("/api/stock/export.csv", params={"warehouse_id": wh["id"]}).text
         assert "T01-1-1;KL-1;2;Su;taranmadı" in exported
 
+        # Modüler biçimler: tanım listesi, her biçimin dışa aktarımı, WMS başlık karşılıkları.
+        formats = operator.get("/api/formats").json()
+        assert {f["ad"] for f in formats["formats"]} == {"stok", "goz_durumu", "sayim_farki", "tarama"}
+        assert "conflict" in formats["status_codes"]
+        stok = operator.get("/api/export/stok.csv", params={"warehouse_id": wh["id"]}).text
+        assert stok.splitlines()[0].lstrip("\ufeff") == "location_code;code;quantity;description"
+        assert "T01-1-1;KL-1;2;Su" in stok
+        goz = operator.get(
+            "/api/export/goz_durumu.csv", params={"warehouse_id": wh["id"], "ayrac": ","}
+        ).text
+        assert "T01-1-1,T01,1,1,pending,2,0" in goz
+        fark = operator.get("/api/export/sayim_farki.csv", params={"warehouse_id": wh["id"]})
+        assert fark.status_code == 200 and fark.text.splitlines()[0].startswith("\ufefflocation_code;code;expected_qty")
+        assert operator.get("/api/export/yok.csv", params={"warehouse_id": wh["id"]}).status_code == 404
+        wms = "Bin,SKU,Qty\nT01-1-2,KL-9,3\n"
+        files = {"file": ("wms.csv", wms.encode("utf-8"), "text/csv")}
+        res = client.post(
+            "/api/stock/import", params={"warehouse_id": wh["id"], "replace": False}, files=files
+        ).json()
+        assert res == {"added": 1, "unknown_locations": []}
+
         pdf = operator.get("/api/label-sheet", params={"warehouse_id": wh["id"]})
         assert pdf.status_code == 200 and pdf.content[:5] == b"%PDF-"
         assert client.delete(f"/api/racks/{rack['id']}").json() == {"ok": True}

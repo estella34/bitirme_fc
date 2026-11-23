@@ -520,14 +520,7 @@ export function Kabin({
     if (!canDrive) return goster("Sürmek için operatör yetkisi gerekir");
     const y = Math.max(-1, Math.min(1, yon + adim));
     if (y === yon) return tik(ses, 0.15, 900);
-    // Hareket hâlinde ya da kol tutulurken yalnız N'e geçilir: kol aşağıdayken İLERİ↔GERİ
-    // değişirse robot bir anda ters yöne atılırdı (aşağı = seçili yönün tersi).
-    const j = joy.current;
-    const tutulu = !!j.drag || j.hx !== 0 || j.hy !== 0;
-    if (y !== 0 && (Math.abs(state?.v ?? 0) > 0.05 || tutulu)) {
-      tik(ses, 0.15, 900);
-      return goster("ÖNCE DURUN · KOLU BIRAKIN");
-    }
+    // Sürerken de değişir; sunucu robotu ivme sınırıyla yavaşlatıp çevirir (23 Kasım).
     teleop.setGear(y);
     tik(ses, 0.6, 2100);
     goster(`YÖN · ${YON_AD[String(y)]}`);
@@ -803,7 +796,7 @@ export function Kabin({
                     <b>ACİL DURUŞ</b>
                     <span>{state?.estop_reason ?? ""}</span>
                     <small>
-                      {can("operator") ? "Kaldırmak için mantar düğmeye yeniden basın" : "Kaldırmak için operatör yetkisi gerekir"} · Robottaki kolda: L1 ve çubuğu bırakıp R1 + R2
+                      {can("operator") ? "Kaldırmak için mantar düğmeye yeniden basın ya da Boşluk'a iki kez basın" : "Kaldırmak için operatör yetkisi gerekir"} · Robottaki kolda: L1 ve çubuğu bırakıp R1 + R2
                     </small>
                   </div>
                 )}

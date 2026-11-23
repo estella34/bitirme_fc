@@ -1,8 +1,9 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { api } from "../api";
 import { STATUS, fmtTime } from "../format";
 import { useStore } from "../store";
-import type { LocationDetail, Rack, Status } from "../types";
+import type { LocationDetail, LocationState, Rack, Status } from "../types";
+import { Tabs } from "../ui";
 import { Evidence } from "./Evidence";
 import { useStatusCounts } from "./Overlay";
 
@@ -46,6 +47,8 @@ function SummaryPanel() {
         <StatusBar counts={counts} total={total} />
       </section>
 
+      <IsListesi />
+
       {scenario && (
         <section className="panel-block">
           <h2 className="eyebrow">Senaryo kontrolü</h2>
@@ -73,6 +76,89 @@ function SummaryPanel() {
       <LastCapture />
       <EventFeed />
     </div>
+  );
+}
+
+// --- iş listesi: göz ya da koli koduyla ara, sorunlu / inceleme bekleyen gözler ----------
+
+type Sekme = "sorun" | "inceleme" | "tum";
+
+function sorunlu(l: LocationState) {
+  return l.status === "conflict" || l.status === "unreadable";
+}
+
+/** Sorunlu gözler kod sırasıyla: göz ayrıntısındaki "Sonraki sorun" da bu sırayı izler. */
+function useSorunluGozler() {
+  const locations = useStore((s) => s.locations);
+  return useMemo(() => Object.values(locations).filter(sorunlu).sort((a, b) => a.code.localeCompare(b.code, "tr")), [locations]);
+}
+
+function IsListesi() {
+  const locations = useStore((s) => s.locations);
+  const focus = useStore((s) => s.focus);
+  const hover = useStore((s) => s.hover);
+  const [sekme, setSekme] = useState<Sekme>("sorun");
+  const [ara, setAra] = useState("");
+  const liste = useMemo(() => {
+    const q = ara.trim().toLocaleLowerCase("tr");
+    return Object.values(locations)
+      .filter((l) => (sekme === "sorun" ? sorunlu(l) : sekme === "inceleme" ? l.review_status === "pending" : true))
+      .filter(
+        (l) =>
+          !q ||
+          l.code.toLocaleLowerCase("tr").includes(q) ||
+          l.expected.some((c) => c.toLocaleLowerCase("tr").includes(q)) ||
+          l.codes.some((c) => c.toLocaleLowerCase("tr").includes(q)),
+      )
+      .sort((a, b) => a.code.localeCompare(b.code, "tr"));
+  }, [locations, sekme, ara]);
+  const sayi = (k: Sekme) =>
+    Object.values(locations).filter((l) => (k === "sorun" ? sorunlu(l) : k === "inceleme" ? l.review_status === "pending" : true)).length;
+  const GOSTER = 60;
+  return (
+    <section className="panel-block is-liste">
+      <h2 className="eyebrow">İş listesi</h2>
+      <input
+        className="input is-ara"
+        type="search"
+        placeholder="Göz ya da koli kodu ara…"
+        aria-label="Göz ya da koli kodu ara"
+        value={ara}
+        onChange={(e) => setAra(e.target.value)}
+        onKeyDown={(e) => e.key === "Enter" && liste[0] && focus(liste[0].id)}
+      />
+      <Tabs
+        label="Liste"
+        value={sekme}
+        onChange={setSekme}
+        items={[
+          { id: "sorun", label: `Sorunlu ${sayi("sorun")}` },
+          { id: "inceleme", label: `İnceleme ${sayi("inceleme")}` },
+          { id: "tum", label: "Tümü" },
+        ]}
+      />
+      {liste.length === 0 ? (
+        <p className="muted">{ara ? "Eşleşen göz yok." : sekme === "sorun" ? "Sorunlu göz yok." : sekme === "inceleme" ? "İnceleme bekleyen göz yok." : "Göz yok."}</p>
+      ) : (
+        <ul className="is-listesi">
+          {liste.slice(0, GOSTER).map((l) => (
+            <li key={l.id}>
+              <button onClick={() => focus(l.id)} onMouseEnter={() => hover(l.id)} onMouseLeave={() => hover(null)}>
+                <i style={{ background: l.status ? STATUS[l.status].color : STATUS.pending.color }} />
+                <code>{l.code}</code>
+                <span>
+                  {l.status ? STATUS[l.status].label : "Taranmadı"}
+                  {l.missing.length > 0 && ` · ${l.missing.length} eksik`}
+                  {l.unexpected.length > 0 && ` · ${l.unexpected.length} fazla`}
+                  {l.review_status === "pending" && " · inceleme"}
+                </span>
+              </button>
+            </li>
+          ))}
+          {liste.length > GOSTER && <li className="muted">ve {liste.length - GOSTER} göz daha (aramayı daraltın)</li>}
+        </ul>
+      )}
+    </section>
   );
 }
 
@@ -235,10 +321,21 @@ function LocationPanel({ id }: { id: number }) {
     }
   };
 
+  const focus = useStore((s) => s.focus);
+  const sorunlar = useSorunluGozler();
+  const sira = sorunlar.findIndex((l) => l.id === id);
+  const sonraki = sorunlar.length ? sorunlar[(sira + 1) % sorunlar.length] : null;
   const back = (
+    <div className="panel-nav">
+    {sonraki && sonraki.id !== id && (
+      <button className="back is-sonraki" onClick={() => focus(sonraki.id)} title={`${sonraki.code} gözüne geç`}>
+        Sonraki sorun{sira >= 0 ? ` (${sira + 1}/${sorunlar.length})` : ""} →
+      </button>
+    )}
     <button className="back" onClick={() => select(null)}>
       ← Özete dön
     </button>
+    </div>
   );
   if (error)
     return (

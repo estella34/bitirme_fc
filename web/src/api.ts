@@ -4,6 +4,7 @@ import type {
   AuthStatus,
   CameraInfo,
   CameraRead,
+  DataFormat,
   DecodeResult,
   DevicesInfo,
   DiscoveredCamera,
@@ -154,6 +155,10 @@ export const api = {
   stock: (warehouseId: number, params: { q?: string; state?: string; limit?: number; offset?: number } = {}) =>
     request<StockList>(`/api/stock${q({ warehouse_id: warehouseId, ...params })}`),
   stockExportUrl: (warehouseId: number) => `/api/stock/export.csv?warehouse_id=${warehouseId}`,
+  /** Veri biçimleri (CSV): amaç, sütunlar, örnek. Sunucu: services/veri_bicimleri.py */
+  formats: () => request<{ formats: DataFormat[]; status_codes: Record<string, string> }>(`/api/formats`),
+  formatExportUrl: (format: string, warehouseId: number, sep: ";" | "," | "tab" = ";") =>
+    `/api/export/${format}.csv${q({ warehouse_id: warehouseId, ayrac: sep })}`,
   labelSheetUrl: (warehouseId: number, rack?: string) => `/api/label-sheet${q({ warehouse_id: warehouseId, rack })}`,
   importStock: (warehouseId: number, file: File, replace: boolean) => {
     const fd = new FormData();
@@ -163,10 +168,11 @@ export const api = {
       { method: "POST", body: fd },
     );
   },
-  decode: (file: File) => {
+  /** robust=false: hızlı tek geçiş (canlı kamera); true: ayrıntılı (yedek yöntemler de denenir). */
+  decode: (file: Blob, robust = true) => {
     const fd = new FormData();
-    fd.append("image", file);
-    return request<DecodeResult>("/api/decode", { method: "POST", body: fd });
+    fd.append("image", file, file instanceof File ? file.name : "kare.jpg");
+    return request<DecodeResult>(`/api/decode${q({ robust })}`, { method: "POST", body: fd });
   },
 
   // --- yönetim ---
