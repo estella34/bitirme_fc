@@ -841,9 +841,11 @@ class RobotRuntime:
             if braking and released and not engel:
                 # Bırakınca yumuşak duruş (23 Kasım, kullanıcı isteği; önce 6× frenle şak diye
                 # duruyordu). Önde engel varsa bu dala girilmez: fren sert kalır.
-                rate = max(rc.release_decel_mps2, rc.accel_mps2)
+                rate = rc.release_decel_mps2
+            elif braking:
+                rate = rc.accel_mps2 * 3.0  # fren elle sürüşün kalkış ayarından etkilenmez
             else:
-                rate = rc.accel_mps2 * (3.0 if braking else 1.0)
+                rate = rc.manual_accel_mps2 if mode == "manual" else rc.accel_mps2
             self.v = slew(self.v, tv, rate * dt)
             if arc_k:
                 # Yay: dönüş hedefi istenen hızdan değil, robotun o anki hızından: ileri ile dönüş

@@ -529,6 +529,36 @@ def test_gear_returns_to_neutral_when_idle(sim_robot):
     assert rt.gear == 0
 
 
+def test_manual_start_and_stop_rates_are_separate_settings(sim_robot):
+    """Elle kalkış ve duruş ivmeleri ayrı ayarlardır; otonom ivme ayarı bunları değiştirmez."""
+    from envanter.services.settings_store import store
+
+    rt = sim_robot
+    rc = store.robot
+    old = {k: getattr(rc, k) for k in ("accel_mps2", "manual_accel_mps2", "release_decel_mps2")}
+
+    def speed_after(accel, manual):
+        store.update("robot", {"accel_mps2": accel, "manual_accel_mps2": manual})
+        rt.v = 0.0
+        drive(rt, 1.0, 0.0, 0.3)
+        return rt.v
+
+    try:
+        yavas, hizli = speed_after(0.6, 0.2), speed_after(0.6, 0.8)
+        assert 0 < yavas < hizli
+        assert speed_after(5.0, 0.2) == pytest.approx(yavas, abs=0.02)  # otonom ivme etkilemez
+        # Duruş: ayar otonom ivmeden küçük olsa da geçerlidir.
+        store.update("robot", {"accel_mps2": 2.0, "manual_accel_mps2": 2.0, "release_decel_mps2": 0.4})
+        drive(rt, 1.0, 0.0, 1.0)
+        v0 = rt.v
+        rt.teleop("test", "operator", 0.0, 0.0, False)
+        rt.step(0.05)
+        rt.step(0.05)
+        assert v0 - rt.v == pytest.approx(0.4 * 0.10, abs=0.025)
+    finally:
+        store.update("robot", old)
+
+
 def test_released_stop_is_gentle_but_bounded(sim_robot):
     """Bırakınca robot yumuşakça durur (bir an daha kayar) ama bir saniye içinde durur."""
     rt = sim_robot
