@@ -1,6 +1,22 @@
 // Bu dosya araclar/commitleri_guncelle.py tarafından üretilir; elle düzenlemeyin.
 window.DEPOGOZ_COMMITLER = [
   {
+    "kisa": "1059e74",
+    "hash": "1059e74c5284cc702098a62b795c9ccefbec411c",
+    "yazar": "estella34",
+    "tarih": "2026-11-23T11:53:37+03:00",
+    "mesaj": "arayüz: kabin yeni fotoğrafla; büyük ekranda radar, küçük ekranda QR kameraları",
+    "dosya": 25
+  },
+  {
+    "kisa": "3cbbd20",
+    "hash": "3cbbd20803b8114d3ddf56d381b55b8e4216a977",
+    "yazar": "estella34",
+    "tarih": "2026-11-23T11:27:43+03:00",
+    "mesaj": "docs: commit listesi güncellendi",
+    "dosya": 1
+  },
+  {
     "kisa": "d6d89c7",
     "hash": "d6d89c7bf5bf5504326f9a204f60487c9e24e383",
     "yazar": "estella34",
