@@ -1,6 +1,22 @@
 // Bu dosya araclar/commitleri_guncelle.py tarafından üretilir; elle düzenlemeyin.
 window.DEPOGOZ_COMMITLER = [
   {
+    "kisa": "7cb76dc",
+    "hash": "7cb76dc416ed9d03f7612891869e6914b3992473",
+    "yazar": "Ömerhan Sancak",
+    "tarih": "2026-11-25T00:01:51+03:00",
+    "mesaj": "docs: hareketli okuma önerileri (karar değil)",
+    "dosya": 2
+  },
+  {
+    "kisa": "4d5c498",
+    "hash": "4d5c49808cd744f04887d497a366ae916b7fd16a",
+    "yazar": "Ömerhan Sancak",
+    "tarih": "2026-11-24T23:19:18+03:00",
+    "mesaj": "docs: commit listesi güncellendi",
+    "dosya": 1
+  },
+  {
     "kisa": "7f626a8",
     "hash": "7f626a82dde7ff7377d2e5883dd8c49e0818e616",
     "yazar": "Ömerhan Sancak",
