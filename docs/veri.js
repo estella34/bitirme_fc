@@ -71,6 +71,10 @@ window.DEPOGOZ = {
   ],
 
   gunluk: [
+    { tarih: "2026-11-24", tur: "sorun", kisi: "Ömerhan", asama: "I",
+      baslik: "Okuma ve sayım kodu incelendi: beş zayıf nokta",
+      metin: "Kod okunarak ve hesapla beş zayıflık belgelendi (docs/OKUMA_ZAYIFLIKLARI.md): gerçek robotta boş göz ve eksik koli ayırt edilemiyor, etiketsiz eşleştirme yanlış gözdeki koliyi doğrulanmış sayabiliyor, tam turda komşu kat karışabiliyor, önizleme küçük kodu göremiyor, koridor taramasında çekimler arasında boşluk kalıyor. Kod değiştirilmedi; robotta denenmedi.",
+      etiketler: ["kamera", "qr", "envanter"] },
     { tarih: "2026-11-23", tur: "ilerleme", kisi: "Emre", asama: "I",
       baslik: "Sorun odaklı genel bakış, WMS mantığında envanter, CSV biçimleri, canlı kamera okuma",
       metin: "Genel bakış artık sorunlu gözleri ve aksaklıkları öne çıkaran bir özet; envanterde gözler ve koliler görünümü, raf/durum süzgeçleri ve satırdan inceleme var. Dışa/içe aktarım biçimleri (beklenen stok, göz durumu, sayım farkları) tek yerde tanımlı ve belgeli; WMS başlıkları tanınıyor. Okuma testinde cihaz kamerasıyla canlı QR/barkod okuma eklendi. Sürüşte yön sürerken de değişiyor, 1 dk sürülmezse N'e dönüyor, Boşluk acil dur / iki kez Boşluk kaldır.",
