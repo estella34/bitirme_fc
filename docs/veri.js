@@ -71,6 +71,10 @@ window.DEPOGOZ = {
   ],
 
   gunluk: [
+    { tarih: "2026-11-25", tur: "not", kisi: "Ömerhan", asama: "I",
+      baslik: "Hareketli okuma önerileri (karar değil, sonra incelenecek)",
+      metin: "Robot durmadan ilerlerken kod okumak için bulunan öneriler projeye göre değerlendirildi (docs/HAREKETLI_OKUMA_ONERILERI.md). Yapılacağı kesin değil; daha sonra incelenecek. Kod değiştirilmedi, robotta denenmedi.",
+      etiketler: ["kamera", "qr", "öneri"] },
     { tarih: "2026-11-24", tur: "sorun", kisi: "Ömerhan", asama: "I",
       baslik: "Okuma ve sayım kodu incelendi: beş zayıf nokta",
       metin: "Kod okunarak ve hesapla beş zayıflık belgelendi (docs/OKUMA_ZAYIFLIKLARI.md): gerçek robotta boş göz ve eksik koli ayırt edilemiyor, etiketsiz eşleştirme yanlış gözdeki koliyi doğrulanmış sayabiliyor, tam turda komşu kat karışabiliyor, önizleme küçük kodu göremiyor, koridor taramasında çekimler arasında boşluk kalıyor. Kod değiştirilmedi; robotta denenmedi.",
