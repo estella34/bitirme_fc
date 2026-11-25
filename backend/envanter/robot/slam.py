@@ -329,7 +329,16 @@ def refine(
         if step < 2e-4 and abs(d[2]) < 2e-4:
             break
     x[2] = wrap_angle(x[2])
-    score = float(fieldmap.nearest(pts @ rot(x[2]).T + x[:2]).mean()) if len(pts) else 0.0
+
+    def quality(q) -> float:
+        return float(fieldmap.nearest(pts @ rot(q[2]).T + np.asarray(q[:2])).mean())
+
+    # İnce ayar kaba aramanın sonucunu bozduysa ya da ondan uzaklaştıysa (eğim yanlış yöne
+    # çekti) kaba sonuç geçerlidir.
+    score, first = quality(x), quality(start)
+    away = math.hypot(x[0] - start[0], x[1] - start[1])
+    if score < first - 0.01 or away > 0.15 or abs(wrap_angle(x[2] - start[2])) > 0.12:
+        x, score = np.array(start, dtype=float), first
     ratio, weak = geometry(n, ok, float(x[2]))
     return Match((float(x[0]), float(x[1]), float(x[2])), score, ratio, weak)
 
