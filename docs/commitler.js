@@ -1,6 +1,30 @@
 // Bu dosya araclar/commitleri_guncelle.py tarafından üretilir; elle düzenlemeyin.
 window.DEPOGOZ_COMMITLER = [
   {
+    "kisa": "7892c67",
+    "hash": "7892c672342b6a8bcf7103dcab2611432253b703",
+    "yazar": "estella34",
+    "tarih": "2026-11-25T13:49:46+03:00",
+    "mesaj": "docs: Pico enkoder bağlantısı, ölçümler ve K-016",
+    "dosya": 4
+  },
+  {
+    "kisa": "b5d033c",
+    "hash": "b5d033c7cb57722ee576388dd72a14ec37e1c7af",
+    "yazar": "estella34",
+    "tarih": "2026-11-25T13:49:46+03:00",
+    "mesaj": "enkoder: Raspberry Pi Pico sayacı (PIO), sunucu okuyucusu, odometri ve arayüz",
+    "dosya": 8
+  },
+  {
+    "kisa": "fe17447",
+    "hash": "fe17447df91584af41ee7367c39b93e8befbf911",
+    "yazar": "estella34",
+    "tarih": "2026-11-23T23:49:11+03:00",
+    "mesaj": "docs: commit listesi güncellendi",
+    "dosya": 1
+  },
+  {
     "kisa": "299dbc0",
     "hash": "299dbc0a5d44329200caecd5e68df9632765c7de",
     "yazar": "estella34",
