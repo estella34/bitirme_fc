@@ -1,6 +1,22 @@
 // Bu dosya araclar/commitleri_guncelle.py tarafından üretilir; elle düzenlemeyin.
 window.DEPOGOZ_COMMITLER = [
   {
+    "kisa": "3c8140f",
+    "hash": "3c8140f51c743460e9d463ef23465e68d81746f4",
+    "yazar": "estella34",
+    "tarih": "2026-11-25T16:32:56+03:00",
+    "mesaj": "docs: sıradaki iş hassas yaklaşma",
+    "dosya": 1
+  },
+  {
+    "kisa": "23a6c9e",
+    "hash": "23a6c9e5711baed81d9b31e385c3b7249a8c339a",
+    "yazar": "estella34",
+    "tarih": "2026-11-25T16:32:02+03:00",
+    "mesaj": "docs: commit listesi güncellendi",
+    "dosya": 1
+  },
+  {
     "kisa": "5646664",
     "hash": "5646664ec27c1facce4e98549bea7d476ea396d4",
     "yazar": "estella34",
@@ -1583,21 +1599,5 @@ window.DEPOGOZ_COMMITLER = [
     "tarih": "2026-10-07T22:01:51+03:00",
     "mesaj": "arayüz: Kameralar sayfası (canlı görüntü, odak, çek-ve-oku); 3B sahne hatası sayfayı beyaza düşürmez",
     "dosya": 8
-  },
-  {
-    "kisa": "5d521b2",
-    "hash": "5d521b2ef65262ba2e4c6f5ca14e30013cecbfec",
-    "yazar": "estella34",
-    "tarih": "2026-10-07T21:54:42+03:00",
-    "mesaj": "kamera: Jetson CSI (CamArray + 4×IMX519) canlı görüntü, odak, otomatik odak, çek-ve-oku",
-    "dosya": 8
-  },
-  {
-    "kisa": "7868cc1",
-    "hash": "7868cc16e7d87d2f83de2d0ce96c345c0470cf47",
-    "yazar": "estella34",
-    "tarih": "2026-10-07T21:43:04+03:00",
-    "mesaj": "backend: numpy<2 (Jetson OpenCV numpy 1.x ile derlenmiş)",
-    "dosya": 1
   }
 ];
