@@ -41,7 +41,7 @@ Güncel kod **`ozellik/sade-ayarlar`** dalında (GitHub'da; `main`'e alınmadı)
 - **Uçlar:** `/api/mapping/track|untrack|plan|goto|stop`.
 - **Düzeltme (25.11):** harita silme 204 döndürüyor, arayüz boş gövdeyi JSON sanıp hata gösteriyordu; silme aslında oluyordu. Laboratuvarın iki haritası bu sırada robottan silindi; kopyaları Emre'nin Mac'inde `var.nosync/harita-yedek/` içinde.
 - **Doğrulandı:** 22 test; simülasyonda kabinden uçtan uca (haritala → kaydet → hedefe dokun → git → varış). **Robotta denendi (25.11, laboratuvar):** haritada konum izleme, hedefe gidiş (1–2 m) ve başlangıca dönüş çalıştı; operatör başlangıca dönüşte 2–3 cm fark gördü (göz ölçüsü, tekrarlanmadı). **Doğrulanmadı:** uzun yol, yolda insan/yeni engel, dar alanda yerinde dönüş, camlar.
-- **Varış hassasiyeti:** `GOAL_TOL` 12 cm; hedefe bu kadar yaklaşınca robot durur, yalnız yönünü düzeltir, yan ve ileri kalan farkı düzeltmez. İyileştirme: hedefin ~50 cm gerisinden başlangıç yönünde düz yaklaşma + yavaş son metre + varınca kalan farkı ölçüp yazma. Yapılmadı.
+- **Varış hassasiyeti:** `GOAL_TOL` 12 cm; hedefe bu kadar yaklaşınca robot durur, yalnız yönünü düzeltir, yan ve ileri kalan farkı düzeltmez. İyileştirme: hedefin ~50 cm gerisinden başlangıç yönünde düz yaklaşma + yavaş son metre + varınca kalan farkı ölçüp yazma. **Sıradaki ilk iş bu (Emre moladan dönünce), yapılmadı.**
 - **K-013 ile ilişki:** bu gezinme ROS'suzdur; Nav2 yolu (K-008/K-013) duruyor, haritalar ROS biçiminde. Ekip kararı gerekir.
 - **Sürüş kaydından tam güçte hız ~0,29–0,37 m/s** (12 V regülatörle, iki haritalamanın yolu / güç·süre). Ayardaki 0,6 yanlış; metreyle ölçülüp girilmeli.
 
