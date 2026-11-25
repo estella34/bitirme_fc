@@ -24,7 +24,7 @@ window.DEPOGOZ = {
     ekip: ["Emre Erçin", "Ömerhan Sancak"],
     // GitHub deposu "kullanici/depo" biçiminde. Boş bırakılırsa bağlantılar gizlenir.
     github: "estella34/bitirme_fc",
-    sonGuncelleme: "2026-11-23"
+    sonGuncelleme: "2026-11-25"
   },
 
   asamalar: [
@@ -71,6 +71,10 @@ window.DEPOGOZ = {
   ],
 
   gunluk: [
+    { tarih: "2026-11-25", tur: "ilerleme", kisi: "Emre", asama: "I",
+      baslik: "Enkoderler Raspberry Pi Pico ile çalışıyor",
+      metin: "Sol ön ve sağ ön enkoder Pico WH'ye bağlandı (her sinyalde gerilim bölücü). Pico 2 milyon kenar/s'ye kadar doğru sayıyor; tekerler elle çevrilince iki yön de, iki teker de doğru okundu, bir teker dönerken öteki sabit kaldı. Sunucu Pico'yu okuyup konumu enkoderden hesaplıyor; veri kesilirse komut tahminine dönüp otonom görevi duraklatıyor. Motor çalışırken ve Jetson'da henüz denenmedi.",
+      etiketler: ["enkoder", "pico", "donanım", "odometri"] },
     { tarih: "2026-11-23", tur: "ilerleme", kisi: "Emre", asama: "I",
       baslik: "Enkoder ölçüldü: 1024 sayım, dişli ~310:1; sayımı Pico yapacak",
       metin: "Sol enkoder elle çevrilerek ölçüldü: iki index arası hep 2048 A kenarı (1024 CPT), tekerin bir turu ~634 bin kenar (2x). Arduino Uno bütün kenarları sayarken kilitlendiği için sayımı ayrı bir Raspberry Pi Pico yapacak; Uno yalnız motor sürecek. Deneme yazılımından sonra sürüş yazılımı 1.3.0 geri yüklendi. Sağ enkoder ve motor çalışırken sayım denenmedi.",
@@ -417,6 +421,8 @@ window.DEPOGOZ = {
   ],
 
   kararlar: [
+    { no: "K-016", tarih: "2026-11-25", konu: "Enkoderi ayrı bir Raspberry Pi Pico sayar", durum: "kabul",
+      ozet: "Enkoder tekerin bir turunda ~1,27 milyon kenar üretiyor, Arduino Uno sayarken durdurma komutunu ve bekçiyi işleyemiyor. Pico WH'nin PIO'su sayar, USB'den Jetson'a yollar; veri kesilirse odometri komut tahminine döner ve otonom görev duraklar." },
     { no: "K-015", tarih: "2026-11-15", konu: "Kodun raf gözüne bağlanması ve konumsuz tarama", durum: "kabul",
       ozet: "Öncelik: görevin bildirdiği göz, aynı karedeki raf adres etiketi, stok listesi. Hiçbiri yoksa okuma konumsuz saklanır. Gerçek robotta ilk otonom kip LiDAR ile koridor taraması." },
     { no: "K-014", tarih: "2026-11-15", konu: "Sürüş kartı: Arduino Uno + satır tabanlı seri protokol", durum: "kabul",

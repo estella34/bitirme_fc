@@ -1,4 +1,4 @@
-# Devir notu (son güncelleme 23 Kasım 2026)
+# Devir notu (son güncelleme 25 Kasım 2026)
 
 > Bu not, işi devralacak kişi ya da yapay zekâ içindir. **Önce bunu okuyun.**
 > Bu çalışma `ozellik/profesyonel-arayuz-robot` dalında yapıldı ve 16 Kasım'da kullanıcının isteğiyle **`main`'e alındı** (önce `main`'deki 15 Kasım belge güncellemeleri dala birleştirildi, sonra `main` ileri sarıldı). Yeni iş yine ayrı bir dalda yapılır; `main`'e almadan önce kullanıcıya sorun.
@@ -29,6 +29,16 @@ Güncel kod **`ozellik/sade-ayarlar`** dalında (GitHub'da; `main`'e alınmadı)
 - Pi'de saat yanlış (modemin interneti yok); kamerayı etkilemez.
 - Koridor taramasında sürüş kartı iki kez kısa süre sustu ve bir kez "LiDAR verisi kesildi" ile duraklandı; ikinci denemede olmadı. Tekrarlarsa: `journalctl -u depogoz | grep -E "Sürüş kartı|LiDAR"` ve aynı anda Arduino'nun kendiliğinden yeniden başlayıp başlamadığı (motor gürültüsü/besleme) incelenmeli.
 - Jetson'da kalıcı günlük yok (`journalctl -b -1` çalışmıyor); kapanıştaki `pi-kapat` çıktısı sonradan görülemez. İstenirse `/var/log/journal` açılır.
+
+## Ek 11 (25 Kasım): enkoderler Pico ile çalışıyor (K-016)
+
+- **Donanım:** Raspberry Pi Pico WH (RP2040); sol ön ve sağ ön enkoder, her sinyalde bölücü. Bağlantı ve ölçümler: [pico/ENKODER.md](pico/ENKODER.md). Pico şu an Mac'te denendi; **robotun Jetson'ına takılmadı**.
+- **Yazılım:** `pico/main.py` (MicroPython, PIO ile 4× sayım, 50 Hz), `backend/envanter/robot/encoder.py` (`PicoEncoder`), odometri `runtime._odometry` (epoch ile Pico yeniden başlarsa konum sıçramaz; 32 bit taşma `wrap_delta`), Cihazlar'da "Enkoder sayacı (Pico)". Ayarlar: `encoder_source` (pico/drive), `encoder_port`, `encoder_invert_left/right` (sağ ters, robotta ölçüldü), `encoder_ticks_per_rev` artık 10 milyona kadar.
+- **Güvenlik:** motorlara bir şey göndermez. Veri 0,3 sn'den eskiyse konum komut tahminine döner ve otonom görev duraklar.
+- **Pico'nun portu** USB kimliğiyle (`2e8a`) ayrılır; sürüş kartı ve LiDAR onu yoklamaz.
+- **Doğrulandı:** Pico kendi ürettiği sinyalde 2 milyon kenar/s; sol ve sağ enkoder elle çevrilerek; sunucunun okuyucusu gerçek Pico ile (47–50 Hz, bozuk satır 0); program durdurulmuş Pico'yu yeniden başlatma.
+- **Doğrulanmadı:** motor çalışırken sayım (parazit), Jetson'da çalışma, 2 m ileri-geri ve tam tur ölçümü, ayarlanacak sayım değeri robotta girilmedi (`encoder_ticks_per_rev` = 0).
+- **Yarın/sonra:** Pico'yu Jetson'a tak → Ayarlar'da 1269350 gir → tekerler havada sür → 2 m testi. Sonra RealSense'in Nav2 maliyet haritasına girmesi, AprilTag ile park ve konum, haritalama.
 
 ## Ek 10 (23 Kasım gece): Robot sayfasında bataryalar, ön koruma ve plaka; batarya ölçümü
 

@@ -24,6 +24,16 @@ Yeni kararı en üste ekleyin. Durum: `açık` (henüz verilmedi), `kabul`, `de�
 
 ---
 
+## K-016 — Enkoderi ayrı bir Raspberry Pi Pico sayar
+
+**Durum:** kabul (25 Kasım 2026; masa başında doğrulandı, robotta sürerken denenmedi)
+
+**Sorun:** Robottaki Maxon enkoderler (1024 CPT, dişli ~310:1) tekerin bir turunda ~1,27 milyon kenar üretiyor. Arduino Uno bunları kesmeyle sayarken (kesme ~12,6 µs) ana döngüsü durdu: durdurma komutu ve bekçi de işlenmiyordu.
+
+**Karar:** Sinyalleri Raspberry Pi Pico WH'nin PIO'su sayar, USB seriyle Jetson'a yollar (`pico/main.py`, `backend/envanter/robot/encoder.py`). Uno yalnız motor sürer, firmware değişmez. Enkoder verisi kesilirse odometri komut tahminine döner ve otonom görev duraklar.
+
+**Bırakılan seçenekler:** yalnız index sinyalini Uno'da saymak (yönü gerçekten ölçmez); ikinci Uno ya da Nano (aynı işlemci); sürücü kartında değişiklik.
+
 ## K-015 — Kodun raf gözüne bağlanması ve konumsuz tarama
 
 **Durum:** kabul (15 Kasım 2026; gerçek rafta doğrulanacak)
