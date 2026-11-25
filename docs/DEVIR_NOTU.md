@@ -39,6 +39,7 @@ Güncel kod **`ozellik/sade-ayarlar`** dalında (GitHub'da; `main`'e alınmadı)
 - **Hangi harita:** `track` harita kimliği verilmezse robot hangi haritada olduğunu kendisi bulur (uyum ≥ %75; aynı yerin haritaları arasında en yenisi). Kabinde HARİTA tuşu harita seçme ekranını açar (ikinci basışta değiştirir); OTONOM açık harita yoksa otomatik bulur.
 - **Başlangıca dönüş:** haritanın sıfırına, başlangıç yönüyle (`goto` `yaw`). Kabinde OTONOM → BAŞA DÖN, sayfada "Başlangıca dön". Varış payı 12 cm, 4°.
 - **Uçlar:** `/api/mapping/track|untrack|plan|goto|stop`.
+- **Düzeltme (25.11):** harita silme 204 döndürüyor, arayüz boş gövdeyi JSON sanıp hata gösteriyordu; silme aslında oluyordu. Laboratuvarın iki haritası bu sırada robottan silindi; kopyaları Emre'nin Mac'inde `var.nosync/harita-yedek/` içinde.
 - **Doğrulandı:** 22 test; simülasyonda kabinden uçtan uca (haritala → kaydet → hedefe dokun → git → varış). **Doğrulanmadı:** gerçek robotta konum izleme ve otonom gidiş; dar alanda yerinde dönüş; camlar.
 - **K-013 ile ilişki:** bu gezinme ROS'suzdur; Nav2 yolu (K-008/K-013) duruyor, haritalar ROS biçiminde. Ekip kararı gerekir.
 - **Sürüş kaydından tam güçte hız ~0,29–0,37 m/s** (12 V regülatörle, iki haritalamanın yolu / güç·süre). Ayardaki 0,6 yanlış; metreyle ölçülüp girilmeli.
