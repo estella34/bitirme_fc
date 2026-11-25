@@ -4104,6 +4104,7 @@ button.loctag:hover {
   aspect-ratio: 16 / 9;
 }
 .cam-sahne video,
+.cam-sahne > img,
 .cam-sahne .cam-isaret {
   position: absolute;
   inset: 0;
@@ -4176,4 +4177,34 @@ button.loctag:hover {
   100% {
     opacity: 0;
   }
+}
+
+.cam-oran {
+  display: grid;
+  grid-template-columns: 1.6fr 1fr;
+  gap: 1px;
+  margin: 0;
+  background: var(--line);
+  border: 1px solid var(--line);
+}
+.cam-oran > div {
+  padding: 9px 12px;
+  background: var(--panel);
+}
+.cam-oran dt {
+  font-size: 12px;
+  color: var(--muted);
+}
+.cam-oran dd {
+  margin: 1px 0 0;
+  font: 600 20px var(--mono);
+}
+.cam-oran .is-iyi {
+  color: var(--st-verified);
+}
+.cam-oran .is-orta {
+  color: var(--st-unreadable);
+}
+.cam-oran .is-kotu {
+  color: var(--st-conflict);
 }

@@ -150,6 +150,11 @@ export const api = {
     request<CameraRead>("/api/cameras/read", post(body)),
   cameraStreamUrl: (id: string, fps = 8, key = 0) => `/api/cameras/${id}/stream?fps=${fps}&k=${key}`,
   cameraSnapshotUrl: (id: string, key: number | string = 0) => `/api/cameras/${id}/snapshot?k=${key}`,
+  cameraSnapshot: async (id: string, full = false): Promise<Blob> => {
+    const res = await fetch(`/api/cameras/${id}/snapshot?full=${full}&k=${Date.now()}`, { credentials: "same-origin" });
+    if (!res.ok) throw new ApiError(res.status, res.status === 503 ? "Kamera yanıt vermiyor" : res.statusText);
+    return res.blob();
+  },
 
   // --- stok ve araçlar ---
   stock: (warehouseId: number, params: { q?: string; state?: string; limit?: number; offset?: number } = {}) =>

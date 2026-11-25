@@ -1,25 +1,27 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api } from "../api";
 import { Evidence } from "../components/Evidence";
-import { fmtTime } from "../format";
-import type { DecodeResult } from "../types";
-import { Button, PageHead, Select, Switch, Tabs } from "../ui";
+import { fmtNum, fmtTime } from "../format";
+import { useStore } from "../store";
+import type { CameraInfo, DecodeResult } from "../types";
+import { Button, PageHead, Select, Switch, Tabs, useInterval } from "../ui";
 
-type Kip = "kamera" | "dosya";
+type Kip = "robot" | "kamera" | "dosya";
 
 /** Tarayıcı kameraya yalnız güvenli bağlantıda (HTTPS ya da localhost) izin verir. */
 const kameraVar = () => typeof navigator !== "undefined" && !!navigator.mediaDevices?.getUserMedia && window.isSecureContext;
 
 /**
  * Okuma testi: robotla aynı çözücüyle QR ve barkod okuma.
- *   Kamera  cihazın kamerasından canlı görüntü. "Canlı okuma" açıkken kareler sürekli çözülür,
+ *   Robot kamerası  raftaki kodu robotun (Pi) kamerasıyla canlı okur; HTTPS gerekmez.
+ *   Kamera  bu cihazın kamerasından canlı görüntü. "Canlı okuma" açıkken kareler sürekli çözülür,
  *           bulunan kodlar görüntüde işaretlenir ve listede birikir; "Fotoğraf çek ve oku" tek
  *           kareyi ayrıntılı çözer.
  *   Dosya   bir fotoğraf yükleyin ya da sürükleyip bırakın.
  * Görüntüler kaydedilmez.
  */
 export function DecodePage() {
-  const [kip, setKip] = useState<Kip>(kameraVar() ? "kamera" : "dosya");
+  const [kip, setKip] = useState<Kip>(kameraVar() ? "kamera" : "robot");
   const [sonuc, setSonuc] = useState<{ url: string; result: DecodeResult } | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -43,7 +45,7 @@ export function DecodePage() {
     <main className="page">
       <PageHead
         title="Okuma testi"
-        lead="Koli etiketlerini robotla aynı çözücüyle deneyin: kamerayı tutun ve canlı okuyun ya da bir fotoğraf yükleyin. Görüntü kaydedilmez."
+        lead="Koli etiketlerini robotla aynı çözücüyle deneyin: robotun ya da bu cihazın kamerasıyla canlı okuyun ya da bir fotoğraf yükleyin. Görüntü kaydedilmez."
         actions={
           <a className="btn" href="/api/test-sheet" target="_blank" rel="noreferrer">
             Test sayfasını yazdır (PDF)
@@ -56,12 +58,15 @@ export function DecodePage() {
         value={kip}
         onChange={(k) => (setKip(k), setSonuc(null), setError(null))}
         items={[
-          { id: "kamera", label: "Kamera" },
+          { id: "robot", label: "Robot kamerası" },
+          { id: "kamera", label: "Bu cihazın kamerası" },
           { id: "dosya", label: "Dosya yükle" },
         ]}
       />
 
-      {kip === "kamera" ? <Kamera onCek={coz} cekiliyor={busy} /> : <DosyaSec onSec={coz} />}
+      {kip === "robot" && <RobotKamera onCek={coz} cekiliyor={busy} />}
+      {kip === "kamera" && <Kamera onCek={coz} cekiliyor={busy} />}
+      {kip === "dosya" && <DosyaSec onSec={coz} />}
 
       {busy && <p className="muted">Kodlar aranıyor…</p>}
       {error && <p className="error">Görüntü işlenemedi: {error}</p>}
@@ -101,6 +106,247 @@ function DosyaSec({ onSec }: { onSec: (f: File) => void }) {
       <strong>Fotoğraf seçin ya da buraya bırakın</strong>
       <span>JPEG, PNG veya WebP</span>
     </label>
+  );
+}
+
+/* ---------- robot kamerası (Pi): kareler sunucudan alınır, HTTPS gerekmez ---------- */
+
+const ORAN_KARE = 20; // okuma oranı son bu kadar kareden
+
+function RobotKamera({ onCek, cekiliyor }: { onCek: (b: Blob) => void; cekiliyor: boolean }) {
+  const can = useStore((s) => s.can);
+  const toast = useStore((s) => s.toast);
+  const operator = can("operator");
+  const [kameralar, setKameralar] = useState<CameraInfo[] | null>(null);
+  const [secili, setSecili] = useState<string>("");
+  const [canli, setCanli] = useState(true);
+  const [kare, setKare] = useState<{ url: string; w: number; h: number; codes: DecodeResult["codes"]; ms: number; keskinlik: number; sure: number } | null>(null);
+  const [bulunan, setBulunan] = useState<Map<string, Bulunan>>(new Map());
+  const [oran, setOran] = useState<boolean[]>([]);
+  const [hata, setHata] = useState<string | null>(null);
+  const [odak, setOdak] = useState<number | null>(null);
+  const [mesgul, setMesgul] = useState<string | null>(null);
+
+  const yenile = useCallback(async () => {
+    try {
+      const d = await api.cameras();
+      const acik = d.cameras.filter((c) => c.enabled !== false);
+      setKameralar(acik);
+      setSecili((s) => (s && acik.some((c) => c.id === s) ? s : (acik.find((c) => c.online)?.id ?? acik[0]?.id ?? "")));
+    } catch {
+      setKameralar([]);
+    }
+  }, []);
+  useEffect(() => void yenile(), [yenile]);
+  useInterval(() => void yenile(), 4000);
+
+  const cam = kameralar?.find((c) => c.id === secili) ?? null;
+  useEffect(() => {
+    if (!mesgul) setOdak(cam?.focus.position ?? null);
+  }, [cam?.id, cam?.focus.position, mesgul]);
+  useEffect(() => {
+    setOran([]);
+    setKare(null);
+  }, [secili]);
+
+  // Kare al → çöz → göster: çerçeve tam o karenin üstüne çizilir (görüntüyle arası açılmaz).
+  useEffect(() => {
+    if (!secili || !canli || mesgul || cekiliyor) return;
+    let calisiyor = true;
+    let url: string | null = null;
+    let zaman: ReturnType<typeof setTimeout> | undefined;
+    const dongu = async () => {
+      if (!calisiyor) return;
+      const t0 = performance.now();
+      let bekle = 60;
+      try {
+        if (!document.hidden) {
+          const b = await api.cameraSnapshot(secili);
+          const r = await api.decode(b, false);
+          if (!calisiyor) return;
+          const yeni = URL.createObjectURL(b);
+          setKare({ url: yeni, w: r.width, h: r.height, codes: r.codes, ms: r.elapsed_ms, keskinlik: r.sharpness, sure: performance.now() - t0 });
+          if (url) URL.revokeObjectURL(url);
+          url = yeni;
+          setHata(null);
+          setOran((o) => [...o, r.codes.length > 0].slice(-ORAN_KARE));
+          if (r.codes.length) {
+            const simdi = Date.now();
+            setBulunan((eski) => {
+              const m = new Map(eski);
+              for (const c of r.codes) {
+                const b0 = m.get(c.text);
+                m.set(c.text, b0 ? { ...b0, sayi: b0.sayi + 1, son: simdi } : { text: c.text, symbology: c.symbology, sayi: 1, ilk: simdi, son: simdi });
+                if (!b0) bip();
+              }
+              return m;
+            });
+          }
+        }
+      } catch (e) {
+        if (calisiyor) setHata((e as Error).message);
+        bekle = 1500;
+      }
+      if (calisiyor) zaman = setTimeout(dongu, bekle);
+    };
+    void dongu();
+    return () => {
+      calisiyor = false;
+      clearTimeout(zaman);
+      if (url) setTimeout(() => url && URL.revokeObjectURL(url), 4000);
+    };
+  }, [secili, canli, mesgul, cekiliyor]);
+
+  const yap = async (ad: string, is: () => Promise<void>) => {
+    setMesgul(ad);
+    try {
+      await is();
+    } catch (e) {
+      toast("error", (e as Error).message);
+    } finally {
+      setMesgul(null);
+      void yenile();
+    }
+  };
+
+  if (kameralar && kameralar.length === 0)
+    return (
+      <div className="cam-uyari">
+        <b>Robotta etkin kamera yok.</b>
+        <p className="muted">Kameralar Ayarlar → Kameralar bölümünde tanımlanır.</p>
+      </div>
+    );
+  const liste = [...bulunan.values()].sort((a, b) => b.son - a.son);
+  const okunan = oran.filter(Boolean).length;
+
+  return (
+    <div className="cam-test">
+      <div className="cam-sahne">
+        {kare && <img src={kare.url} alt={`${cam?.name ?? "Robot kamerası"} görüntüsü`} />}
+        {kare && kare.codes.length > 0 && (
+          <svg className="cam-isaret" viewBox={`0 0 ${kare.w} ${kare.h}`} preserveAspectRatio="xMidYMid meet" aria-hidden="true">
+            {kare.codes.map((c) => (
+              <g key={c.text + c.polygon[0].join()}>
+                <polygon points={c.polygon.map((p) => p.join(",")).join(" ")} />
+                <text x={c.polygon[0][0]} y={c.polygon[0][1] - 10}>
+                  {c.text}
+                </text>
+              </g>
+            ))}
+          </svg>
+        )}
+        {(hata || !kare || mesgul) && (
+          <p className="cam-hata">{mesgul === "af" ? "Odaklanıyor…" : mesgul === "cek" ? "Tam çözünürlük çekiliyor…" : (hata ?? (cam && !cam.online ? "Kamera bağlı değil (Pi açık mı?)" : "Görüntü bekleniyor…"))}</p>
+        )}
+      </div>
+      <div className="cam-yan">
+        <div className="cam-kontrol">
+          {(kameralar?.length ?? 0) > 1 && (
+            <Select aria-label="Robot kamerası" value={secili} onChange={(e) => setSecili(e.target.value)}>
+              {kameralar!.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.name}
+                  {c.online ? "" : " (bağlı değil)"}
+                </option>
+              ))}
+            </Select>
+          )}
+          <Switch
+            checked={canli}
+            onChange={setCanli}
+            label="Canlı okuma"
+            hint={kare ? `${kare.w}×${kare.h} · saniyede ${fmtNum(1000 / Math.max(kare.sure, 1), 1)} kare · çözme ${Math.round(kare.ms)} ms` : "Kareler sürekli çözülür"}
+          />
+          <dl className="cam-oran">
+            <div>
+              <dt>Okuma oranı (son {oran.length || ORAN_KARE} kare)</dt>
+              <dd className={oran.length ? (okunan / oran.length > 0.8 ? "is-iyi" : okunan ? "is-orta" : "is-kotu") : undefined}>{oran.length ? `%${Math.round((okunan / oran.length) * 100)}` : "—"}</dd>
+            </div>
+            <div>
+              <dt>Keskinlik</dt>
+              <dd>{kare ? Math.round(kare.keskinlik) : "—"}</dd>
+            </div>
+          </dl>
+          {cam?.focus.supported && operator && (
+            <>
+              <Button
+                icon="target"
+                busy={mesgul === "af"}
+                disabled={!cam.online || !!mesgul}
+                onClick={() =>
+                  yap("af", async () => {
+                    const r = await api.cameraAutofocus(cam.id);
+                    setOdak(r.status.focus.position ?? null);
+                    setOran([]);
+                  })
+                }
+              >
+                Otomatik odakla
+              </Button>
+              <label className="range">
+                <span>
+                  Elle odak <b>{odak != null ? fmtNum(odak, 2) : "—"}</b>
+                  <small>{cam.focus.unit === "diyoptri" ? `diyoptri${odak ? ` · ≈ ${fmtNum(1 / odak, 2)} m` : " · sonsuz"}` : "sol: yakın · sağ: uzak"}</small>
+                </span>
+                <input
+                  type="range"
+                  min={cam.focus.min ?? 0}
+                  max={cam.focus.max ?? 10}
+                  step={cam.focus.step ?? 0.1}
+                  value={odak ?? cam.focus.min ?? 0}
+                  disabled={!cam.online || !!mesgul}
+                  onChange={(e) => setOdak(Number(e.target.value))}
+                  onPointerUp={() => odak != null && yap("odak", async () => void (await api.cameraFocus(cam.id, odak)))}
+                  onKeyUp={() => odak != null && yap("odak", async () => void (await api.cameraFocus(cam.id, odak)))}
+                />
+              </label>
+            </>
+          )}
+          <Button
+            variant="primary"
+            icon="camera"
+            busy={cekiliyor || mesgul === "cek"}
+            disabled={!cam?.online || !!mesgul}
+            onClick={() => yap("cek", async () => onCek(await api.cameraSnapshot(secili, true)))}
+          >
+            Tam çözünürlük çek ve oku
+          </Button>
+        </div>
+        <BulunanListe liste={liste} temizle={() => (setBulunan(new Map()), setOran([]))} />
+      </div>
+    </div>
+  );
+}
+
+function BulunanListe({ liste, temizle }: { liste: Bulunan[]; temizle: () => void }) {
+  return (
+    <div className="cam-bulunan">
+      <div className="cam-bulunan-bas">
+        <b>Okunan kodlar {liste.length > 0 && <span className="muted">({liste.length})</span>}</b>
+        {liste.length > 0 && (
+          <button type="button" className="link" onClick={temizle}>
+            Temizle
+          </button>
+        )}
+      </div>
+      {liste.length === 0 ? (
+        <p className="muted">Kodu kameraya gösterin; okunanlar burada birikir.</p>
+      ) : (
+        <ul className="codes">
+          {liste.map((b) => (
+            <li key={b.text} className="code-ok">
+              <span className="mark" aria-hidden="true">
+                ✓
+              </span>
+              <code>{b.text}</code>
+              <span className="desc">
+                {b.symbology} · {b.sayi} kez · {fmtTime(new Date(b.son).toISOString())}
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
   );
 }
 
@@ -147,7 +393,7 @@ function Kamera(props: { onCek: (b: Blob) => void; cekiliyor: boolean }) {
         <b>Bu bağlantıda kamera açılamıyor.</b>
         <p className="muted">
           Tarayıcılar kameraya yalnız güvenli bağlantıda (HTTPS) ya da bu bilgisayarın kendisinde (localhost) izin verir. Robotun
-          adresinde HTTPS açılınca (sunucu <code>--ssl-certfile</code>) kamera çalışır; şimdilik “Dosya yükle”yi kullanın.
+          adresinde “Robot kamerası” ya da “Dosya yükle”yi kullanın.
           Telefonda dosya seçici kamerayı da önerir.
         </p>
       </div>
@@ -361,33 +607,7 @@ function KameraAkisi({ onCek, cekiliyor }: { onCek: (b: Blob) => void; cekiliyor
             Fotoğraf çek ve oku
           </Button>
         </div>
-        <div className="cam-bulunan">
-          <div className="cam-bulunan-bas">
-            <b>Okunan kodlar {liste.length > 0 && <span className="muted">({liste.length})</span>}</b>
-            {liste.length > 0 && (
-              <button type="button" className="link" onClick={() => setBulunan(new Map())}>
-                Temizle
-              </button>
-            )}
-          </div>
-          {liste.length === 0 ? (
-            <p className="muted">Kodu kameraya gösterin; okunanlar burada birikir.</p>
-          ) : (
-            <ul className="codes">
-              {liste.map((b) => (
-                <li key={b.text} className="code-ok">
-                  <span className="mark" aria-hidden="true">
-                    ✓
-                  </span>
-                  <code>{b.text}</code>
-                  <span className="desc">
-                    {b.symbology} · {b.sayi} kez · {fmtTime(new Date(b.son).toISOString())}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
+        <BulunanListe liste={liste} temizle={() => setBulunan(new Map())} />
       </div>
     </div>
   );
