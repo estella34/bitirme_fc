@@ -261,6 +261,21 @@ class Haritaci:
         )
         self._track_thread.start()
 
+    def find(self, pts: np.ndarray) -> tuple[str, tuple[float, float, float]]:
+        """Robot hangi kayıtlı haritada? En çok uyan haritanın kimliği ve oradaki yer. Aynı yerin
+        birden çok haritası varsa (uyumları yakın) en yenisi seçilir."""
+        found: list[tuple[float, str, tuple[float, float, float]]] = []
+        for m in self.maps()[:8]:  # yeniden eskiye
+            img, frame = self._image(m["id"]), m["frame"]
+            t = Tracker(img == 0, img == 254, (frame["x"], frame["y"]))
+            if t.locate(pts)[0]:
+                found.append((t.state.score, m["id"], t.state.pose))
+        if not found:
+            raise HaritaError("Robot kayıtlı haritaların hiçbirinde bulunamadı")
+        best = max(f[0] for f in found)
+        _, map_id, pose = next(f for f in found if f[0] >= best - 0.08)
+        return map_id, pose
+
     def untrack(self) -> None:
         with self._lock:
             tr = self._track

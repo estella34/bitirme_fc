@@ -48,6 +48,7 @@ export function HaritaTuval({
   olay.current = { onNokta, onYer };
   const yer = useRef<{ x: number; y: number; yaw: number } | null>(null);
   const bak = useRef<{ x: number; y: number; ppm: number } | null>(null); // elle ayarlanmış görünüm
+  const olcek = useRef(1); // takipte görünen alanın çarpanı (tekerlekle değişir)
   const kirli = useRef(true);
   const theme = useStore((s) => s.theme);
   kirli.current = true;
@@ -60,20 +61,26 @@ export function HaritaTuval({
     let raf = 0;
     let bw = 0;
     let bh = 0;
+    let bd = 0;
     const ciz = () => {
       raf = requestAnimationFrame(ciz);
       const w = el.clientWidth;
       const h = el.clientHeight;
-      if (!w || !h || (!kirli.current && w === bw && h === bh)) return;
+      // Sayfa büyütülüp küçültülünce boy aynı kalıp yoğunluk değişir: tuval yeniden kurulmazsa
+      // eski çizimin bir kısmı ekranda kalıp haritalar üst üste biniyordu.
+      const dpr = Math.min(3, window.devicePixelRatio || 1);
+      if (!w || !h || (!kirli.current && w === bw && h === bh && dpr === bd)) return;
       kirli.current = false;
-      const dpr = window.devicePixelRatio || 1;
-      if (w !== bw || h !== bh) {
+      if (w !== bw || h !== bh || dpr !== bd) {
         el.width = Math.round(w * dpr);
         el.height = Math.round(h * dpr);
         bw = w;
         bh = h;
+        bd = dpr;
       }
       const { veri: v, takip: t, menzil: m } = son.current;
+      c.setTransform(1, 0, 0, 1, 0, 0);
+      c.clearRect(0, 0, el.width, el.height);
       c.setTransform(dpr, 0, 0, dpr, 0, 0);
       c.fillStyle = P.unknown;
       c.fillRect(0, 0, w, h);
@@ -85,7 +92,7 @@ export function HaritaTuval({
       let my: number;
       let don = 0;
       if (t && poz) {
-        ppm = Math.min(w, h * 1.1) / (2 * m);
+        ppm = Math.min(w, h * 1.1) / (2 * m * olcek.current);
         [mx, my] = poz;
         don = Math.PI / 2 - poz[2];
       } else if (bak.current) {
@@ -242,8 +249,30 @@ export function HaritaTuval({
   // kaydırma / yakınlaştırma (takipte yok)
   useEffect(() => {
     const el = ref.current;
-    if (!el || takip) return;
-    const simdi = () => ({ x: Number(el.dataset.mx ?? 0), y: Number(el.dataset.my ?? 0), ppm: Number(el.dataset.ppm ?? 30) });
+    if (!el) return;
+    // Tekerlek ve iki parmak: dokunmatik yüzeyde delta küçük gelir (kıstırmada daha da küçük).
+    const carpan = (e: WheelEvent) => {
+      const d = e.deltaY * (e.deltaMode === 1 ? 16 : 1);
+      return Math.exp(-Math.max(-60, Math.min(60, d)) * (e.ctrlKey ? 0.022 : 0.009));
+    };
+    if (takip) {
+      const yakin = (e: WheelEvent) => {
+        e.preventDefault();
+        olcek.current = Math.min(6, Math.max(0.25, olcek.current / carpan(e)));
+        kirli.current = true;
+      };
+      const eski = () => {
+        olcek.current = 1;
+        kirli.current = true;
+      };
+      el.addEventListener("wheel", yakin, { passive: false });
+      el.addEventListener("dblclick", eski);
+      return () => {
+        el.removeEventListener("wheel", yakin);
+        el.removeEventListener("dblclick", eski);
+      };
+    }
+    const simdi = () => bak.current ?? ({ x: Number(el.dataset.mx ?? 0), y: Number(el.dataset.my ?? 0), ppm: Number(el.dataset.ppm ?? 30) });
     let surukle: { px: number; py: number; b: { x: number; y: number; ppm: number }; oynadi: boolean } | null = null;
     // offsetX/Y elemanın kendi ekseninde: kabindeki eğik ekranda da doğru yeri verir.
     const dunya = (e: PointerEvent): [number, number] => {
@@ -287,7 +316,7 @@ export function HaritaTuval({
       const b = simdi();
       const dx = e.offsetX - el.clientWidth / 2;
       const dy = el.clientHeight / 2 - e.offsetY;
-      const ppm = Math.min(300, Math.max(3, b.ppm * Math.exp(-e.deltaY * 0.0015)));
+      const ppm = Math.min(400, Math.max(3, b.ppm * carpan(e)));
       bak.current = { x: b.x + dx / b.ppm - dx / ppm, y: b.y + dy / b.ppm - dy / ppm, ppm };
       kirli.current = true;
     };

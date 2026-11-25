@@ -29,7 +29,7 @@ import { MODE, fmtNum } from "../../format";
 import { gidiyor, haritaTazele, sureYaz, useHarita, useHaritalama } from "../../haritalama";
 import { attempt, useStore } from "../../store";
 import type { Teleop } from "../../teleop";
-import type { CameraInfo, TeleopState } from "../../types";
+import type { CameraInfo, SavedMap, TeleopState } from "../../types";
 import { useInterval } from "../../ui";
 import Y from "./kabin-yerlesim.json";
 import { SPEED_MODES } from "./prefs";
@@ -429,11 +429,12 @@ export function Kabin({
   const hAcik = hCiziyor || hDurum?.state === "bitiriliyor";
   const [radarMod, setRadarMod] = useState<"radar" | "harita">(() => (useHarita.getState().durum?.state === "calisiyor" ? "harita" : "radar"));
   const [hBitirSor, setHBitirSor] = useState(false);
+  const [secim, setSecim] = useState(false);
   const hIzliyor = hDurum?.state === "izliyor";
   const nav = hDurum?.nav;
   const yolda = gidiyor(hDurum);
   const [hedefArmed, setHedefArmed] = useState(false);
-  const [hedefTaslak, setHedefTaslak] = useState<{ hedef: [number, number]; yol: [number, number][]; boy: number } | null>(null);
+  const [hedefTaslak, setHedefTaslak] = useState<{ hedef: [number, number]; yol: [number, number][]; boy: number; yaw?: number } | null>(null);
   const hedefModu = hedefArmed && hIzliyor && !!hDurum?.located && !yolda;
   useEffect(() => {
     if (yolda || !hIzliyor) {
@@ -444,7 +445,10 @@ export function Kabin({
   }, [yolda, hIzliyor]);
   // Kaydedince ya da harita açılınca ekran haritaya geçer.
   useEffect(() => {
-    if (hIzliyor) setRadarMod("harita");
+    if (hIzliyor) {
+      setRadarMod("harita");
+      setSecim(false);
+    }
   }, [hIzliyor]);
   // Varış / durma haberi
   const navOnce = useRef<string | undefined>(undefined);
@@ -452,19 +456,35 @@ export function Kabin({
     if (navOnce.current && (navOnce.current === "gidiyor" || navOnce.current === "bekliyor") && (nav?.state === "vardi" || nav?.state === "durdu")) goster(nav.message);
     navOnce.current = nav?.state;
   }, [nav?.state]); // eslint-disable-line react-hooks/exhaustive-deps
-  const hedefSec = async (x: number, y: number) => {
+  const hedefSec = async (x: number, y: number, yaw?: number) => {
     try {
       const p = await api.mappingPlan(x, y);
-      setHedefTaslak({ hedef: [x, y], yol: p.path, boy: p.length_m });
+      setHedefTaslak({ hedef: [x, y], yol: p.path, boy: p.length_m, yaw });
     } catch (e) {
       setHedefTaslak(null);
       goster((e as Error).message);
     }
   };
-  const sonHaritayiAc = async () => {
-    const liste = await api.maps();
-    if (!liste.length) throw new Error("Kayıtlı harita yok; önce HARİTALA");
-    await api.mappingTrack(liste[0].id);
+  // Harita seçme ekranı: açık harita yokken ya da HARİTA tuşuna ikinci kez basınca.
+  const [kayitli, setKayitli] = useState<SavedMap[] | null>(null);
+  const [aciliyor, setAciliyor] = useState<string | null>(null);
+  const secimAc = () => {
+    setRadarMod("harita");
+    setSecim(true);
+    api.maps().then(setKayitli).catch((e) => goster((e as Error).message));
+  };
+  const haritaAc = async (id: string | null) => {
+    setAciliyor(id ?? "oto");
+    try {
+      await api.mappingTrack(id);
+      setSecim(false);
+      goster(id ? "Harita açıldı" : "Robotun bulunduğu harita açıldı");
+    } catch (e) {
+      goster((e as Error).message);
+    } finally {
+      setAciliyor(null);
+      haritaTazele();
+    }
   };
   const haritaYap = async (is: () => Promise<unknown>, tamam: string) => {
     setHBitirSor(false);
@@ -491,12 +511,18 @@ export function Kabin({
               : hedefTaslak
                 ? { metin: `${fmtNum(hedefTaslak.boy, 1)} m yol · GİT ile başlar`, ton: "warn" }
                 : hedefModu
-                  ? { metin: "Hedef için haritada boş bir yere dokunun", ton: "warn" }
+                  ? { metin: "Haritada hedefe dokunun ya da BAŞA DÖN", ton: "warn" }
                   : null;
   type Tus = { ad: string; is?: () => void; basili?: boolean; kapali?: boolean; ton?: string; isik?: string };
   const oper = can("operator");
-  const radarTus: Tus = { ad: "RADAR", basili: radarMod === "radar", isik: radarMod === "radar" ? "kehribar" : undefined, is: () => setRadarMod("radar") };
-  const haritaTus: Tus = { ad: "HARİTA", basili: radarMod === "harita", isik: radarMod === "harita" ? "kehribar" : undefined, is: () => setRadarMod("harita") };
+  const radarTus: Tus = { ad: "RADAR", basili: radarMod === "radar", isik: radarMod === "radar" ? "kehribar" : undefined, is: () => (setSecim(false), setRadarMod("radar")) };
+  const haritaTus: Tus = { ad: "HARİTA", basili: radarMod === "harita", isik: radarMod === "harita" ? "kehribar" : undefined, is: () => {
+    if (hCiziyor || yolda) return setRadarMod("harita");
+    if (!hIzliyor) return secimAc();
+    if (radarMod === "harita") return secim ? setSecim(false) : secimAc();
+    setSecim(false);
+    setRadarMod("harita");
+  } };
   const BOS: Tus = { ad: "" };
   const tuslarListe: Tus[] = hBitirSor
     ? [
@@ -507,13 +533,15 @@ export function Kabin({
       ]
     : hedefTaslak
       ? [
-          { ad: "GİT", ton: "yesil", isik: "yesil", is: () => void haritaYap(() => api.mappingGoto(...hedefTaslak.hedef), "Otonom gidiş başladı") },
+          { ad: "GİT", ton: "yesil", isik: "yesil", is: () => void haritaYap(() => api.mappingGoto(...hedefTaslak.hedef, hedefTaslak.yaw), "Otonom gidiş başladı") },
           { ad: "VAZGEÇ", is: () => (setHedefTaslak(null), setHedefArmed(false)) },
           BOS,
           BOS,
         ]
       : yolda
         ? [radarTus, haritaTus, BOS, { ad: "DUR", ton: "kirmizi", isik: "kirmizi", kapali: !oper, is: () => void haritaYap(() => api.mappingStop(), "Otonom gidiş durduruldu") }]
+        : hedefModu
+          ? [radarTus, haritaTus, { ad: "BAŞA DÖN", is: () => void hedefSec(0, 0, 0) }, { ad: "VAZGEÇ", is: () => setHedefArmed(false) }]
         : [
             radarTus,
             haritaTus,
@@ -536,7 +564,8 @@ export function Kabin({
                 setRadarMod("harita");
                 if (hedefArmed) return setHedefArmed(false);
                 setHedefArmed(true);
-                if (!hIzliyor) void haritaYap(sonHaritayiAc, "Son harita açılıyor, konum aranıyor");
+                setSecim(false);
+                if (!hIzliyor) void haritaAc(null);
               },
             },
           ];
@@ -949,7 +978,7 @@ export function Kabin({
                   className={`kb-radar-tuval${hedefModu ? " is-hedef" : ""}`}
                   takip={!hIzliyor || yolda}
                   menzil={4}
-                  onNokta={hedefModu ? hedefSec : undefined}
+                  onNokta={hedefModu ? (x, y) => void hedefSec(x, y) : undefined}
                   veri={{
                     resim: harita.resim,
                     kare: harita.kare,
@@ -959,7 +988,7 @@ export function Kabin({
                     yol: yolda ? nav?.path : hedefTaslak?.yol,
                     hedef: yolda ? (nav?.goal ?? null) : (hedefTaslak?.hedef ?? null),
                     taslak: !yolda,
-                    baslangic: !hIzliyor,
+                    baslangic: true,
                   }}
                 />
               )}
@@ -978,7 +1007,7 @@ export function Kabin({
                   </span>
                 )}
                 {hDurum?.state === "bitiriliyor" && <span className="kb-harita-rec is-sakin">KAYDEDİLİYOR %{Math.round((hDurum.progress ?? 0) * 100)}</span>}
-                {radarMod === "harita" && !hAcik && !hIzliyor && <span className="kb-harita-bos">Açık harita yok</span>}
+                {radarMod === "harita" && !hAcik && !hIzliyor && !secim && <span className="kb-harita-bos">{aciliyor ? "Robotun yeri aranıyor…" : "Açık harita yok · HARİTA tuşuna basın"}</span>}
                 {ekranNotu && <span className={`kb-harita-uyari is-${ekranNotu.ton}`}>{ekranNotu.metin}</span>}
                 <span className="kb-ekran-durum">
                   {state?.lidar && <i />}
@@ -997,6 +1026,32 @@ export function Kabin({
                             : "Hazır"}
                 </span>
               </div>
+              {radarMod === "harita" && secim && !hAcik && !yolda && (
+                <div className="kb-secim" role="menu" aria-label="Harita seç">
+                  <b>HARİTA SEÇ</b>
+                  <ul>
+                    {kayitli && kayitli.length > 0 && oper && (
+                      <li>
+                        <button type="button" className="is-oto" disabled={!!aciliyor} onClick={() => void haritaAc(null)}>
+                          <span>{aciliyor === "oto" ? "Aranıyor…" : "OTOMATİK BUL"}</span>
+                          <small>robot hangi haritadaysa</small>
+                        </button>
+                      </li>
+                    )}
+                    {kayitli?.slice(0, 4).map((m) => (
+                      <li key={m.id}>
+                        <button type="button" disabled={!!aciliyor || !oper} aria-current={hDurum?.map?.id === m.id} onClick={() => void haritaAc(m.id)}>
+                          <span>{aciliyor === m.id ? "Açılıyor…" : m.name}</span>
+                          <small>
+                            {fmtNum(m.frame.w * m.frame.res, 0)} × {fmtNum(m.frame.h * m.frame.res, 0)} m{hDurum?.map?.id === m.id ? " · açık" : ""}
+                          </small>
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                  {kayitli && kayitli.length === 0 && <p>Kayıtlı harita yok. HARİTALA tuşuyla çizin.</p>}
+                </div>
+              )}
               <i className="kb-parlama" />
             </div>
 

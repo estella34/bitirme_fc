@@ -304,7 +304,9 @@ class FakeMap:
         return {k: getattr(self, k) for k in keys}
 
 
-def drive_to(g, fm, goal, world=ROOM, limit=900, depth=True, dt=0.05, level="clear"):
+def drive_to(
+    g, fm, goal, world=ROOM, limit=900, depth=True, dt=0.05, level="clear", yaw=None
+):
     """Gezgini kapalı çevrim yürütür (hızlandırılmış saatle). (son durum, en küçük açıklık)."""
     import envanter.robot.gezgin as mod
 
@@ -313,7 +315,7 @@ def drive_to(g, fm, goal, world=ROOM, limit=900, depth=True, dt=0.05, level="cle
     rng = np.random.default_rng(4)
     gap = 9.0
     try:
-        g.start(goal, "test")
+        g.start(goal, "test", yaw)
         for _ in range(limit):
             clock[0] += dt
             pts = scan(world, fm.pose, rng, 181)
@@ -339,6 +341,17 @@ def test_goto_drives_around_the_shelf_and_arrives(room):
     assert math.hypot(fm.pose[0] - 4.4, fm.pose[1] - 4.6) < 0.15
     assert gap > 0.24  # dolaba ve duvara sürtmedi
     assert not g.active
+
+
+def test_return_to_start_also_restores_heading(room):
+    from envanter.robot.gezgin import Gezgin
+
+    fm = FakeMap(room, pose=(6.9, 1.2, 2.0))
+    g = Gezgin(fm, lambda: (0.30, 0.26))
+    st, _ = drive_to(g, fm, (1.2, 1.1), yaw=0.0)
+    assert st["state"] == "vardi", st
+    assert math.hypot(fm.pose[0] - 1.2, fm.pose[1] - 1.1) < 0.16
+    assert abs(between((0, 0, 0), (0, 0, fm.pose[2]))[2]) < math.radians(5)
 
 
 def test_goto_refuses_walls_unknown_places_and_lost_pose(room):
@@ -422,6 +435,35 @@ def test_manual_driving_and_estop_cancel_goto(sim_robot, room):
     rt.emergency_stop("test")
     rt.step(0.05)
     assert not rt.gezgin.active and rt.v == 0.0
+
+
+def test_robot_finds_which_map_it_is_in(tmp_path):
+    """İki ayrı odanın haritası: tarama hangisineyse o açılır; aynı odada en yenisi seçilir."""
+    other = np.array(
+        box(0, 0, 5, 8) + box(1.0, 5.0, 1.8, 6.2) + box(3.6, 1.6, 4.4, 2.0), dtype=float
+    )
+    h = Haritaci(tmp_path / "haritalar")
+    rng = np.random.default_rng(6)
+    ids = []
+    for segs, wps in [
+        (ROOM, [(1.2, 1.1), (6.8, 1.1)]),
+        (other, [(1.0, 1.0), (2.6, 3.4), (2.6, 7.0)]),
+        (ROOM, [(1.2, 4.8), (6.4, 4.8)]),
+    ]:
+        h.start("lidar")
+        for k, pose in enumerate(path(wps)):
+            h.offer(k * 0.1 + 1, scan(segs, pose, rng, 541), None, "komut", 0.2, 0.0)
+            time.sleep(0.02)
+        h.finish()
+        wait_idle(h, state="izliyor")
+        ids.append(h.status()["last_saved"])
+    h.untrack()
+    assert h.find(scan(other, (2.4, 4.0, 1.2), rng))[0] == ids[1]
+    assert h.find(scan(ROOM, (3.0, 4.8, 0.4), rng))[0] in (ids[0], ids[2])
+    foreign = np.array(box(0, 0, 3.1, 2.2), dtype=float)
+    with pytest.raises(HaritaError):
+        h.find(scan(foreign, (1.55, 1.1, 0.2), rng))
+    h.close()
 
 
 def test_goto_api_needs_operator_map_and_clear_state(client, make_user, sim_robot, tmp_path):

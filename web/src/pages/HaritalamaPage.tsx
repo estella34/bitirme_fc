@@ -30,7 +30,7 @@ export function HaritalamaPage() {
   const izliyor = durum?.state === "izliyor";
   const nav = durum?.nav;
   const yolda = gidiyor(durum);
-  const [taslak, setTaslak] = useState<{ hedef: [number, number]; yol: [number, number][]; boy: number } | null>(null);
+  const [taslak, setTaslak] = useState<{ hedef: [number, number]; yol: [number, number][]; boy: number; yaw?: number } | null>(null);
   const [yerSec, setYerSec] = useState(false);
   const operator = can("operator");
 
@@ -68,10 +68,10 @@ export function HaritalamaPage() {
     }
   };
 
-  const hedefSec = async (x: number, y: number) => {
+  const hedefSec = async (x: number, y: number, yaw?: number) => {
     try {
       const p = await api.mappingPlan(x, y);
-      setTaslak({ hedef: [x, y], yol: p.path, boy: p.length_m });
+      setTaslak({ hedef: [x, y], yol: p.path, boy: p.length_m, yaw });
     } catch (e) {
       setTaslak(null);
       toast("error", (e as Error).message);
@@ -94,7 +94,7 @@ export function HaritalamaPage() {
           yol: yolda ? nav?.path : taslak?.yol,
           hedef: yolda ? (nav?.goal ?? null) : (taslak?.hedef ?? null),
           taslak: !yolda,
-          baslangic: false,
+          baslangic: true,
         }
     : secili
       ? { resim: secili.resim, kare: secili.info.frame, iz: secili.info.trail ?? [], poz: null }
@@ -116,7 +116,7 @@ export function HaritalamaPage() {
           <HaritaTuval
             veri={veri}
             className={`harita-tuval${izliyor && durum?.located && !yolda && operator ? " is-hedef" : ""}${yerSec ? " is-hedef" : ""}`}
-            onNokta={izliyor && durum?.located && !yolda && operator && !yerSec ? hedefSec : undefined}
+            onNokta={izliyor && durum?.located && !yolda && operator && !yerSec ? (x, y) => void hedefSec(x, y) : undefined}
             onYer={izliyor && yerSec && durum?.map ? (x, y, yaw) => haritaAc(durum.map!.id, [x, y, yaw]) : undefined}
           />
           {!acik && !secili && !izliyor && (
@@ -201,7 +201,7 @@ export function HaritalamaPage() {
                   <b>{fmtNum(taslak.boy, 1)} m yol bulundu</b>
                   <span>Robot hedefe kendi gidecek. Yanında durun, acil duruş elinizin altında olsun.</span>
                   <div className="harita-dugme">
-                    <Button variant="primary" icon="play" busy={mesgul} onClick={() => yap(() => api.mappingGoto(...taslak.hedef), "Robot hedefe gidiyor")}>
+                    <Button variant="primary" icon="play" busy={mesgul} onClick={() => yap(() => api.mappingGoto(...taslak.hedef, taslak.yaw), "Robot hedefe gidiyor")}>
                       Git
                     </Button>
                     <Button variant="ghost" onClick={() => setTaslak(null)}>
@@ -218,6 +218,11 @@ export function HaritalamaPage() {
               )}
               {operator && !yolda && (
                 <div className="harita-dugme">
+                  {durum?.located && !taslak && (
+                    <Button icon="refresh" onClick={() => void hedefSec(0, 0, 0)}>
+                      Başlangıca dön
+                    </Button>
+                  )}
                   <Button icon="target" onClick={() => setYerSec((v) => !v)}>
                     {yerSec ? "Vazgeç" : "Robotun yerini göster"}
                   </Button>
@@ -307,6 +312,13 @@ export function HaritalamaPage() {
           )}
 
           <Card title="Kayıtlı haritalar" aside={<Badge>{haritalar?.length ?? 0}</Badge>}>
+            {operator && !acik && !izliyor && (haritalar?.length ?? 0) > 0 && (
+              <div className="harita-dugme harita-oto">
+                <Button icon="search" busy={mesgul} onClick={() => yap(() => api.mappingTrack(null), "Robotun bulunduğu harita açıldı")}>
+                  Robot hangi haritada? Otomatik bul
+                </Button>
+              </div>
+            )}
             {!haritalar?.length ? (
               <Empty title="Kayıtlı harita yok">İlk haritayı kaydedince burada görünür.</Empty>
             ) : (

@@ -4385,6 +4385,7 @@ button.loctag:hover {
 }
 .harita-dugme {
   display: flex;
+  flex-wrap: wrap;
   gap: 10px;
   margin-top: 14px;
 }
@@ -4527,4 +4528,7 @@ button.loctag:hover {
 }
 .harita-git .harita-son.is-durdu {
   color: var(--st-unreadable);
+}
+.harita-oto {
+  margin: 0 0 12px;
 }

@@ -725,7 +725,8 @@ class Tracker:
                 best = [b for b in best if b not in same] + [m]
         best.sort(key=lambda m: -m.score)
         top = best[0]
-        if top.score < 0.55:
+        # İpucu yoksa daha sıkı: küçük bir yer, büyük haritanın köşesine de uyabilir.
+        if top.score < (0.75 if guess is None else 0.55):
             return False, f"Tarama haritaya uymuyor (uyum %{top.score * 100:.0f})"
         if guess is None and len(best) > 1 and best[1].score > top.score - 0.06:
             return False, "Haritada birbirine benzeyen yerler var; robotun yerini gösterin"

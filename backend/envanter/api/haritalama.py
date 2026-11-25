@@ -39,7 +39,8 @@ class NameIn(BaseModel):
 
 
 class TrackIn(BaseModel):
-    map_id: str
+    # Verilmezse robot hangi haritada olduğunu kendisi bulur.
+    map_id: str | None = None
     # Robotun yaklaşık yeri (x, y, yön rad). Verilmezse bütün haritada aranır.
     pose: tuple[float, float, float] | None = None
 
@@ -47,6 +48,8 @@ class TrackIn(BaseModel):
 class PointIn(BaseModel):
     x: float = Field(ge=-500, le=500)
     y: float = Field(ge=-500, le=500)
+    # Varınca bakılacak yön (rad, harita ekseni); verilmezse önemsiz.
+    yaw: float | None = Field(default=None, ge=-7, le=7)
 
 
 @router.get("/status")
@@ -105,13 +108,19 @@ def track(body: TrackIn, request: Request, who: Principal = Depends(require_oper
     rt = runtime()
     if rt.gezgin.active:
         raise HTTPException(409, "Robot bir hedefe gidiyor")
-    if rt.lidar_xy() is None:
+    pts = rt.lidar_xy()
+    if pts is None:
         raise HTTPException(409, "LiDAR verisi yok")
+    map_id, pose = body.map_id, body.pose
     try:
-        _found(rt.haritaci.track, body.map_id, body.pose)
+        if map_id is None:
+            if not rt.haritaci.maps():
+                raise HaritaError("Kayıtlı harita yok")
+            map_id, pose = rt.haritaci.find(pts)
+        _found(rt.haritaci.track, map_id, pose)
     except HaritaError as e:
         raise HTTPException(409, str(e)) from None
-    audit(who.username, "map.tracked", body.map_id, ip=client_ip(request))
+    audit(who.username, "map.tracked", map_id, ip=client_ip(request))
     return rt.haritaci.status()
 
 
@@ -147,7 +156,9 @@ async def goto(body: PointIn, request: Request, who: Principal = Depends(require
     if not store.safety.enabled:
         raise HTTPException(409, "Engel koruması kapalıyken otonom gidilmez")
     try:
-        p = await run_in_threadpool(rt.gezgin.start, (body.x, body.y), who.username)
+        p = await run_in_threadpool(
+            rt.gezgin.start, (body.x, body.y), who.username, body.yaw
+        )
     except GezginError as e:
         raise HTTPException(409, str(e)) from None
     audit(

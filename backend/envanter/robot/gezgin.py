@@ -33,6 +33,7 @@ SOFT = 0.35  # bu kadar daha açıkta kalmak tercih edilir
 V_MAX = 0.35  # ayar daha büyük olsa da haritada en çok bu hız
 LOOKAHEAD = 0.5
 GOAL_TOL = 0.12
+YAW_TOL = math.radians(4)
 TURN_IN_PLACE = math.radians(38)
 REPLAN_S = 1.0
 SETTLE_S = 2.0  # engel bu kadar aynı yerde durursa yola katılır
@@ -222,6 +223,7 @@ class _Run:
     cm: Costmap
     map_id: str
     plan: Plan | None = None
+    yaw: float | None = None  # varınca bakılacak yön (None: önemsiz)
     state: str = "gidiyor"  # gidiyor | bekliyor
     message: str = "Hedefe gidiliyor"
     idx: int = 0
@@ -268,7 +270,7 @@ class Gezgin:
             raise GezginError("Bu noktaya yol yok (duvara çok yakın ya da haritada boş değil)")
         return plan
 
-    def start(self, goal, actor: str) -> Plan:
+    def start(self, goal, actor: str, yaw: float | None = None) -> Plan:
         with self._lock:
             if self._run is not None:
                 raise GezginError("Robot zaten bir hedefe gidiyor")
@@ -283,6 +285,7 @@ class Gezgin:
             self._costmap(snap),
             snap["map_id"],
             plan,
+            yaw=yaw,
             moved_at=now,
             moved_from=tuple(snap["pose"][:2]),
             next_plan=now + REPLAN_S,
@@ -364,9 +367,23 @@ class Gezgin:
 
         gx, gy = run.goal
         dist = math.hypot(gx - pose[0], gy - pose[1])
-        if dist < GOAL_TOL:
-            self.stop("Hedefe varıldı", "vardi")
-            return None
+        if dist < GOAL_TOL or run.extra.get("arrived"):
+            # Bir kez varılınca dönüş sırasındaki küçük kaymada yeniden yürümesin.
+            turn = None if run.yaw is None else wrap_angle(run.yaw - pose[2])
+            if turn is None or abs(turn) < YAW_TOL:
+                self.stop("Hedefe varıldı", "vardi")
+                return None
+            run.extra["arrived"] = True
+            run.remaining = 0.0
+            t0 = run.extra.setdefault("turn_at", now)
+            if now - t0 > STUCK_S:
+                self.stop("Hedefe varıldı; yöne dönülemedi", "vardi")
+                return None
+            if self._sweep_blocked(lidar_xy):
+                run.state, run.message = "bekliyor", "Dönüş alanında engel var"
+                return 0.0, 0.0
+            run.state, run.message = "gidiyor", "Yöne dönülüyor"
+            return 0.0, math.copysign(min(w_limit, max(0.3, 1.2 * abs(turn))), turn)
         turned = abs(wrap_angle(pose[2] - run.extra.get("yaw", pose[2] + 9.0)))
         if math.hypot(pose[0] - run.moved_from[0], pose[1] - run.moved_from[1]) > 0.08 or (
             turned > math.radians(10)
