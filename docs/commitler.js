@@ -1,6 +1,30 @@
 // Bu dosya araclar/commitleri_guncelle.py tarafından üretilir; elle düzenlemeyin.
 window.DEPOGOZ_COMMITLER = [
   {
+    "kisa": "e4368e8",
+    "hash": "e4368e8721971e3bbfc8cefd35c5a3697a380001",
+    "yazar": "estella34",
+    "tarih": "2026-11-25T16:24:14+03:00",
+    "mesaj": "docs: başlangıca dönüş ve harita seçme",
+    "dosya": 1
+  },
+  {
+    "kisa": "40889d4",
+    "hash": "40889d40512f0fa7e18cab5f30d6c3c2102f6886",
+    "yazar": "estella34",
+    "tarih": "2026-11-25T16:24:14+03:00",
+    "mesaj": "gezinme: başlangıca dönüş, robot hangi haritada kendisi bulur, kabinde harita seçme",
+    "dosya": 11
+  },
+  {
+    "kisa": "9fc4dcc",
+    "hash": "9fc4dcca41d51888bbc457d060eff38d38733a84",
+    "yazar": "estella34",
+    "tarih": "2026-11-25T16:07:55+03:00",
+    "mesaj": "docs: commit listesi güncellendi",
+    "dosya": 1
+  },
+  {
     "kisa": "d095840",
     "hash": "d095840e98d4013c65ccec60a92e14a98422cf59",
     "yazar": "estella34",
@@ -1575,29 +1599,5 @@ window.DEPOGOZ_COMMITLER = [
     "tarih": "2026-10-04T20:49:19+03:00",
     "mesaj": "mekanik: 3 m direk için A1'e dizilmiş üç baskı tablası (.3mf)",
     "dosya": 9
-  },
-  {
-    "kisa": "9a0125f",
-    "hash": "9a0125f97dc8c289d9f08a6d8081576761523756",
-    "yazar": "estella34",
-    "tarih": "2026-10-04T17:42:21+03:00",
-    "mesaj": "mekanik: 3 m teleskopik direğin basılacak parçaları (alüminyum borular için)",
-    "dosya": 39
-  },
-  {
-    "kisa": "5d773c8",
-    "hash": "5d773c89f2937d51f2f966ac60f75576880e7575",
-    "yazar": "estella34",
-    "tarih": "2026-10-04T14:55:08+03:00",
-    "mesaj": "mekanik: tamamı PLA basılabilen mini teleskopik direk (OpenSCAD)",
-    "dosya": 27
-  },
-  {
-    "kisa": "4b751a5",
-    "hash": "4b751a51d8c8e2208fbea3bd4f2cb6027297cb9e",
-    "yazar": "estella34",
-    "tarih": "2026-10-04T09:45:30+03:00",
-    "mesaj": "docs: kayar pabuç yerleşimi (dört yüz, halat köşelerde) netleştirildi",
-    "dosya": 1
   }
 ];
