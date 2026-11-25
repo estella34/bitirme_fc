@@ -1,6 +1,22 @@
 // Bu dosya araclar/commitleri_guncelle.py tarafından üretilir; elle düzenlemeyin.
 window.DEPOGOZ_COMMITLER = [
   {
+    "kisa": "7538f92",
+    "hash": "7538f92883f5ec30537eb26063b14376012d858f",
+    "yazar": "estella34",
+    "tarih": "2026-11-25T14:56:23+03:00",
+    "mesaj": "okuma testi: robot kamerasıyla canlı okuma, okuma oranı, odak",
+    "dosya": 3
+  },
+  {
+    "kisa": "4a7738c",
+    "hash": "4a7738ca3f91a11fb18aaeb9e93704edee5cda39",
+    "yazar": "estella34",
+    "tarih": "2026-11-25T13:49:46+03:00",
+    "mesaj": "docs: commit listesi güncellendi",
+    "dosya": 1
+  },
+  {
     "kisa": "7892c67",
     "hash": "7892c672342b6a8bcf7103dcab2611432253b703",
     "yazar": "estella34",
@@ -1583,21 +1599,5 @@ window.DEPOGOZ_COMMITLER = [
     "tarih": "2026-10-03T22:12:27+03:00",
     "mesaj": "docs: K-002 kararı — JetPack 6.2.1",
     "dosya": 1
-  },
-  {
-    "kisa": "801381c",
-    "hash": "801381cacae80dd4afdd5be3ff033c78c1c7082e",
-    "yazar": "estella34",
-    "tarih": "2026-10-03T21:18:58+03:00",
-    "mesaj": "docs: Jetson güç beslemesi ve fiş dönüşümü notu",
-    "dosya": 1
-  },
-  {
-    "kisa": "fb774cb",
-    "hash": "fb774cb12442e957b8404b8001a0ba9dbdf10db2",
-    "yazar": "estella34",
-    "tarih": "2026-10-03T21:06:25+03:00",
-    "mesaj": "Proje deposunu başlat: belgeler ve Jetson kurulum altyapısı",
-    "dosya": 15
   }
 ];
