@@ -1,6 +1,22 @@
 // Bu dosya araclar/commitleri_guncelle.py tarafından üretilir; elle düzenlemeyin.
 window.DEPOGOZ_COMMITLER = [
   {
+    "kisa": "5646664",
+    "hash": "5646664ec27c1facce4e98549bea7d476ea396d4",
+    "yazar": "estella34",
+    "tarih": "2026-11-25T16:32:02+03:00",
+    "mesaj": "docs: robotta haritada otonom gidiş denendi, varış hassasiyeti",
+    "dosya": 2
+  },
+  {
+    "kisa": "35cec82",
+    "hash": "35cec823026363db65e50d8f799ab523676a4eb0",
+    "yazar": "estella34",
+    "tarih": "2026-11-25T16:28:49+03:00",
+    "mesaj": "docs: commit listesi güncellendi",
+    "dosya": 1
+  },
+  {
     "kisa": "c44f956",
     "hash": "c44f9566073bc6a588097cd4307fcc7477fe9c69",
     "yazar": "estella34",
@@ -1583,21 +1599,5 @@ window.DEPOGOZ_COMMITLER = [
     "tarih": "2026-10-07T21:43:04+03:00",
     "mesaj": "backend: numpy<2 (Jetson OpenCV numpy 1.x ile derlenmiş)",
     "dosya": 1
-  },
-  {
-    "kisa": "3481cd1",
-    "hash": "3481cd1998f34e2fb5ee89844de0c60df3d2d3fd",
-    "yazar": "estella34",
-    "tarih": "2026-10-07T21:33:34+03:00",
-    "mesaj": "jetson: L4T paketleri Arducam sürücüsü için sabitlenir; servis depogoz_fc kullanıcısına göre",
-    "dosya": 2
-  },
-  {
-    "kisa": "ac926ad",
-    "hash": "ac926ad5bcdc3a0ab2f31b28a9cce04e32ab6753",
-    "yazar": "estella34",
-    "tarih": "2026-10-07T18:38:55+03:00",
-    "mesaj": "docs: alışveriş listesi; motor 5840-31ZY enkoderli, BTS7960 sürücü, 1,2 mm Dyneema ip",
-    "dosya": 3
   }
 ];
