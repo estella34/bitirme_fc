@@ -1,6 +1,30 @@
 // Bu dosya araclar/commitleri_guncelle.py tarafından üretilir; elle düzenlemeyin.
 window.DEPOGOZ_COMMITLER = [
   {
+    "kisa": "c44f956",
+    "hash": "c44f9566073bc6a588097cd4307fcc7477fe9c69",
+    "yazar": "estella34",
+    "tarih": "2026-11-25T16:28:49+03:00",
+    "mesaj": "docs: harita silme düzeltmesi",
+    "dosya": 1
+  },
+  {
+    "kisa": "368d671",
+    "hash": "368d6719aa7c84209f30c02a0ca7cdd5ef571538",
+    "yazar": "estella34",
+    "tarih": "2026-11-25T16:28:22+03:00",
+    "mesaj": "arayüz: gövdesiz (204) yanıt hata sayılmıyor, harita silme düzeldi",
+    "dosya": 1
+  },
+  {
+    "kisa": "d424854",
+    "hash": "d4248544e5d3a612559aa5c375159e783e18a309",
+    "yazar": "estella34",
+    "tarih": "2026-11-25T16:24:14+03:00",
+    "mesaj": "docs: commit listesi güncellendi",
+    "dosya": 1
+  },
+  {
     "kisa": "e4368e8",
     "hash": "e4368e8721971e3bbfc8cefd35c5a3697a380001",
     "yazar": "estella34",
@@ -1575,29 +1599,5 @@ window.DEPOGOZ_COMMITLER = [
     "tarih": "2026-10-07T18:38:55+03:00",
     "mesaj": "docs: alışveriş listesi; motor 5840-31ZY enkoderli, BTS7960 sürücü, 1,2 mm Dyneema ip",
     "dosya": 3
-  },
-  {
-    "kisa": "b944642",
-    "hash": "b9446421b402522257ff912c3ff596a8f6bf6e31",
-    "yazar": "estella34",
-    "tarih": "2026-10-07T18:07:16+03:00",
-    "mesaj": "mekanik: parça kataloğu görseli (ne nereye takılır)",
-    "dosya": 1
-  },
-  {
-    "kisa": "2ad2833",
-    "hash": "2ad2833376fd062069958a7a2dc9338dbe17c7fd",
-    "yazar": "estella34",
-    "tarih": "2026-10-04T20:58:04+03:00",
-    "mesaj": "mekanik: makara oluğu düzeltildi (kendini kesen profil), rulman yuvası üstten açık",
-    "dosya": 16
-  },
-  {
-    "kisa": "e4aa5e8",
-    "hash": "e4aa5e8b0a08ca4e2d963dcfeefd4e36ae7ac40e",
-    "yazar": "estella34",
-    "tarih": "2026-10-04T20:49:19+03:00",
-    "mesaj": "mekanik: 3 m direk için A1'e dizilmiş üç baskı tablası (.3mf)",
-    "dosya": 9
   }
 ];
