@@ -72,6 +72,7 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
     if (res.status === 401 && !path.startsWith("/api/auth/login")) onUnauthorized();
     throw new ApiError(res.status, detail);
   }
+  if (res.status === 204) return undefined as T; // gövdesiz yanıt (ör. harita silme)
   return res.json() as Promise<T>;
 }
 
