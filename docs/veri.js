@@ -72,6 +72,10 @@ window.DEPOGOZ = {
 
   gunluk: [
     { tarih: "2026-11-25", tur: "ilerleme", kisi: "Emre", asama: "I",
+      baslik: "Robotta ilk haritalar ve haritada otonom hedefe gidiş",
+      metin: "Laboratuvarda enkodersiz iki harita çıkarıldı: 22 m ve 20 m yol, başa dönüş hatası 1,7 cm ve 4,2 cm. Kaydedilen haritada robot yerini kendisi buluyor; haritaya dokununca yol hesaplanıp robot engelden dolanarak gidiyor (simülasyonda uçtan uca denendi, robotta henüz değil). Kabinin ekran tuşları monitör çerçevesine gömüldü, otonomda joystick robotun hareketini gösteriyor.",
+      etiketler: ["haritalama", "otonom", "lidar", "arayüz"] },
+    { tarih: "2026-11-25", tur: "ilerleme", kisi: "Emre", asama: "I",
       baslik: "Enkodersiz de çalışan LiDAR haritalama: sayfa ve sürüş kabini",
       metin: "Robot elle sürülürken harita LiDAR taramalarının eşleştirilmesiyle çiziliyor; başa dönünce hata cm ve derece olarak ölçülüyor, bitince döngüler kapatılıp harita ROS biçiminde kaydediliyor. Haritalama sayfası ve kabinin büyük ekranından başlatılıyor. Sahte depoda 70 m turda ortalama hata ~11 cm; özelliksiz düz koridorda enkodersiz tutmuyor. Gerçek robotta henüz denenmedi.",
       etiketler: ["haritalama", "lidar", "slam", "arayüz"] },

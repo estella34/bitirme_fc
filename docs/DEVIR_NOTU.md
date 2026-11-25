@@ -30,6 +30,17 @@ Güncel kod **`ozellik/sade-ayarlar`** dalında (GitHub'da; `main`'e alınmadı)
 - Koridor taramasında sürüş kartı iki kez kısa süre sustu ve bir kez "LiDAR verisi kesildi" ile duraklandı; ikinci denemede olmadı. Tekrarlarsa: `journalctl -u depogoz | grep -E "Sürüş kartı|LiDAR"` ve aynı anda Arduino'nun kendiliğinden yeniden başlayıp başlamadığı (motor gürültüsü/besleme) incelenmeli.
 - Jetson'da kalıcı günlük yok (`journalctl -b -1` çalışmıyor); kapanıştaki `pi-kapat` çıktısı sonradan görülemez. İstenirse `/var/log/journal` açılır.
 
+## Ek 13 (25 Kasım akşam): haritada konum ve otonom hedefe gidiş; ilk gerçek haritalar
+
+- **Gerçek haritalama çalıştı (enkodersiz, robotta):** aynı odada iki harita: 22,1 m / 17 döngü / başa dönüş 1,7 cm 0,41°; 20,4 m / 9 döngü / 4,2 cm 0,01°. İkisi birbirine uyuyor. Yer: laboratuvar, ~9 × 12 m, eşyalı.
+- **Haritada konum:** `slam.Tracker` (harita değişmez). Yer bütün haritada aranır; birbirine benzeyen yerler ayırt edilemezse operatörden yer istenir. Kaydedince o haritada izlemeye geçilir (`haritaci` durumu "izliyor").
+- **Otonom hedefe gidiş:** `robot/gezgin.py`: 10 cm ızgarada A* (bilinmeyen yere girilmez), saniyede bir yeniden plan, 2 sn aynı yerde duran yeni engelin çevresinden dolanma, yol kapalıysa 30 sn bekleme. Kaynaklar LiDAR + RealSense. Durur: operatör sürüşü devralınca, acil duruş, LiDAR ya da **RealSense kesilince** (bu kipte şart), konum 8 sn kayıpsa, ilerleyemezse. Sunucudaki engel koruması bağımsız çalışır. En çok 0,35 m/s; Ayarlar'daki otonom hız ve dönüş geçerli.
+- **Arayüz:** Haritalama sayfasında "Bu haritada konumlan" → haritaya dokun → yol önizleme → **Git** / **DUR**; "Robotun yerini göster" (bas-sürükle). Kabinde tuşlar monitörün alt çerçevesine gömüldü (RADAR, HARİTA, HARİTALA, OTONOM); otonomda joystick robotun hareketini gösterir, engel ışıkları eskisi gibi yanar.
+- **Uçlar:** `/api/mapping/track|untrack|plan|goto|stop`.
+- **Doğrulandı:** 22 test; simülasyonda kabinden uçtan uca (haritala → kaydet → hedefe dokun → git → varış). **Doğrulanmadı:** gerçek robotta konum izleme ve otonom gidiş; dar alanda yerinde dönüş; camlar.
+- **K-013 ile ilişki:** bu gezinme ROS'suzdur; Nav2 yolu (K-008/K-013) duruyor, haritalar ROS biçiminde. Ekip kararı gerekir.
+- **Sürüş kaydından tam güçte hız ~0,29–0,37 m/s** (12 V regülatörle, iki haritalamanın yolu / güç·süre). Ayardaki 0,6 yanlış; metreyle ölçülüp girilmeli.
+
 ## Ek 12 (25 Kasım): haritalama (enkodersiz de çalışır), robot kamerasıyla canlı okuma
 
 - **Haritalama:** elle sürerken LiDAR'dan 2B harita. `robot/slam.py` (tarama eşleştirme: kaba arama + Gauss-Newton, doluluk ızgarası, düz koridor algılama, bitince döngü kapatma + poz grafiği; yalnız numpy), `robot/haritaci.py` (ayrı iş parçacığı, oturum, kayıt), `api/haritalama.py` (`/api/mapping/*`). Arayüz: **Haritalama** sayfası ve kabinin büyük ekranında RADAR / HARİTA / HARİTALA tuşları. Kaynak: LiDAR + enkoder (enkoder tazeyse), yalnız LiDAR, yalnız enkoder (karşılaştırma).
