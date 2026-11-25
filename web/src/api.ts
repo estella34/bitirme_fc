@@ -11,6 +11,8 @@ import type {
   LocationDetail,
   LocationState,
   LogLine,
+  MappingSource,
+  MappingStatus,
   Mission,
   MissionKind,
   MissionLive,
@@ -18,6 +20,7 @@ import type {
   ReviewItem,
   RobotState,
   Role,
+  SavedMap,
   Scan,
   ScanDetail,
   SessionInfo,
@@ -86,6 +89,17 @@ const q = (params: Record<string, string | number | boolean | undefined | null>)
 };
 
 export const api = {
+  // --- haritalama ---
+  mappingStatus: (trailFrom: number) => request<MappingStatus>(`/api/mapping/status?trail_from=${trailFrom}`),
+  mappingLiveUrl: (v: number) => `/api/mapping/live.png?v=${v}`,
+  mappingStart: (source: MappingSource, name = "") => request<MappingStatus>("/api/mapping/start", post({ source, name })),
+  mappingFinish: (name = "") => request<MappingStatus>("/api/mapping/finish", post({ name })),
+  mappingCancel: () => request<MappingStatus>("/api/mapping/cancel", post()),
+  maps: () => request<SavedMap[]>("/api/mapping/maps"),
+  mapInfo: (id: string) => request<SavedMap>(`/api/mapping/maps/${id}`),
+  mapPngUrl: (id: string) => `/api/mapping/maps/${id}/harita.png`,
+  mapZipUrl: (id: string) => `/api/mapping/maps/${id}/harita.zip`,
+  mapDelete: (id: string) => request<void>(`/api/mapping/maps/${id}`, send("DELETE")),
   // --- kimlik ---
   authStatus: () => request<AuthStatus>("/api/auth/status"),
   me: () => request<User>("/api/auth/me"),

@@ -24,6 +24,7 @@ const NAV: { group: string; items: NavItem[] }[] = [
     group: "Operasyon",
     items: [
       { page: "surus", label: "Sürüş ve görev", icon: "drive" },
+      { page: "haritalama", label: "Haritalama", icon: "layout" },
       { page: "taramalar", label: "Taramalar", icon: "scans" },
       { page: "inceleme", label: "İnceleme", icon: "review" },
       { page: "envanter", label: "Envanter", icon: "stock" },

@@ -24,7 +24,9 @@
  */
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import { api } from "../../api";
+import { HaritaTuval } from "../../components/HaritaTuval";
 import { MODE, fmtNum } from "../../format";
+import { haritaTazele, sureYaz, useHarita, useHaritalama } from "../../haritalama";
 import { attempt, useStore } from "../../store";
 import type { Teleop } from "../../teleop";
 import type { CameraInfo, TeleopState } from "../../types";
@@ -407,6 +409,25 @@ export function Kabin({
   closeRef.current = onClose;
 
   const goster = (t: string) => setMesaj({ t, n: performance.now() });
+
+  /* ---------- haritalama (büyük ekran) ---------- */
+  const harita = useHaritalama();
+  const hDurum = harita.durum;
+  const hCiziyor = hDurum?.state === "calisiyor";
+  const hAcik = hCiziyor || hDurum?.state === "bitiriliyor";
+  const [radarMod, setRadarMod] = useState<"radar" | "harita">(() => (useHarita.getState().durum?.state === "calisiyor" ? "harita" : "radar"));
+  const [hBitirSor, setHBitirSor] = useState(false);
+  const haritaYap = async (is: () => Promise<unknown>, tamam: string) => {
+    setHBitirSor(false);
+    try {
+      await is();
+      goster(tamam);
+    } catch (e) {
+      goster((e as Error).message);
+    } finally {
+      haritaTazele();
+    }
+  };
   useEffect(() => {
     if (!mesaj) return;
     const id = window.setTimeout(() => setMesaj(null), 1800);
@@ -803,17 +824,80 @@ export function Kabin({
               </div>
             </div>
 
-            {/* büyük ekran: radar */}
+            {/* büyük ekran: radar ya da çizilmekte olan harita (alttaki ekran tuşlarıyla) */}
             <div className="kb-ekran kb-radar" style={{ transform: RADAR_MATRIS, width: RADAR_W, height: RADAR_H }}>
-              <SurroundView className="kb-radar-tuval" scan={scan} state={state} safety={safety} lidar={lidar} range={2.5} originY={0.7} compact />
+              {radarMod === "radar" ? (
+                <SurroundView className="kb-radar-tuval" scan={scan} state={state} safety={safety} lidar={lidar} range={2.5} originY={0.7} compact />
+              ) : (
+                <HaritaTuval
+                  className="kb-radar-tuval"
+                  takip
+                  menzil={4}
+                  veri={{ resim: harita.resim, kare: harita.kare, iz: harita.iz, tarama: hDurum?.state === "calisiyor" ? hDurum.scan : undefined, poz: hDurum?.pose ?? null }}
+                />
+              )}
               <i className="kb-tarama" />
               <div className="kb-ekran-osd">
-                <b>RADAR · LiDAR</b>
+                <b>{radarMod === "radar" ? "RADAR · LiDAR" : "HARİTA · LiDAR"}</b>
                 <span className="kb-ekran-saat">{saat}</span>
+                {hCiziyor && (
+                  <span className="kb-harita-rec">
+                    <i /> KAYIT {sureYaz(hDurum?.elapsed_s ?? 0)} · {fmtNum(hDurum?.distance_m ?? 0, 1)} m
+                  </span>
+                )}
+                {hDurum?.state === "bitiriliyor" && <span className="kb-harita-rec is-sakin">KAYDEDİLİYOR %{Math.round((hDurum.progress ?? 0) * 100)}</span>}
+                {radarMod === "harita" && !hAcik && <span className="kb-harita-bos">Harita çizilmiyor. BAŞLAT'a basın.</span>}
+                {hCiziyor && hDurum?.warnings?.[0] && <span className={`kb-harita-uyari is-${hDurum.warnings[0].ton}`}>{hDurum.warnings[0].metin}</span>}
                 <span className="kb-ekran-durum">
                   {state?.lidar && <i />}
-                  {state?.lidar ? "2,5 m" : "VERİ YOK"}
+                  {!state?.lidar
+                    ? "VERİ YOK"
+                    : radarMod === "radar"
+                      ? "2,5 m"
+                      : hDurum?.return_error
+                        ? `Başa dönüş ${fmtNum(hDurum.return_error[0] * 100, 1)} cm`
+                        : hCiziyor
+                          ? `Başlangıca ${fmtNum(hDurum?.home_m ?? 0, 1)} m`
+                          : "Hazır"}
                 </span>
+              </div>
+              <div className="kb-tuslar" role="toolbar" aria-label="Ekran tuşları">
+                <button type="button" aria-pressed={radarMod === "radar"} onClick={() => setRadarMod("radar")}>
+                  RADAR
+                </button>
+                <button type="button" aria-pressed={radarMod === "harita"} onClick={() => setRadarMod("harita")}>
+                  HARİTA
+                </button>
+                {can("operator") &&
+                  (hBitirSor ? (
+                    <>
+                      <button type="button" className="is-kaydet" onClick={() => haritaYap(() => api.mappingFinish(), "Harita kaydediliyor")}>
+                        KAYDET
+                      </button>
+                      <button type="button" onClick={() => setHBitirSor(false)}>
+                        DEVAM
+                      </button>
+                      <button type="button" className="is-sil" onClick={() => haritaYap(() => api.mappingCancel(), "Çizilen harita silindi")}>
+                        SİL
+                      </button>
+                    </>
+                  ) : hCiziyor ? (
+                    <button type="button" className="is-dur" onClick={() => setHBitirSor(true)}>
+                      ■ BİTİR
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      className="is-kayit"
+                      disabled={hAcik || !state?.lidar}
+                      onClick={() => {
+                        setRadarMod("harita");
+                        void haritaYap(() => api.mappingStart("birlikte"), "Haritalama başladı");
+                      }}
+                    >
+                      ● HARİTALA
+                    </button>
+                  ))}
               </div>
               <i className="kb-parlama" />
             </div>

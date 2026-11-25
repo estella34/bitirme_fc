@@ -1,0 +1,126 @@
+/**
+ * Haritalama durumu: sunucudan yoklanır, açık olan bütün görünümler (Haritalama sayfası, sürüş
+ * kabini) aynı veriyi paylaşır. Görünüm kalmayınca yoklama durur.
+ */
+import { useEffect } from "react";
+import { create } from "zustand";
+import { api } from "./api";
+import { readPalette } from "./pages/drive/surroundings";
+import type { MapFrame, MappingStatus } from "./types";
+
+interface HaritaState {
+  durum: MappingStatus | null;
+  iz: [number, number][];
+  resim: HTMLCanvasElement | null;
+  kare: MapFrame | null;
+  hata: string | null;
+}
+
+export const useHarita = create<HaritaState>(() => ({ durum: null, iz: [], resim: null, kare: null, hata: null }));
+
+const rgb = (color: string): [number, number, number] => {
+  const c = document.createElement("canvas").getContext("2d")!;
+  c.fillStyle = color || "#888";
+  c.fillRect(0, 0, 1, 1);
+  const d = c.getImageData(0, 0, 1, 1).data;
+  return [d[0], d[1], d[2]];
+};
+
+/** Sunucunun gri harita görüntüsünü (254 boş, 0 dolu, 205 bilinmiyor) arayüz renklerine boyar. */
+export async function haritaBoya(blob: Blob): Promise<HTMLCanvasElement> {
+  const bmp = await createImageBitmap(blob);
+  const el = document.createElement("canvas");
+  el.width = bmp.width;
+  el.height = bmp.height;
+  const c = el.getContext("2d", { willReadFrequently: true })!;
+  c.drawImage(bmp, 0, 0);
+  bmp.close();
+  const img = c.getImageData(0, 0, el.width, el.height);
+  const P = readPalette();
+  const bos = rgb(P.floor);
+  const dolu = rgb(P.wall);
+  const d = img.data;
+  for (let i = 0; i < d.length; i += 4) {
+    const v = d[i];
+    const k = v > 230 ? bos : v < 60 ? dolu : null;
+    if (k) {
+      d[i] = k[0];
+      d[i + 1] = k[1];
+      d[i + 2] = k[2];
+    } else d[i + 3] = 0;
+  }
+  c.putImageData(img, 0, 0);
+  return el;
+}
+
+let abone = 0;
+let zaman = 0;
+let surum = 0;
+let iz: [number, number][] = [];
+let oturum = -1;
+let ucusta = false;
+
+async function yokla(): Promise<void> {
+  window.clearTimeout(zaman);
+  if (ucusta) return;
+  ucusta = true;
+  let bekle = 1500;
+  try {
+    const d = await api.mappingStatus(iz.length);
+    if (d.state === "bos") {
+      iz = [];
+      surum = 0;
+      oturum = -1;
+      useHarita.setState((s) => ({ durum: d, iz: s.iz.length ? [] : s.iz, resim: null, kare: null, hata: null }));
+    } else {
+      bekle = 220;
+      // Yeni oturum: süre geri gittiyse eski izi bırak.
+      if ((d.elapsed_s ?? 0) < oturum || d.trail_from !== iz.length) {
+        iz = [];
+        surum = 0;
+        if (d.trail_from === 0) iz = d.trail ?? [];
+      } else if (d.trail?.length) iz = [...iz, ...d.trail];
+      oturum = d.elapsed_s ?? 0;
+      useHarita.setState({ durum: d, iz, hata: null });
+      if (d.version && d.version !== surum) {
+        surum = d.version;
+        const kare = d.frame ?? null;
+        const res = await fetch(api.mappingLiveUrl(d.version), { credentials: "same-origin" });
+        if (res.ok) {
+          const resim = await haritaBoya(await res.blob());
+          useHarita.setState({ resim, kare });
+        }
+      }
+    }
+  } catch (e) {
+    useHarita.setState({ hata: (e as Error).message });
+  } finally {
+    ucusta = false;
+    if (abone > 0) zaman = window.setTimeout(yokla, bekle);
+  }
+}
+
+/** Komuttan sonra durumu hemen tazele. */
+export const haritaTazele = () => void yokla();
+
+/** Görünüm açıkken yoklamayı sürdürür; `acik` değilse bağlanmaz. */
+export function useHaritalama(acik = true): HaritaState {
+  useEffect(() => {
+    if (!acik) return;
+    abone += 1;
+    void yokla();
+    return () => {
+      abone -= 1;
+      if (abone === 0) window.clearTimeout(zaman);
+    };
+  }, [acik]);
+  return useHarita();
+}
+
+export const KAYNAK: Record<string, { ad: string; aciklama: string }> = {
+  birlikte: { ad: "LiDAR + enkoder", aciklama: "En sağlamı. Enkoder yoksa kendiliğinden yalnız LiDAR kullanılır." },
+  lidar: { ad: "Yalnız LiDAR", aciklama: "Enkodersiz: ilerleme taramaların üst üste oturtulmasından bulunur." },
+  enkoder: { ad: "Yalnız enkoder", aciklama: "Karşılaştırma için: LiDAR düzeltmesi yapılmaz." },
+};
+
+export const sureYaz = (s: number) => `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(Math.floor(s % 60)).padStart(2, "0")}`;

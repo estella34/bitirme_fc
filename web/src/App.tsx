@@ -7,6 +7,7 @@ import { CameraPage } from "./pages/CameraPage";
 import { DecodePage } from "./pages/DecodePage";
 import { DevicesPage } from "./pages/DevicesPage";
 import { DrivePage } from "./pages/DrivePage";
+import { HaritalamaPage } from "./pages/HaritalamaPage";
 import { LoginPage } from "./pages/LoginPage";
 import { OverviewPage } from "./pages/OverviewPage";
 import { ReviewPage } from "./pages/ReviewPage";
@@ -45,6 +46,7 @@ export function App() {
         {page === "genel" && <OverviewPage />}
         {page === "ikiz" && <TwinPage />}
         {page === "surus" && <DrivePage />}
+        {page === "haritalama" && <HaritalamaPage />}
         {page === "taramalar" && <ScansPage />}
         {page === "inceleme" && <ReviewPage />}
         {page === "envanter" && <StockPage />}
