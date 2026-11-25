@@ -164,6 +164,16 @@ function DeviceCard({ device }: { device: Device }) {
     if (info.watchdog) add("Bekçi", "tetiklendi");
     if (info.estop_input) add("Acil stop girişi", "etkin");
     if (info.fault) add("Sürücü", "arıza");
+  } else if (kind === "encoder") {
+    add("Port", info.port);
+    add("Yazılım", info.firmware);
+    const c = info.encoders as number[] | undefined;
+    if (c) {
+      add("Sol sayım", c[0].toLocaleString("tr-TR"));
+      add("Sağ sayım", c[1].toLocaleString("tr-TR"));
+    }
+    add("Veri hızı", info.hz, " Hz");
+    if (info.bad_lines) add("Bozuk satır", info.bad_lines);
   } else if (kind === "lidar") {
     add("Model", info.model);
     add("Port", info.port);

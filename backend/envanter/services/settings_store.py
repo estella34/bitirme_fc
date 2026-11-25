@@ -142,7 +142,14 @@ class RobotSettings(_Section):
     # Bu kadar süre komut gelmezse motorlar durur (hem Jetson'da hem Arduino'da uygulanır).
     command_timeout_ms: int = Field(400, ge=100, le=2000)
     # Enkoder takılıysa: tekerin bir turundaki sayım (4× çözme sonrası). 0: enkoder yok.
-    encoder_ticks_per_rev: int = Field(0, ge=0, le=200000)
+    # Robotta ölçülen (23 Kasım): 1.269.350 (1024 CPT, dişli ~310:1).
+    encoder_ticks_per_rev: int = Field(0, ge=0, le=10_000_000)
+    # Sayımı kim yapıyor. pico: Raspberry Pi Pico (robottaki); drive: sürüş kartı (Arduino).
+    encoder_source: Literal["pico", "drive"] = "pico"
+    encoder_port: str = "auto"
+    # İleri giderken sayım azalıyorsa. Robotta sağ motor aynalı durduğu için sağ ters (25 Kasım).
+    encoder_invert_left: bool = False
+    encoder_invert_right: bool = True
     # Batarya uyarı eşiği (V). 0: gerilim ölçümü yok.
     battery_low_v: float = Field(0.0, ge=0, le=60)
 

@@ -18,12 +18,14 @@ _HINTS = {
     0x1A86: "ch340",  # klon Arduino'ların çoğu
     0x10C4: "cp210x",  # RPLIDAR / YDLIDAR adaptörleri, bazı kartlar
     0x0403: "ftdi",
+    0x2E8A: "pico",  # Raspberry Pi Pico (enkoder sayacı)
 }
 
 # Hangi sürücü hangi ipucunu önce dener.
 DRIVE_HINTS = ("arduino", "ch340", "ftdi", "cp210x", None)
 RPLIDAR_HINTS = ("cp210x", "ftdi", "ch340", None)
 HOKUYO_HINTS = ("hokuyo", None)
+ENCODER_HINTS = ("pico",)
 
 
 @dataclass(frozen=True)

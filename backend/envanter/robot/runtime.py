@@ -58,6 +58,7 @@ from ..services.telemetry import ingest_telemetry
 from .depth import DepthCamera, RealSenseDepth, SimDepth
 from .drive import Drive, DriveState, SerialDrive, SimDrive
 from .drivelog import DriveLog
+from .encoder import PicoEncoder, wrap_delta
 from .gamepad import GamepadReader, PadCommand
 from .kinematics import Chassis, body_velocity, clamp, integrate, mix, shape_axis, slew, wrap_angle
 from .lidar import Lidar, open_lidar
@@ -175,6 +176,8 @@ class RobotRuntime:
 
         self.world: SimWorld | None = None
         self.drive: Drive | None = None
+        self.encoder: PicoEncoder | None = None
+        self._encoder_ok = False  # son adımda taze enkoder verisi vardı
         self.lidar: Lidar | None = None
         self.depth: DepthCamera | None = None
         self.gamepad: GamepadReader | None = None
@@ -217,7 +220,7 @@ class RobotRuntime:
         self._combo_lock = False  # R1+R2 görüldü; iki tetik bırakılana kadar R2 acil dur değil
         self._drive_log = DriveLog(get_settings().data_dir / "surus_kaydi.csv")
         self._holder: tuple[str, str, float] | None = None  # (istemci, kullanıcı, son komut)
-        self._enc: tuple[int, int] | None = None
+        self._enc: tuple[int, int, int] | None = None
         self._sim_truth = True  # simülasyonda konum sanal dünyadan mı alınıyor
         self._loc_scan: object = None  # konumlamanın işlediği son LiDAR turu
         self._loc_was_tracking = False
@@ -294,6 +297,8 @@ class RobotRuntime:
             self.x, self.y, self.yaw = self.world.pose()
         elif not simulate:
             self.drive = SerialDrive(rc)
+            if rc.encoder_ticks_per_rev and rc.encoder_source == "pico":
+                self.encoder = PicoEncoder(rc)
             self.lidar = open_lidar(store.lidar)
             self.depth = RealSenseDepth(store.depth) if store.depth.enabled else None
             self._load_pose()
@@ -310,7 +315,8 @@ class RobotRuntime:
             self.ros.set_initial_pose(pose, self.odom)
         self.gamepad = GamepadReader(store.gamepad) if store.gamepad.enabled else None
         self._build_localizer()
-        for dev in (self.drive, self.lidar, self.depth, self.gamepad):
+        self._encoder_ok = False
+        for dev in (self.drive, self.encoder, self.lidar, self.depth, self.gamepad):
             if dev is not None:
                 dev.start()
         self._enc = None
@@ -342,13 +348,13 @@ class RobotRuntime:
             log.warning("Konumlama kurulamadı: %s", e)
 
     def _teardown(self) -> None:
-        for dev in (self.gamepad, self.depth, self.lidar, self.drive):
+        for dev in (self.gamepad, self.depth, self.lidar, self.encoder, self.drive):
             if dev is not None:
                 try:
                     dev.stop()
                 except Exception:
                     log.exception("Aygıt kapatılamadı: %s", type(dev).__name__)
-        self.drive = self.lidar = self.depth = self.gamepad = None
+        self.drive = self.encoder = self.lidar = self.depth = self.gamepad = None
         self._save_pose(force=True)
 
     def _run(self) -> None:
@@ -893,6 +899,28 @@ class RobotRuntime:
         else:
             self.state = "idle"
 
+    def _encoder_reading(self, ds: DriveState) -> tuple[int, int, int] | None:
+        """(sol, sağ, oturum) sayımları; taze enkoder verisi yoksa None (komut tahminine dönülür).
+
+        Sayımlar aynı oturumda (Pico yeniden başlamadıkça) karşılaştırılır.
+        """
+        rc = store.robot
+        if not rc.encoder_ticks_per_rev:
+            return None
+        if self.simulated or rc.encoder_source == "drive":
+            return (ds.enc_left, ds.enc_right, 0) if ds.connected else None
+        if self.encoder is None:
+            return None
+        st = self.encoder.state()
+        if st.fresh:
+            self._encoder_ok = True
+            return (st.left, st.right, st.epoch)
+        if self._encoder_ok:  # çalışırken sustu
+            self._encoder_ok = False
+            log.warning("Enkoder verisi kesildi; konum komuttan tahmin ediliyor")
+            self.missions.pause("Enkoder verisi kesildi")
+        return None
+
     def _odometry(self, ds: DriveState, dt: float) -> None:
         rc = store.robot
         if self.world is not None and self._sim_truth:
@@ -910,26 +938,28 @@ class RobotRuntime:
                 )
             self.pose_source = "sim"
             return
-        if not ds.connected:
+        enc = self._encoder_reading(ds)
+        if not ds.connected and enc is None:
             self.pose_source = "yok"
             self._enc = None
             self.odom_twist = (0.0, 0.0)
             return
         d = dth = 0.0  # bu adımdaki ileri yol (m) ve dönüş (rad)
-        if rc.encoder_ticks_per_rev:
+        if enc is not None:
             per_tick = math.pi * rc.wheel_diameter_m / rc.encoder_ticks_per_rev
-            if self._enc is not None:
-                dl = (ds.enc_left - self._enc[0]) * per_tick
-                dr = (ds.enc_right - self._enc[1]) * per_tick
-                if abs(dl) < 1.0 and abs(dr) < 1.0:  # sayaç sıfırlanması / taşma: bu adımı atla
+            if self._enc is not None and self._enc[2] == enc[2]:
+                dl = wrap_delta(enc[0], self._enc[0]) * per_tick
+                dr = wrap_delta(enc[1], self._enc[1]) * per_tick
+                if abs(dl) < 1.0 and abs(dr) < 1.0:  # sayaç sıfırlanması: bu adımı atla
                     d, dth = body_velocity(dl, dr, self.chassis)
-            self._enc = (ds.enc_left, ds.enc_right)
+            self._enc = enc
             self.pose_source = "enkoder"
         else:
             v, w = body_velocity(
                 ds.left * rc.max_speed_mps, ds.right * rc.max_speed_mps, self.chassis
             )
             d, dth = v * dt, w * dt
+            self._enc = None
             self.pose_source = "komut"
         self.x, self.y, self.yaw = integrate(self.x, self.y, self.yaw, d, dth, 1.0)
         self.odom = integrate(*self.odom, d, dth, 1.0)
@@ -1155,6 +1185,25 @@ class RobotRuntime:
                 },
             )
         ]
+        if self.encoder is not None:
+            es = self.encoder.state()
+            out.append(
+                entry(
+                    "encoder",
+                    "Enkoder sayacı (Pico)",
+                    es.fresh,
+                    True,
+                    es.error or (f"{es.firmware} · {es.port}" if es.connected else "Bağlı değil"),
+                    {
+                        "port": es.port,
+                        "firmware": es.firmware,
+                        "encoders": [es.left, es.right],
+                        "hz": es.hz,
+                        "rx_age_s": es.rx_age_s,
+                        "bad_lines": es.bad_lines,
+                    },
+                )
+            )
         if self.lidar is not None:
             st = self.lidar.status()
             detail = st.get("error") or " · ".join(
