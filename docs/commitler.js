@@ -1,6 +1,30 @@
 // Bu dosya araclar/commitleri_guncelle.py tarafından üretilir; elle düzenlemeyin.
 window.DEPOGOZ_COMMITLER = [
   {
+    "kisa": "9e783ce",
+    "hash": "9e783ce72244549c72e383d26c17da518cab9f68",
+    "yazar": "estella34",
+    "tarih": "2026-11-25T15:39:10+03:00",
+    "mesaj": "docs: haritalama, robot kamerasıyla okuma, motor beslemesi",
+    "dosya": 2
+  },
+  {
+    "kisa": "c0c171d",
+    "hash": "c0c171dcd5a9edfb9d25e6b0d4d6e6999ba492c0",
+    "yazar": "estella34",
+    "tarih": "2026-11-25T15:39:10+03:00",
+    "mesaj": "haritalama: enkodersiz LiDAR haritalama, sayfa ve kabin ekranı",
+    "dosya": 18
+  },
+  {
+    "kisa": "b2e7286",
+    "hash": "b2e7286337eca6d99658796a22714b9d23d18d8d",
+    "yazar": "estella34",
+    "tarih": "2026-11-25T14:56:23+03:00",
+    "mesaj": "docs: commit listesi güncellendi",
+    "dosya": 1
+  },
+  {
     "kisa": "7538f92",
     "hash": "7538f92883f5ec30537eb26063b14376012d858f",
     "yazar": "estella34",
@@ -1575,29 +1599,5 @@ window.DEPOGOZ_COMMITLER = [
     "tarih": "2026-10-03T23:52:29+03:00",
     "mesaj": "web: 3B dijital ikiz arayüzü, inceleme kuyruğu, taramalar ve okuma testi",
     "dosya": 32
-  },
-  {
-    "kisa": "542ed69",
-    "hash": "542ed6907cb8dbbe79cfe920e6468ec098efee81",
-    "yazar": "estella34",
-    "tarih": "2026-10-03T23:27:25+03:00",
-    "mesaj": "backend: FastAPI envanter sunucusu, kod okuma, mutabakat ve demo simülasyonu",
-    "dosya": 28
-  },
-  {
-    "kisa": "be5822e",
-    "hash": "be5822e9665ca803c332cea1c67700da6de849f6",
-    "yazar": "estella34",
-    "tarih": "2026-10-03T23:10:18+03:00",
-    "mesaj": "docs: SD kart yazımı için macOS ve Windows notları",
-    "dosya": 1
-  },
-  {
-    "kisa": "fdf6cb9",
-    "hash": "fdf6cb939efee643ac34368567d952cf41f94b7a",
-    "yazar": "estella34",
-    "tarih": "2026-10-03T22:12:27+03:00",
-    "mesaj": "docs: K-002 kararı — JetPack 6.2.1",
-    "dosya": 1
   }
 ];
