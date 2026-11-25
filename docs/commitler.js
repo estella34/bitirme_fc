@@ -1,6 +1,38 @@
 // Bu dosya araclar/commitleri_guncelle.py tarafından üretilir; elle düzenlemeyin.
 window.DEPOGOZ_COMMITLER = [
   {
+    "kisa": "d095840",
+    "hash": "d095840e98d4013c65ccec60a92e14a98422cf59",
+    "yazar": "estella34",
+    "tarih": "2026-11-25T16:07:55+03:00",
+    "mesaj": "docs: ilk gerçek haritalar ve otonom gidiş",
+    "dosya": 2
+  },
+  {
+    "kisa": "7e25de2",
+    "hash": "7e25de2f8d79c247a2fa8931ee0eef1d7b4e8591",
+    "yazar": "estella34",
+    "tarih": "2026-11-25T16:07:54+03:00",
+    "mesaj": "arayüz: haritada konumlanma ve hedefe gidiş, kabin tuşları monitör çerçevesinde",
+    "dosya": 9
+  },
+  {
+    "kisa": "218ed53",
+    "hash": "218ed5345330f7fd34cb06640e401316aa327231",
+    "yazar": "estella34",
+    "tarih": "2026-11-25T16:07:54+03:00",
+    "mesaj": "gezinme: haritada konum bulma ve otonom hedefe gidiş (engelden dolanma)",
+    "dosya": 6
+  },
+  {
+    "kisa": "401d999",
+    "hash": "401d999b77b12a26fefaa4e2e5ac6ccf2db098b5",
+    "yazar": "estella34",
+    "tarih": "2026-11-25T15:39:10+03:00",
+    "mesaj": "docs: commit listesi güncellendi",
+    "dosya": 1
+  },
+  {
     "kisa": "9e783ce",
     "hash": "9e783ce72244549c72e383d26c17da518cab9f68",
     "yazar": "estella34",
@@ -1567,37 +1599,5 @@ window.DEPOGOZ_COMMITLER = [
     "tarih": "2026-10-04T09:45:30+03:00",
     "mesaj": "docs: kayar pabuç yerleşimi (dört yüz, halat köşelerde) netleştirildi",
     "dosya": 1
-  },
-  {
-    "kisa": "16495ab",
-    "hash": "16495ab63edf2452a4c28d020453b211f0ed7c77",
-    "yazar": "estella34",
-    "tarih": "2026-10-04T09:39:11+03:00",
-    "mesaj": "docs: teleskopik direk malzeme listesi",
-    "dosya": 1
-  },
-  {
-    "kisa": "10b9bd8",
-    "hash": "10b9bd87a17bdb99dbe54460427dc230ed63139a",
-    "yazar": "estella34",
-    "tarih": "2026-10-04T09:36:39+03:00",
-    "mesaj": "docs: dört kameralı eş zamanlı teleskopik direk kurulum rehberi",
-    "dosya": 2
-  },
-  {
-    "kisa": "de05754",
-    "hash": "de05754cd8d2276ef8e4eff9553eeddb16c8c493",
-    "yazar": "estella34",
-    "tarih": "2026-10-04T01:21:22+03:00",
-    "mesaj": "Proje adı DepoGöz; aydınlık/karanlık tema",
-    "dosya": 22
-  },
-  {
-    "kisa": "09cd6c4",
-    "hash": "09cd6c4a0810f3463d832108dc89f8f2b3e4dc9a",
-    "yazar": "estella34",
-    "tarih": "2026-10-03T23:52:29+03:00",
-    "mesaj": "web: 3B dijital ikiz arayüzü, inceleme kuyruğu, taramalar ve okuma testi",
-    "dosya": 32
   }
 ];
