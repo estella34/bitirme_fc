@@ -6,7 +6,7 @@ import { useEffect, useState } from "react";
 import { api } from "../api";
 import { HaritaTuval } from "../components/HaritaTuval";
 import { fmtNum } from "../format";
-import { KAYNAK, haritaBoya, haritaTazele, sureYaz, useHaritalama } from "../haritalama";
+import { KAYNAK, gidiyor, haritaBoya, haritaTazele, sureYaz, useHaritalama } from "../haritalama";
 import { useStore } from "../store";
 import type { MappingSource, SavedMap } from "../types";
 import { Badge, Button, Card, Confirm, Empty, Field, Icon, PageHead, TextInput, useLoad } from "../ui";
@@ -27,6 +27,11 @@ export function HaritalamaPage() {
   const calisiyor = durum?.state === "calisiyor";
   const bitiyor = durum?.state === "bitiriliyor";
   const acik = calisiyor || bitiyor;
+  const izliyor = durum?.state === "izliyor";
+  const nav = durum?.nav;
+  const yolda = gidiyor(durum);
+  const [taslak, setTaslak] = useState<{ hedef: [number, number]; yol: [number, number][]; boy: number } | null>(null);
+  const [yerSec, setYerSec] = useState(false);
   const operator = can("operator");
 
   // Kayıt bitince listeyi tazele ve yeni haritayı aç.
@@ -35,8 +40,12 @@ export function HaritalamaPage() {
     if (sonKayit) reload();
   }, [sonKayit]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
-    if (acik) setSecili(null);
-  }, [acik]);
+    if (acik || izliyor) setSecili(null);
+    if (!izliyor) setTaslak(null);
+  }, [acik, izliyor]);
+  useEffect(() => {
+    if (yolda) setTaslak(null);
+  }, [yolda]);
 
   const yap = async (is: () => Promise<unknown>, tamam?: string) => {
     setMesgul(true);
@@ -59,8 +68,34 @@ export function HaritalamaPage() {
     }
   };
 
+  const hedefSec = async (x: number, y: number) => {
+    try {
+      const p = await api.mappingPlan(x, y);
+      setTaslak({ hedef: [x, y], yol: p.path, boy: p.length_m });
+    } catch (e) {
+      setTaslak(null);
+      toast("error", (e as Error).message);
+    }
+  };
+  const haritaAc = (id: string, pose?: [number, number, number]) => {
+    setYerSec(false);
+    void yap(() => api.mappingTrack(id, pose), pose ? "Gösterilen yerde aranıyor" : "Robotun yeri haritada aranıyor");
+  };
+
   const veri = acik
     ? { resim, kare, iz, tarama: calisiyor ? durum?.scan : undefined, poz: durum?.pose }
+    : izliyor
+      ? {
+          resim,
+          kare,
+          iz: [],
+          tarama: durum?.scan,
+          poz: durum?.pose,
+          yol: yolda ? nav?.path : taslak?.yol,
+          hedef: yolda ? (nav?.goal ?? null) : (taslak?.hedef ?? null),
+          taslak: !yolda,
+          baslangic: false,
+        }
     : secili
       ? { resim: secili.resim, kare: secili.info.frame, iz: secili.info.trail ?? [], poz: null }
       : { resim: null, kare: null, iz: [], poz: null };
@@ -78,8 +113,13 @@ export function HaritalamaPage() {
       />
       <div className="harita-duzen">
         <section className="harita-ekran" aria-label="Harita">
-          <HaritaTuval veri={veri} className="harita-tuval" />
-          {!acik && !secili && (
+          <HaritaTuval
+            veri={veri}
+            className={`harita-tuval${izliyor && durum?.located && !yolda && operator ? " is-hedef" : ""}${yerSec ? " is-hedef" : ""}`}
+            onNokta={izliyor && durum?.located && !yolda && operator && !yerSec ? hedefSec : undefined}
+            onYer={izliyor && yerSec && durum?.map ? (x, y, yaw) => haritaAc(durum.map!.id, [x, y, yaw]) : undefined}
+          />
+          {!acik && !secili && !izliyor && (
             <div className="harita-bos">
               <Icon name="layout" size={30} />
               <b>Çizilen harita yok</b>
@@ -102,6 +142,26 @@ export function HaritalamaPage() {
               </span>
             )}
           </div>
+          {izliyor && (
+            <div className="harita-ust is-sag">
+              <span className={`harita-rec ${yolda ? "is-oto" : "is-sakin"}`}>
+                {yolda ? (
+                  <>
+                    <i className="is-yesil" /> Otonom · {fmtNum(nav?.remaining_m ?? 0, 1)} m kaldı
+                  </>
+                ) : (
+                  durum?.map?.name
+                )}
+              </span>
+            </div>
+          )}
+          {izliyor && (yerSec || !durum?.located || durum?.lost || nav?.state === "bekliyor") && (
+            <ul className="harita-uyari" role="status">
+              <li className={durum?.lost ? "is-bad" : "is-warn"}>
+                {yerSec ? "Robotun durduğu yere basın, baktığı yöne sürükleyip bırakın" : nav?.state === "bekliyor" ? nav.message : durum?.no_scan ? "LiDAR verisi gelmiyor" : durum?.message}
+              </li>
+            </ul>
+          )}
           {calisiyor && (durum?.warnings ?? []).length > 0 && (
             <ul className="harita-uyari" role="status">
               {durum!.warnings!.map((u) => (
@@ -111,10 +171,63 @@ export function HaritalamaPage() {
               ))}
             </ul>
           )}
+          {!acik && secili && operator && (
+            <div className="harita-kullan">
+              <Button variant="primary" icon="target" busy={mesgul} onClick={() => haritaAc(secili.info.id)}>
+                Bu haritada konumlan
+              </Button>
+            </div>
+          )}
           <p className="harita-yardim">Sürükle: kaydır · tekerlek: yakınlaş · çift tık: sığdır</p>
         </section>
 
         <div className="harita-yan">
+          {izliyor && (
+            <Card
+              title={durum?.map?.name ?? "Harita"}
+              aside={<Badge tone={durum?.lost ? "bad" : durum?.located ? "ok" : "warn"}>{durum?.lost ? "Konum kayıp" : durum?.located ? `Konum iyi · %${Math.round((durum?.score ?? 0) * 100)}` : "Aranıyor"}</Badge>}
+            >
+              {yolda ? (
+                <div className="harita-git is-yolda">
+                  <b>{nav?.state === "bekliyor" ? "Bekliyor" : "Hedefe gidiyor"}</b>
+                  <span>{nav?.message}</span>
+                  <span className="harita-kalan">{fmtNum(nav?.remaining_m ?? 0, 1)} m</span>
+                  <Button variant="danger" icon="stop" disabled={!operator} onClick={() => yap(() => api.mappingStop(), "Robot durduruldu")}>
+                    DUR
+                  </Button>
+                </div>
+              ) : taslak ? (
+                <div className="harita-git">
+                  <b>{fmtNum(taslak.boy, 1)} m yol bulundu</b>
+                  <span>Robot hedefe kendi gidecek. Yanında durun, acil duruş elinizin altında olsun.</span>
+                  <div className="harita-dugme">
+                    <Button variant="primary" icon="play" busy={mesgul} onClick={() => yap(() => api.mappingGoto(...taslak.hedef), "Robot hedefe gidiyor")}>
+                      Git
+                    </Button>
+                    <Button variant="ghost" onClick={() => setTaslak(null)}>
+                      Vazgeç
+                    </Button>
+                  </div>
+                </div>
+              ) : (
+                <div className="harita-git">
+                  <b>{durum?.located ? "Hedefi haritada seçin" : "Robotun yeri aranıyor"}</b>
+                  <span>{durum?.located ? "Boş (açık renk) bir yere dokunun; yol önce gösterilir, robot siz “Git” deyince yürür." : durum?.message}</span>
+                  {nav && (nav.state === "vardi" || nav.state === "durdu") && <span className={`harita-son is-${nav.state}`}>{nav.message}</span>}
+                </div>
+              )}
+              {operator && !yolda && (
+                <div className="harita-dugme">
+                  <Button icon="target" onClick={() => setYerSec((v) => !v)}>
+                    {yerSec ? "Vazgeç" : "Robotun yerini göster"}
+                  </Button>
+                  <Button variant="ghost" onClick={() => yap(() => api.mappingUntrack())}>
+                    Haritayı kapat
+                  </Button>
+                </div>
+              )}
+            </Card>
+          )}
           {acik ? (
             <Card title={durum?.name || "Yeni harita"} aside={<Badge tone={bitiyor ? "info" : durum?.lost ? "bad" : durum?.degenerate ? "warn" : "ok"}>{bitiyor ? "Kaydediliyor" : durum?.lost ? "Konum kayıp" : durum?.degenerate ? "Düz koridor" : "Konum iyi"}</Badge>}>
               <dl className="harita-olcum">

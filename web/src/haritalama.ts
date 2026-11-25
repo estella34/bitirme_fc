@@ -59,6 +59,7 @@ let surum = 0;
 let iz: [number, number][] = [];
 let oturum = -1;
 let ucusta = false;
+let izlenen: string | null = null;
 
 async function yokla(): Promise<void> {
   window.clearTimeout(zaman);
@@ -67,13 +68,27 @@ async function yokla(): Promise<void> {
   let bekle = 1500;
   try {
     const d = await api.mappingStatus(iz.length);
-    if (d.state === "bos") {
+    if (d.state === "izliyor" && d.map) {
+      bekle = 220;
+      iz = [];
+      surum = 0;
+      oturum = -1;
+      if (izlenen !== d.map.id) {
+        izlenen = d.map.id;
+        const res = await fetch(api.mapPngUrl(d.map.id), { credentials: "same-origin" });
+        if (res.ok) useHarita.setState({ resim: await haritaBoya(await res.blob()), kare: d.map.frame });
+        else izlenen = null;
+      }
+      useHarita.setState({ durum: d, iz, hata: null });
+    } else if (d.state === "bos") {
+      izlenen = null;
       iz = [];
       surum = 0;
       oturum = -1;
       useHarita.setState((s) => ({ durum: d, iz: s.iz.length ? [] : s.iz, resim: null, kare: null, hata: null }));
     } else {
       bekle = 220;
+      izlenen = null;
       // Yeni oturum: süre geri gittiyse eski izi bırak.
       if ((d.elapsed_s ?? 0) < oturum || d.trail_from !== iz.length) {
         iz = [];
@@ -122,5 +137,8 @@ export const KAYNAK: Record<string, { ad: string; aciklama: string }> = {
   lidar: { ad: "Yalnız LiDAR", aciklama: "Enkodersiz: ilerleme taramaların üst üste oturtulmasından bulunur." },
   enkoder: { ad: "Yalnız enkoder", aciklama: "Karşılaştırma için: LiDAR düzeltmesi yapılmaz." },
 };
+
+/** Robot haritada bir hedefe gidiyor mu? */
+export const gidiyor = (d: MappingStatus | null): boolean => d?.nav?.state === "gidiyor" || d?.nav?.state === "bekliyor";
 
 export const sureYaz = (s: number) => `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(Math.floor(s % 60)).padStart(2, "0")}`;

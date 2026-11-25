@@ -4493,3 +4493,38 @@ button.loctag:hover {
     height: 60vh;
   }
 }
+
+.harita-tuval.is-hedef {
+  cursor: crosshair;
+}
+.harita-ust.is-sag {
+  left: auto;
+  right: 12px;
+}
+.harita-rec i.is-yesil {
+  background: #34d399;
+}
+.harita-kullan {
+  position: absolute;
+  left: 50%;
+  bottom: 44px;
+  transform: translateX(-50%);
+}
+.harita-git {
+  display: grid;
+  gap: 8px;
+  font-size: 14px;
+}
+.harita-git > span {
+  color: var(--muted);
+}
+.harita-git .harita-kalan {
+  font: 600 28px var(--mono);
+  color: var(--text);
+}
+.harita-git .harita-son.is-vardi {
+  color: var(--st-verified);
+}
+.harita-git .harita-son.is-durdu {
+  color: var(--st-unreadable);
+}

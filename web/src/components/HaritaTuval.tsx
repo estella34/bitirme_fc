@@ -11,17 +11,42 @@ export interface HaritaVeri {
   tarama?: number[];
   /** x, y, yaw; yoksa robot çizilmez (kayıtlı harita). */
   poz?: number[] | null;
+  /** Gidilecek yol ve hedef (dünya ekseni). */
+  yol?: [number, number][];
+  hedef?: [number, number] | null;
+  /** Yalnız önizleme: yol kesik çizilir. */
+  taslak?: boolean;
+  /** Başlangıç işareti (haritanın sıfırı) gösterilsin mi */
+  baslangic?: boolean;
 }
 
 /**
  * Harita görünümü: doluluk ızgarası, geçilen iz, son tarama ve robot.
  * `takip`: robot ortada ve yukarı bakar (sürüş ekranı). Değilse harita sabittir; sürükleyerek
- * kaydırılır, tekerlekle yakınlaştırılır, çift tıkla tümü sığdırılır.
+ * kaydırılır, tekerlekle yakınlaştırılır, çift tıkla tümü sığdırılır. `onNokta`: dokunulan yer.
+ * `onYer`: basıp sürükleyerek yer ve yön gösterme (robotun konumunu bildirmek için).
  */
-export function HaritaTuval({ veri, takip, menzil = 5, className }: { veri: HaritaVeri; takip?: boolean; menzil?: number; className?: string }) {
+export function HaritaTuval({
+  veri,
+  takip,
+  menzil = 5,
+  className,
+  onNokta,
+  onYer,
+}: {
+  veri: HaritaVeri;
+  takip?: boolean;
+  menzil?: number;
+  className?: string;
+  onNokta?: (x: number, y: number) => void;
+  onYer?: (x: number, y: number, yaw: number) => void;
+}) {
   const ref = useRef<HTMLCanvasElement>(null);
   const son = useRef({ veri, takip, menzil });
   son.current = { veri, takip, menzil };
+  const olay = useRef({ onNokta, onYer });
+  olay.current = { onNokta, onYer };
+  const yer = useRef<{ x: number; y: number; yaw: number } | null>(null);
   const bak = useRef<{ x: number; y: number; ppm: number } | null>(null); // elle ayarlanmış görünüm
   const kirli = useRef(true);
   const theme = useStore((s) => s.theme);
@@ -124,7 +149,44 @@ export function HaritaTuval({ veri, takip, menzil = 5, className }: { veri: Hari
         const s = 2.6 / ppm;
         for (let i = 0; i + 1 < v.tarama.length; i += 2) c.fillRect(v.tarama[i] - s / 2, v.tarama[i + 1] - s / 2, s, s);
       }
-      if (v.resim || poz) {
+      // gidilecek yol ve hedef
+      if (v.yol && v.yol.length > 1) {
+        c.strokeStyle = "#34d399";
+        c.lineWidth = 3 / ppm;
+        c.lineJoin = "round";
+        c.setLineDash(v.taslak ? [9 / ppm, 7 / ppm] : []);
+        c.beginPath();
+        if (poz) c.moveTo(poz[0], poz[1]);
+        else c.moveTo(v.yol[0][0], v.yol[0][1]);
+        for (const [x, y] of v.yol) c.lineTo(x, y);
+        c.stroke();
+        c.setLineDash([]);
+      }
+      if (v.hedef) {
+        const [hx, hy] = v.hedef;
+        c.strokeStyle = "#34d399";
+        c.fillStyle = "rgba(52,211,153,0.22)";
+        c.lineWidth = 2.5 / ppm;
+        c.beginPath();
+        c.arc(hx, hy, 11 / ppm, 0, Math.PI * 2);
+        c.fill();
+        c.stroke();
+        c.beginPath();
+        c.arc(hx, hy, 2.5 / ppm, 0, Math.PI * 2);
+        c.fillStyle = "#34d399";
+        c.fill();
+      }
+      if (yer.current) {
+        const y = yer.current;
+        c.strokeStyle = "#f2a23a";
+        c.lineWidth = 3 / ppm;
+        c.beginPath();
+        c.arc(y.x, y.y, 9 / ppm, 0, Math.PI * 2);
+        c.moveTo(y.x, y.y);
+        c.lineTo(y.x + (46 / ppm) * Math.cos(y.yaw), y.y + (46 / ppm) * Math.sin(y.yaw));
+        c.stroke();
+      }
+      if ((v.resim || poz) && v.baslangic !== false) {
         // başlangıç
         c.strokeStyle = P.beam;
         c.lineWidth = 2 / ppm;
@@ -182,26 +244,49 @@ export function HaritaTuval({ veri, takip, menzil = 5, className }: { veri: Hari
     const el = ref.current;
     if (!el || takip) return;
     const simdi = () => ({ x: Number(el.dataset.mx ?? 0), y: Number(el.dataset.my ?? 0), ppm: Number(el.dataset.ppm ?? 30) });
-    let surukle: { px: number; py: number; b: { x: number; y: number; ppm: number } } | null = null;
+    let surukle: { px: number; py: number; b: { x: number; y: number; ppm: number }; oynadi: boolean } | null = null;
+    // offsetX/Y elemanın kendi ekseninde: kabindeki eğik ekranda da doğru yeri verir.
+    const dunya = (e: PointerEvent): [number, number] => {
+      const b = simdi();
+      return [b.x + (e.offsetX - el.clientWidth / 2) / b.ppm, b.y - (e.offsetY - el.clientHeight / 2) / b.ppm];
+    };
     const bas = (e: PointerEvent) => {
-      surukle = { px: e.clientX, py: e.clientY, b: simdi() };
+      surukle = { px: e.offsetX, py: e.offsetY, b: simdi(), oynadi: false };
       el.setPointerCapture(e.pointerId);
+      if (olay.current.onYer) {
+        const [x, y] = dunya(e);
+        yer.current = { x, y, yaw: 0 };
+        kirli.current = true;
+      }
     };
     const oynat = (e: PointerEvent) => {
       if (!surukle) return;
-      const { b } = surukle;
-      bak.current = { x: b.x - (e.clientX - surukle.px) / b.ppm, y: b.y + (e.clientY - surukle.py) / b.ppm, ppm: b.ppm };
+      if (Math.hypot(e.offsetX - surukle.px, e.offsetY - surukle.py) > 6) surukle.oynadi = true;
+      if (yer.current) {
+        const [x, y] = dunya(e);
+        if (Math.hypot(x - yer.current.x, y - yer.current.y) > 0.05) yer.current.yaw = Math.atan2(y - yer.current.y, x - yer.current.x);
+      } else if (surukle.oynadi) {
+        const { b } = surukle;
+        bak.current = { x: b.x - (e.offsetX - surukle.px) / b.ppm, y: b.y + (e.offsetY - surukle.py) / b.ppm, ppm: b.ppm };
+      }
       kirli.current = true;
     };
-    const birak = () => {
+    const birak = (e: PointerEvent) => {
+      const s0 = surukle;
       surukle = null;
+      if (e.type === "pointercancel") yer.current = null;
+      else if (yer.current) {
+        const y = yer.current;
+        yer.current = null;
+        olay.current.onYer?.(y.x, y.y, y.yaw);
+      } else if (s0 && !s0.oynadi && olay.current.onNokta) olay.current.onNokta(...dunya(e));
+      kirli.current = true;
     };
     const teker = (e: WheelEvent) => {
       e.preventDefault();
       const b = simdi();
-      const k = el.getBoundingClientRect();
-      const dx = e.clientX - k.left - k.width / 2;
-      const dy = k.top + k.height / 2 - e.clientY;
+      const dx = e.offsetX - el.clientWidth / 2;
+      const dy = el.clientHeight / 2 - e.offsetY;
       const ppm = Math.min(300, Math.max(3, b.ppm * Math.exp(-e.deltaY * 0.0015)));
       bak.current = { x: b.x + dx / b.ppm - dx / ppm, y: b.y + dy / b.ppm - dy / ppm, ppm };
       kirli.current = true;

@@ -518,7 +518,7 @@ export interface MapFrame {
   res: number;
 }
 export interface MappingStatus {
-  state: "bos" | "calisiyor" | "bitiriliyor";
+  state: "bos" | "calisiyor" | "bitiriliyor" | "izliyor";
   error: string | null;
   last_saved: string | null;
   source?: MappingSource;
@@ -541,6 +541,20 @@ export interface MappingStatus {
   frame?: MapFrame;
   warnings?: { kod: string; ton: "warn" | "bad"; metin: string }[];
   progress?: number;
+  // kayıtlı haritada konum izleme
+  map?: { id: string; name: string; frame: MapFrame };
+  located?: boolean;
+  message?: string;
+  no_scan?: boolean;
+  nav?: NavStatus;
+}
+/** Haritada hedefe gidiş. */
+export interface NavStatus {
+  state: "bos" | "gidiyor" | "bekliyor" | "vardi" | "durdu";
+  message: string;
+  goal?: [number, number];
+  remaining_m?: number;
+  path?: [number, number][];
 }
 export interface SavedMap {
   id: string;
