@@ -72,6 +72,10 @@ window.DEPOGOZ = {
 
   gunluk: [
     { tarih: "2026-11-25", tur: "ilerleme", kisi: "Emre", asama: "I",
+      baslik: "Robot haritada kendi başına gidip başlangıca döndü",
+      metin: "Laboratuvarda robot enkodersiz çıkarılan haritada seçilen noktalara gitti ve başlangıca döndü; dönüşte 2–3 cm fark kaldı (göz ölçüsü). Fark, varış payının 12 cm olmasından ve robotun son adımda yalnız yönünü düzeltmesinden gelebilir; hassas yaklaşma sıradaki iş. Harita silerken çıkan hata mesajı giderildi.",
+      etiketler: ["otonom", "haritalama", "test"] },
+    { tarih: "2026-11-25", tur: "ilerleme", kisi: "Emre", asama: "I",
       baslik: "Robotta ilk haritalar ve haritada otonom hedefe gidiş",
       metin: "Laboratuvarda enkodersiz iki harita çıkarıldı: 22 m ve 20 m yol, başa dönüş hatası 1,7 cm ve 4,2 cm. Kaydedilen haritada robot yerini kendisi buluyor; haritaya dokununca yol hesaplanıp robot engelden dolanarak gidiyor (simülasyonda uçtan uca denendi, robotta henüz değil). Kabinin ekran tuşları monitör çerçevesine gömüldü, otonomda joystick robotun hareketini gösteriyor.",
       etiketler: ["haritalama", "otonom", "lidar", "arayüz"] },

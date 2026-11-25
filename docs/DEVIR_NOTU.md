@@ -3,7 +3,7 @@
 > Bu not, işi devralacak kişi ya da yapay zekâ içindir. **Önce bunu okuyun.**
 > Bu çalışma `ozellik/profesyonel-arayuz-robot` dalında yapıldı ve 16 Kasım'da kullanıcının isteğiyle **`main`'e alındı** (önce `main`'deki 15 Kasım belge güncellemeleri dala birleştirildi, sonra `main` ileri sarıldı). Yeni iş yine ayrı bir dalda yapılır; `main`'e almadan önce kullanıcıya sorun.
 
-**Tek cümleyle:** Girişli yeni arayüz, robot denetim katmanı (sürüş, engel koruması, görevler), simülasyon, Pi kamera ajanı ve sürüş kartı firmware'i yazıldı ve simülasyonda uçtan uca doğrulandı; **gerçek donanımda hiçbir şey denenmedi** ve sıradaki iş budur.
+**Tek cümleyle:** Girişli yeni arayüz, robot denetim katmanı (sürüş, engel koruması, görevler), simülasyon, Pi kamera ajanı ve sürüş kartı firmware'i yazıldı ve simülasyonda uçtan uca doğrulandı. Robotta sürüş, koridor taraması, haritalama ve haritada kısa otonom gidiş denendi; ayrıntı ve denenmeyenler eklerde.
 
 ## ŞİMDİ YAPILACAKLAR (22 Kasım gece bırakıldığı yer)
 
@@ -40,7 +40,8 @@ Güncel kod **`ozellik/sade-ayarlar`** dalında (GitHub'da; `main`'e alınmadı)
 - **Başlangıca dönüş:** haritanın sıfırına, başlangıç yönüyle (`goto` `yaw`). Kabinde OTONOM → BAŞA DÖN, sayfada "Başlangıca dön". Varış payı 12 cm, 4°.
 - **Uçlar:** `/api/mapping/track|untrack|plan|goto|stop`.
 - **Düzeltme (25.11):** harita silme 204 döndürüyor, arayüz boş gövdeyi JSON sanıp hata gösteriyordu; silme aslında oluyordu. Laboratuvarın iki haritası bu sırada robottan silindi; kopyaları Emre'nin Mac'inde `var.nosync/harita-yedek/` içinde.
-- **Doğrulandı:** 22 test; simülasyonda kabinden uçtan uca (haritala → kaydet → hedefe dokun → git → varış). **Doğrulanmadı:** gerçek robotta konum izleme ve otonom gidiş; dar alanda yerinde dönüş; camlar.
+- **Doğrulandı:** 22 test; simülasyonda kabinden uçtan uca (haritala → kaydet → hedefe dokun → git → varış). **Robotta denendi (25.11, laboratuvar):** haritada konum izleme, hedefe gidiş (1–2 m) ve başlangıca dönüş çalıştı; operatör başlangıca dönüşte 2–3 cm fark gördü (göz ölçüsü, tekrarlanmadı). **Doğrulanmadı:** uzun yol, yolda insan/yeni engel, dar alanda yerinde dönüş, camlar.
+- **Varış hassasiyeti:** `GOAL_TOL` 12 cm; hedefe bu kadar yaklaşınca robot durur, yalnız yönünü düzeltir, yan ve ileri kalan farkı düzeltmez. İyileştirme: hedefin ~50 cm gerisinden başlangıç yönünde düz yaklaşma + yavaş son metre + varınca kalan farkı ölçüp yazma. Yapılmadı.
 - **K-013 ile ilişki:** bu gezinme ROS'suzdur; Nav2 yolu (K-008/K-013) duruyor, haritalar ROS biçiminde. Ekip kararı gerekir.
 - **Sürüş kaydından tam güçte hız ~0,29–0,37 m/s** (12 V regülatörle, iki haritalamanın yolu / güç·süre). Ayardaki 0,6 yanlış; metreyle ölçülüp girilmeli.
 
