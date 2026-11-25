@@ -30,6 +30,15 @@ Güncel kod **`ozellik/sade-ayarlar`** dalında (GitHub'da; `main`'e alınmadı)
 - Koridor taramasında sürüş kartı iki kez kısa süre sustu ve bir kez "LiDAR verisi kesildi" ile duraklandı; ikinci denemede olmadı. Tekrarlarsa: `journalctl -u depogoz | grep -E "Sürüş kartı|LiDAR"` ve aynı anda Arduino'nun kendiliğinden yeniden başlayıp başlamadığı (motor gürültüsü/besleme) incelenmeli.
 - Jetson'da kalıcı günlük yok (`journalctl -b -1` çalışmıyor); kapanıştaki `pi-kapat` çıktısı sonradan görülemez. İstenirse `/var/log/journal` açılır.
 
+## Ek 12 (25 Kasım): haritalama (enkodersiz de çalışır), robot kamerasıyla canlı okuma
+
+- **Haritalama:** elle sürerken LiDAR'dan 2B harita. `robot/slam.py` (tarama eşleştirme: kaba arama + Gauss-Newton, doluluk ızgarası, düz koridor algılama, bitince döngü kapatma + poz grafiği; yalnız numpy), `robot/haritaci.py` (ayrı iş parçacığı, oturum, kayıt), `api/haritalama.py` (`/api/mapping/*`). Arayüz: **Haritalama** sayfası ve kabinin büyük ekranında RADAR / HARİTA / HARİTALA tuşları. Kaynak: LiDAR + enkoder (enkoder tazeyse), yalnız LiDAR, yalnız enkoder (karşılaştırma).
+- **Kayıt:** `<veri>/haritalar/<kimlik>/` (`harita.pgm` + `harita.yaml` ROS map_server biçimi, `harita.png`, `bilgi.json`); sayfadan zip indirilir. Haritalama robotu hareket ettirmez.
+- **Ölçüm (sahte ortam, 0,25 m/s, kayan teker):** depo: harita ortalama hata ~11 cm (70 m tur), başa dönüş ~2 cm; kapı girintili 21 m koridor: ~6 cm; yanda yürüyen insanla depo ~16 cm. **Özelliksiz dümdüz koridorda enkodersiz tutmuyor** (metrelerce hata; uyarı çıkar), enkoderle ~0,5 m. Gerçek LiDAR'la **denenmedi**.
+- **Sınırlar:** harita ve konum yalnız oturum içindir; kayıtlı haritada konum bulma (AMCL / Nav2) bağlanmadı. Raf hizalama ve 3B ikizde gösterme yapılmadı.
+- **Okuma testi → Robot kamerası:** Pi'den canlı okuma, okuma oranı, elle odak (HTTPS gerekmez). 25 Kasım'da robotta telefondaki QR %100 okundu. **Pi'de otomatik odak çalışmıyor** ("no AF algorithm"; `kur.sh` ile `imx519_af.json` kurulmalı) ve denenince kamera 15 sn kilitleniyor.
+- **Motor beslemesi:** regülatör 12 V veriyor (kullanıcı, 25 Kasım); hız bu yüzden düşük. Motor etiketi ve regülatörün neleri beslediği öğrenilmeden yükseltilmemeli (LiDAR 12 V, Uno VIN sınırı).
+
 ## Ek 11 (25 Kasım): enkoderler Pico ile çalışıyor (K-016)
 
 - **Donanım:** Raspberry Pi Pico WH (RP2040); sol ön ve sağ ön enkoder, her sinyalde bölücü. Bağlantı ve ölçümler: [pico/ENKODER.md](pico/ENKODER.md). Pico şu an Mac'te denendi; **robotun Jetson'ına takılmadı**.

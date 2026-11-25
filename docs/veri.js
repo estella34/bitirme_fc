@@ -72,6 +72,10 @@ window.DEPOGOZ = {
 
   gunluk: [
     { tarih: "2026-11-25", tur: "ilerleme", kisi: "Emre", asama: "I",
+      baslik: "Enkodersiz de çalışan LiDAR haritalama: sayfa ve sürüş kabini",
+      metin: "Robot elle sürülürken harita LiDAR taramalarının eşleştirilmesiyle çiziliyor; başa dönünce hata cm ve derece olarak ölçülüyor, bitince döngüler kapatılıp harita ROS biçiminde kaydediliyor. Haritalama sayfası ve kabinin büyük ekranından başlatılıyor. Sahte depoda 70 m turda ortalama hata ~11 cm; özelliksiz düz koridorda enkodersiz tutmuyor. Gerçek robotta henüz denenmedi.",
+      etiketler: ["haritalama", "lidar", "slam", "arayüz"] },
+    { tarih: "2026-11-25", tur: "ilerleme", kisi: "Emre", asama: "I",
       baslik: "Enkoderler Raspberry Pi Pico ile çalışıyor",
       metin: "Sol ön ve sağ ön enkoder Pico WH'ye bağlandı (her sinyalde gerilim bölücü). Pico 2 milyon kenar/s'ye kadar doğru sayıyor; tekerler elle çevrilince iki yön de, iki teker de doğru okundu, bir teker dönerken öteki sabit kaldı. Sunucu Pico'yu okuyup konumu enkoderden hesaplıyor; veri kesilirse komut tahminine dönüp otonom görevi duraklatıyor. Motor çalışırken ve Jetson'da henüz denenmedi.",
       etiketler: ["enkoder", "pico", "donanım", "odometri"] },
