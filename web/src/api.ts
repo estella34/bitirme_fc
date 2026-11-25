@@ -11,6 +11,8 @@ import type {
   LocationDetail,
   LocationState,
   LogLine,
+  MappingSource,
+  MappingStatus,
   Mission,
   MissionKind,
   MissionLive,
@@ -18,6 +20,7 @@ import type {
   ReviewItem,
   RobotState,
   Role,
+  SavedMap,
   Scan,
   ScanDetail,
   SessionInfo,
@@ -86,6 +89,17 @@ const q = (params: Record<string, string | number | boolean | undefined | null>)
 };
 
 export const api = {
+  // --- haritalama ---
+  mappingStatus: (trailFrom: number) => request<MappingStatus>(`/api/mapping/status?trail_from=${trailFrom}`),
+  mappingLiveUrl: (v: number) => `/api/mapping/live.png?v=${v}`,
+  mappingStart: (source: MappingSource, name = "") => request<MappingStatus>("/api/mapping/start", post({ source, name })),
+  mappingFinish: (name = "") => request<MappingStatus>("/api/mapping/finish", post({ name })),
+  mappingCancel: () => request<MappingStatus>("/api/mapping/cancel", post()),
+  maps: () => request<SavedMap[]>("/api/mapping/maps"),
+  mapInfo: (id: string) => request<SavedMap>(`/api/mapping/maps/${id}`),
+  mapPngUrl: (id: string) => `/api/mapping/maps/${id}/harita.png`,
+  mapZipUrl: (id: string) => `/api/mapping/maps/${id}/harita.zip`,
+  mapDelete: (id: string) => request<void>(`/api/mapping/maps/${id}`, send("DELETE")),
   // --- kimlik ---
   authStatus: () => request<AuthStatus>("/api/auth/status"),
   me: () => request<User>("/api/auth/me"),
@@ -151,7 +165,13 @@ export const api = {
   cameraStreamUrl: (id: string, fps = 8, key = 0) => `/api/cameras/${id}/stream?fps=${fps}&k=${key}`,
   cameraSnapshotUrl: (id: string, key: number | string = 0) => `/api/cameras/${id}/snapshot?k=${key}`,
   cameraSnapshot: async (id: string, full = false): Promise<Blob> => {
-    const res = await fetch(`/api/cameras/${id}/snapshot?full=${full}&k=${Date.now()}`, { credentials: "same-origin" });
+    // Pi takılırsa istek asılı kalmasın: canlı okuma kendini toparlayabilsin.
+    const res = await fetch(`/api/cameras/${id}/snapshot?full=${full}&k=${Date.now()}`, {
+      credentials: "same-origin",
+      signal: AbortSignal.timeout(full ? 20000 : 6000),
+    }).catch(() => {
+      throw new ApiError(0, "Kamera yanıt vermiyor");
+    });
     if (!res.ok) throw new ApiError(res.status, res.status === 503 ? "Kamera yanıt vermiyor" : res.statusText);
     return res.blob();
   },

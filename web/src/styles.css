@@ -4208,3 +4208,288 @@ button.loctag:hover {
 .cam-oran .is-kotu {
   color: var(--st-conflict);
 }
+
+/* ---------- haritalama ---------- */
+.harita-duzen {
+  display: grid;
+  grid-template-columns: minmax(0, 1.9fr) minmax(320px, 1fr);
+  gap: 18px;
+  align-items: start;
+}
+.harita-ekran {
+  position: sticky;
+  top: calc(var(--top-h) + 16px);
+  height: min(76vh, 780px);
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+  background: var(--bg);
+  overflow: hidden;
+}
+.harita-tuval {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  touch-action: none;
+  cursor: grab;
+}
+.harita-tuval:active {
+  cursor: grabbing;
+}
+.harita-bos {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 6px;
+  color: var(--muted);
+  pointer-events: none;
+}
+.harita-bos b {
+  color: var(--text);
+}
+.harita-ust {
+  position: absolute;
+  left: 12px;
+  top: 12px;
+  display: flex;
+  gap: 8px;
+}
+.harita-rec {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--panel);
+  font: 600 13px var(--mono);
+}
+.harita-rec i {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #ef4444;
+  animation: harita-yan 1.2s steps(1) infinite;
+}
+.harita-rec button {
+  display: inline-flex;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  cursor: pointer;
+}
+@keyframes harita-yan {
+  50% {
+    opacity: 0.2;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .harita-rec i {
+    animation: none;
+  }
+}
+.harita-uyari {
+  position: absolute;
+  left: 50%;
+  bottom: 44px;
+  transform: translateX(-50%);
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  width: max-content;
+  max-width: calc(100% - 24px);
+}
+.harita-uyari li {
+  padding: 7px 14px;
+  border-radius: 8px;
+  font-size: 13.5px;
+  font-weight: 600;
+  text-align: center;
+  color: #1c1400;
+  background: #f0b955;
+}
+.harita-uyari li.is-bad {
+  color: #fff;
+  background: #c0281e;
+}
+.harita-yardim {
+  position: absolute;
+  left: 12px;
+  bottom: 10px;
+  margin: 0;
+  color: var(--faint);
+  font-size: 12px;
+  pointer-events: none;
+}
+.harita-yan {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+}
+.harita-olcum {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1px;
+  margin: 0;
+  background: var(--line);
+  border: 1px solid var(--line);
+}
+.harita-olcum > div {
+  padding: 10px 12px;
+  background: var(--panel);
+}
+.harita-olcum dt {
+  font-size: 12px;
+  color: var(--muted);
+}
+.harita-olcum dd {
+  margin: 2px 0 0;
+  font: 600 20px var(--mono);
+}
+.harita-olcum small {
+  font-size: 13px;
+  color: var(--muted);
+}
+.harita-donus {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  margin-top: 12px;
+  padding: 10px 12px;
+  border-left: 3px solid var(--line-2);
+  font-size: 14px;
+}
+.harita-donus.is-var {
+  border-left-color: var(--st-verified);
+}
+.harita-donus b {
+  font: 600 18px var(--mono);
+}
+.harita-donus i {
+  color: var(--faint);
+  font-style: normal;
+}
+.harita-donus small {
+  color: var(--muted);
+}
+.harita-kaynak {
+  margin: 10px 0 12px;
+  font-size: 13px;
+}
+.harita-dugme {
+  display: flex;
+  gap: 10px;
+  margin-top: 14px;
+}
+.harita-kaynaklar {
+  display: grid;
+  gap: 8px;
+}
+.harita-kaynaklar button {
+  display: grid;
+  gap: 2px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text);
+  text-align: left;
+  font: inherit;
+  cursor: pointer;
+}
+.harita-kaynaklar button.is-on {
+  border-color: var(--beam);
+  box-shadow: 0 0 0 1px var(--beam);
+}
+.harita-kaynaklar button:disabled {
+  cursor: default;
+  opacity: 0.7;
+}
+.harita-kaynaklar small {
+  color: var(--muted);
+  font-size: 12.5px;
+}
+.harita-adim {
+  margin: 14px 0;
+  padding-left: 20px;
+  font-size: 13.5px;
+  color: var(--muted);
+  display: grid;
+  gap: 5px;
+}
+.harita-liste {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.harita-liste li {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+.harita-liste li.is-on {
+  border-color: var(--beam);
+}
+.harita-kart {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.harita-kart > span:last-child {
+  display: grid;
+  gap: 1px;
+  min-width: 0;
+}
+.harita-kart small {
+  color: var(--muted);
+  font-size: 12px;
+}
+.harita-kucuk {
+  flex: none;
+  width: 64px;
+  height: 52px;
+  display: grid;
+  place-items: center;
+  border-radius: 5px;
+  background: #cdcdcd;
+  overflow: hidden;
+}
+.harita-kucuk img {
+  max-width: 100%;
+  max-height: 100%;
+  image-rendering: pixelated;
+}
+.harita-islem {
+  display: flex;
+  padding-right: 6px;
+}
+@media (max-width: 1100px) {
+  .harita-duzen {
+    grid-template-columns: 1fr;
+  }
+  .harita-ekran {
+    position: relative;
+    top: 0;
+    height: 60vh;
+  }
+}

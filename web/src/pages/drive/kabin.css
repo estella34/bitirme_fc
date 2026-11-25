@@ -638,3 +638,107 @@
 .kb-radar .kb-ekran-durum {
   font-size: 22px;
 }
+
+/* büyük ekranın alt kenarındaki ekran tuşları (radar / harita / haritalama) */
+.kabin .kb-tuslar {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 3;
+  display: flex;
+  gap: 8px;
+  padding: 8px 12px 12px;
+  background: linear-gradient(0deg, rgba(3, 4, 4, 0.92) 60%, rgba(3, 4, 4, 0));
+}
+.kabin .kb-tuslar button {
+  flex: 1;
+  height: 62px;
+  border: 2px solid rgba(190, 205, 190, 0.35);
+  border-radius: 7px;
+  background: linear-gradient(180deg, #1d2422, #0d1110);
+  color: #cfd9cf;
+  font: 700 25px/1 "DIN Alternate", "Bahnschrift", "Arial Narrow", sans-serif;
+  letter-spacing: 0.07em;
+  text-shadow: 0 1px 2px #000;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  cursor: pointer;
+}
+.kabin .kb-tuslar button[aria-pressed="true"] {
+  border-color: #f2a23a;
+  color: #ffcf86;
+  background: linear-gradient(180deg, #33230f, #171007);
+}
+.kabin .kb-tuslar button:active {
+  transform: translateY(2px);
+}
+.kabin .kb-tuslar button:focus-visible {
+  outline: 3px solid #ffd27a;
+  outline-offset: 2px;
+}
+.kabin .kb-tuslar button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.kabin .kb-tuslar .is-kayit,
+.kabin .kb-tuslar .is-dur {
+  border-color: rgba(255, 90, 70, 0.7);
+  color: #ff9d8d;
+}
+.kabin .kb-tuslar .is-kaydet {
+  border-color: rgba(120, 220, 140, 0.75);
+  color: #b5f0bf;
+}
+.kabin .kb-tuslar .is-sil {
+  color: #ff9d8d;
+}
+.kb-radar .kb-ekran-durum {
+  bottom: 88px;
+}
+.kb-harita-rec {
+  position: absolute;
+  left: 14px;
+  top: 46px;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 24px;
+  color: #ffb3a6;
+}
+.kb-harita-rec i {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: #ff4433;
+  box-shadow: 0 0 8px #ff4433;
+  animation: kb-yanson 1.2s steps(1) infinite;
+}
+.kb-harita-rec.is-sakin {
+  color: #ffd27a;
+}
+.kb-harita-bos {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 28px;
+  color: #8d9c92;
+}
+.kb-harita-uyari {
+  position: absolute;
+  left: 14px;
+  right: 14px;
+  bottom: 124px;
+  padding: 8px 14px;
+  border-radius: 6px;
+  font-size: 25px;
+  text-align: center;
+  color: #241600;
+  background: rgba(240, 185, 85, 0.94);
+  text-shadow: none;
+}
+.kb-harita-uyari.is-bad {
+  color: #fff;
+  background: rgba(190, 30, 22, 0.94);
+}

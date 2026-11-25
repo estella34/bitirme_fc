@@ -21,6 +21,7 @@ export type Page =
   | "genel"
   | "ikiz"
   | "surus"
+  | "haritalama"
   | "taramalar"
   | "inceleme"
   | "envanter"
@@ -33,6 +34,7 @@ export const PAGES: Page[] = [
   "genel",
   "ikiz",
   "surus",
+  "haritalama",
   "taramalar",
   "inceleme",
   "envanter",

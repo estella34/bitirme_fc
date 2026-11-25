@@ -508,6 +508,55 @@ export interface LogLine {
 }
 
 /** Dışa / içe aktarılan veri biçimi (sunucu: services/veri_bicimleri.py). */
+export type MappingSource = "lidar" | "birlikte" | "enkoder";
+/** Harita görüntüsünün boyu (hücre), sol alt köşesi (m) ve hücre boyu (m). */
+export interface MapFrame {
+  w: number;
+  h: number;
+  x: number;
+  y: number;
+  res: number;
+}
+export interface MappingStatus {
+  state: "bos" | "calisiyor" | "bitiriliyor";
+  error: string | null;
+  last_saved: string | null;
+  source?: MappingSource;
+  name?: string;
+  elapsed_s?: number;
+  pose?: number[];
+  score?: number;
+  degenerate?: boolean;
+  lost?: boolean;
+  distance_m?: number;
+  keyframes?: number;
+  odom?: string;
+  /** Başa dönüş hatası: metre, derece. */
+  return_error?: [number, number] | null;
+  home_m?: number;
+  trail_from?: number;
+  trail?: [number, number][];
+  scan?: number[];
+  version?: number;
+  frame?: MapFrame;
+  warnings?: { kod: string; ton: "warn" | "bad"; metin: string }[];
+  progress?: number;
+}
+export interface SavedMap {
+  id: string;
+  name: string;
+  created_at: string;
+  source: MappingSource;
+  odom: string;
+  duration_s: number;
+  distance_m: number;
+  keyframes: number;
+  loops: number;
+  return_error: [number, number] | null;
+  frame: MapFrame;
+  trail?: [number, number][];
+}
+
 export interface DataFormat {
   ad: string;
   baslik: string;

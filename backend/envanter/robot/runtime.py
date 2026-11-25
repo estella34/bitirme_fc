@@ -60,6 +60,7 @@ from .drive import Drive, DriveState, SerialDrive, SimDrive
 from .drivelog import DriveLog
 from .encoder import PicoEncoder, wrap_delta
 from .gamepad import GamepadReader, PadCommand
+from .haritaci import Haritaci
 from .kinematics import Chassis, body_velocity, clamp, integrate, mix, shape_axis, slew, wrap_angle
 from .lidar import Lidar, open_lidar
 from .lidar.sim import SimLidar
@@ -218,6 +219,7 @@ class RobotRuntime:
         self._estop_wall = 0.0
         self._r1_seen = -10.0  # R1'in en son basılı görüldüğü an (R2 titremesine karşı)
         self._combo_lock = False  # R1+R2 görüldü; iki tetik bırakılana kadar R2 acil dur değil
+        self.haritaci = Haritaci(get_settings().data_dir / "haritalar")
         self._drive_log = DriveLog(get_settings().data_dir / "surus_kaydi.csv")
         self._holder: tuple[str, str, float] | None = None  # (istemci, kullanıcı, son komut)
         self._enc: tuple[int, int, int] | None = None
@@ -248,6 +250,7 @@ class RobotRuntime:
         if self._thread:
             self._thread.join(timeout=6)
         self.missions.stop("sistem")
+        self.haritaci.close()
         self._teardown()
         if self._pool:
             self._pool.shutdown(wait=False)
@@ -869,6 +872,11 @@ class RobotRuntime:
 
         self.mode = mode
         self._odometry(ds, dt)
+        scan = self._scan_cache[0]
+        if self.haritaci.active and lidar_xy is not None and scan is not None:
+            self.haritaci.offer(
+                scan.stamp, lidar_xy, self.odom, self.pose_source, self.v, self.w
+            )
         self._watch(ds, rc)
         if not self.simulated and ds.connected:  # gerçek robotta teşhis kaydı
             self._drive_log.write(
