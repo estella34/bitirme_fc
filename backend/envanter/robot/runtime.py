@@ -60,6 +60,7 @@ from .drive import Drive, DriveState, SerialDrive, SimDrive
 from .drivelog import DriveLog
 from .encoder import PicoEncoder, wrap_delta
 from .gamepad import GamepadReader, PadCommand
+from .gezgin import Gezgin
 from .haritaci import Haritaci
 from .kinematics import Chassis, body_velocity, clamp, integrate, mix, shape_axis, slew, wrap_angle
 from .lidar import Lidar, open_lidar
@@ -220,6 +221,10 @@ class RobotRuntime:
         self._r1_seen = -10.0  # R1'in en son basılı görüldüğü an (R2 titremesine karşı)
         self._combo_lock = False  # R1+R2 görüldü; iki tetik bırakılana kadar R2 acil dur değil
         self.haritaci = Haritaci(get_settings().data_dir / "haritalar")
+        self.gezgin = Gezgin(
+            self.haritaci,
+            lambda: (store.safety.robot_length_m / 2, store.safety.robot_width_m / 2),
+        )
         self._drive_log = DriveLog(get_settings().data_dir / "surus_kaydi.csv")
         self._holder: tuple[str, str, float] | None = None  # (istemci, kullanıcı, son komut)
         self._enc: tuple[int, int, int] | None = None
@@ -250,6 +255,7 @@ class RobotRuntime:
         if self._thread:
             self._thread.join(timeout=6)
         self.missions.stop("sistem")
+        self.gezgin.stop("Sunucu kapanıyor")
         self.haritaci.close()
         self._teardown()
         if self._pool:
@@ -802,6 +808,25 @@ class RobotRuntime:
         elif self.drive_fault and not ds.fault and manual is None:
             self.drive_fault = False  # arıza kalktı ve kol / tuş bırakıldı
         auto = None if self.estop else self.missions.tick(manual is not None)
+        goto = None
+        if self.gezgin.active:
+            if self.estop:
+                self.gezgin.stop("Acil duruş")
+            elif manual is not None:
+                self.gezgin.stop("Operatör sürüşü devraldı")
+            elif not ds.connected or self.drive_fault:
+                self.gezgin.stop("Sürüş kartı bağlı değil ya da arıza bildirdi")
+            elif self.missions.current() is not None:
+                self.gezgin.stop("Görev başladı")
+            else:
+                goto = self.gezgin.tick(
+                    lidar_xy,
+                    depth_xyz,
+                    store.depth.enabled,
+                    rc.auto_speed_mps,
+                    rc.auto_turn_rps,
+                    self.safety.level,
+                )
 
         tv = tw = 0.0
         arc_k = 0.0  # yay kipinde hedef eğrilik payı (rad/m); dönüş o anki ileri hızı izler
@@ -819,6 +844,11 @@ class RobotRuntime:
             mode = "auto"
             tv = clamp(auto.v, -rc.auto_speed_mps, rc.auto_speed_mps)
             tw = clamp(auto.w, -rc.auto_turn_rps, rc.auto_turn_rps)
+        elif goto is not None:
+            mode = "auto"
+            self.source = "harita"
+            tv = clamp(goto[0], -rc.auto_speed_mps, rc.auto_speed_mps)
+            tw = clamp(goto[1], -rc.auto_turn_rps, rc.auto_turn_rps)
         else:
             mode = "idle"
 
@@ -836,6 +866,7 @@ class RobotRuntime:
             elif safety.level == "unknown" and mode == "auto" and sc.lidar_required_for_auto:
                 tv = tw = 0.0
                 self.missions.pause("LiDAR verisi kesildi")
+                self.gezgin.stop("LiDAR verisi kesildi")
         self.safety = safety
 
         if mode in ("estop", "offline") or self.drive_fault:

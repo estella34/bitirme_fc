@@ -1,0 +1,456 @@
+"""Haritada otonom gidiş: seçilen noktaya yol bulur, izler, engelin çevresinden dolanır.
+
+Konum `Haritaci`nın izlediği kayıtlı haritadan gelir. Yol, 10 cm'lik ızgarada A* ile bulunur;
+duvarlara yaklaşmak pahalıdır. Yol saniyede bir yeniden hesaplanır: haritada olmayan ve bir
+süredir aynı yerde duran engel (kutu, duran insan) yola katılır. Yeni beliren engelde (yürüyen
+insan) robot önce yavaşlar ve bekler; engel koruması (`safety`) bundan bağımsız çalışır ve bu
+modülün verdiği hızı her zaman kısabilir.
+
+Durur ve bırakır: operatör sürüşü devralınca, acil duruşta, konum kaybolunca, LiDAR ya da derinlik
+kamerası verisi kesilince, yol uzun süre kapalı kalınca.
+"""
+
+from __future__ import annotations
+
+import heapq
+import logging
+import math
+import threading
+import time
+from dataclasses import dataclass, field
+from itertools import pairwise
+
+import numpy as np
+
+from .kinematics import wrap_angle
+from .slam import RES, rot
+
+log = logging.getLogger("depogoz.gezgin")
+
+CELL = 0.10  # yol ızgarası (m)
+PAD = 0.07  # gövdenin yarı genişliğine eklenen pay
+SOFT = 0.35  # bu kadar daha açıkta kalmak tercih edilir
+V_MAX = 0.35  # ayar daha büyük olsa da haritada en çok bu hız
+LOOKAHEAD = 0.5
+GOAL_TOL = 0.12
+TURN_IN_PLACE = math.radians(38)
+REPLAN_S = 1.0
+SETTLE_S = 2.0  # engel bu kadar aynı yerde durursa yola katılır
+LIDAR_KEEP_S, DEPTH_KEEP_S = 2.5, 8.0
+WAIT_S = 30.0  # yol kapalıysa bu kadar beklenir
+STUCK_S = 20.0
+LOST_S = 8.0
+POSE_STALE_S = 0.8
+NEW_OBSTACLE_M = 0.25  # haritadaki yüzeye bundan uzak nokta "yeni engel"
+
+
+class GezginError(RuntimeError):
+    """İstek şu an yerine getirilemiyor (API 409 döner)."""
+
+
+@dataclass
+class Plan:
+    path: list[tuple[float, float]]
+    length: float
+
+
+class Costmap:
+    """Yol ızgarası: haritadan sabit engeller + algılanan geçici engeller."""
+
+    def __init__(self, occ: np.ndarray, free: np.ndarray, origin, half_width: float) -> None:
+        self.origin = np.asarray(origin, dtype=float)
+        k = round(CELL / RES)
+        h, w = (occ.shape[0] + k - 1) // k, (occ.shape[1] + k - 1) // k
+        pad = ((0, h * k - occ.shape[0]), (0, w * k - occ.shape[1]))
+        o = np.pad(occ, pad).reshape(h, k, w, k).any(axis=(1, 3))
+        f = np.pad(free, pad).reshape(h, k, w, k).any(axis=(1, 3))
+        self.static = o | ~f  # bilinmeyen yere girilmez
+        self.walls = o
+        self.h, self.w = h, w
+        self.hard = half_width + PAD
+        self.near_wall = self._distance(o, 0.6)  # yeni engel ayıklamak için
+        self.first = np.full((h, w), -1e9)  # engelin ilk / son görüldüğü an
+        self.last = np.full((h, w), -1e9)
+        self.keep = np.zeros((h, w))
+
+    def _distance(self, mask: np.ndarray, reach: float) -> np.ndarray:
+        n = math.ceil(reach / CELL)
+        out = np.full(mask.shape, reach + CELL)
+        out[mask] = 0.0
+        for dy in range(-n, n + 1):
+            for dx in range(-n, n + 1):
+                d = math.hypot(dx, dy) * CELL
+                if d == 0 or d > reach:
+                    continue
+                src = mask[
+                    max(0, -dy) : mask.shape[0] - max(0, dy),
+                    max(0, -dx) : mask.shape[1] - max(0, dx),
+                ]
+                dst = out[
+                    max(0, dy) : mask.shape[0] - max(0, -dy),
+                    max(0, dx) : mask.shape[1] - max(0, -dx),
+                ]
+                np.minimum(dst, np.where(src, d, dst), out=dst)
+        return out
+
+    def cell(self, xy) -> tuple[int, int]:
+        c = np.floor((np.asarray(xy) - self.origin) / CELL).astype(int)
+        return int(c[1]), int(c[0])
+
+    def center(self, r: int, c: int) -> tuple[float, float]:
+        return (
+            float(self.origin[0] + (c + 0.5) * CELL),
+            float(self.origin[1] + (r + 0.5) * CELL),
+        )
+
+    def observe(self, world: np.ndarray, now: float, keep: float) -> None:
+        """Dünya eksenindeki noktalardan haritada olmayanları engel olarak işaretler."""
+        if not len(world):
+            return
+        c = np.floor((world - self.origin) / CELL).astype(int)
+        ok = (c[:, 0] >= 0) & (c[:, 1] >= 0) & (c[:, 0] < self.w) & (c[:, 1] < self.h)
+        c = np.unique(c[ok], axis=0)
+        if not len(c):
+            return
+        r, k = c[:, 1], c[:, 0]
+        new = self.near_wall[r, k] > NEW_OBSTACLE_M
+        r, k = r[new], k[new]
+        again = now - self.last[r, k] < 1.0
+        self.first[r, k] = np.where(again, self.first[r, k], now)
+        self.last[r, k] = now
+        self.keep[r, k] = np.maximum(keep, np.where(again, self.keep[r, k], 0.0))
+
+    def dynamic(self, now: float, settled: bool = True) -> np.ndarray:
+        alive = now - self.last < self.keep
+        return alive & (self.last - self.first >= SETTLE_S) if settled else alive
+
+    def costs(self, now: float) -> tuple[np.ndarray, np.ndarray]:
+        """(girilemez, ek maliyet)."""
+        block = self.static | self.dynamic(now)
+        d = self._distance(block, self.hard + SOFT)
+        soft = np.clip((self.hard + SOFT - d) / SOFT, 0.0, 1.0)
+        return d < self.hard, soft * soft * 6.0
+
+
+def astar(blocked: np.ndarray, extra: np.ndarray, start, goal) -> list[tuple[int, int]] | None:
+    h, w = blocked.shape
+    moves = [(dy, dx, math.hypot(dy, dx)) for dy in (-1, 0, 1) for dx in (-1, 0, 1) if dy or dx]
+    g = {start: 0.0}
+    parent: dict = {}
+    heap = [(0.0, start)]
+    done = set()
+    while heap:
+        _, cur = heapq.heappop(heap)
+        if cur in done:
+            continue
+        if cur == goal:
+            out = [cur]
+            while cur in parent:
+                cur = parent[cur]
+                out.append(cur)
+            return out[::-1]
+        done.add(cur)
+        base = g[cur]
+        for dy, dx, d in moves:
+            r, c = cur[0] + dy, cur[1] + dx
+            if r < 0 or c < 0 or r >= h or c >= w or blocked[r, c]:
+                continue
+            if dy and dx and (blocked[cur[0], c] or blocked[r, cur[1]]):
+                continue  # köşeden kesme
+            ng = base + d * (1.0 + float(extra[r, c]))
+            nxt = (r, c)
+            if ng < g.get(nxt, math.inf):
+                g[nxt] = ng
+                parent[nxt] = cur
+                f = ng + math.hypot(r - goal[0], c - goal[1])
+                heapq.heappush(heap, (f, nxt))
+    return None
+
+
+def make_plan(cm: Costmap, start, goal, now: float) -> Plan | None:
+    blocked, extra = cm.costs(now)
+    s, t = cm.cell(start), cm.cell(goal)
+    for p in (s, t):
+        if not (0 <= p[0] < cm.h and 0 <= p[1] < cm.w):
+            return None
+    # Robot duvara yakın duruyorsa çıkabilsin: çevresinde yalnız gerçek engel sayılır.
+    n = math.ceil(0.45 / CELL)
+    rr, cc = np.ogrid[: cm.h, : cm.w]
+    around = (rr - s[0]) ** 2 + (cc - s[1]) ** 2 <= n * n
+    real = cm.static | cm.dynamic(now)
+    blocked = np.where(around, real, blocked)
+    blocked[s] = False
+    if blocked[t]:
+        return None
+    cells = astar(blocked, extra, s, t)
+    if cells is None:
+        return None
+    # Kısaltma: araları açık olan uzak noktaya düz git (dar ve pahalı yerden geçmeden).
+    tight = blocked | (extra > 2.5)
+
+    def clear(a, b) -> bool:
+        m = int(max(abs(a[0] - b[0]), abs(a[1] - b[1]), 1) * 2)
+        y = np.linspace(a[0], b[0], m + 1).round().astype(int)
+        x = np.linspace(a[1], b[1], m + 1).round().astype(int)
+        return not tight[y, x].any()
+
+    keep = [cells[0]]
+    i = 0
+    while i < len(cells) - 1:
+        j = min(len(cells) - 1, i + 60)
+        while j > i + 1 and not clear(cells[i], cells[j]):
+            j -= 1
+        keep.append(cells[j])
+        i = j
+    pts = [tuple(start), *[cm.center(*c) for c in keep[1:-1]], tuple(goal)]
+    path: list[tuple[float, float]] = [pts[0]]
+    total = 0.0
+    for a, b in pairwise(pts):
+        d = math.hypot(b[0] - a[0], b[1] - a[1])
+        total += d
+        k = max(1, int(d / 0.1))
+        path += [
+            (a[0] + (b[0] - a[0]) * q / k, a[1] + (b[1] - a[1]) * q / k) for q in range(1, k + 1)
+        ]
+    return Plan(path, total)
+
+
+@dataclass
+class _Run:
+    goal: tuple[float, float]
+    actor: str
+    cm: Costmap
+    map_id: str
+    plan: Plan | None = None
+    state: str = "gidiyor"  # gidiyor | bekliyor
+    message: str = "Hedefe gidiliyor"
+    idx: int = 0
+    blocked_since: float | None = None
+    lost_since: float | None = None
+    moved_at: float = 0.0
+    moved_from: tuple[float, float] = (0.0, 0.0)
+    next_plan: float = 0.0
+    planning: bool = False
+    remaining: float = 0.0
+    cmd: tuple[float, float] = (0.0, 0.0)
+    extra: dict = field(default_factory=dict)
+
+
+class Gezgin:
+    def __init__(self, haritaci, dims=None) -> None:
+        self.h = haritaci
+        # (yarı boy, yarı genişlik) metre
+        self.dims = dims or (lambda: (0.33, 0.26))
+        self._lock = threading.RLock()
+        self._run: _Run | None = None
+        self._last: dict = {"state": "bos", "message": ""}
+
+    @property
+    def active(self) -> bool:
+        return self._run is not None
+
+    # --- komutlar ------------------------------------------------------------------------------
+
+    def _costmap(self, snap) -> Costmap:
+        return Costmap(snap["occ"], snap["free"], snap["origin"], self.dims()[1])
+
+    def preview(self, goal) -> Plan:
+        """Yolu hesaplar, robotu yürütmez."""
+        snap = self.h.snapshot()
+        if snap is None:
+            raise GezginError("Önce bir haritada konumlanın")
+        if snap["lost"] or snap["age"] > POSE_STALE_S * 2:
+            raise GezginError("Robotun konumu bilinmiyor")
+        run = self._run
+        cm = run.cm if run is not None else self._costmap(snap)
+        plan = make_plan(cm, snap["pose"][:2], goal, time.monotonic())
+        if plan is None:
+            raise GezginError("Bu noktaya yol yok (duvara çok yakın ya da haritada boş değil)")
+        return plan
+
+    def start(self, goal, actor: str) -> Plan:
+        with self._lock:
+            if self._run is not None:
+                raise GezginError("Robot zaten bir hedefe gidiyor")
+        snap = self.h.snapshot()
+        if snap is None:
+            raise GezginError("Önce bir haritada konumlanın")
+        plan = self.preview(goal)
+        now = time.monotonic()
+        run = _Run(
+            (float(goal[0]), float(goal[1])),
+            actor,
+            self._costmap(snap),
+            snap["map_id"],
+            plan,
+            moved_at=now,
+            moved_from=tuple(snap["pose"][:2]),
+            next_plan=now + REPLAN_S,
+            remaining=plan.length,
+        )
+        with self._lock:
+            self._run = run
+        log.info("Hedefe gidiş başladı: (%.2f, %.2f) %s", *run.goal, actor)
+        return plan
+
+    def stop(self, reason: str, state: str = "durdu") -> None:
+        with self._lock:
+            run, self._run = self._run, None
+            if run is None:
+                return
+            self._last = {"state": state, "message": reason, "goal": list(run.goal)}
+        log.info("Hedefe gidiş bitti (%s): %s", state, reason)
+
+    def status(self) -> dict:
+        with self._lock:
+            run = self._run
+            if run is None:
+                return dict(self._last)
+            return {
+                "state": run.state,
+                "message": run.message,
+                "goal": list(run.goal),
+                "remaining_m": round(run.remaining, 2),
+                "path": [
+                    [round(x, 2), round(y, 2)]
+                    for x, y in (run.plan.path[run.idx :: 2] if run.plan else [])
+                ],
+            }
+
+    # --- denetim döngüsünden ---------------------------------------------------------------------
+
+    def tick(
+        self,
+        lidar_xy: np.ndarray | None,
+        depth_xyz: np.ndarray | None,
+        depth_required: bool,
+        v_limit: float,
+        w_limit: float,
+        level: str,
+    ) -> tuple[float, float] | None:
+        """(v, w) ya da None (etkin hedef yok). Hızlı olmalı: plan ayrı iş parçacığında."""
+        run = self._run
+        if run is None:
+            return None
+        now = time.monotonic()
+        if lidar_xy is None:
+            self.stop("LiDAR verisi kesildi")
+            return None
+        if depth_required and depth_xyz is None:
+            # LiDAR yukarıda: alçak engeli yalnız derinlik kamerası görür.
+            self.stop("Derinlik kamerası (RealSense) verisi kesildi")
+            return None
+        snap = self.h.snapshot()
+        if snap is None or snap["map_id"] != run.map_id:
+            self.stop("Haritada konum izlenmiyor")
+            return None
+        if snap["lost"] or snap["age"] > POSE_STALE_S:
+            run.lost_since = run.lost_since or now
+            run.state, run.message = "bekliyor", "Konum kayboldu, bekleniyor"
+            if now - run.lost_since > LOST_S:
+                self.stop("Konum kayboldu")
+                return None
+            run.moved_at = now
+            return 0.0, 0.0
+        run.lost_since = None
+        pose = snap["pose"]
+        self._observe(run, pose, lidar_xy, depth_xyz, now)
+        if now >= run.next_plan and not run.planning:
+            run.planning = True
+            run.next_plan = now + REPLAN_S
+            threading.Thread(
+                target=self._replan, args=(run, tuple(pose[:2])), name="yol", daemon=True
+            ).start()
+
+        gx, gy = run.goal
+        dist = math.hypot(gx - pose[0], gy - pose[1])
+        if dist < GOAL_TOL:
+            self.stop("Hedefe varıldı", "vardi")
+            return None
+        turned = abs(wrap_angle(pose[2] - run.extra.get("yaw", pose[2] + 9.0)))
+        if math.hypot(pose[0] - run.moved_from[0], pose[1] - run.moved_from[1]) > 0.08 or (
+            turned > math.radians(10)
+        ):
+            run.moved_at, run.moved_from = now, (pose[0], pose[1])
+            run.extra["yaw"] = pose[2]
+        if run.blocked_since is not None:
+            run.state = "bekliyor"
+            run.message = "Yol kapalı, açılması bekleniyor"
+            run.moved_at = now
+            if now - run.blocked_since > WAIT_S:
+                self.stop("Yol kapalı kaldı, hedef bırakıldı")
+                return None
+            return 0.0, 0.0
+        if level == "stop":
+            run.state, run.message = "bekliyor", "Önde engel var, bekleniyor"
+        else:
+            run.state, run.message = "gidiyor", "Hedefe gidiliyor"
+        if now - run.moved_at > STUCK_S:
+            self.stop("Robot ilerleyemiyor (önünde engel ya da güç yetmiyor)")
+            return None
+        return self._follow(run, pose, lidar_xy, dist, min(v_limit, V_MAX), w_limit)
+
+    def _observe(self, run: _Run, pose, lidar_xy, depth_xyz, now: float) -> None:
+        if now - run.extra.get("seen", 0.0) < 0.2:
+            return
+        run.extra["seen"] = now
+        r, t = rot(pose[2]).T, np.array(pose[:2])
+        hl, hw = self.dims()
+        near = lidar_xy[np.hypot(lidar_xy[:, 0], lidar_xy[:, 1]) < 4.0]
+        own = (np.abs(near[:, 0]) < hl + 0.05) & (np.abs(near[:, 1]) < hw + 0.05)
+        run.cm.observe(near[~own] @ r + t, now, LIDAR_KEEP_S)
+        if depth_xyz is not None and len(depth_xyz):
+            d = depth_xyz
+            ok = (d[:, 2] > 0.08) & (d[:, 2] < 1.2) & (d[:, 0] > hl + 0.05) & (d[:, 0] < 2.5)
+            run.cm.observe(d[ok, :2] @ r + t, now, DEPTH_KEEP_S)
+
+    def _replan(self, run: _Run, start) -> None:
+        try:
+            plan = make_plan(run.cm, start, run.goal, time.monotonic())
+            with self._lock:
+                if plan is None:
+                    run.blocked_since = run.blocked_since or time.monotonic()
+                else:
+                    run.blocked_since = None
+                    run.plan, run.idx = plan, 0
+        except Exception:
+            log.exception("Yol hesaplanamadı")
+        finally:
+            run.planning = False
+
+    def _follow(self, run: _Run, pose, lidar_xy, dist, v_max, w_max) -> tuple[float, float]:
+        plan = run.plan
+        if plan is None or not plan.path:
+            return 0.0, 0.0
+        path = np.array(plan.path)
+        tail = path[run.idx : run.idx + 60]
+        d = np.hypot(tail[:, 0] - pose[0], tail[:, 1] - pose[1])
+        run.idx = min(run.idx + int(np.argmin(d)), len(path) - 1)
+        rest = path[run.idx :]
+        seg = np.hypot(*np.diff(rest, axis=0).T) if len(rest) > 1 else np.zeros(0)
+        run.remaining = float(seg.sum())
+        far = np.flatnonzero(np.hypot(rest[:, 0] - pose[0], rest[:, 1] - pose[1]) >= LOOKAHEAD)
+        tx, ty = rest[far[0]] if far.size else rest[-1]
+        bearing = math.atan2(ty - pose[1], tx - pose[0])
+        alpha = wrap_angle(bearing - pose[2])
+        reach = max(0.15, math.hypot(tx - pose[0], ty - pose[1]))
+        turning = run.extra.get("turning", False)
+        # Yerinde dönüş: geniş açıda başlar, hizalanınca biter (sınırda gidip gelmesin).
+        if abs(alpha) > (math.radians(12) if turning else TURN_IN_PLACE):
+            run.extra["turning"] = True
+            if self._sweep_blocked(lidar_xy):
+                run.state, run.message = "bekliyor", "Dönüş alanında engel var"
+                return 0.0, 0.0
+            return 0.0, math.copysign(min(w_max, max(0.35, 1.4 * abs(alpha))), alpha)
+        run.extra["turning"] = False
+        v = v_max * max(0.35, 1.0 - abs(alpha) / 0.9)
+        v = min(v, 0.06 + 0.5 * dist)
+        w = 2.0 * v * math.sin(alpha) / reach
+        return v, max(-w_max, min(w_max, w))
+
+    def _sweep_blocked(self, lidar_xy: np.ndarray) -> bool:
+        """Yerinde dönerken gövdenin köşeleri birine ya da bir şeye çarpar mı?"""
+        hl, hw = self.dims()
+        own = (np.abs(lidar_xy[:, 0]) < hl + 0.03) & (np.abs(lidar_xy[:, 1]) < hw + 0.03)
+        r = np.hypot(lidar_xy[:, 0], lidar_xy[:, 1])
+        return bool((r[~own] < math.hypot(hl, hw) + 0.04).sum() >= 3)

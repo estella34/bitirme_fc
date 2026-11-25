@@ -73,7 +73,9 @@ def thin(pts: np.ndarray, max_range: float = MAX_RANGE) -> np.ndarray:
     pts = pts[(r > 0.15) & (r < max_range)]
     if not len(pts):
         return pts
-    _, keep = np.unique(np.floor(pts / VOXEL).astype(np.int64) @ np.array([1, 100003]), return_index=True)
+    _, keep = np.unique(
+        np.floor(pts / VOXEL).astype(np.int64) @ np.array([1, 100003]), return_index=True
+    )
     pts = pts[np.sort(keep)]
     if len(pts) > MAX_POINTS:
         pts = pts[np.linspace(0, len(pts) - 1, MAX_POINTS).astype(int)]
@@ -298,9 +300,7 @@ def search(
     return best, best_s
 
 
-def refine(
-    fieldmap: Field, pts: np.ndarray, start, prior, prior_sigma, iters: int = 12
-) -> Match:
+def refine(fieldmap: Field, pts: np.ndarray, start, prior, prior_sigma, iters: int = 12) -> Match:
     """Gauss-Newton: uyumu büyütür, `prior`'dan uzaklaşmayı `prior_sigma` ölçüsünde frenler."""
     x = np.array(start, dtype=float)
     w_prior = 1.0 / np.asarray(prior_sigma, dtype=float) ** 2
@@ -664,3 +664,113 @@ def optimize(poses, loops, iters: int = 8) -> list[tuple[float, float, float]]:
         base = tuple(x[i])
         out.append(compose(base, between(poses[keep[i]], poses[k])))
     return [(float(a), float(b), float(wrap_angle(c))) for a, b, c in out]
+
+
+class Tracker:
+    """Kayıtlı haritada konum: harita değişmez, yalnız robotun yeri izlenir.
+
+    `occ`: dolu hücreler (satır 0 en küçük y), `free`: boş hücreler, `origin`: sol alt köşe (m).
+    """
+
+    def __init__(self, occ: np.ndarray, free: np.ndarray, origin) -> None:
+        self.occ, self.free = occ, free
+        self.origin = np.asarray(origin, dtype=float)
+        self.field = Field(occ, self.origin)
+        self.state = SlamState()
+        self._odom = None
+        self._vel = (0.0, 0.0, 0.0)
+        self._t: float | None = None
+        self._bad = 0
+
+    def locate(self, pts: np.ndarray, guess=None, reach: float = 1.0) -> tuple[bool, str]:
+        """Robotun yerini bulur. `guess` verilirse çevresinde, yoksa bütün haritada arar.
+        (bulundu mu, açıklama). Birbirine benzeyen iki yer ayırt edilemiyorsa bulunmadı sayılır."""
+        pts = thin(np.asarray(pts, dtype=float))
+        near = pts[np.hypot(pts[:, 0], pts[:, 1]) < MATCH_RANGE]
+        if len(near) < 40:
+            return False, "LiDAR yeterince nokta görmüyor"
+        small = near[:: max(1, len(near) // 120)]
+        w = balance(*normals(small))
+        w = w / w.sum()
+        if guess is None:
+            cells = np.argwhere(self.free)
+            step = 5 if len(cells) < 120_000 else 8  # 0,25–0,4 m
+            cells = cells[(cells[:, 0] % step == 0) & (cells[:, 1] % step == 0)]
+            places = self.origin + (cells[:, ::-1] + 0.5) * RES
+            yaws = np.radians(np.arange(0, 360, 8))
+        else:
+            off = np.arange(-reach, reach + 1e-6, 0.2)
+            ox, oy = np.meshgrid(off, off)
+            places = np.array(guess[:2]) + np.column_stack([ox.ravel(), oy.ravel()])
+            yaws = guess[2] + np.radians(np.arange(-40, 41, 5))
+        if not len(places):
+            return False, "Haritada boş alan yok"
+        scored = []
+        for a in yaws:
+            world = small @ rot(float(a)).T
+            for i in range(0, len(places), 400):
+                part = places[i : i + 400]
+                v = self.field.nearest(world[None] + part[:, None, :]) @ w
+                k = np.argsort(v)[-3:]
+                scored += [(float(v[j]), float(part[j, 0]), float(part[j, 1]), float(a)) for j in k]
+        scored.sort(reverse=True)
+        best: list[Match] = []
+        for _, x, y, a in scored[:40]:
+            p, _ = search(
+                self.field, small, (x, y, a), 0.15, math.radians(5), RES, math.radians(2.5), w
+            )
+            m = refine(self.field, near, p, p, (0.3, 0.3, 0.2))
+            same = [b for b in best if math.hypot(*between(b.pose, m.pose)[:2]) < 0.4]
+            if not same or m.score > same[0].score:
+                best = [b for b in best if b not in same] + [m]
+        best.sort(key=lambda m: -m.score)
+        top = best[0]
+        if top.score < 0.55:
+            return False, f"Tarama haritaya uymuyor (uyum %{top.score * 100:.0f})"
+        if guess is None and len(best) > 1 and best[1].score > top.score - 0.06:
+            return False, "Haritada birbirine benzeyen yerler var; robotun yerini gösterin"
+        self.state = SlamState(pose=top.pose, score=top.score)
+        self._odom = self._t = None
+        self._vel = (0.0, 0.0, 0.0)
+        self._bad = 0
+        return True, f"Konum bulundu (uyum %{top.score * 100:.0f})"
+
+    def feed(self, pts: np.ndarray, odom, t: float) -> SlamState:
+        st = self.state
+        pts = thin(np.asarray(pts, dtype=float), MATCH_RANGE)
+        st.scans += 1
+        dt = 0.1 if self._t is None else min(max(t - self._t, 1e-3), 1.0)
+        has_odom = odom is not None and self._odom is not None
+        delta = between(self._odom, odom) if has_odom else tuple(v * dt for v in self._vel)
+        guess = compose(st.pose, delta)
+        self._odom, self._t = odom, t
+        if len(pts) < 30:
+            self._bad += 1
+            st.lost = self._bad >= LOST_LIMIT
+            return st
+        moved, turned = math.hypot(delta[0], delta[1]), abs(delta[2])
+        if has_odom:
+            win = (0.05 + 0.3 * moved, math.radians(2) + 0.3 * turned)
+            sigma = (0.03 + 0.1 * moved, 0.03 + 0.1 * moved, math.radians(1) + 0.3 * turned)
+        else:
+            win = (min(0.10 + 0.6 * dt, 0.35), min(math.radians(3) + 1.2 * dt, math.radians(20)))
+            sigma = (0.4, 0.4, math.radians(10))
+        coarse = pts if len(pts) <= 200 else pts[:: len(pts) // 200 + 1]
+        w = balance(*normals(coarse))
+        start, _ = search(self.field, coarse, guess, *win, RES, math.radians(1.5), w, 0.05)
+        m = refine(self.field, pts, start, guess, sigma)
+        st.degenerate, st.weak_dir = m.ratio < DEGENERATE, m.weak_dir
+        if m.score < LOST_SCORE:
+            self._bad += 1
+            st.lost = self._bad >= LOST_LIMIT
+            st.score = m.score
+            st.pose = guess if has_odom else st.pose
+            self._vel = (0.0, 0.0, 0.0)
+            return st
+        self._bad = 0
+        st.lost = False
+        move = between(st.pose, m.pose)
+        self._vel = tuple(0.5 * a + 0.5 * (b / dt) for a, b in zip(self._vel, move, strict=True))
+        st.distance += math.hypot(move[0], move[1])
+        st.pose, st.score = m.pose, m.score
+        return st

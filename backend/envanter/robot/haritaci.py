@@ -24,7 +24,7 @@ from pathlib import Path
 
 import numpy as np
 
-from .slam import RES, ScanSlam, SlamState, rot
+from .slam import RES, ScanSlam, SlamState, Tracker, rot
 
 log = logging.getLogger("depogoz.harita")
 
@@ -33,6 +33,7 @@ IMAGE_PERIOD_S = 0.8
 RETURN_PERIOD_S = 2.0
 FAST_V, FAST_W = 0.35, 0.9  # bundan hızlısı haritayı bulandırır
 NO_SCAN_S = 1.0
+MIN_PERIOD_S = 0.07  # tarama işleme aralığı: robot denetim döngüsü işlemcisiz kalmasın
 ID_RE = re.compile(r"^[0-9]{8}-[0-9]{6}(-[0-9]+)?$")
 
 
@@ -66,6 +67,24 @@ class _Session:
     progress: float = 0.0
 
 
+@dataclass
+class _Track:
+    """Kayıtlı haritada konum izleme."""
+
+    map_id: str
+    info: dict
+    tracker: Tracker
+    located: bool = False
+    message: str = "Konum aranıyor"
+    guess: tuple[float, float, float] | None = None
+    tries: int = 0
+    scan: list[float] = field(default_factory=list)
+    odom_kind: str = "yok"
+    last_scan: float = 0.0
+    stamp: float = 0.0  # son konum anı (monotonic)
+    stop: bool = False
+
+
 class Haritaci:
     def __init__(self, root: Path) -> None:
         self.root = root
@@ -75,7 +94,9 @@ class Haritaci:
         self._inbox: tuple | None = None
         self._last_stamp: float | None = None
         self._s: _Session | None = None
-        self._state = "bos"  # bos | calisiyor | bitiriliyor
+        self._state = "bos"  # bos | calisiyor | bitiriliyor | izliyor
+        self._track: _Track | None = None
+        self._track_thread: threading.Thread | None = None
         self._command: str | None = None
         self._error: str | None = None
         self._last_saved: str | None = None
@@ -84,11 +105,13 @@ class Haritaci:
 
     @property
     def active(self) -> bool:
-        return self._state == "calisiyor"
+        return self._state in ("calisiyor", "izliyor")
 
     def offer(self, stamp: float, pts: np.ndarray, odom, kind: str, v: float, w: float) -> None:
         """Yeni LiDAR turu (robot ekseninde). Beklemez; önceki işlenmediyse üzerine yazılır."""
-        if self._state != "calisiyor" or stamp == self._last_stamp:
+        if not self.active or stamp == self._last_stamp:
+            return
+        if self._last_stamp is not None and 0 <= stamp - self._last_stamp < MIN_PERIOD_S:
             return
         self._last_stamp = stamp
         with self._lock:
@@ -100,6 +123,7 @@ class Haritaci:
     def start(self, source: str, name: str = "") -> None:
         if source not in SOURCES:
             raise HaritaError("Bilinmeyen kaynak")
+        self.untrack()
         with self._lock:
             if self._state != "bos":
                 raise HaritaError("Haritalama zaten sürüyor")
@@ -134,6 +158,7 @@ class Haritaci:
         self._wake.set()
 
     def close(self) -> None:
+        self.untrack()
         if self._thread is not None and self._thread.is_alive():
             with self._lock:
                 self._command = "iptal"
@@ -146,6 +171,7 @@ class Haritaci:
     def _run(self) -> None:
         s = self._s
         assert s is not None
+        command = None
         next_image = next_return = 0.0
         try:
             while True:
@@ -183,10 +209,17 @@ class Haritaci:
             log.exception("Haritalama durdu")
             self._error = f"Haritalama durdu: {e}"
         finally:
+            saved = self._last_saved if command == "kaydet" and not self._error else None
+            pose = s.slam.state.pose
             with self._lock:
                 self._state = "bos"
                 self._s = None
                 self._inbox = None
+            if saved:  # kaydedilen haritada, kaldığı yerden konum izlemeye geçer
+                try:
+                    self.track(saved, pose)
+                except (HaritaError, KeyError, OSError):
+                    log.exception("Kaydedilen haritada konum izlenemedi")
 
     def _note(self, s: _Session, st: SlamState, pts: np.ndarray) -> None:
         x, y, yaw = st.pose
@@ -205,6 +238,116 @@ class Haritaci:
         s.frame = {"w": img.shape[1], "h": img.shape[0], "x": origin[0], "y": origin[1], "res": RES}
         s.version += 1
 
+    # --- kayıtlı haritada konum --------------------------------------------------------------------
+
+    def track(self, map_id: str, guess=None) -> None:
+        """Haritada konum izlemeyi başlatır. `guess` (x, y, yaw): robotun yaklaşık yeri; yoksa
+        bütün haritada aranır."""
+        info = self.info(map_id)
+        with self._lock:
+            if self._state in ("calisiyor", "bitiriliyor"):
+                raise HaritaError("Haritalama sürüyor")
+        self.untrack()
+        img, frame = self._image(map_id), info["frame"]
+        tr = _Track(map_id, info, Tracker(img == 0, img == 254, (frame["x"], frame["y"])))
+        tr.guess = None if guess is None else (float(guess[0]), float(guess[1]), float(guess[2]))
+        tr.last_scan = time.monotonic()
+        with self._lock:
+            self._track = tr
+            self._inbox = None
+            self._state = "izliyor"
+        self._track_thread = threading.Thread(
+            target=self._run_track, args=(tr,), name="konum-izle", daemon=True
+        )
+        self._track_thread.start()
+
+    def untrack(self) -> None:
+        with self._lock:
+            tr = self._track
+            if tr is None:
+                return
+            tr.stop = True
+            self._track = None
+            if self._state == "izliyor":
+                self._state = "bos"
+        self._wake.set()
+        t = self._track_thread
+        if t is not None and t is not threading.current_thread():
+            t.join(timeout=3)
+
+    def _image(self, map_id: str) -> np.ndarray:
+        """Harita ızgarası; satır 0 en küçük y (dosyada üst satır en büyük y)."""
+        raw = (self._dir(map_id) / "harita.pgm").read_bytes()
+        head = raw.split(b"\n", 3)
+        w, h = (int(v) for v in head[1].split())
+        return np.frombuffer(head[3], dtype=np.uint8).reshape(h, w)[::-1]
+
+    def _run_track(self, tr: _Track) -> None:
+        while not tr.stop:
+            self._wake.wait(0.25)
+            self._wake.clear()
+            with self._lock:
+                item, self._inbox = self._inbox, None
+            if item is None or tr.stop:
+                continue
+            stamp, pts, odom, kind, _v, _w = item
+            use = odom if kind in ("enkoder", "sim") else None
+            now = time.monotonic()
+            tr.odom_kind, tr.last_scan = kind, now
+            try:
+                if not tr.located:
+                    ok, text = tr.tracker.locate(pts, tr.guess)
+                    tr.tries += 1
+                    tr.message = text
+                    if not ok and tr.guess is not None and tr.tries >= 3:
+                        tr.guess = None  # gösterilen yerde değil: bütün haritada ara
+                    tr.located = ok
+                    if not ok:
+                        time.sleep(0.5)
+                        continue
+                st = tr.tracker.feed(pts, use, stamp)
+            except Exception as e:
+                log.exception("Konum izleme durdu")
+                tr.located, tr.message = False, f"Konum izleme hatası: {e}"
+                time.sleep(1.0)
+                continue
+            tr.stamp = now
+            if st.lost:
+                tr.message = "Konum kayboldu"
+            x, y, yaw = st.pose
+            near = pts[:: max(1, len(pts) // 160)]
+            tr.scan = np.round(near @ rot(yaw).T + np.array([x, y]), 2).reshape(-1).tolist()
+
+    def snapshot(self) -> dict | None:
+        """Gezinme için: harita ve robotun yeri. Konum bulunmadıysa None."""
+        tr = self._track
+        if tr is None or not tr.located:
+            return None
+        st = tr.tracker.state
+        return {
+            "map_id": tr.map_id,
+            "occ": tr.tracker.occ,
+            "free": tr.tracker.free,
+            "origin": tr.tracker.origin,
+            "pose": st.pose,
+            "lost": st.lost,
+            "age": time.monotonic() - tr.stamp,
+        }
+
+    def _track_status(self, tr: _Track) -> dict:
+        st = tr.tracker.state
+        return {
+            "map": {k: tr.info[k] for k in ("id", "name", "frame")},
+            "located": tr.located,
+            "message": tr.message,
+            "pose": [round(v, 4) for v in st.pose] if tr.located else None,
+            "score": round(st.score, 3),
+            "lost": st.lost,
+            "odom": tr.odom_kind,
+            "scan": tr.scan if tr.located else [],
+            "no_scan": time.monotonic() - tr.last_scan > NO_SCAN_S,
+        }
+
     # --- durum -----------------------------------------------------------------------------------
 
     def status(self, trail_from: int = 0) -> dict:
@@ -215,6 +358,10 @@ class Haritaci:
             "error": self._error,
             "last_saved": self._last_saved,
         }
+        tr = self._track
+        if tr is not None and state == "izliyor":
+            out.update(self._track_status(tr))
+            return out
         if s is None:
             return out
         st = s.slam.state
@@ -369,4 +516,7 @@ class Haritaci:
         return buf.getvalue()
 
     def delete(self, map_id: str) -> None:
-        shutil.rmtree(self._dir(map_id))
+        d = self._dir(map_id)
+        if self._track is not None and self._track.map_id == map_id:
+            self.untrack()
+        shutil.rmtree(d)

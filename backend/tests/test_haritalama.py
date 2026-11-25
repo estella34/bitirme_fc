@@ -126,11 +126,11 @@ def feed_session(h, p, rng, pause=0.004):
         time.sleep(pause)
 
 
-def wait_idle(h, timeout=30):
+def wait_idle(h, timeout=30, state="bos"):
     t0 = time.monotonic()
-    while h.status()["state"] != "bos" and time.monotonic() - t0 < timeout:
+    while h.status()["state"] != state and time.monotonic() - t0 < timeout:
         time.sleep(0.05)
-    assert h.status()["state"] == "bos"
+    assert h.status()["state"] == state
 
 
 def test_session_saves_ros_map_and_can_be_listed_and_deleted(tmp_path):
@@ -147,7 +147,7 @@ def test_session_saves_ros_map_and_can_be_listed_and_deleted(tmp_path):
     assert h.status(len(st["trail"]))["trail_from"] >= len(st["trail"]) - 1
     assert h.live_png()[:4] == b"\x89PNG"
     h.finish("Okul koridoru")
-    wait_idle(h)
+    wait_idle(h, state="izliyor")  # kaydedince o haritada konum izlemeye geçer
     (m,) = h.maps()
     assert m["name"] == "Okul koridoru" and h.status()["last_saved"] == m["id"]
     d = tmp_path / "haritalar" / m["id"]
@@ -157,8 +157,8 @@ def test_session_saves_ros_map_and_can_be_listed_and_deleted(tmp_path):
     assert h.archive(m["id"])[:2] == b"PK" and h.info(m["id"])["trail"]
     with pytest.raises(KeyError):
         h.delete("../" + m["id"])
-    h.delete(m["id"])
-    assert h.maps() == []
+    h.delete(m["id"])  # izlenen harita silinince izleme de durur
+    assert h.maps() == [] and h.status()["state"] == "bos"
 
 
 def test_cancel_discards_the_session(tmp_path):
@@ -210,3 +210,231 @@ def test_api_requires_operator_and_lidar(client, make_user, sim_robot, tmp_path)
     wait_idle(sim_robot.haritaci)
     sim_robot.lidar.stop()
     assert client.post("/api/mapping/start", json={"source": "lidar"}).status_code == 409
+
+
+# --- kayıtlı haritada konum ve hedefe gidiş -----------------------------------------------------
+
+
+def room_map():
+    """ROOM'un tam haritası: (dolu, boş, sol alt köşe)."""
+    s = ScanSlam("lidar")
+    rng = np.random.default_rng(5)
+    for p in [(1.2, 1.1, 0.3), (7.8, 1.2, 2.2), (6.4, 4.9, -2.0), (1.5, 4.8, -0.6), (4.3, 4.6, 0)]:
+        pts = scan(ROOM, p, rng, 1081)
+        s.grid.integrate(p, pts)
+        s.grid.integrate(p, pts)
+    img, origin = s.grid.image()
+    img = img[::-1]
+    return img == 0, img == 254, origin
+
+
+@pytest.fixture(scope="module")
+def room():
+    return room_map()
+
+
+def test_robot_is_found_in_saved_map_without_a_hint(room):
+    from envanter.robot.slam import Tracker
+
+    rng = np.random.default_rng(8)
+    for truth in [(2.0, 4.6, 1.0), (6.9, 1.3, -2.4), (1.4, 1.3, 2.9)]:
+        t = Tracker(*room)
+        ok, text = t.locate(scan(ROOM, truth, rng))
+        assert ok, text
+        e = between(truth, t.state.pose)
+        assert math.hypot(e[0], e[1]) < 0.08 and abs(e[2]) < math.radians(2)
+
+
+def test_wrong_hint_and_foreign_place_are_rejected(room):
+    from envanter.robot.slam import Tracker
+
+    rng = np.random.default_rng(8)
+    t = Tracker(*room)
+    other = np.array(box(0, 0, 3.1, 2.2), dtype=float)
+    ok, _ = t.locate(scan(other, (1.0, 1.0, 0.4), rng))
+    assert not ok
+    ok, _ = Tracker(*room).locate(scan(ROOM, (2.0, 4.6, 1.0), rng)[:20])
+    assert not ok
+
+
+def test_ambiguous_place_asks_for_a_hint():
+    """İki yarısı birebir aynı oda: robotun hangisinde olduğu taramadan anlaşılamaz."""
+    from envanter.robot.slam import Tracker
+
+    twin = np.array(box(0, 0, 8, 4), dtype=float)  # 180° simetrik
+    s = ScanSlam("lidar")
+    rng = np.random.default_rng(5)
+    for p in [(1.5, 1.2, 0.3), (6.5, 2.8, 3.3), (4.0, 2.0, 1.5)]:
+        pts = scan(twin, p, rng, 721)
+        s.grid.integrate(p, pts)
+        s.grid.integrate(p, pts)
+    img, origin = s.grid.image()
+    t = Tracker(img[::-1] == 0, img[::-1] == 254, origin)
+    pts = scan(twin, (2.0, 1.3, 0.5), rng)
+    ok, text = t.locate(pts)
+    assert not ok and "yerini gösterin" in text
+    ok, _ = t.locate(pts, (2.2, 1.2, 0.4))
+    assert ok and math.hypot(t.state.pose[0] - 2.0, t.state.pose[1] - 1.3) < 0.1
+
+
+def test_tracker_follows_robot_past_new_obstacle(room):
+    from envanter.robot.slam import Tracker
+
+    rng = np.random.default_rng(9)
+    t = Tracker(*room)
+    p = path([(1.2, 1.1), (7.4, 1.1), (6.3, 4.8)])
+    world = np.vstack([ROOM, np.array(box(4.0, 0.2, 4.5, 0.5), dtype=float)])  # haritada yok
+    assert t.locate(scan(world, p[0], rng))[0]
+    worst = 0.0
+    for k, pose in enumerate(p):
+        st = t.feed(scan(world, pose, rng), None, k * 0.1)
+        worst = max(worst, math.hypot(*between(pose, st.pose)[:2]))
+    assert worst < 0.12 and not t.state.lost
+
+
+class FakeMap:
+    """Gezgin için hazır konum kaynağı."""
+
+    def __init__(self, room, pose=(1.2, 1.1, 0.0)):
+        self.occ, self.free, self.origin = room
+        self.pose, self.lost, self.age, self.map_id = pose, False, 0.0, "m"
+
+    def snapshot(self):
+        keys = ("occ", "free", "origin", "pose", "lost", "age", "map_id")
+        return {k: getattr(self, k) for k in keys}
+
+
+def drive_to(g, fm, goal, world=ROOM, limit=900, depth=True, dt=0.05, level="clear"):
+    """Gezgini kapalı çevrim yürütür (hızlandırılmış saatle). (son durum, en küçük açıklık)."""
+    import envanter.robot.gezgin as mod
+
+    clock = [1000.0]
+    mod.time = type("T", (), {"monotonic": staticmethod(lambda: clock[0])})
+    rng = np.random.default_rng(4)
+    gap = 9.0
+    try:
+        g.start(goal, "test")
+        for _ in range(limit):
+            clock[0] += dt
+            pts = scan(world, fm.pose, rng, 181)
+            cmd = g.tick(pts, np.zeros((0, 3)) if depth else None, True, 0.3, 0.8, level)
+            if cmd is None:
+                break
+            while g._run is not None and g._run.planning:
+                time.sleep(0.001)
+            fm.pose = compose(fm.pose, (cmd[0] * dt, 0.0, cmd[1] * dt))
+            gap = min(gap, float(np.hypot(pts[:, 0], pts[:, 1]).min()))
+        return g.status(), gap
+    finally:
+        mod.time = time
+
+
+def test_goto_drives_around_the_shelf_and_arrives(room):
+    from envanter.robot.gezgin import Gezgin
+
+    fm = FakeMap(room)
+    g = Gezgin(fm, lambda: (0.30, 0.26))
+    st, gap = drive_to(g, fm, (4.4, 4.6))  # aradaki dolabın öte yanı
+    assert st["state"] == "vardi", st
+    assert math.hypot(fm.pose[0] - 4.4, fm.pose[1] - 4.6) < 0.15
+    assert gap > 0.24  # dolaba ve duvara sürtmedi
+    assert not g.active
+
+
+def test_goto_refuses_walls_unknown_places_and_lost_pose(room):
+    from envanter.robot.gezgin import Gezgin, GezginError
+
+    fm = FakeMap(room)
+    g = Gezgin(fm, lambda: (0.30, 0.26))
+    for goal in [(4.3, 2.8), (0.05, 0.05), (30.0, 30.0), (-1.0, 3.0)]:
+        with pytest.raises(GezginError):
+            g.start(goal, "test")
+    fm.lost = True
+    with pytest.raises(GezginError):
+        g.start((7.0, 1.1), "test")
+    assert not g.active
+
+
+def test_goto_detours_around_a_standing_obstacle(room):
+    from envanter.robot.gezgin import Gezgin
+
+    fm = FakeMap(room)
+    g = Gezgin(fm, lambda: (0.30, 0.26))
+    world = np.vstack([ROOM, np.array(box(4.0, 0.9, 4.4, 1.3), dtype=float)])  # yolun üstünde kutu
+    st, gap = drive_to(g, fm, (7.6, 1.1), world=world, limit=1600)
+    assert st["state"] == "vardi", st
+    assert gap > 0.22
+
+
+def test_goto_waits_then_gives_up_when_the_way_is_closed(room):
+    from envanter.robot.gezgin import Gezgin
+
+    fm = FakeMap(room)
+    g = Gezgin(fm, lambda: (0.30, 0.26))
+    wall = np.array([(2.6, 0, 2.6, 6), (2.7, 0, 2.7, 6)], dtype=float)  # oda boydan boya kapandı
+    st, _ = drive_to(g, fm, (7.6, 1.1), world=np.vstack([ROOM, wall]), limit=1600)
+    assert st["state"] == "durdu" and fm.pose[0] < 2.5
+    assert "kapalı" in st["message"] or "ilerleyemiyor" in st["message"]
+
+
+def test_goto_stops_without_depth_camera_or_lidar(room):
+    from envanter.robot.gezgin import Gezgin
+
+    fm = FakeMap(room)
+    g = Gezgin(fm, lambda: (0.30, 0.26))
+    st, _ = drive_to(g, fm, (7.6, 1.1), depth=False)
+    assert st["state"] == "durdu" and "RealSense" in st["message"]
+    g.start((7.6, 1.1), "test")
+    assert g.tick(None, np.zeros((0, 3)), True, 0.3, 0.8, "clear") is None
+    assert "LiDAR" in g.status()["message"]
+
+
+def test_goto_holds_still_while_pose_is_lost(room):
+    from envanter.robot.gezgin import Gezgin
+
+    fm = FakeMap(room)
+    g = Gezgin(fm, lambda: (0.30, 0.26))
+    g.start((7.6, 1.1), "test")
+    fm.lost = True
+    pts = scan(ROOM, fm.pose, np.random.default_rng(0), 181)
+    assert g.tick(pts, np.zeros((0, 3)), True, 0.3, 0.8, "clear") == (0.0, 0.0)
+    assert g.status()["state"] == "bekliyor"
+    g.stop("test")
+
+
+def test_manual_driving_and_estop_cancel_goto(sim_robot, room):
+    from envanter.robot.gezgin import Gezgin
+
+    rt = sim_robot
+    rt.gezgin = Gezgin(FakeMap(room), lambda: (0.30, 0.26))
+    rt.gezgin.start((7.6, 1.1), "test")
+    rt.step(0.05)
+    rt.step(0.05)
+    assert rt.mode == "auto" and rt.gezgin.active
+    rt.gear = 1
+    rt.teleop("t", "operator", 0.5, 0.0, True)
+    rt.step(0.05)
+    assert not rt.gezgin.active and "devraldı" in rt.gezgin.status()["message"]
+    rt.teleop("t", "operator", 0.0, 0.0, False)
+    for _ in range(30):
+        rt.step(0.05)
+    rt.gezgin.start((7.6, 1.1), "test")
+    rt.emergency_stop("test")
+    rt.step(0.05)
+    assert not rt.gezgin.active and rt.v == 0.0
+
+
+def test_goto_api_needs_operator_map_and_clear_state(client, make_user, sim_robot, tmp_path):
+    sim_robot.haritaci = Haritaci(tmp_path / "haritalar")
+    viewer = make_user("viewer")
+    for url, body in [("goto", {"x": 1, "y": 1}), ("plan", {"x": 1, "y": 1}), ("stop", {})]:
+        assert viewer.post(f"/api/mapping/{url}", json=body).status_code == 403
+    assert client.post("/api/mapping/goto", json={"x": 1, "y": 1}).status_code == 409  # harita yok
+    assert client.post("/api/mapping/goto", json={"x": 9e9, "y": 1}).status_code == 422
+    r = client.post("/api/mapping/track", json={"map_id": "20260101-000000"})
+    assert r.status_code == 404
+    sim_robot.emergency_stop("test")
+    r = client.post("/api/mapping/goto", json={"x": 1, "y": 1})
+    assert r.status_code == 409 and "Acil" in r.json()["detail"]
+    sim_robot.reset_estop("test")
+    assert client.get("/api/mapping/status").json()["nav"]["state"] in ("bos", "durdu")

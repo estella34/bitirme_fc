@@ -8,8 +8,10 @@ from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from fastapi.concurrency import run_in_threadpool
 from pydantic import BaseModel, Field
 
+from ..robot.gezgin import GezginError
 from ..robot.haritaci import Haritaci, HaritaError
 from ..services.audit import audit
+from ..services.settings_store import store
 from .deps import Principal, client_ip, require_operator
 from .robot import runtime
 
@@ -18,6 +20,13 @@ router = APIRouter(prefix="/mapping", tags=["haritalama"])
 
 def haritaci() -> Haritaci:
     return runtime().haritaci
+
+
+def _found(fn, *args):
+    try:
+        return fn(*args)
+    except KeyError:
+        raise HTTPException(404, "Harita bulunamadı") from None
 
 
 class StartIn(BaseModel):
@@ -29,9 +38,23 @@ class NameIn(BaseModel):
     name: str = Field("", max_length=48)
 
 
+class TrackIn(BaseModel):
+    map_id: str
+    # Robotun yaklaşık yeri (x, y, yön rad). Verilmezse bütün haritada aranır.
+    pose: tuple[float, float, float] | None = None
+
+
+class PointIn(BaseModel):
+    x: float = Field(ge=-500, le=500)
+    y: float = Field(ge=-500, le=500)
+
+
 @router.get("/status")
 def status(trail_from: int = 0) -> dict:
-    return haritaci().status(trail_from)
+    rt = runtime()
+    out = rt.haritaci.status(trail_from)
+    out["nav"] = rt.gezgin.status()
+    return out
 
 
 @router.get("/live.png")
@@ -77,16 +100,76 @@ def cancel(request: Request, who: Principal = Depends(require_operator)) -> dict
     return h.status()
 
 
+@router.post("/track")
+def track(body: TrackIn, request: Request, who: Principal = Depends(require_operator)) -> dict:
+    rt = runtime()
+    if rt.gezgin.active:
+        raise HTTPException(409, "Robot bir hedefe gidiyor")
+    if rt.lidar_xy() is None:
+        raise HTTPException(409, "LiDAR verisi yok")
+    try:
+        _found(rt.haritaci.track, body.map_id, body.pose)
+    except HaritaError as e:
+        raise HTTPException(409, str(e)) from None
+    audit(who.username, "map.tracked", body.map_id, ip=client_ip(request))
+    return rt.haritaci.status()
+
+
+@router.post("/untrack")
+def untrack(who: Principal = Depends(require_operator)) -> dict:
+    rt = runtime()
+    rt.gezgin.stop("Harita kapatıldı")
+    rt.haritaci.untrack()
+    return rt.haritaci.status()
+
+
+@router.post("/plan")
+async def plan(body: PointIn, who: Principal = Depends(require_operator)) -> dict:
+    """Yolu hesaplar, robotu yürütmez."""
+    try:
+        p = await run_in_threadpool(runtime().gezgin.preview, (body.x, body.y))
+    except GezginError as e:
+        raise HTTPException(409, str(e)) from None
+    return {"length_m": round(p.length, 2), "path": [[round(x, 2), round(y, 2)] for x, y in p.path]}
+
+
+@router.post("/goto", status_code=201)
+async def goto(body: PointIn, request: Request, who: Principal = Depends(require_operator)) -> dict:
+    rt = runtime()
+    if rt.estop:
+        raise HTTPException(409, "Acil duruş etkin")
+    if rt.missions.current() is not None:
+        raise HTTPException(409, "Önce süren görevi durdurun")
+    if not rt.drive_ready():
+        raise HTTPException(409, "Sürüş kartı bağlı değil")
+    if store.depth.enabled and rt.depth_xyz() is None:
+        raise HTTPException(409, "Derinlik kamerası (RealSense) verisi yok; otonom gidilmez")
+    if not store.safety.enabled:
+        raise HTTPException(409, "Engel koruması kapalıyken otonom gidilmez")
+    try:
+        p = await run_in_threadpool(rt.gezgin.start, (body.x, body.y), who.username)
+    except GezginError as e:
+        raise HTTPException(409, str(e)) from None
+    audit(
+        who.username,
+        "robot.goto",
+        detail={"x": round(body.x, 2), "y": round(body.y, 2), "length_m": round(p.length, 2)},
+        ip=client_ip(request),
+    )
+    return rt.gezgin.status()
+
+
+@router.post("/stop")
+def stop(request: Request, who: Principal = Depends(require_operator)) -> dict:
+    rt = runtime()
+    rt.gezgin.stop(f"Operatör durdurdu ({who.username})")
+    audit(who.username, "robot.goto_stopped", ip=client_ip(request))
+    return rt.gezgin.status()
+
+
 @router.get("/maps")
 def maps() -> list[dict]:
     return haritaci().maps()
-
-
-def _found(fn, *args):
-    try:
-        return fn(*args)
-    except KeyError:
-        raise HTTPException(404, "Harita bulunamadı") from None
 
 
 @router.get("/maps/{map_id}")
