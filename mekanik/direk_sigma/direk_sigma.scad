@@ -67,6 +67,8 @@ function nd(P) = P[2] + 0.4;                       // boynun kanala girdiği der
 HW  = P40[0]/2;       // kalın profilin yarı genişliği
 X40 = 40 + HW;        // kalın profillerin merkezi (±); iç yüzleri ±40'ta (20'ler ve aralar)
 XO  = 40 + P40[0];    // kalın profillerin dış yüzü (±)
+BR_T = min(5, HW - 13 - 0.5);   // 20 çiftinin sağ köprüsü: kalın profilin sağ yüzündeki
+                                 // bağlantı plakasının altından 0,5 mm boşlukla geçer
 X20 = 25;      // 20 çiftinin merkezi (±)
 
 // Profil (yalnız görünüm ve çakışma kontrolü için)
@@ -142,11 +144,11 @@ module ayak20() {
                 translate([-35, 10, -CAP_T]) cube([20, 3, CAP_T + 20]);
                 translate([-28, -33, -CAP_T]) cube([6, 23, CAP_T + 12]);    // ip kolu
             }
-            translate([-35, 13, -CAP_T]) cube([70, 5, CAP_T + 20]);          // sağ köprü
+            translate([-35, 13, -CAP_T]) cube([70, BR_T, CAP_T + 20]);       // sağ köprü
             for (s = [-1, 1]) translate([s*X20, 0, 0]) cylinder(d=PIN20, h=10, $fn=40);
         }
         for (s = [-1, 1]) {
-            vida_sag(s*X20, 10, 18);
+            vida_sag(s*X20, 10, 13 + BR_T);
             translate([s*X20, ROPE_Y, -CAP_T - 1]) cylinder(d=2.5, h=30);  // ip deliği
             translate([s*X20, ROPE_Y, -CAP_T - 1]) cylinder(d=5.5, h=5);   // düğüm yuvası
         }
@@ -164,14 +166,14 @@ module yaka20() {
                 translate([-35, 10, -20]) cube([20, 3, 20 + CAP_T]);
                 translate([-35, -12, 0]) cube([20, 2, CAP_T]);
             }
-            translate([-35, 13, -20]) cube([70, 5, 20 + CAP_T]);   // sağ köprü
+            translate([-35, 13, -20]) cube([70, BR_T, 20 + CAP_T]);   // sağ köprü
             translate([-35, -37, 0]) cube([70, 25, CAP_T]);        // sol plaka
             translate([-23.5, -37, -27]) cube([47, 3.5, 27]);
             translate([-23.5, -26.5, -27]) cube([47, 14.5, 27]);
             for (s = [-1, 1]) translate([s*X20, 0, -10]) cylinder(d=PIN20, h=10, $fn=40);
         }
         for (s = [-1, 1]) {
-            vida_sag(s*X20, -10, 18);
+            vida_sag(s*X20, -10, 13 + BR_T);
             translate([s < 0 ? -24 : 1.5, -33.5, -28]) cube([22.5, 7, 26]);
             translate([s*PB_X, -40, -15]) rotate([-90, 0, 0]) cylinder(d=M3, h=25);
         }
