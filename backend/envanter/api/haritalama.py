@@ -30,7 +30,7 @@ def _found(fn, *args):
 
 
 class StartIn(BaseModel):
-    source: Literal["lidar", "birlikte", "enkoder"] = "birlikte"
+    source: Literal["lidar", "birlikte"] = "birlikte"
     name: str = Field("", max_length=48)
 
 

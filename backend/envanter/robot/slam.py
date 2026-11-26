@@ -5,8 +5,8 @@ haritaya oturtulmasından bulunur. Yalnız numpy kullanır (Jetson'da ek paket g
 
 Kaynak (`source`):
   lidar     Yalnız LiDAR. Tahmin sabit hızdan, düzeltme tarama eşleştirmeden. Enkoder gerekmez.
-  enkoder   Yalnız odometri; tarama yalnız haritaya işlenir. Karşılaştırma için.
-  birlikte  Tahmin odometriden, düzeltme LiDAR'dan. Düz koridorda en sağlamı.
+  birlikte  Tahmin odometriden, düzeltme LiDAR'dan. Düz koridorda en sağlamı. Odometri
+            gelmiyorsa (enkoder takılı değil) yalnız LiDAR gibi çalışır.
 
 Adımlar (her tur):
   1. Tahmin: odometri farkı ya da sabit hız.
@@ -405,24 +405,20 @@ class ScanSlam:
             delta = tuple(v * dt for v in self._vel)
         guess = compose(st.pose, delta)
 
-        if self.source == "enkoder":
-            pose, score = guess, 1.0
-            st.degenerate = False
-        else:
-            near = pts[np.hypot(pts[:, 0], pts[:, 1]) < MATCH_RANGE]
-            m = self._match(near, guess, delta, has_odom, dt)
-            st.degenerate, st.weak_dir = m.ratio < DEGENERATE, m.weak_dir
-            pose, score = m.pose, m.score
-            if score < LOST_SCORE or len(near) < 30:
-                self._bad += 1
-                st.lost = self._bad >= LOST_LIMIT
-                st.score = score
-                st.pose = guess if has_odom else st.pose
-                self._vel = (0.0, 0.0, 0.0)
-                self._odom, self._t = odom, t
-                return st
-            self._bad = 0
-            st.lost = False
+        near = pts[np.hypot(pts[:, 0], pts[:, 1]) < MATCH_RANGE]
+        m = self._match(near, guess, delta, has_odom, dt)
+        st.degenerate, st.weak_dir = m.ratio < DEGENERATE, m.weak_dir
+        pose, score = m.pose, m.score
+        if score < LOST_SCORE or len(near) < 30:
+            self._bad += 1
+            st.lost = self._bad >= LOST_LIMIT
+            st.score = score
+            st.pose = guess if has_odom else st.pose
+            self._vel = (0.0, 0.0, 0.0)
+            self._odom, self._t = odom, t
+            return st
+        self._bad = 0
+        st.lost = False
 
         move = between(st.pose, pose)
         self._vel = tuple(0.5 * a + 0.5 * (b / dt) for a, b in zip(self._vel, move, strict=True))
@@ -587,7 +583,7 @@ class ScanSlam:
             if c is not None:
                 loops.append((a, b, c[0]))
         st.loops = len(loops)
-        if loops and self.source != "enkoder":
+        if loops:
             before = [f.pose for f in self.frames]
             poses = optimize(before, loops)
             # Ötekilerle çelişen döngü (benzer koridor) yanlıştır: at ve yeniden çöz.

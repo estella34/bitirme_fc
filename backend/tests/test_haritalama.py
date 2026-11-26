@@ -81,12 +81,6 @@ def test_scan_matching_tracks_pose_even_without_encoder(source):
     assert origin[0] < 0 and origin[1] < 0
 
 
-def test_encoder_only_source_does_not_correct():
-    s, truth, od = run("enkoder")
-    assert between(od, s.state.pose)[:2] == pytest.approx((0, 0), abs=1e-6)
-    assert math.hypot(*between(truth, s.state.pose)[:2]) > 0.5
-
-
 def test_return_error_is_measured_at_start_only():
     s, _, _ = run("lidar", odom=False)
     assert s.return_error() is not None

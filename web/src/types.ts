@@ -508,7 +508,7 @@ export interface LogLine {
 }
 
 /** Dışa / içe aktarılan veri biçimi (sunucu: services/veri_bicimleri.py). */
-export type MappingSource = "lidar" | "birlikte" | "enkoder";
+export type MappingSource = "lidar" | "birlikte";
 /** Harita görüntüsünün boyu (hücre), sol alt köşesi (m) ve hücre boyu (m). */
 export interface MapFrame {
   w: number;

@@ -270,7 +270,7 @@ export function HaritalamaPage() {
                 )}
               </div>
               <p className="muted harita-kaynak">
-                {KAYNAK[durum?.source ?? "birlikte"].ad} · odometri: {durum?.odom === "enkoder" ? "enkoder" : durum?.odom === "sim" ? "simülasyon" : "yok"}
+                {KAYNAK[durum?.source as MappingSource]?.ad ?? KAYNAK.birlikte.ad} · odometri: {durum?.odom === "enkoder" ? "enkoder" : durum?.odom === "sim" ? "simülasyon" : "yok"}
               </p>
               {operator && (
                 <>
@@ -332,7 +332,7 @@ export function HaritalamaPage() {
                       <span>
                         <b>{m.name}</b>
                         <small>
-                          {KAYNAK[m.source].ad} · {fmtNum(m.distance_m, 0)} m yol · {fmtNum(m.frame.w * m.frame.res, 0)} × {fmtNum(m.frame.h * m.frame.res, 0)} m
+                          {KAYNAK[m.source]?.ad ?? "Yalnız enkoder (eski)"} · {fmtNum(m.distance_m, 0)} m yol · {fmtNum(m.frame.w * m.frame.res, 0)} × {fmtNum(m.frame.h * m.frame.res, 0)} m
                         </small>
                         <small>{m.return_error ? `Başa dönüş: ${fmtNum(m.return_error[0] * 100, 1)} cm, ${fmtNum(m.return_error[1], 1)}°` : "Başa dönüş ölçülmedi"}</small>
                       </span>

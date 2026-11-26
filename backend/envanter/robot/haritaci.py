@@ -28,7 +28,7 @@ from .slam import RES, ScanSlam, SlamState, Tracker, rot
 
 log = logging.getLogger("depogoz.harita")
 
-SOURCES = ("lidar", "birlikte", "enkoder")
+SOURCES = ("lidar", "birlikte")
 IMAGE_PERIOD_S = 0.8
 RETURN_PERIOD_S = 2.0
 FAST_V, FAST_W = 0.35, 0.9  # bundan hızlısı haritayı bulandırır

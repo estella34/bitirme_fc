@@ -6,7 +6,7 @@ import { useEffect } from "react";
 import { create } from "zustand";
 import { api } from "./api";
 import { readPalette } from "./pages/drive/surroundings";
-import type { MapFrame, MappingStatus } from "./types";
+import type { MapFrame, MappingSource, MappingStatus } from "./types";
 
 interface HaritaState {
   durum: MappingStatus | null;
@@ -132,10 +132,9 @@ export function useHaritalama(acik = true): HaritaState {
   return useHarita();
 }
 
-export const KAYNAK: Record<string, { ad: string; aciklama: string }> = {
+export const KAYNAK: Record<MappingSource, { ad: string; aciklama: string }> = {
   birlikte: { ad: "LiDAR + enkoder", aciklama: "En sağlamı. Enkoder yoksa kendiliğinden yalnız LiDAR kullanılır." },
   lidar: { ad: "Yalnız LiDAR", aciklama: "Enkodersiz: ilerleme taramaların üst üste oturtulmasından bulunur." },
-  enkoder: { ad: "Yalnız enkoder", aciklama: "Karşılaştırma için: LiDAR düzeltmesi yapılmaz." },
 };
 
 /** Robot haritada bir hedefe gidiyor mu? */
