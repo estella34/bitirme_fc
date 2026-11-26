@@ -1,6 +1,22 @@
 // Bu dosya araclar/commitleri_guncelle.py tarafından üretilir; elle düzenlemeyin.
 window.DEPOGOZ_COMMITLER = [
   {
+    "kisa": "12be078",
+    "hash": "12be078a3a15d4641d9828d14e579b9ef3e1ee86",
+    "yazar": "estella34",
+    "tarih": "2026-11-26T22:11:29+03:00",
+    "mesaj": "mekanik: 20 çiftinin sağ köprüsü 4 mm, 35'liğin bağlantı plakasına çarpmıyordu (bütün yol 20 mm adımla tarandı)",
+    "dosya": 13
+  },
+  {
+    "kisa": "0bc4aa9",
+    "hash": "0bc4aa91a0646c2ac03c8465f73cd0fd01b790fd",
+    "yazar": "estella34",
+    "tarih": "2026-11-26T22:07:32+03:00",
+    "mesaj": "docs: commit listesi güncellendi",
+    "dosya": 1
+  },
+  {
     "kisa": "0ba51cf",
     "hash": "0ba51cfb931daac787daf86d357b846979884657",
     "yazar": "estella34",
@@ -1581,22 +1597,6 @@ window.DEPOGOZ_COMMITLER = [
     "hash": "4430492387d20aa3fab0d2dba3c650ef21dac0f2",
     "yazar": "estella34",
     "tarih": "2026-11-16T12:41:20+03:00",
-    "mesaj": "docs: commit listesi güncellendi",
-    "dosya": 1
-  },
-  {
-    "kisa": "6bb8f6b",
-    "hash": "6bb8f6b3afbfe0189199c5ece0ce95acae4bcde8",
-    "yazar": "estella34",
-    "tarih": "2026-11-16T12:41:19+03:00",
-    "mesaj": "docs: çalışma main'e alındı; belgelerdeki dal notları güncellendi",
-    "dosya": 5
-  },
-  {
-    "kisa": "0961d96",
-    "hash": "0961d9663e7cf8645bccdd853902168d93795ef6",
-    "yazar": "estella34",
-    "tarih": "2026-11-16T12:40:34+03:00",
     "mesaj": "docs: commit listesi güncellendi",
     "dosya": 1
   }
