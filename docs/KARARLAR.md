@@ -36,6 +36,8 @@ Yeni kararı en üste ekleyin. Durum: `açık` (henüz verilmedi), `kabul`, `de�
 
 **Bırakılan seçenekler:** profillerin basamak gibi yan yana dizilmesi (tek taraftan tutulur, arkaya taşar); sabit kule üzerinde kayan araba (kullanıcı istemedi: yükseklik artmıyor); iç içe kare boru (malzeme yok).
 
+**26 Kasım gece eki:** "40'lık" profiller ölçülünce 35×35 çıktı (kanal ölçüsü bilinmiyor). Ortadaki tek 20'lik yerine **orta çift** (iki 20'lik, arası 30 mm: ileride 4. kademe). Her kademede bir kamera (Pi 4 + IMX519 + regülatör kutusu), profilin sağ kanalında kızakla kayar; kameralar önden arkaya ayrı şeritlerde. Bu yüzden sağ taraf boş: bağlar, ipler, motor ve kablo solda; 35'likler sağdan yalnız en altta, tepeden soldan bağlı. Başlıklar pim + yan kanala çekiç somunlu M4 (20'likte denendi). Tepedeki kameranın kablosu B ipinin yolundan gider, boyu sabit kalır. Toplam en 200 mm.
+
 **Açık:** 6 m için dördüncü kademe ya da daha uzun profil; kamera tutucuları; motor bağlantısı; açıkken sürüş için yüksekliğe bağlı hız sınırı (yazılım); direk kontrolcüsü (K-010).
 
 ## K-016 — Enkoderi ayrı bir Raspberry Pi Pico sayar

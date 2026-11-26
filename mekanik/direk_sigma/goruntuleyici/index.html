@@ -80,7 +80,7 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); ou
       <input type="range" id="acik" min="0" max="1310" step="10" value="0" aria-label="Direğin açıklığı">
       <div class="readout">
         <span>20 çifti çıktı</span><span id="r1">0 mm</span>
-        <span>Ortadaki çıktı</span><span id="r2">0 mm</span>
+        <span>Orta çift çıktı</span><span id="r2">0 mm</span>
         <span>40 ile 20 bindirmesi</span><span id="r3">1610 mm</span>
       </div>
       <div class="row">
@@ -107,10 +107,10 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); ou
       <div class="legend">
         <label><input type="checkbox" id="g-arac" checked><span class="sw" style="background:#555c63"></span>Araç (ölçüleri tahmini)</label>
         <label><input type="checkbox" id="g-destek" checked><span class="sw" style="background:#c89a4e"></span>Önerilen yan destekler</label>
-        <label><input type="checkbox" id="g-sabit" checked><span class="sw" style="background:var(--fixed)"></span>Sabit: 35'likler ve parçaları</label>
-        <label><input type="checkbox" id="g-k1" checked><span class="sw" style="background:var(--pair)"></span>20 çifti ve parçaları (kayar)</label>
-        <label><input type="checkbox" id="g-k2" checked><span class="sw" style="background:var(--mid)"></span>Ortadaki 20'lik (kayar)</label>
-        <label><input type="checkbox" id="g-ip" checked><span class="sw" style="background:var(--rope)"></span>İpler</label>
+        <label><input type="checkbox" id="g-sabit" checked><span class="sw" style="background:var(--fixed)"></span>Sabit: 35'likler, parçaları, kamera 1</label>
+        <label><input type="checkbox" id="g-k1" checked><span class="sw" style="background:var(--pair)"></span>20 çifti, parçaları, kamera 2 (kayar)</label>
+        <label><input type="checkbox" id="g-k2" checked><span class="sw" style="background:var(--mid)"></span>Orta çift (kayar)</label>
+        <label><input type="checkbox" id="g-ip" checked><span class="sw" style="background:var(--rope)"></span>İpler ve kablo</label>
       </div>
     </section>
 
@@ -125,10 +125,10 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); ou
     <section class="block" aria-labelledby="h-not">
       <h2 id="h-not">Notlar</h2>
       <ul class="notes">
-        <li>Direğin ölçüleri tasarımdaki değerler (profil boyu 1650 mm). "40'lık" denen profiller ölçülünce 35 mm çıktı; çizim 35'liğe göre, ama 35'liğin kanal ölçüsü henüz bilinmiyor. Aracın ölçüleri tahmini: plaka yerden 22 cm, 30 cm'lik 5 profil, tepeleri birbirine bağlı, ortada iki çubuk.</li>
-        <li>40'lar ortadaki iki çubuğa oturuyor; altta kart olduğu için aşağı inmiyor. Bu yüzden direk 30 cm yukarıda başlıyor: kapalı tepe ~2,24 m, tam açık ~4,86 m (yerden). Kapalıyken 2 m'nin altında kalsın istersen profiller ~1,35 m'ye kısaltılmalı.</li>
-        <li>Sarımsı yan destekler öneri: 40'lar yalnız iki çubuktan tutulursa direk sallanır.</li>
-        <li>LiDAR kulesi şimdilik çizilmedi; direk ortaya gelince yeri değişecek.</li>
+        <li>Düzen önden arkaya: 35 · 20 · 20 · (boş) · 20 · 20 · 35, toplam 20 cm. Orta çiftin arasındaki boşluk ileride 4. kademe için.</li>
+        <li>Sağ taraf (raf) boş: her kademenin kamerası kendi profilinin sağ kanalında kayar. Bağlar, ipler, motor ve kablo solda.</li>
+        <li>"40'lık" denen profiller 35 mm; 35'liğin kanal ölçüsü henüz bilinmiyor. Kamera kollarını sen demirle yapacaksın; burada temsilî çizildi.</li>
+        <li>Aracın ölçüleri tahmini. Sarımsı yan destekler öneri.</li>
       </ul>
     </section>
   </aside>
@@ -145,8 +145,9 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); ou
 (() => {
   // Direk ölçüleri (direk_sigma.scad ile aynı, mm)
   const L = 1650, Z1C = 40, Z2C = 60, STROKE = 1310, OVL = 300;
-  const PA_X = 33, PB_X = 12, P_R = 8, ROPE_Y = -30;
-  const X40 = 57.5, HW = 17.5;   // kalın profil 35x35: merkezi ±57,5
+  const PA_X = 58, PB_X = 33, P_R = 8, ROPE_Y = -30;
+  const X40 = 82.5, HW = 17.5;   // kalın profil 35x35: merkezi ±82,5
+  const CAB_Y = -58, CAB_UP = -57, CAB_DN = -3, CAB_UP2 = 37, SHV_Z = 44, UT_R = 20, CAP_T = 8;
   // Araç (tahmini, mm). Robot ekseni: x ileri, y sol, z yukarı; yer z = 0.
   const DECK = 220, POST_H = 300;
   const BASE = DECK + POST_H;   // 40'ların oturduğu iki çubuğun üstü
@@ -187,6 +188,8 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); ou
     fixed: new THREE.MeshStandardMaterial({ color: 0x2f7fc8, roughness: 0.6 }),
     pair: new THREE.MeshStandardMaterial({ color: 0x2e9a6a, roughness: 0.6 }),
     mid: new THREE.MeshStandardMaterial({ color: 0x8763c6, roughness: 0.6 }),
+    cam: new THREE.MeshStandardMaterial({ color: 0xd9744a, roughness: 0.6 }),
+    cable: new THREE.MeshStandardMaterial({ color: 0x1d9e75, roughness: 0.7 }),
     brass: new THREE.MeshStandardMaterial({ color: 0xd8b34a, metalness: 0.3, roughness: 0.5 }),
     body: new THREE.MeshStandardMaterial({ color: 0x4a5057, roughness: 0.8 }),
     tire: new THREE.MeshStandardMaterial({ color: 0x23262a, roughness: 0.9 }),
@@ -201,26 +204,31 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); ou
   // Parça bilgileri: [dosya, grup, malzeme, ad, tür, açıklama]
   const METAL = 'Metal profil', BASKI = '3B baskı (ABS)';
   const PARTS = [
-    ['p40_on', 'sabit', 'metal', "Öndeki kalın profil (35'lik)", METAL, "Araca sabit, hiç hareket etmez. İç yüzündeki kanal, 20 çiftinin ayağı için ray görevi görür."],
-    ['p40_arka', 'sabit', 'metal', "Arkadaki kalın profil (35'lik)", METAL, "Araca sabit, hiç hareket etmez. İç yüzündeki kanal, 20 çiftinin ayağı için ray görevi görür."],
-    ['yaka40_on', 'sabit', 'fixed', '40 yakası (ön)', BASKI, "40'lığın tepesine sabit. Aşağı inen parmağı yandaki 20'liğin kanalına girer; 20'lik bu parmak boyunca kayar. Yanında A ipinin makarası var."],
-    ['yaka40_arka', 'sabit', 'fixed', '40 yakası (arka)', BASKI, "40'lığın tepesine sabit. Aşağı inen parmağı yandaki 20'liğin kanalına girer; 20'lik bu parmak boyunca kayar. Yanında A ipinin makarası var."],
-    ['baglanti_ust', 'sabit', 'fixed', 'Bağlantı plakası (üst)', 'Baskı ya da 5 mm alüminyum', "İki 40'lığı sağ yüzlerinden birbirine bağlar, çerçeveyi sağlamlaştırır. Kayan parçalar bunun iç tarafından geçer."],
-    ['baglanti_alt', 'sabit', 'fixed', 'Bağlantı plakası (alt)', 'Baskı ya da 5 mm alüminyum', "İki 40'lığı sağ yüzlerinden birbirine bağlar."],
-    ['taban', 'sabit', 'fixed', 'Taban', BASKI, "40'ların sol yüzüne vidalı. Motor ve tambur, A ipinin yönlendirme makaraları ve B ipinin sabit uçları burada."],
-    ['durdurucu40', 'sabit', 'fixed', 'Durdurucu takozlar (40)', BASKI, "40'ların iç kanalına çekiç başlı somunla vidalı. Tam açıkken 20 çiftinin ayağı buna dayanır, kama ile boşluk kalmaz. Kanalda kaydırılarak yeri ayarlanır."],
-    ['tambur', 'sabit', 'fixed', 'Tambur', BASKI, "Motor bunu çevirir; iki A ipi bunun üstüne sarılır."],
-    ['makara_a', 'sabit', 'brass', 'A makaraları', 'Baskı + 623 rulman', "A ipi motordan yukarı çıkar, burada döner ve 20 çiftinin ayağına iner. İp sarılınca 20 çifti yükselir."],
-    ['makara_yon', 'sabit', 'brass', 'Yönlendirme makaraları', 'Baskı + 623 rulman', "Dik inen A ipini yatay döndürüp tambura götürür."],
-    ['p20_on', 'k1', 'metal', "20 çifti: öndeki 20'lik", METAL, "Öndeki 40'lığın yanında yukarı-aşağı kayar. Arkadaki 20'likle yaka ve ayak üzerinden bağlı, ikisi birlikte hareket eder."],
-    ['p20_arka', 'k1', 'metal', "20 çifti: arkadaki 20'lik", METAL, "Arkadaki 40'lığın yanında yukarı-aşağı kayar. Öndeki 20'likle birlikte hareket eder."],
-    ['ayak20', 'k1', 'pair', '20 çiftinin ayağı', BASKI, "İki 20'liğin dibine sabit, tek parça. Parmakları 40'ların kanalına girer. A ipi buraya bağlı: ip çekince 20 çifti yükselir."],
-    ['yaka20', 'k1', 'pair', '20 çiftinin yakası', BASKI, "İki 20'liğin tepesine sabit, tek parça. Parmakları ortadaki 20'liğin kanallarına girer. B ipinin makaraları burada."],
-    ['durdurucu20', 'k1', 'pair', 'Durdurucu takozlar (20)', BASKI, "20 çiftinin iç kanalına vidalı. Tam açıkken ortadaki 20'liğin ayağı buna dayanır."],
-    ['makara_b', 'k1', 'brass', 'B makaraları', 'Baskı + 623 rulman', "B ipinin bir ucu tabana bağlı, buradan dönüp ortadaki 20'liğin ayağına iner. Makara 20 çiftiyle x yükselince ortadaki 2x yükselir."],
-    ['p_orta', 'k2', 'metal', "Ortadaki 20'lik", METAL, "20 çiftinin arasında kayar ve en yükseğe çıkar. Tepesine kamera gelecek."],
-    ['ayak_orta', 'k2', 'mid', "Ortadaki 20'liğin ayağı", BASKI, "Ortadaki 20'liğin dibine sabit. Parmakları 20 çiftinin iç kanallarına girer. B ipi buraya bağlı."],
-    ['kapak_orta', 'k2', 'mid', "Ortadaki 20'liğin kapağı", BASKI, "En tepedeki kapak; kamera tutucusu buraya gelecek."],
+    ['p40_on', 'sabit', 'metal', "Öndeki 35'lik", METAL, "Araca sabit, hiç hareket etmez. İç yüzündeki kanal 20 çiftinin ayağına ray görevi görür. Sağ kanalında kamera 1 kayar."],
+    ['p40_arka', 'sabit', 'metal', "Arkadaki 35'lik", METAL, "Araca sabit, hiç hareket etmez. İç yüzündeki kanal 20 çiftinin ayağına ray görevi görür."],
+    ['yaka40_on', 'sabit', 'fixed', "35'lik yakası (ön)", BASKI, "35'liğin tepesine pimle oturur, sol kanala iki vidayla sabit. Aşağı inen dili 20'liğin kanalına girer. A ipinin makarası ve tepedeki sol bağın yeri burada; tabandan gelen kablo içindeki delikten geçer."],
+    ['yaka40_arka', 'sabit', 'fixed', "35'lik yakası (arka)", BASKI, "35'liğin tepesine pimle oturur, sol kanala iki vidayla sabit. Aşağı inen dili 20'liğin kanalına girer. A ipinin makarası burada."],
+    ['ust_bag', 'sabit', 'fixed', 'Tepedeki sol bağ', 'Baskı ya da alüminyum lama', "İki 35'liği tepeden, sol taraftan birbirine bağlar. Sağ taraf kameralar için boş."],
+    ['baglanti_alt', 'sabit', 'fixed', 'Alttaki sağ bağ', 'Baskı ya da 5 mm alüminyum', "İki 35'liği en altta sağdan bağlar. Kameralar bu yüksekliğe inmez."],
+    ['taban', 'sabit', 'fixed', 'Taban', BASKI, "35'liklerin sol yüzüne vidalı. Motor ve tambur, A iplerinin yönlendirme makaraları, B iplerinin sabit uçları ve kablonun çıkış kelepçesi burada."],
+    ['durdurucu40', 'sabit', 'fixed', 'Durdurucu takozlar (35)', BASKI, "35'liklerin iç kanalına vidalı. Tam açıkken 20 çiftinin ayağı buna dayanır, kama ile boşluk kalmaz."],
+    ['tambur', 'sabit', 'fixed', 'Tambur', BASKI, "Motor bunu çevirir; iki A ipi üstüne sarılır."],
+    ['makara_a', 'sabit', 'brass', 'A makaraları', 'Baskı + 623 rulman', "A ipi motordan yukarı çıkar, burada döner ve 20 çiftinin ayağına iner."],
+    ['makara_yon', 'sabit', 'brass', 'Yönlendirme makaraları', 'Baskı + 623 rulman', "Dik inen A ipini tambura çevirir."],
+    ['kamera1', 'sabit', 'cam', 'Kamera 1 (35\'likte)', 'Kutu: baskı · kol: demir', "Pi 4, IMX519 ve regülatör kutunun içinde, mercek rafa bakar. Kızakla 35'liğin sağ kanalında kayar; tepesinden ortasına kadar istenen yerde sıkılır. Önde, kendi şeridinde."],
+    ['p20_on', 'k1', 'metal', "20 çifti: öndeki", METAL, "35'liğin yanında kayar. Arkadaki ile ayak ve yaka üzerinden bağlı, birlikte hareket eder."],
+    ['p20_arka', 'k1', 'metal', "20 çifti: arkadaki", METAL, "35'liğin yanında kayar. Sağ kanalında kamera 2 kayar."],
+    ['ayak20', 'k1', 'pair', '20 çiftinin ayağı', BASKI, "İki 20'liğin dibine pim ve sol kanala vidayla sabit. Dilleri 35'liklerin kanalına girer. A ipleri buraya bağlı. İki 20'liği soldan bağlar."],
+    ['yaka20', 'k1', 'pair', '20 çiftinin yakası', BASKI, "İki 20'liğin tepesine sabit. Dilleri orta çiftin kanallarına girer. B makaraları ve büyük kablo makarası burada."],
+    ['durdurucu20', 'k1', 'pair', 'Durdurucu takozlar (20)', BASKI, "20 çiftinin iç kanalına vidalı. Tam açıkken orta çiftin ayağı buna dayanır."],
+    ['makara_b', 'k1', 'brass', 'B makaraları', 'Baskı + 623 rulman', "B ipinin bir ucu tabana bağlı; buradan dönüp orta çiftin ayağına iner. 20 çifti x çıkınca orta çift 2x çıkar."],
+    ['kablo_makara', 'k1', 'brass', 'Kablo makarası', 'Baskı + 2 × 625 rulman', "Tepedeki kameranın Ethernet ve güç kablosu buradan döner. Kablonun boyu açılınca da kapanınca da değişmez: sarkmaz, gergin kalır."],
+    ['kamera2', 'k1', 'cam', 'Kamera 2 (20 çiftinde)', 'Kutu: baskı · kol: demir', "20 çiftinin sağ kanalında kayar, üst yarısında istenen yerde sıkılır. Arkada, kendi şeridinde. Kablosu için yaylı geri sarma makarası gerekir."],
+    ['p_orta_on', 'k2', 'metal', "Orta çift: öndeki", METAL, "20 çiftinin arasında kayar, en yükseğe çıkar. Sağ kanalında kamera 3 kayar."],
+    ['p_orta_arka', 'k2', 'metal', "Orta çift: arkadaki", METAL, "20 çiftinin arasında kayar. İki orta 20'liğin arasındaki boşluk ileride eklenecek 4. kademe için."],
+    ['ayak_orta', 'k2', 'mid', "Orta çiftin ayağı", BASKI, "İki orta 20'liğin dibine sabit. Dilleri 20 çiftinin iç kanallarına girer. B ipleri buraya bağlı; kablo burada yarım daire çizip yukarı döner."],
+    ['yaka_orta', 'k2', 'mid', "Orta çiftin yakası", BASKI, "İki orta 20'liğin tepesine sabit, soldan birbirine bağlar. Kablo burada kelepçelenir."],
+    ['kamera3', 'k2', 'cam', 'Kamera 3 (orta çiftte)', 'Kutu: baskı · kol: demir', "Orta çiftin sağ kanalında kayar, üst yarısında istenen yerde sıkılır. Ortada, kendi şeridinde. Kablosu sabit boylu yoldan gelir."],
   ];
 
   function parseSTL(buf) {
@@ -288,21 +296,24 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); ou
 
   // İpler: açıklığa göre her karede yeniden kurulur
   const ropeMeshes = [];
-  function rope(x, z0, z1) {
-    const g = new THREE.CylinderGeometry(1.6, 1.6, 1, 6); g.rotateX(Math.PI / 2);
-    const m = new THREE.Mesh(g, mat.rope);
-    m.userData.info = { ad: 'İp (Dyneema 1,2 mm)', tur: 'İp', ac: "Turuncu çizgiler ipin yolu. A ipleri motordan 20 çiftine, B ipleri tabandan ortadaki 20'liğe gider." };
-    m.userData.x = x; m.userData.z0 = z0; m.userData.z1 = z1;
-    groups.ip.add(m); ropeMeshes.push(m); pickables.push(m);
+  function rope(x, key, y = ROPE_Y, r = 1.6, m = mat.rope, info = null) {
+    const g = new THREE.CylinderGeometry(r, r, 1, 8); g.rotateX(Math.PI / 2);
+    const mesh = new THREE.Mesh(g, m);
+    mesh.userData.info = info || { ad: 'İp (Dyneema 1,2 mm)', tur: 'İp', ac: "Turuncu çizgiler ipin yolu. A ipleri motordan 20 çiftine, B ipleri tabandan orta çifte gider." };
+    mesh.userData.x = x; mesh.userData.key = key; mesh.userData.y = y;
+    groups.ip.add(mesh); ropeMeshes.push(mesh); pickables.push(mesh);
   }
   for (const s of [-1, 1]) { rope(s * (PA_X + P_R), 'a1'); rope(s * (PA_X - P_R), 'a2'); rope(s * (PB_X + P_R), 'b1'); rope(s * (PB_X - P_R), 'b2'); }
+  const kablo = { ad: 'Kablo (Ethernet + güç)', tur: 'Kablo', ac: "Tepedeki kameranın kablosu. Tabandan büyük makaraya çıkar, orta çiftin dibine iner, orada döner ve orta çift boyunca yukarı gider. Boyu her yükseklikte aynı: kapalıyken sarkmaz, açılınca kendiliğinden uzar." };
+  rope(CAB_UP, 'c1', CAB_Y, 3.5, mat.cable, kablo); rope(CAB_DN, 'c2', CAB_Y, 3.5, mat.cable, kablo); rope(CAB_UP2, 'c3', CAB_Y, 3.5, mat.cable, kablo);
   function updateRopes(e) {
-    const Z0 = Z1C + e, Z2 = Z2C + 2 * e;
-    const span = { a1: [14, L - 15], a2: [Z0 + 12, L - 15], b1: [25, Z0 + L - 15], b2: [Z2 + 12, Z0 + L - 15] };
+    const Z0 = Z1C + e, Z2 = Z2C + 2 * e, sh = Z0 + L + SHV_Z, ut = Z2 - CAP_T + UT_R + 4;
+    const span = { a1: [14, L - 15], a2: [Z0 + 12, L - 15], b1: [25, Z0 + L - 15], b2: [Z2 + 12, Z0 + L - 15],
+                   c1: [40, sh], c2: [ut, sh], c3: [ut, Z2 + L] };
     for (const m of ropeMeshes) {
-      const [a, b] = span[m.userData.z0];
+      const [a, b] = span[m.userData.key];
       m.scale.set(1, 1, Math.max(1, b - a));
-      m.position.set(-m.userData.x, -ROPE_Y, BASE + (a + b) / 2);
+      m.position.set(-m.userData.x, -m.userData.y, BASE + (a + b) / 2);
     }
   }
 
@@ -315,7 +326,7 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); ou
     groups.k1.position.z = ext; groups.k2.position.z = 2 * ext;
     updateRopes(ext);
     el('acik').value = Math.round(ext);
-    const top = BASE + Z2C + 2 * ext + L + 6;
+    const top = BASE + Z2C + 2 * ext + L + CAP_T;
     el('tepe').textContent = fmt(top / 1000, 2) + ' m';
     el('r1').textContent = fmt(ext) + ' mm';
     el('r2').textContent = fmt(2 * ext) + ' mm';

@@ -28,21 +28,16 @@ FILAMENT = HERE / "DepoGoz ABS @BBL A1.json"
 BED_TYPE = "Textured PEI Plate"
 
 # tabla adı: [(stl, adet)]
-# Bağlantı plakaları (160x40) tek tabladakilerle birlikte sığmıyor: ayrı tabla ya da 5 mm alüminyum lama.
+# Direğin bütün parçaları tek tablada (sığmazsa Bambu ikinci tabla açar).
 TEK = [
-    ("taban", 1), ("yaka40_on", 1), ("yaka40_arka", 1), ("yaka20", 1),
-    ("ayak20", 1), ("ayak_orta", 1), ("kapak_orta", 1), ("tambur", 1), ("makara", 6),
-    ("durdurucu40", 2), ("durdurucu20", 2),
+    ("taban", 1), ("tambur", 1), ("yaka40_on", 1), ("yaka40_arka", 1), ("ust_bag", 1),
+    ("ayak20", 1), ("yaka20", 1), ("ayak_orta", 1), ("yaka_orta", 1), ("baglanti40", 1),
+    ("durdurucu40", 2), ("durdurucu20", 2), ("makara", 6), ("kablo_makara", 1), ("kizak20", 2),
 ]
 PLATES = {
     "tabla_hepsi": TEK,
     "tabla1_deneme": [("deneme20", 1), ("deneme40", 1), ("baslik_deneme20", 1), ("baslik_deneme40", 1)],
-    "tabla2_yakalar_ayaklar": [
-        ("yaka40_on", 1), ("yaka40_arka", 1), ("yaka20", 1), ("ayak20", 1),
-        ("ayak_orta", 1), ("kapak_orta", 1), ("durdurucu40", 2), ("durdurucu20", 2),
-    ],
-    "tabla3_taban_tambur": [("taban", 1), ("tambur", 1), ("makara", 6)],
-    "tabla4_baglanti": [("baglanti40", 2)],
+    "tabla_kamera": [("kutu_govde", 3), ("kutu_kapak", 3)],
 }
 
 

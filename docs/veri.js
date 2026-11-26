@@ -71,6 +71,10 @@ window.DEPOGOZ = {
   ],
 
   gunluk: [
+    { tarih: "2026-11-26", tur: "ilerleme", kisi: "Emre", asama: "D",
+      baslik: "Direk: deneme baskısı, 35'lik profil, orta çift ve her kademede kamera",
+      metin: "ABS deneme baskısı yapıldı: 20'likte kayan diller iyi kaydı, başlık 4,8 mm pimle oturdu ve yan vidayla sağlam oldu. \"40'lık\" denen profiller 35 mm çıktı; kanalına 40'lık diller girmedi, ölçüsü bekleniyor. Tasarım değişti: ortadaki tek 20'lik yerine çift (ileride 4. kademe için boşluk), her kademede kanalda kayan bir kamera kutusu (Pi 4 + IMX519), sağ taraf kameralara bırakıldı, bağlar ve ipler sola alındı, tepedeki kameranın kablosu sabit boylu yoldan. Bütün yol çakışma için tarandı; parçalar basılmadı.",
+      etiketler: ["direk", "mekanik", "kamera", "3B baskı"] },
     { tarih: "2026-11-26", tur: "karar", kisi: "Emre", asama: "D",
       baslik: "Direk sigma profillerle yeniden tasarlandı, baskı dosyaları hazır",
       metin: "Kare boru bulunamadığı için direk eldeki 40'lık ve 20'lik sigma profillerle yeniden tasarlandı (K-017): ortada iki sabit 40'lık, aralarında birlikte kayan iki 20'lik ve ortada bir 20'lik; baskı dilleri kanallarda kayar, tek motor iple iki kademeyi birlikte açar. OpenSCAD'de çizildi, kapalı/yarı/tam açık konumda çakışma kontrolü yapıldı; Bambu Lab A1 için ABS ayarlı dört tabla hazırlandı. Kanal ölçüleri standart değer; hiçbir parça basılmadı.",
