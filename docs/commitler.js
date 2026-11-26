@@ -1,6 +1,22 @@
 // Bu dosya araclar/commitleri_guncelle.py tarafından üretilir; elle düzenlemeyin.
 window.DEPOGOZ_COMMITLER = [
   {
+    "kisa": "9b9909c",
+    "hash": "9b9909c88a63be2576b584916b898f9ec813ccbb",
+    "yazar": "estella34",
+    "tarih": "2026-11-26T15:40:32+03:00",
+    "mesaj": "mekanik: direk için 3B görüntüleyici (araç üstünde, açıp kapatma, parça açıklamaları)",
+    "dosya": 9
+  },
+  {
+    "kisa": "2a593fc",
+    "hash": "2a593fccaa65234564417f7931001a34232d8d20",
+    "yazar": "estella34",
+    "tarih": "2026-11-26T15:21:52+03:00",
+    "mesaj": "docs: commit listesi güncellendi",
+    "dosya": 1
+  },
+  {
     "kisa": "07c3d7f",
     "hash": "07c3d7f63fdb5c50055767ca1116a1f16eec802f",
     "yazar": "estella34",
@@ -1583,21 +1599,5 @@ window.DEPOGOZ_COMMITLER = [
     "tarih": "2026-11-16T02:35:10+03:00",
     "mesaj": "robot: geri gidişte kör hareket sınırı; firmware ve Pi kurulumunda düzeltmeler",
     "dosya": 14
-  },
-  {
-    "kisa": "90c2b9c",
-    "hash": "90c2b9cf68f8a6c032874b3ed1ff2e2755b3ec3a",
-    "yazar": "estella34",
-    "tarih": "2026-11-16T01:52:49+03:00",
-    "mesaj": "Merge remote-tracking branch 'origin/main' into ozellik/profesyonel-arayuz-robot",
-    "dosya": 0
-  },
-  {
-    "kisa": "2eb37f8",
-    "hash": "2eb37f8b9ddee8aa41d9244e5f9b6c9f11cfb384",
-    "yazar": "estella34",
-    "tarih": "2026-11-16T01:52:49+03:00",
-    "mesaj": "arayüz: tarayıcı doğrulaması düzeltmeleri; pi: kurulum betiği ve servis",
-    "dosya": 21
   }
 ];
