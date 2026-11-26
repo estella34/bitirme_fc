@@ -826,6 +826,7 @@ class RobotRuntime:
                     rc.auto_speed_mps,
                     rc.auto_turn_rps,
                     self.safety.level,
+                    self._rear_visible,
                 )
 
         tv = tw = 0.0

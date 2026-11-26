@@ -18,8 +18,8 @@ def box(x0, y0, x1, y1):
 ROOM = np.array(box(0, 0, 9, 6) + box(3.2, 2.2, 5.4, 3.4) + box(7.2, 4.4, 8.0, 5.2), dtype=float)
 
 
-def scan(segs, p, rng, n=361):
-    a = np.linspace(-math.radians(135), math.radians(135), n)
+def scan(segs, p, rng, n=361, fov=270):
+    a = np.linspace(-math.radians(fov / 2), math.radians(fov / 2), n)
     dx, dy = np.cos(a + p[2])[:, None], np.sin(a + p[2])[:, None]
     ex, ey = (segs[:, 2] - segs[:, 0])[None], (segs[:, 3] - segs[:, 1])[None]
     den = dx * ey - dy * ex
@@ -286,6 +286,26 @@ def test_tracker_follows_robot_past_new_obstacle(room):
     assert worst < 0.12 and not t.state.lost
 
 
+def body_gap(world, pose, dims, n=64):
+    """Gövde dikdörtgeninin kenarından en yakın duvara uzaklık (m)."""
+    hl, hw = dims
+    t = np.linspace(-1, 1, n)
+    edge = np.vstack(
+        [
+            np.column_stack([t * hl, np.full(n, hw)]),
+            np.column_stack([t * hl, np.full(n, -hw)]),
+            np.column_stack([np.full(n, hl), t * hw]),
+            np.column_stack([np.full(n, -hl), t * hw]),
+        ]
+    )
+    c, s = math.cos(pose[2]), math.sin(pose[2])
+    pts = edge @ np.array([[c, s], [-s, c]]) + pose[:2]
+    a, b = world[:, :2], world[:, 2:]
+    ab = b - a
+    u = np.clip(((pts[:, None] - a) * ab).sum(-1) / (ab * ab).sum(-1), 0, 1)
+    return float(np.hypot(*(pts[:, None] - (a + u[..., None] * ab)).transpose(2, 0, 1)).min())
+
+
 class FakeMap:
     """Gezgin için hazır konum kaynağı."""
 
@@ -299,9 +319,20 @@ class FakeMap:
 
 
 def drive_to(
-    g, fm, goal, world=ROOM, limit=900, depth=True, dt=0.05, level="clear", yaw=None
+    g,
+    fm,
+    goal,
+    world=ROOM,
+    limit=900,
+    depth=True,
+    dt=0.05,
+    level="clear",
+    yaw=None,
+    rear=False,
+    log=None,
 ):
-    """Gezgini kapalı çevrim yürütür (hızlandırılmış saatle). (son durum, en küçük açıklık)."""
+    """Gezgini kapalı çevrim yürütür (hızlandırılmış saatle). (son durum, en küçük açıklık).
+    `rear`: LiDAR arkayı da görür (360°). `log`: verilirse her adımın (komut, konum) eklenir."""
     import envanter.robot.gezgin as mod
 
     clock = [1000.0]
@@ -312,14 +343,17 @@ def drive_to(
         g.start(goal, "test", yaw)
         for _ in range(limit):
             clock[0] += dt
-            pts = scan(world, fm.pose, rng, 181)
-            cmd = g.tick(pts, np.zeros((0, 3)) if depth else None, True, 0.3, 0.8, level)
+            pts = scan(world, fm.pose, rng, 241 if rear else 181, 360 if rear else 270)
+            depth_pts = np.zeros((0, 3)) if depth else None
+            cmd = g.tick(pts, depth_pts, True, 0.3, 0.8, level, rear)
             if cmd is None:
                 break
             while g._run is not None and g._run.planning:
                 time.sleep(0.001)
             fm.pose = compose(fm.pose, (cmd[0] * dt, 0.0, cmd[1] * dt))
             gap = min(gap, float(np.hypot(pts[:, 0], pts[:, 1]).min()))
+            if log is not None:
+                log.append((cmd, fm.pose))
         return g.status(), gap
     finally:
         mod.time = time
@@ -379,9 +413,58 @@ def test_goto_waits_then_gives_up_when_the_way_is_closed(room):
     fm = FakeMap(room)
     g = Gezgin(fm, lambda: (0.30, 0.26))
     wall = np.array([(2.6, 0, 2.6, 6), (2.7, 0, 2.7, 6)], dtype=float)  # oda boydan boya kapandı
-    st, _ = drive_to(g, fm, (7.6, 1.1), world=np.vstack([ROOM, wall]), limit=1600)
+    # Duvarın dibinde dönebildiği için bir süre yol arar; sonunda yine bırakır.
+    st, _ = drive_to(g, fm, (7.6, 1.1), world=np.vstack([ROOM, wall]), limit=2400)
     assert st["state"] == "durdu" and fm.pose[0] < 2.5
     assert "kapalı" in st["message"] or "ilerleyemiyor" in st["message"]
+
+
+def test_turn_checks_only_the_swept_area():
+    """Gövdenin yanındaki engel: küçük dönüşe engel değil, büyük dönüşe engel (iki yönde de)."""
+    from envanter.robot.gezgin import Gezgin
+
+    g = Gezgin(None, lambda: (0.30, 0.26))
+    side = np.column_stack([np.linspace(-0.05, 0.05, 6), np.full(6, 0.40)])  # yanda 14 cm
+    assert np.hypot(side[:, 0], side[:, 1]).max() < math.hypot(0.30, 0.26) + 0.04  # eski daire
+    assert g._pick_turn(side, math.radians(30)) is not None
+    assert g._pick_turn(side, math.radians(-30)) is not None
+    assert g._pick_turn(side, math.radians(90)) is None
+    assert g._pick_turn(np.zeros((0, 2)), math.radians(170)) == pytest.approx(math.radians(170))
+
+
+@pytest.mark.parametrize("rear", [True, False])
+def test_backs_up_to_turn_only_when_the_rear_is_seen(room, rear):
+    """Duvara 8 cm kala dönük robot: dönerken burnu duvara değer. Arkayı görüyorsa biraz geri
+    çekilip döner ve varır; görmüyorsa asla geri gitmez, bekler ve sonunda bırakır."""
+    from envanter.robot.gezgin import Gezgin
+
+    fm = FakeMap(room, pose=(8.62, 3.0, 0.0))
+    g = Gezgin(fm, lambda: (0.30, 0.26))
+    log = []
+    st, _ = drive_to(g, fm, (6.5, 1.2), rear=rear, log=log, limit=1200)
+    gap = min(body_gap(ROOM, p, (0.30, 0.26)) for _, p in log)
+    reverse = min(c[0] for c, _ in log)
+    assert gap > 0.03  # duvara değmedi
+    if rear:
+        assert st["state"] == "vardi", st
+        assert -0.1 < reverse < 0
+    else:
+        assert st["state"] == "durdu" and "ilerleyemiyor" in st["message"]
+        assert reverse >= 0
+
+
+def test_narrow_corridor_gives_up_without_touching(room):
+    """Dönmeye yetmeyen koridorda (0,82 m) robot kıpırdayıp dönmeye zorlanmaz, değmeden bırakır."""
+    from envanter.robot.gezgin import Gezgin
+
+    walls = np.array([(1.6, 0.70, 6.0, 0.70), (1.6, 1.52, 6.0, 1.52)], dtype=float)
+    world = np.vstack([ROOM, walls])
+    fm = FakeMap(room, pose=(2.6, 1.11, 0.0))
+    g = Gezgin(fm, lambda: (0.30, 0.26))
+    log = []
+    st, _ = drive_to(g, fm, (1.0, 1.1), world=world, rear=True, log=log, limit=1200)
+    assert st["state"] == "durdu", st
+    assert min(body_gap(world, p, (0.30, 0.26)) for _, p in log) > 0.1
 
 
 def test_goto_stops_without_depth_camera_or_lidar(room):

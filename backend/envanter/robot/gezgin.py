@@ -6,6 +6,10 @@ süredir aynı yerde duran engel (kutu, duran insan) yola katılır. Yeni belire
 insan) robot önce yavaşlar ve bekler; engel koruması (`safety`) bundan bağımsız çalışır ve bu
 modülün verdiği hızı her zaman kısabilir.
 
+Yerinde dönüş: gövdenin dönerken gerçekten süpüreceği alana bakılır (yalnız gereken açı kadar),
+kısa yön kapalıysa uzun yön denenir. İkisi de kapalıysa robot 10–20 cm ileri ya da geri kıpırdayıp
+oradan döner ("kıpırdama"); geri yalnız LiDAR arkayı görüyorsa ve arka boşsa gidilir.
+
 Durur ve bırakır: operatör sürüşü devralınca, acil duruşta, konum kaybolunca, LiDAR ya da derinlik
 kamerası verisi kesilince, yol uzun süre kapalı kalınca.
 """
@@ -43,6 +47,14 @@ STUCK_S = 20.0
 LOST_S = 8.0
 POSE_STALE_S = 0.8
 NEW_OBSTACLE_M = 0.25  # haritadaki yüzeye bundan uzak nokta "yeni engel"
+OWN_M = 0.03  # gövdenin bu kadar yakınındaki nokta robotun kendisi sayılır (direk, tampon)
+SWEEP_M = 0.04  # dönerken gövdeyle engel arasında kalması gereken pay
+SWEEP_STEP = math.radians(4)
+SHUFFLE_STEPS = (0.10, 0.20)  # dönebilmek için denenecek ileri / geri kıpırdama (m)
+SHUFFLE_V = 0.08
+SHUFFLE_CLEAR = 0.40  # kıpırdanan yönde ayrıca boş kalmalı (engel korumasının durma mesafesi)
+SHUFFLE_S = 6.0
+SHUFFLE_MAX = 4  # bir hedefte en çok bu kadar kıpırdama (gidip gelmesin)
 
 
 class GezginError(RuntimeError):
@@ -330,8 +342,10 @@ class Gezgin:
         v_limit: float,
         w_limit: float,
         level: str,
+        rear_visible: bool = False,
     ) -> tuple[float, float] | None:
-        """(v, w) ya da None (etkin hedef yok). Hızlı olmalı: plan ayrı iş parçacığında."""
+        """(v, w) ya da None (etkin hedef yok). Hızlı olmalı: plan ayrı iş parçacığında.
+        `rear_visible`: LiDAR arkayı görüyor mu (görmüyorsa robot geri kıpırdamaz)."""
         run = self._run
         if run is None:
             return None
@@ -358,6 +372,7 @@ class Gezgin:
         run.lost_since = None
         pose = snap["pose"]
         self._observe(run, pose, lidar_xy, depth_xyz, now)
+        obst = self._obstacles(lidar_xy, depth_xyz)
         if now >= run.next_plan and not run.planning:
             run.planning = True
             run.next_plan = now + REPLAN_S
@@ -379,14 +394,18 @@ class Gezgin:
             if now - t0 > STUCK_S:
                 self.stop("Hedefe varıldı; yöne dönülemedi", "vardi")
                 return None
-            if self._sweep_blocked(lidar_xy):
+            # Varış yerinden kıpırdanmaz (konum bozulur); yalnız açık yön seçilir.
+            way = self._pick_turn(obst, turn)
+            if way is None:
                 run.state, run.message = "bekliyor", "Dönüş alanında engel var"
                 return 0.0, 0.0
             run.state, run.message = "gidiyor", "Yöne dönülüyor"
-            return 0.0, math.copysign(min(w_limit, max(0.3, 1.2 * abs(turn))), turn)
+            return 0.0, math.copysign(min(w_limit, max(0.3, 1.2 * abs(way))), way)
         turned = abs(wrap_angle(pose[2] - run.extra.get("yaw", pose[2] + 9.0)))
-        if math.hypot(pose[0] - run.moved_from[0], pose[1] - run.moved_from[1]) > 0.08 or (
-            turned > math.radians(10)
+        # Dönebilmek için kıpırdamak ilerleme sayılmaz (yol kapalıysa vazgeçmeyi geciktirmesin).
+        if "shuffle" not in run.extra and (
+            math.hypot(pose[0] - run.moved_from[0], pose[1] - run.moved_from[1]) > 0.08
+            or turned > math.radians(10)
         ):
             run.moved_at, run.moved_from = now, (pose[0], pose[1])
             run.extra["yaw"] = pose[2]
@@ -405,7 +424,7 @@ class Gezgin:
         if now - run.moved_at > STUCK_S:
             self.stop("Robot ilerleyemiyor (önünde engel ya da güç yetmiyor)")
             return None
-        return self._follow(run, pose, lidar_xy, dist, min(v_limit, V_MAX), w_limit)
+        return self._follow(run, pose, obst, dist, min(v_limit, V_MAX), w_limit, rear_visible, now)
 
     def _observe(self, run: _Run, pose, lidar_xy, depth_xyz, now: float) -> None:
         if now - run.extra.get("seen", 0.0) < 0.2:
@@ -435,7 +454,9 @@ class Gezgin:
         finally:
             run.planning = False
 
-    def _follow(self, run: _Run, pose, lidar_xy, dist, v_max, w_max) -> tuple[float, float]:
+    def _follow(
+        self, run: _Run, pose, obst, dist, v_max, w_max, rear_visible, now
+    ) -> tuple[float, float]:
         plan = run.plan
         if plan is None or not plan.path:
             return 0.0, 0.0
@@ -455,19 +476,111 @@ class Gezgin:
         # Yerinde dönüş: geniş açıda başlar, hizalanınca biter (sınırda gidip gelmesin).
         if abs(alpha) > (math.radians(12) if turning else TURN_IN_PLACE):
             run.extra["turning"] = True
-            if self._sweep_blocked(lidar_xy):
-                run.state, run.message = "bekliyor", "Dönüş alanında engel var"
-                return 0.0, 0.0
-            return 0.0, math.copysign(min(w_max, max(0.35, 1.4 * abs(alpha))), alpha)
+            moving = self._shuffling(run, pose, now)
+            if moving is not None:
+                return moving
+            # Dönüş sürerken yön değişmesin (sınırda sağa-sola gidip gelmesin).
+            way = self._pick_turn(obst, alpha, run.extra.get("turn_sign"))
+            if way is not None:
+                run.extra["turn_sign"] = math.copysign(1.0, way)
+                return 0.0, math.copysign(min(w_max, max(0.35, 1.4 * abs(way))), way)
+            run.extra.pop("turn_sign", None)
+            if self._start_shuffle(run, pose, obst, alpha, rear_visible, now):
+                run.state, run.message = "gidiyor", "Dönebilmek için kıpırdanıyor"
+                return self._shuffling(run, pose, now) or (0.0, 0.0)
+            run.state, run.message = "bekliyor", "Dönüş alanında engel var"
+            return 0.0, 0.0
         run.extra["turning"] = False
+        run.extra.pop("turn_sign", None)
         v = v_max * max(0.35, 1.0 - abs(alpha) / 0.9)
         v = min(v, 0.06 + 0.5 * dist)
         w = 2.0 * v * math.sin(alpha) / reach
         return v, max(-w_max, min(w_max, w))
 
-    def _sweep_blocked(self, lidar_xy: np.ndarray) -> bool:
-        """Yerinde dönerken gövdenin köşeleri birine ya da bir şeye çarpar mı?"""
+    # --- yerinde dönüş ve kıpırdama ---------------------------------------------------------------
+
+    def _obstacles(self, lidar_xy: np.ndarray, depth_xyz: np.ndarray | None) -> np.ndarray:
+        """Gövdenin çevresindeki engel noktaları (robot ekseninde): LiDAR + gövde yüksekliğinde
+        derinlik kamerası. Gövdeye yapışık noktalar robotun kendisidir, atılır."""
         hl, hw = self.dims()
-        own = (np.abs(lidar_xy[:, 0]) < hl + 0.03) & (np.abs(lidar_xy[:, 1]) < hw + 0.03)
-        r = np.hypot(lidar_xy[:, 0], lidar_xy[:, 1])
-        return bool((r[~own] < math.hypot(hl, hw) + 0.04).sum() >= 3)
+        reach = math.hypot(hl, hw) + max(SHUFFLE_STEPS) + SHUFFLE_CLEAR + SWEEP_M
+        parts = [lidar_xy]
+        if depth_xyz is not None and len(depth_xyz):
+            d = depth_xyz
+            parts.append(d[(d[:, 2] > 0.08) & (d[:, 2] < 1.2), :2])
+        p = np.vstack(parts) if len(parts) > 1 else lidar_xy
+        p = p[np.hypot(p[:, 0], p[:, 1]) < reach]
+        own = (np.abs(p[:, 0]) < hl + OWN_M) & (np.abs(p[:, 1]) < hw + OWN_M)
+        return p[~own]
+
+    def _sweep_hits(self, obst: np.ndarray, angle: float, shift: float = 0.0) -> bool:
+        """Robot `shift` m ilerleyip (eksi: geri) orada `angle` kadar dönerse bir şeye değer mi?
+        Gövde dikdörtgeni dönüş boyunca adım adım döndürülür; yalnız süpürülen alana bakılır."""
+        hl, hw = self.dims()
+        p = obst - (shift, 0.0)
+        p = p[np.hypot(p[:, 0], p[:, 1]) < math.hypot(hl, hw) + SWEEP_M]
+        if len(p) < 3:
+            return False
+        phi = np.linspace(0.0, angle, max(2, math.ceil(abs(angle) / SWEEP_STEP) + 1))[:, None]
+        c, s = np.cos(phi), np.sin(phi)
+        x = c * p[:, 0] + s * p[:, 1]  # noktalar dönmüş gövdenin ekseninde
+        y = -s * p[:, 0] + c * p[:, 1]
+        inside = (np.abs(x) < hl + SWEEP_M) & (np.abs(y) < hw + SWEEP_M)
+        return bool((inside.sum(axis=1) >= 3).any())
+
+    def _pick_turn(
+        self, obst: np.ndarray, angle: float, prefer: float | None = None
+    ) -> float | None:
+        """Dönülecek açı (işaretli) ya da None. Kısa yol kapalıysa öbür yönden uzun yol denenir.
+        (Gövde dikdörtgen ve merkezinden döndüğü için iki yön çoğu zaman aynı alanı süpürür.)"""
+        long = angle - math.copysign(2 * math.pi, angle)
+        ways = [angle, long]
+        if prefer is not None:
+            ways.sort(key=lambda a: math.copysign(1.0, a) != prefer)
+        for a in ways:
+            if not self._sweep_hits(obst, a):
+                return a
+        return None
+
+    def _straight_clear(self, obst: np.ndarray, shift: float) -> bool:
+        """`shift` kadar düz gidilecek koridor (ve ardından durma payı) boş mu?"""
+        hl, hw = self.dims()
+        side = np.abs(obst[:, 1]) < hw + SWEEP_M + 0.04
+        x = obst[side, 0]
+        ahead = x - hl if shift > 0 else -x - hl
+        return not ((ahead > -OWN_M) & (ahead < abs(shift) + SHUFFLE_CLEAR)).sum() >= 3
+
+    def _start_shuffle(self, run: _Run, pose, obst, alpha, rear_visible: bool, now: float) -> bool:
+        """Dönülemiyorsa dönmenin mümkün olduğu en yakın ileri / geri noktaya kıpırdamayı başlatır."""
+        if run.extra.get("shuffles", 0) >= SHUFFLE_MAX:
+            return False
+        for d in SHUFFLE_STEPS:
+            for shift in (d, -d):
+                if shift < 0 and not rear_visible:
+                    continue  # arkayı görmeden geri gidilmez
+                if not self._straight_clear(obst, shift):
+                    continue
+                if self._sweep_hits(obst, alpha, shift) and self._sweep_hits(
+                    obst, alpha - math.copysign(2 * math.pi, alpha), shift
+                ):
+                    continue
+                run.extra["shuffle"] = (pose[0], pose[1], pose[2], shift, now)
+                run.extra["shuffles"] = run.extra.get("shuffles", 0) + 1
+                log.info("Dönebilmek için %+.2f m kıpırdanıyor", shift)
+                return True
+        return False
+
+    def _shuffling(self, run: _Run, pose, now: float) -> tuple[float, float] | None:
+        """Süren kıpırdamanın komutu; bittiyse ya da yarıda kaldıysa None. Engel çıkarsa engel
+        koruması hızı keser; robot ilerleyemezse süre dolunca bırakılır."""
+        sh = run.extra.get("shuffle")
+        if sh is None:
+            return None
+        x0, y0, th0, shift, t0 = sh
+        done = (pose[0] - x0) * math.cos(th0) + (pose[1] - y0) * math.sin(th0)
+        if abs(done) >= abs(shift) - 0.01 or now - t0 > SHUFFLE_S:
+            run.extra.pop("shuffle", None)
+            run.moved_from = (pose[0], pose[1])
+            return None
+        run.state, run.message = "gidiyor", "Dönebilmek için kıpırdanıyor"
+        return math.copysign(SHUFFLE_V, shift), 0.0
