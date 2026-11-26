@@ -76,7 +76,7 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); ou
 
     <section class="block" aria-labelledby="h-acik">
       <h2 id="h-acik">Açıklık</h2>
-      <div class="big" id="tepe">1,93 m</div>
+      <div class="big" id="tepe">2,24 m</div>
       <input type="range" id="acik" min="0" max="1310" step="10" value="0" aria-label="Direğin açıklığı">
       <div class="readout">
         <span>20 çifti çıktı</span><span id="r1">0 mm</span>
@@ -106,6 +106,7 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); ou
       <h2 id="h-goster">Göster</h2>
       <div class="legend">
         <label><input type="checkbox" id="g-arac" checked><span class="sw" style="background:#555c63"></span>Araç (ölçüleri tahmini)</label>
+        <label><input type="checkbox" id="g-destek" checked><span class="sw" style="background:#c89a4e"></span>Önerilen yan destekler</label>
         <label><input type="checkbox" id="g-sabit" checked><span class="sw" style="background:var(--fixed)"></span>Sabit: 40'lar ve parçaları</label>
         <label><input type="checkbox" id="g-k1" checked><span class="sw" style="background:var(--pair)"></span>20 çifti ve parçaları (kayar)</label>
         <label><input type="checkbox" id="g-k2" checked><span class="sw" style="background:var(--mid)"></span>Ortadaki 20'lik (kayar)</label>
@@ -124,8 +125,9 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); ou
     <section class="block" aria-labelledby="h-not">
       <h2 id="h-not">Notlar</h2>
       <ul class="notes">
-        <li>Direğin ölçüleri tasarımdaki gerçek değerler (profil boyu 1650 mm). Aracın ölçüleri tahmini: plaka 22 cm yükseklikte, 30 cm'lik 5 profil, üstte plaka.</li>
-        <li>40'lar aracın ortasında, plakaya oturuyor ve üstteki plakanın ortasından geçiyor. Bu ikisi 40'ları iki yerden tutmak için iyi bir fırsat.</li>
+        <li>Direğin ölçüleri tasarımdaki gerçek değerler (profil boyu 1650 mm). Aracın ölçüleri tahmini: plaka yerden 22 cm, 30 cm'lik 5 profil, tepeleri birbirine bağlı, ortada iki çubuk.</li>
+        <li>40'lar ortadaki iki çubuğa oturuyor; altta kart olduğu için aşağı inmiyor. Bu yüzden direk 30 cm yukarıda başlıyor: kapalı tepe ~2,24 m, tam açık ~4,86 m (yerden). Kapalıyken 2 m'nin altında kalsın istersen profiller ~1,35 m'ye kısaltılmalı.</li>
+        <li>Sarımsı yan destekler öneri: 40'lar yalnız iki çubuktan tutulursa direk sallanır.</li>
         <li>LiDAR kulesi şimdilik çizilmedi; direk ortaya gelince yeri değişecek.</li>
       </ul>
     </section>
@@ -146,6 +148,7 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); ou
   const PA_X = 33, PB_X = 12, P_R = 8, ROPE_Y = -30;
   // Araç (tahmini, mm). Robot ekseni: x ileri, y sol, z yukarı; yer z = 0.
   const DECK = 220, POST_H = 300;
+  const BASE = DECK + POST_H;   // 40'ların oturduğu iki çubuğun üstü
   const POSTS = [[100, 170], [-100, 170], [100, -170], [-100, -170], [-220, 0]];
 
   const css = getComputedStyle(document.documentElement);
@@ -186,11 +189,12 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); ou
     brass: new THREE.MeshStandardMaterial({ color: 0xd8b34a, metalness: 0.3, roughness: 0.5 }),
     body: new THREE.MeshStandardMaterial({ color: 0x4a5057, roughness: 0.8 }),
     tire: new THREE.MeshStandardMaterial({ color: 0x23262a, roughness: 0.9 }),
-    plate: new THREE.MeshStandardMaterial({ color: 0xc4ccd4, roughness: 0.7, transparent: true, opacity: 0.55 }),
+    cubuk: new THREE.MeshStandardMaterial({ color: 0x7d8790, metalness: 0.5, roughness: 0.45 }),
+    destek: new THREE.MeshStandardMaterial({ color: 0xc89a4e, roughness: 0.55 }),
     rope: new THREE.MeshBasicMaterial({ color: 0xe0772a }),
   };
 
-  const groups = { arac: new THREE.Group(), sabit: new THREE.Group(), k1: new THREE.Group(), k2: new THREE.Group(), ip: new THREE.Group() };
+  const groups = { arac: new THREE.Group(), destek: new THREE.Group(), sabit: new THREE.Group(), k1: new THREE.Group(), k2: new THREE.Group(), ip: new THREE.Group() };
   Object.values(groups).forEach(g => scene.add(g));
 
   // Parça bilgileri: [dosya, grup, malzeme, ad, tür, açıklama]
@@ -225,8 +229,8 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); ou
       const o = 84 + i * 50 + 12;
       for (let k = 0; k < 3; k++) {
         const x = dv.getFloat32(o + k * 12, true), y = dv.getFloat32(o + k * 12 + 4, true), z = dv.getFloat32(o + k * 12 + 8, true);
-        // direk koordinatı (x arkaya, y sağa) → robot (x ileri, y sola); z plakadan yukarı
-        pos[i * 9 + k * 3] = -x; pos[i * 9 + k * 3 + 1] = -y; pos[i * 9 + k * 3 + 2] = z + DECK;
+        // direk koordinatı (x arkaya, y sağa) → robot (x ileri, y sola); z çubukların üstünden yukarı
+        pos[i * 9 + k * 3] = -x; pos[i * 9 + k * 3 + 1] = -y; pos[i * 9 + k * 3 + 2] = z + BASE;
       }
     }
     const g = new THREE.BufferGeometry();
@@ -253,15 +257,32 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); ou
       addMesh(w, mat.tire, 'arac', { ad: 'Teker', tur: 'Araç', ac: 'Çap 18 cm (robotta ölçülen).' });
     }
     for (const [x, y] of POSTS)
-      box(20, 20, POST_H, x, y, DECK + POST_H / 2, mat.metal, { ad: "Gövde profili (30 cm)", tur: METAL, ac: "Araçtaki 5 dik profilden biri. Üstlerindeki plaka bunları birbirine bağlıyor." });
-    const s = new THREE.Shape();
-    s.moveTo(-240, -190); s.lineTo(120, -190); s.lineTo(120, 190); s.lineTo(-240, 190); s.lineTo(-240, -190);
-    const h = new THREE.Path();
-    h.moveTo(-100, -45); h.lineTo(-100, 95); h.lineTo(100, 95); h.lineTo(100, -45); h.lineTo(-100, -45);
-    s.holes.push(h);
-    const pg = new THREE.ExtrudeGeometry(s, { depth: 6, bevelEnabled: false });
-    pg.translate(0, 0, DECK + POST_H);
-    addMesh(pg, mat.plate, 'arac', { ad: 'Üst plaka', tur: 'Araç (tahmini)', ac: "5 profilin üstündeki plaka. Direk geçsin diye ortası açık çizildi. 40'ları buraya da bağlarsak direk iki yerden tutulur." });
+      box(20, 20, POST_H, x, y, DECK + POST_H / 2, mat.metal, { ad: "Gövde profili (30 cm)", tur: METAL, ac: "Araçtaki 5 dik profilden biri. Tepeleri yatay profillerle birbirine bağlı." });
+    // Yatay profil: iki nokta arasında, tepesi BASE'de
+    const bar = (x1, y1, x2, y2, m, info) => {
+      const len = Math.hypot(x2 - x1, y2 - y1);
+      const g = new THREE.BoxGeometry(len, 20, 20);
+      g.rotateZ(Math.atan2(y2 - y1, x2 - x1));
+      g.translate((x1 + x2) / 2, (y1 + y2) / 2, BASE - 10);
+      return addMesh(g, m, 'arac', info);
+    };
+    const cerceve = { ad: 'Üst çerçeve', tur: METAL, ac: "5 profilin tepelerini birbirine bağlayan yatay profiller (havada birleştirdiğin kısım). Yerleri tahmini." };
+    for (const [a, b] of [[[100, 170], [-100, 170]], [[100, -170], [-100, -170]], [[100, 170], [100, -170]], [[-100, 170], [-220, 0]], [[-100, -170], [-220, 0]]])
+      bar(a[0], a[1], b[0], b[1], mat.metal, cerceve);
+    const cubuk = { ad: 'Ortadaki çubuk', tur: METAL, ac: "Ortaya attığın iki çubuktan biri. 40'lardan biri bunun üstüne oturup köşebentle bağlanıyor. Altında kart (PCB) olduğu için 40'lar aşağı inmiyor. Yerleri tahmini: her biri bir 40'ın tam altında." };
+    for (const x of [-60, 60]) bar(x, 170, x, -170, mat.cubuk, cubuk);
+  })();
+
+  // Önerilen yan destekler: 40'ların sol ve sağ yüzünden üst çerçeveye (iç yüze değil)
+  (function buildBraces() {
+    const info = { ad: 'Önerilen yan destek', tur: "Öneri: 20'lik profil", ac: "40'lar yalnız alttaki iki çubuktan tutulunca uzun direk sallanır. 40'ın sol ve sağ yüzünden (~45 cm yukarıdan) üst çerçeveye çapraz birer 20'lik üçgen kurar ve direği sağlamlaştırır. 40'ın iç yüzüne bağlanmaz: o kanal kayma için." };
+    for (const x of [-60, 60]) for (const sy of [-1, 1]) {
+      const a = new THREE.Vector3(x, sy * 30, BASE + 450), b = new THREE.Vector3(x, sy * 168, BASE - 10);
+      const g = new THREE.BoxGeometry(20, 20, a.distanceTo(b));
+      g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), b.clone().sub(a).normalize()));
+      g.translate((a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2);
+      addMesh(g, mat.destek, 'destek', info);
+    }
   })();
 
   // İpler: açıklığa göre her karede yeniden kurulur
@@ -280,7 +301,7 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); ou
     for (const m of ropeMeshes) {
       const [a, b] = span[m.userData.z0];
       m.scale.set(1, 1, Math.max(1, b - a));
-      m.position.set(-m.userData.x, -ROPE_Y, DECK + (a + b) / 2);
+      m.position.set(-m.userData.x, -ROPE_Y, BASE + (a + b) / 2);
     }
   }
 
@@ -293,7 +314,7 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); ou
     groups.k1.position.z = ext; groups.k2.position.z = 2 * ext;
     updateRopes(ext);
     el('acik').value = Math.round(ext);
-    const top = DECK + Z2C + 2 * ext + L + 6;
+    const top = BASE + Z2C + 2 * ext + L + 6;
     el('tepe').textContent = fmt(top / 1000, 2) + ' m';
     el('r1').textContent = fmt(ext) + ' mm';
     el('r2').textContent = fmt(2 * ext) + ' mm';
@@ -310,15 +331,15 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); ou
   el('b-oynat').onclick = () => { playing = !playing; el('b-oynat').setAttribute('aria-pressed', String(playing)); tween = null; };
 
   // Görünürlük
-  const toggles = { 'g-arac': 'arac', 'g-sabit': 'sabit', 'g-k1': 'k1', 'g-k2': 'k2', 'g-ip': 'ip' };
+  const toggles = { 'g-arac': 'arac', 'g-destek': 'destek', 'g-sabit': 'sabit', 'g-k1': 'k1', 'g-k2': 'k2', 'g-ip': 'ip' };
   for (const [id, g] of Object.entries(toggles)) el(id).addEventListener('change', ev => { groups[g].visible = ev.target.checked; });
 
   // Bakış açıları
   const views = {
     genel: () => [[2300, -2600, 2300], [0, 0, 1300]],
-    tepe: () => [[520, -620, DECK + L + 260], [0, 0, DECK + L - 60]],
-    taban: () => [[760, 820, DECK + 380], [0, 40, DECK + 60]],
-    ust: () => [[1, -1, DECK + 2 * ext + L + 1400], [0, 0, DECK + L]],
+    tepe: () => [[520, -620, BASE + L + 260], [0, 0, BASE + L - 60]],
+    taban: () => [[820, 880, BASE + 360], [0, 40, BASE + 40]],
+    ust: () => [[1, -1, BASE + 2 * ext + L + 1400], [0, 0, BASE + L]],
     yan: () => [[0, -4200, 1500], [0, 0, 1500]],
   };
   let camTween = null;
