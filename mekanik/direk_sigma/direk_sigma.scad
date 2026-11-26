@@ -286,6 +286,31 @@ module deneme(P, necks) {
     }
 }
 
+
+// Deneme başlığı: profilin ucuna geçer. Orta deliğe pim, iki yan kanala dil. Pim çapı üç
+// farklı (kenardaki çıkıntı sayısı: 1 = en ince). Ortadakinde çekiç başlı T somuna giden
+// vida için kulak var. Baskıda başlık tablada, pim ve diller yukarı bakar.
+module baslik_deneme(P, pins, screw) {
+    w = P[0];
+    for (i = [0:len(pins) - 1]) translate([i*(w + 16), 0, 0]) difference() {
+        union() {
+            difference() {                                                     // başlık (40'lıkta ortası boş)
+                translate([-w/2, -w/2, 0]) cube([w, w, 3]);
+                if (w > 30) for (sx = [-1, 1], sy = [-1, 1]) translate([sx*w/4 - 5, sy*w/4 - 5, -1]) cube([10, 10, 5]);
+            }
+            translate([0, 0, 3]) cylinder(d=pins[i], h=10, $fn=48);
+            translate([0, 0, 13]) cylinder(d1=pins[i], d2=pins[i] - 1.2, h=1, $fn=48);
+            for (s = [-1, 1]) scale([1, s, 1]) {
+                translate([-nw(P)/2, w/2 - P[2], 3]) cube([nw(P), P[2], 10]);
+                translate([-hw(P)/2, w/2 - P[2] - ht(P), 3]) cube([hw(P), ht(P), 10]);
+            }
+            if (i == 1) translate([-8, -w/2 - 3.5, 0]) cube([16, 3.5, 26]);   // vida kulağı (yalnız ortadakinde)
+            for (k = [0:i]) translate([-7 + k*5, -w/2 - 2, 0]) cube([3, 2, 3]);  // işaret çıkıntıları
+        }
+        if (i == 1) translate([0, -w/2 - 6, 19]) rotate([-90, 0, 0]) cylinder(d=screw + 0.4, h=8);
+    }
+}
+
 // ---------------------------------------------------------------------------
 // Montaj
 Z0 = Z1C + e;          // 20 çiftinin dibi
@@ -352,6 +377,8 @@ module baski(p) {
     if (p == "makara")       makara();
     if (p == "deneme20")     deneme(P20, [nw(P20) - 0.2, nw(P20), nw(P20) + 0.2]);
     if (p == "deneme40")     deneme(P40, [nw(P40) - 0.2, nw(P40), nw(P40) + 0.2]);
+    if (p == "baslik_deneme20") baslik_deneme(P20, [4.6, 4.8, 5.0], 4);
+    if (p == "baslik_deneme40") baslik_deneme(P40, [6.6, 6.8, 7.0], 6);
 }
 
 // Çakışma kontrolü: grup çiftlerinin kesişimi boş olmalı (check.sh)

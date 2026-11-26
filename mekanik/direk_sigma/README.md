@@ -38,6 +38,7 @@ Değiştirip `./build.sh` çalıştırın; bütün STL'ler ve resimler yeniden �
 | Dosya | Adet | Not |
 |---|---|---|
 | `deneme20`, `deneme40` | 1'er | **İlk basın.** Üç dil, boyun genişliği 0,2 mm farklı (çıkıntı sayısı 1 = en dar). Profilin ucundan kanala sokup kaydırın; boşluksuz ama rahat kayanı seçin, `NECK_CL` değerini ona göre düzeltin |
+| `baslik_deneme20`, `baslik_deneme40` | 1'er | Profilin ucuna geçen başlık denemesi: orta deliğe pim (3 çap, kenardaki çıkıntı sayısı 1 = en ince), iki yan kanala dil. Ortadakinde yan kanaldaki çekiç başlı T somuna vida için kulak (20'likte M4, 40'lıkta M6). Hangisi sıkı ama kırılmadan oturuyor, vida ile birlikte ne kadar sağlam? Gerçek başlıkların sabitlenmesi buna göre seçilecek |
 | `yaka40_on`, `yaka40_arka` | 1'er | 40'ların tepesi: 20'liğin kanalına dil, A makarası, M8 ile profilin orta deliğine |
 | `ayak20` | 1 | 20 çiftinin dibi, tek parça; 40'ların kanalına diller, A ipinin bağlantısı, kama |
 | `yaka20` | 1 | 20 çiftinin tepesi, tek parça; ortadakinin kanallarına diller, B makaraları |
@@ -59,7 +60,7 @@ Bütün parçalar baskı yönünde hazır, destek gerekmez (yatay delikler küç
 | Dosya | İçinde | Süre (tahmin) | ABS |
 |---|---|---|---|
 | `tabla_hepsi.3mf` | **Bağlantı plakaları hariç her şey tek tablada** (20 parça) | ~10 sa 55 dk | 255 g |
-| `tabla1_deneme.3mf` | 2 deneme seti (6 dil) | ~43 dk | 13 g |
+| `tabla1_deneme.3mf` | 2 dil seti (6 dil) + 2 başlık seti (6 başlık), hızlı ayar (2 duvar, %15) | ~1 sa 36 dk | 27 g |
 | `tabla2_yakalar_ayaklar.3mf` | 2 yaka40, yaka20, ayak20, ayak_orta, kapak, 4 durdurucu | ~5 sa 50 dk | 132 g |
 | `tabla3_taban_tambur.3mf` | taban, tambur, 6 makara | ~4 sa 25 dk | 110 g |
 | `tabla4_baglanti.3mf` | 2 bağlantı plakası | ~1 sa 10 dk | 33 g |

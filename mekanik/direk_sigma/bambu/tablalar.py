@@ -36,7 +36,7 @@ TEK = [
 ]
 PLATES = {
     "tabla_hepsi": TEK,
-    "tabla1_deneme": [("deneme20", 1), ("deneme40", 1)],
+    "tabla1_deneme": [("deneme20", 1), ("deneme40", 1), ("baslik_deneme20", 1), ("baslik_deneme40", 1)],
     "tabla2_yakalar_ayaklar": [
         ("yaka40_on", 1), ("yaka40_arka", 1), ("yaka20", 1), ("ayak20", 1),
         ("ayak_orta", 1), ("kapak_orta", 1), ("durdurucu40", 2), ("durdurucu20", 2),
@@ -77,15 +77,18 @@ def flatten(src: Path | str, kind: str, out: Path) -> Path:
     return out
 
 
+# Tablaya özel işlem ayarı: deneme parçaları yalnız ölçü içindir, hızlı basılsın.
+PLATE_PROCESS = {"tabla1_deneme": {"wall_loops": "2", "sparse_infill_density": "15%", "top_shell_layers": "3"}}
+
 META = {"type", "name", "inherits", "from", "print_settings_id", "filament_settings_id",
         "compatible_printers", "version", "instantiation", "setting_id"}
 
 
-def mark_differences(path: Path) -> None:
+def mark_differences(path: Path, extra: dict | None = None) -> None:
     """Komut satırı 3MF'e 'sistemden farklı ayarlar' listesini boş yazıyor; Bambu Studio açarken
     bu liste boşsa ayarlarımızı yok sayıp sistem ön ayarını gösteriyor. Listeyi doldur."""
     import zipfile
-    proc = sorted(set(json.loads(PROCESS.read_text())) - META) + ["curr_bed_type"]
+    proc = sorted((set(json.loads(PROCESS.read_text())) | set(extra or {})) - META) + ["curr_bed_type"]
     fil = sorted(set(json.loads(FILAMENT.read_text())) - META)
     tmp = path.with_suffix(".tmp")
     with zipfile.ZipFile(path) as zin, zipfile.ZipFile(tmp, "w", zipfile.ZIP_DEFLATED) as zout:
@@ -112,13 +115,17 @@ def main() -> None:
     for plate, parts in PLATES.items():
         files = [str(ROOT / "stl" / f"{stl}.stl") for stl, n in parts for _ in range(n)]
         out = outdir / f"{plate}.3mf"
-        cmd = [str(BS), "--load-settings", f"{machine};{process}", "--load-filaments", str(filament),
+        proc = process
+        if plate in PLATE_PROCESS:
+            proc = tmp / f"islem_{plate}.json"
+            proc.write_text(json.dumps({**json.loads(process.read_text()), **PLATE_PROCESS[plate]}, indent=2))
+        cmd = [str(BS), "--load-settings", f"{machine};{proc}", "--load-filaments", str(filament),
                "--arrange", "1", "--allow-rotations", "--slice", "0", "--export-3mf", str(out), *files]
         r = subprocess.run(cmd, capture_output=True, text=True, cwd=tmp)
         if r.returncode != 0 or not out.exists():
             errs = [line for line in (r.stdout + r.stderr).splitlines() if "[error]" in line]
             sys.exit(f"{plate}: dilimlenemedi\n" + "\n".join(errs[-5:]))
-        mark_differences(out)
+        mark_differences(out, PLATE_PROCESS.get(plate))
         print(f"{plate}.3mf: {len(files)} parça")
 
 

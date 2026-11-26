@@ -5,7 +5,7 @@ set -euo pipefail
 cd "$(dirname "$0")"
 mkdir -p stl onizleme
 OS=(openscad --backend=manifold)
-PARTS=(deneme20 deneme40 yaka40_on yaka40_arka ayak20 yaka20 ayak_orta kapak_orta
+PARTS=(deneme20 deneme40 baslik_deneme20 baslik_deneme40 yaka40_on yaka40_arka ayak20 yaka20 ayak_orta kapak_orta
        durdurucu40 durdurucu20 baglanti40 taban tambur makara)
 for p in "${PARTS[@]}"; do
     echo "STL: $p"
