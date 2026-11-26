@@ -28,7 +28,14 @@ FILAMENT = HERE / "DepoGoz ABS @BBL A1.json"
 BED_TYPE = "Textured PEI Plate"
 
 # tabla adı: [(stl, adet)]
+# Bağlantı plakaları (160x40) tek tabladakilerle birlikte sığmıyor: ayrı tabla ya da 5 mm alüminyum lama.
+TEK = [
+    ("taban", 1), ("yaka40_on", 1), ("yaka40_arka", 1), ("yaka20", 1),
+    ("ayak20", 1), ("ayak_orta", 1), ("kapak_orta", 1), ("tambur", 1), ("makara", 6),
+    ("durdurucu40", 2), ("durdurucu20", 2), ("deneme20", 1), ("deneme40", 1),
+]
 PLATES = {
+    "tabla_hepsi": TEK,
     "tabla1_deneme": [("deneme20", 1), ("deneme40", 1)],
     "tabla2_yakalar_ayaklar": [
         ("yaka40_on", 1), ("yaka40_arka", 1), ("yaka20", 1), ("ayak20", 1),
@@ -84,7 +91,7 @@ def main() -> None:
         files = [str(ROOT / "stl" / f"{stl}.stl") for stl, n in parts for _ in range(n)]
         out = outdir / f"{plate}.3mf"
         cmd = [str(BS), "--load-settings", f"{machine};{process}", "--load-filaments", str(filament),
-               "--arrange", "1", "--slice", "0", "--export-3mf", str(out), *files]
+               "--arrange", "1", "--allow-rotations", "--slice", "0", "--export-3mf", str(out), *files]
         r = subprocess.run(cmd, capture_output=True, text=True, cwd=tmp)
         if r.returncode != 0 or not out.exists():
             errs = [line for line in (r.stdout + r.stderr).splitlines() if "[error]" in line]

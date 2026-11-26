@@ -58,10 +58,13 @@ Bütün parçalar baskı yönünde hazır, destek gerekmez (yatay delikler küç
 
 | Dosya | İçinde | Süre (tahmin) | ABS |
 |---|---|---|---|
+| `tabla_hepsi.3mf` | **Bağlantı plakaları hariç her şey tek tablada** (20 parça) | ~17 sa 30 dk | 322 g |
 | `tabla1_deneme.3mf` | 2 deneme seti | ~1 sa 20 dk | 22 g |
 | `tabla2_yakalar_ayaklar.3mf` | 2 yaka40, yaka20, ayak20, ayak_orta, kapak, 4 durdurucu | ~8 sa 50 dk | 162 g |
 | `tabla3_taban_tambur.3mf` | taban, tambur, 6 makara | ~7 sa 10 dk | 138 g |
 | `tabla4_baglanti.3mf` | 2 bağlantı plakası | ~2 sa | 41 g |
+
+Her şeyi birden basmak için `tabla_hepsi` + `tabla4_baglanti` yeter (iki 160 mm'lik bağlantı plakası tek tablaya sığmıyor; 5 mm alüminyum lamadan da kesilebilir). Ayrı tablalar (1–4) aynı parçaların bölünmüş hâli: önce denemeyi basıp kanal ölçüsünü düzeltmek isteyen için.
 
 Ayarlar: nozul 260 °C, tabla 100 °C (dokulu PEI), ilk 3 katman fan kapalı, fan en çok %15; 0,2 mm katman, 4 duvar, üst 5 / alt 4 katman, %40 gyroid dolgu; 6 mm kenar (brim), **hava kalkanı** (parçaların çevresine ince duvar), delikler 0,15 mm büyütülmüş (ABS çeker; rulman ve cıvata yuvaları için).
 
