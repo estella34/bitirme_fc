@@ -1,6 +1,22 @@
 // Bu dosya araclar/commitleri_guncelle.py tarafından üretilir; elle düzenlemeyin.
 window.DEPOGOZ_COMMITLER = [
   {
+    "kisa": "a2ffd8a",
+    "hash": "a2ffd8ac152451c5d744b65dca2a34423f1e5fb0",
+    "yazar": "estella34",
+    "tarih": "2026-11-26T14:53:12+03:00",
+    "mesaj": "mekanik: direk parçalarının hepsi tek A1 tablasında (bağlantı plakaları hariç)",
+    "dosya": 7
+  },
+  {
+    "kisa": "8285615",
+    "hash": "828561537937ae0cf23af97fd27a5347430d3788",
+    "yazar": "estella34",
+    "tarih": "2026-11-26T14:48:28+03:00",
+    "mesaj": "docs: commit listesi güncellendi",
+    "dosya": 1
+  },
+  {
     "kisa": "b5f26ba",
     "hash": "b5f26bae94df4d789dd497250cae32585d78410e",
     "yazar": "estella34",
@@ -1583,21 +1599,5 @@ window.DEPOGOZ_COMMITLER = [
     "tarih": "2026-10-29T15:20:51+03:00",
     "mesaj": "jetson: güç butonuna kısa basınca kapatan servis",
     "dosya": 3
-  },
-  {
-    "kisa": "687076e",
-    "hash": "687076e6aa41abafcf1cd68595eef4d4d72c8b57",
-    "yazar": "estella34",
-    "tarih": "2026-10-29T14:57:22+03:00",
-    "mesaj": "Dayanıklı QR okuma, test sayfası ve benchmark; ekip için çalışma rehberi",
-    "dosya": 14
-  },
-  {
-    "kisa": "2c7f91f",
-    "hash": "2c7f91f6b7ed4032ccbc60bd0c7bed29d0d9323d",
-    "yazar": "estella34",
-    "tarih": "2026-10-07T22:19:35+03:00",
-    "mesaj": "docs: güncel durum özeti (ekip arkadaşı için)",
-    "dosya": 1
   }
 ];
