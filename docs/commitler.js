@@ -1,6 +1,22 @@
 // Bu dosya araclar/commitleri_guncelle.py tarafından üretilir; elle düzenlemeyin.
 window.DEPOGOZ_COMMITLER = [
   {
+    "kisa": "ed28220",
+    "hash": "ed282202917b1dd0d583cd1caed6ee072a7f59bb",
+    "yazar": "estella34",
+    "tarih": "2026-11-26T16:16:17+03:00",
+    "mesaj": "mekanik: eski gövde baskı parçaları (son_3d_bitirme) depoya alındı",
+    "dosya": 19
+  },
+  {
+    "kisa": "61922fa",
+    "hash": "61922faa96f870088f958b806da048d8a1a48579",
+    "yazar": "estella34",
+    "tarih": "2026-11-26T15:43:57+03:00",
+    "mesaj": "docs: commit listesi güncellendi",
+    "dosya": 1
+  },
+  {
     "kisa": "8c7aa83",
     "hash": "8c7aa83b03c49730e43106def48a403f7ba2cefa",
     "yazar": "estella34",
@@ -1581,22 +1597,6 @@ window.DEPOGOZ_COMMITLER = [
     "hash": "eb7b8739d2753a90ed5ac2c615ce5ba2c477257a",
     "yazar": "estella34",
     "tarih": "2026-11-16T02:36:10+03:00",
-    "mesaj": "docs: commit listesi güncellendi",
-    "dosya": 1
-  },
-  {
-    "kisa": "4f51a2a",
-    "hash": "4f51a2a9490b47394d385a7d82c117ad5143088a",
-    "yazar": "estella34",
-    "tarih": "2026-11-16T02:36:10+03:00",
-    "mesaj": "araclar: proje günlüğü sayfası için önizleme ayarı",
-    "dosya": 1
-  },
-  {
-    "kisa": "787ce24",
-    "hash": "787ce24433b3cd02ed96e9041b296bca0f9c2aaf",
-    "yazar": "estella34",
-    "tarih": "2026-11-16T02:35:10+03:00",
     "mesaj": "docs: commit listesi güncellendi",
     "dosya": 1
   }
