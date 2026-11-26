@@ -1,6 +1,22 @@
 // Bu dosya araclar/commitleri_guncelle.py tarafından üretilir; elle düzenlemeyin.
 window.DEPOGOZ_COMMITLER = [
   {
+    "kisa": "0ba51cf",
+    "hash": "0ba51cfb931daac787daf86d357b846979884657",
+    "yazar": "estella34",
+    "tarih": "2026-11-26T22:07:32+03:00",
+    "mesaj": "mekanik: kalın profil 35'liğe göre, başlıklar pim + yan vida, dil en iyi kayan ölçüde (35'liğin kanalı henüz bilinmiyor)",
+    "dosya": 44
+  },
+  {
+    "kisa": "76c3e12",
+    "hash": "76c3e12f763db344e31c6f165e5bd2aa273fa836",
+    "yazar": "estella34",
+    "tarih": "2026-11-26T16:16:17+03:00",
+    "mesaj": "docs: commit listesi güncellendi",
+    "dosya": 1
+  },
+  {
     "kisa": "ed28220",
     "hash": "ed282202917b1dd0d583cd1caed6ee072a7f59bb",
     "yazar": "estella34",
@@ -1581,22 +1597,6 @@ window.DEPOGOZ_COMMITLER = [
     "hash": "0961d9663e7cf8645bccdd853902168d93795ef6",
     "yazar": "estella34",
     "tarih": "2026-11-16T12:40:34+03:00",
-    "mesaj": "docs: commit listesi güncellendi",
-    "dosya": 1
-  },
-  {
-    "kisa": "79ec9fc",
-    "hash": "79ec9fccaffde1d2f84019a95d6bd80d3b2ddc80",
-    "yazar": "estella34",
-    "tarih": "2026-11-16T12:40:33+03:00",
-    "mesaj": "docs: durum, otonomluk, olabilecek sorunlar ve yapılacaklar tek belgede",
-    "dosya": 6
-  },
-  {
-    "kisa": "eb7b873",
-    "hash": "eb7b8739d2753a90ed5ac2c615ce5ba2c477257a",
-    "yazar": "estella34",
-    "tarih": "2026-11-16T02:36:10+03:00",
     "mesaj": "docs: commit listesi güncellendi",
     "dosya": 1
   }
