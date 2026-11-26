@@ -1,6 +1,22 @@
 // Bu dosya araclar/commitleri_guncelle.py tarafından üretilir; elle düzenlemeyin.
 window.DEPOGOZ_COMMITLER = [
   {
+    "kisa": "8ddab14",
+    "hash": "8ddab14f856d06eb9655785dc4d59555b0d2820f",
+    "yazar": "estella34",
+    "tarih": "2026-11-26T16:14:32+03:00",
+    "mesaj": "docs: yazılım doğrudan main'de ilerler, mekanik ayrı dalda",
+    "dosya": 3
+  },
+  {
+    "kisa": "a624024",
+    "hash": "a6240240f47f9f9343eeadb26751498fb0babf37",
+    "yazar": "estella34",
+    "tarih": "2026-11-26T16:12:51+03:00",
+    "mesaj": "docs: commit listesi güncellendi",
+    "dosya": 1
+  },
+  {
     "kisa": "2a6c8d7",
     "hash": "2a6c8d7f53b8aca4286ea5f4c8fdfe661f19949f",
     "yazar": "estella34",
@@ -1583,21 +1599,5 @@ window.DEPOGOZ_COMMITLER = [
     "tarih": "2026-11-15T16:18:42+03:00",
     "mesaj": "docs: commit listesi güncellendi",
     "dosya": 1
-  },
-  {
-    "kisa": "32766a6",
-    "hash": "32766a662d952bc8d4d454f2f88b9b183eb1e290",
-    "yazar": "Ömerhan Sancak",
-    "tarih": "2026-11-15T16:18:41+03:00",
-    "mesaj": "docs: 15 Kasım durumu, K-006–K-010 kararları, proje günlüğü ve ağ testi",
-    "dosya": 14
-  },
-  {
-    "kisa": "b415042",
-    "hash": "b415042cf2e9ab940e12800cbc7842a1d2003ff2",
-    "yazar": "estella34",
-    "tarih": "2026-10-29T15:20:51+03:00",
-    "mesaj": "jetson: güç butonuna kısa basınca kapatan servis",
-    "dosya": 3
   }
 ];
