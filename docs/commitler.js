@@ -1,6 +1,22 @@
 // Bu dosya araclar/commitleri_guncelle.py tarafından üretilir; elle düzenlemeyin.
 window.DEPOGOZ_COMMITLER = [
   {
+    "kisa": "39f44ae",
+    "hash": "39f44ae81bd040253b3f940cff7a6e531fd2006c",
+    "yazar": "estella34",
+    "tarih": "2026-11-26T22:32:03+03:00",
+    "mesaj": "mekanik: direk ortası çift, her kademede kanalda kayan kamera kutusu, bağlar solda, sabit boylu kablo yolu",
+    "dosya": 53
+  },
+  {
+    "kisa": "f68e53a",
+    "hash": "f68e53ad433b14f66967db68ce1ec00b09e4d813",
+    "yazar": "estella34",
+    "tarih": "2026-11-26T22:11:29+03:00",
+    "mesaj": "docs: commit listesi güncellendi",
+    "dosya": 1
+  },
+  {
     "kisa": "12be078",
     "hash": "12be078a3a15d4641d9828d14e579b9ef3e1ee86",
     "yazar": "estella34",
@@ -1581,22 +1597,6 @@ window.DEPOGOZ_COMMITLER = [
     "hash": "259cea565ca9fcba4c54513c6044bc7f9906d615",
     "yazar": "estella34",
     "tarih": "2026-11-16T12:53:51+03:00",
-    "mesaj": "docs: commit listesi güncellendi",
-    "dosya": 1
-  },
-  {
-    "kisa": "b449db9",
-    "hash": "b449db9a7f9207aba62ce3b8c4cbf1ddfa999958",
-    "yazar": "estella34",
-    "tarih": "2026-11-16T12:53:51+03:00",
-    "mesaj": "docs: devir notu: konumlama bilerek yazılmadı, ekipçe ele alınacak",
-    "dosya": 1
-  },
-  {
-    "kisa": "4430492",
-    "hash": "4430492387d20aa3fab0d2dba3c650ef21dac0f2",
-    "yazar": "estella34",
-    "tarih": "2026-11-16T12:41:20+03:00",
     "mesaj": "docs: commit listesi güncellendi",
     "dosya": 1
   }
