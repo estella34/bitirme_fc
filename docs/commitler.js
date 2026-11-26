@@ -1,6 +1,22 @@
 // Bu dosya araclar/commitleri_guncelle.py tarafından üretilir; elle düzenlemeyin.
 window.DEPOGOZ_COMMITLER = [
   {
+    "kisa": "55d55cf",
+    "hash": "55d55cfd2e4d05b2147b88cb2f2a30ee28ebb21c",
+    "yazar": "estella34",
+    "tarih": "2026-11-26T16:41:21+03:00",
+    "mesaj": "gezinme: yerinde dönüşte yalnız süpürülen alana bakılır, dönülemezse ileri/geri kıpırdanır",
+    "dosya": 5
+  },
+  {
+    "kisa": "beeb969",
+    "hash": "beeb9694500d44308f7865511a4eb87f0f565ae8",
+    "yazar": "estella34",
+    "tarih": "2026-11-26T16:21:37+03:00",
+    "mesaj": "docs: commit listesi güncellendi",
+    "dosya": 1
+  },
+  {
     "kisa": "7007834",
     "hash": "7007834215c27464c9c9d5a8c01a4818e918cd3a",
     "yazar": "estella34",
@@ -1583,21 +1599,5 @@ window.DEPOGOZ_COMMITLER = [
     "tarih": "2026-11-16T02:35:10+03:00",
     "mesaj": "robot: geri gidişte kör hareket sınırı; firmware ve Pi kurulumunda düzeltmeler",
     "dosya": 14
-  },
-  {
-    "kisa": "90c2b9c",
-    "hash": "90c2b9cf68f8a6c032874b3ed1ff2e2755b3ec3a",
-    "yazar": "estella34",
-    "tarih": "2026-11-16T01:52:49+03:00",
-    "mesaj": "Merge remote-tracking branch 'origin/main' into ozellik/profesyonel-arayuz-robot",
-    "dosya": 0
-  },
-  {
-    "kisa": "2eb37f8",
-    "hash": "2eb37f8b9ddee8aa41d9244e5f9b6c9f11cfb384",
-    "yazar": "estella34",
-    "tarih": "2026-11-16T01:52:49+03:00",
-    "mesaj": "arayüz: tarayıcı doğrulaması düzeltmeleri; pi: kurulum betiği ve servis",
-    "dosya": 21
   }
 ];
