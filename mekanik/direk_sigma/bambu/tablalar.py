@@ -1,0 +1,96 @@
+"""Direk parçalarını Bambu Lab A1 + ABS ayarlarıyla dilimlenmiş proje dosyalarına (.3mf) çevirir.
+
+Bambu Studio'nun komut satırı ön ayarların "inherits" zincirini çözmüyor (filament PLA,
+hızlar varsayılan kalıyor). Bu betik sistem ön ayarlarını zincir boyunca birleştirip
+tam ayar dosyaları üretir, sonra her tablayı dilimletir. Çıkan .3mf Bambu Studio'da
+açılınca ayarlarıyla gelir; doğrudan yazıcıya gönderilebilir.
+
+Kullanım:  python3 bambu/tablalar.py        (önce ./build.sh ile stl/ üretilmiş olmalı)
+"""
+
+from __future__ import annotations
+
+import json
+import subprocess
+import sys
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+ROOT = HERE.parent
+SYS = Path.home() / "Library/Application Support/BambuStudio/system/BBL"
+BS = Path("/Applications/BambuStudio.app/Contents/MacOS/BambuStudio")
+
+MACHINE = "Bambu Lab A1 0.4 nozzle"
+PROCESS = HERE / "DepoGoz ABS direk @BBL A1.json"
+FILAMENT = HERE / "DepoGoz ABS @BBL A1.json"
+
+# A1'in standart tablası dokulu PEI. Başka tabla kullanılıyorsa burayı değiştirin.
+BED_TYPE = "Textured PEI Plate"
+
+# tabla adı: [(stl, adet)]
+PLATES = {
+    "tabla1_deneme": [("deneme20", 1), ("deneme40", 1)],
+    "tabla2_yakalar_ayaklar": [
+        ("yaka40_on", 1), ("yaka40_arka", 1), ("yaka20", 1), ("ayak20", 1),
+        ("ayak_orta", 1), ("kapak_orta", 1), ("durdurucu40", 2), ("durdurucu20", 2),
+    ],
+    "tabla3_taban_tambur": [("taban", 1), ("tambur", 1), ("makara", 6)],
+    "tabla4_baglanti": [("baglanti40", 2)],
+}
+
+
+def index(kind: str) -> dict[str, Path]:
+    out = {}
+    for p in (SYS / kind).glob("*.json"):
+        try:
+            out[json.loads(p.read_text())["name"]] = p
+        except (KeyError, json.JSONDecodeError):
+            pass
+    return out
+
+
+def resolve(data: dict, idx: dict[str, Path]) -> dict:
+    parent = data.get("inherits")
+    base = resolve(json.loads(idx[parent].read_text()), idx) if parent else {}
+    merged = {**base, **data}
+    return merged
+
+
+def flatten(src: Path | str, kind: str, out: Path) -> Path:
+    idx = index(kind)
+    data = json.loads(Path(src).read_text()) if isinstance(src, Path) else json.loads(idx[src].read_text())
+    flat = resolve(data, idx)
+    flat["inherits"] = data.get("inherits", "")
+    flat["from"] = data.get("from", "system")
+    for k in ("instantiation", "setting_id", "base_id"):
+        flat.pop(k, None)
+    if kind == "process":
+        flat["curr_bed_type"] = BED_TYPE
+    out.write_text(json.dumps(flat, indent=2, ensure_ascii=False))
+    return out
+
+
+def main() -> None:
+    if not BS.exists():
+        sys.exit("Bambu Studio bulunamadı: " + str(BS))
+    tmp = HERE / ".duz"
+    tmp.mkdir(exist_ok=True)
+    machine = flatten(MACHINE, "machine", tmp / "makine.json")
+    process = flatten(PROCESS, "process", tmp / "islem.json")
+    filament = flatten(FILAMENT, "filament", tmp / "filament.json")
+    outdir = ROOT / "tablalar"
+    outdir.mkdir(exist_ok=True)
+    for plate, parts in PLATES.items():
+        files = [str(ROOT / "stl" / f"{stl}.stl") for stl, n in parts for _ in range(n)]
+        out = outdir / f"{plate}.3mf"
+        cmd = [str(BS), "--load-settings", f"{machine};{process}", "--load-filaments", str(filament),
+               "--arrange", "1", "--slice", "0", "--export-3mf", str(out), *files]
+        r = subprocess.run(cmd, capture_output=True, text=True, cwd=tmp)
+        if r.returncode != 0 or not out.exists():
+            errs = [line for line in (r.stdout + r.stderr).splitlines() if "[error]" in line]
+            sys.exit(f"{plate}: dilimlenemedi\n" + "\n".join(errs[-5:]))
+        print(f"{plate}.3mf: {len(files)} parça")
+
+
+if __name__ == "__main__":
+    main()

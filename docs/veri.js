@@ -24,7 +24,7 @@ window.DEPOGOZ = {
     ekip: ["Emre Erçin", "Ömerhan Sancak"],
     // GitHub deposu "kullanici/depo" biçiminde. Boş bırakılırsa bağlantılar gizlenir.
     github: "estella34/bitirme_fc",
-    sonGuncelleme: "2026-11-25"
+    sonGuncelleme: "2026-11-26"
   },
 
   asamalar: [
@@ -71,6 +71,10 @@ window.DEPOGOZ = {
   ],
 
   gunluk: [
+    { tarih: "2026-11-26", tur: "karar", kisi: "Emre", asama: "D",
+      baslik: "Direk sigma profillerle yeniden tasarlandı, baskı dosyaları hazır",
+      metin: "Kare boru bulunamadığı için direk eldeki 40'lık ve 20'lik sigma profillerle yeniden tasarlandı (K-017): ortada iki sabit 40'lık, aralarında birlikte kayan iki 20'lik ve ortada bir 20'lik; baskı dilleri kanallarda kayar, tek motor iple iki kademeyi birlikte açar. OpenSCAD'de çizildi, kapalı/yarı/tam açık konumda çakışma kontrolü yapıldı; Bambu Lab A1 için ABS ayarlı dört tabla hazırlandı. Kanal ölçüleri standart değer; hiçbir parça basılmadı.",
+      etiketler: ["direk", "mekanik", "3B baskı"] },
     { tarih: "2026-11-25", tur: "ilerleme", kisi: "Emre", asama: "I",
       baslik: "Robot haritada kendi başına gidip başlangıca döndü",
       metin: "Laboratuvarda robot enkodersiz çıkarılan haritada seçilen noktalara gitti ve başlangıca döndü; dönüşte 2–3 cm fark kaldı (göz ölçüsü). Fark, varış payının 12 cm olmasından ve robotun son adımda yalnız yönünü düzeltmesinden gelebilir; hassas yaklaşma sıradaki iş. Harita silerken çıkan hata mesajı giderildi.",
@@ -433,6 +437,8 @@ window.DEPOGOZ = {
   ],
 
   kararlar: [
+    { no: "K-017", tarih: "2026-11-26", konu: "Direk: sigma profillerle yan yana kayan 3 kademe", durum: "kabul",
+      ozet: "Kare boru yerine eldeki sigma profiller: ortada iki sabit 40'lık, aralarında birlikte kayan iki 20'lik ve ortada bir 20'lik. Baskı diller kanalda kayar, tek motor iki iple kademeleri birlikte açar, tam açıklıkta ayarlı durdurucu ve kama. K-006'nın direk kısmının yerine geçer; parçalar henüz basılmadı." },
     { no: "K-016", tarih: "2026-11-25", konu: "Enkoderi ayrı bir Raspberry Pi Pico sayar", durum: "kabul",
       ozet: "Enkoder tekerin bir turunda ~1,27 milyon kenar üretiyor, Arduino Uno sayarken durdurma komutunu ve bekçiyi işleyemiyor. Pico WH'nin PIO'su sayar, USB'den Jetson'a yollar; veri kesilirse odometri komut tahminine döner ve otonom görev duraklar." },
     { no: "K-015", tarih: "2026-11-15", konu: "Kodun raf gözüne bağlanması ve konumsuz tarama", durum: "kabul",

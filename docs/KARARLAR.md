@@ -6,6 +6,8 @@ Yeni kararı en üste ekleyin. Durum: `açık` (henüz verilmedi), `kabul`, `de�
 
 | No | Tarih | Konu | Durum |
 |---|---|---|---|
+| K-017 | 2026-11-26 | Direk: sigma profillerle yan yana kayan 3 kademe | kabul (tasarım; basılmadı) |
+| K-016 | 2026-11-25 | Enkoderi ayrı bir Raspberry Pi Pico sayar | kabul |
 | K-015 | 2026-11-15 | Kodun raf gözüne bağlanması ve konumsuz tarama | kabul |
 | K-014 | 2026-11-15 | Sürüş kartı: Arduino Uno + satır tabanlı seri protokol | kabul |
 | K-013 | 2026-11-16 | Robot denetim katmanı sunucunun içinde; ROS 2 ile ilişkisi | kabul: (a) katmanlı |
@@ -15,7 +17,7 @@ Yeni kararı en üste ekleyin. Durum: `açık` (henüz verilmedi), `kabul`, `de�
 | K-009 | 2026-11-15 | Hareket eden kameraların Jetson'a bağlanması | kabul |
 | K-008 | 2026-11-02 | Robot yazılımı: ROS 2 Humble + Nav2 | kabul |
 | K-007 | 2026-11-02 | Barkod/QR çözücü | kabul |
-| K-006 | 2026-10-07 | Kamera dizisi ve dikey mekanizma | kabul |
+| K-006 | 2026-10-07 | Kamera dizisi ve dikey mekanizma | değişti → K-017 (direk) |
 | K-005 | 2026-10-03 | Geliştirme ortamı iCloud dışında | kabul |
 | K-004 | 2026-10-03 | Yazılım yığını: FastAPI + SQLite + React/three.js | kabul |
 | K-003 | 2026-10-12 | Jetson depolama düzeni | kabul |
@@ -23,6 +25,18 @@ Yeni kararı en üste ekleyin. Durum: `açık` (henüz verilmedi), `kabul`, `de�
 | K-001 | 2026-10-03 | Depo yapısı ve dokümantasyon düzeni | kabul |
 
 ---
+
+## K-017 — Direk: sigma profillerle yan yana kayan 3 kademe
+
+**Durum:** kabul (26 Kasım 2026; tasarım ve baskı dosyaları hazır, hiçbir parça basılmadı ya da denenmedi)
+
+**Sorun:** K-006'daki iç içe kare boru direk için uygun boru bulunamadı. Elde 40x40 ve 20x20 sigma (T kanallı) profiller var; bunlar iç içe geçmiyor. İstenen: kapalıyken ~2 m, açıkken olabildiğince yüksek (hedef 6 m), açıkken de sürülebilecek kadar az sallanan direk.
+
+**Karar:** Aracın ortasında iki sabit 40'lık (biri önde, biri arkada, iç yüzleri arası 80 mm); aralarında birlikte kayan iki 20'lik ve ortada bir 20'lik (forklift direği gibi simetrik). Baskı başlıklardaki T biçimli diller karşı profilin kanalında kayar. Tek motor (5840-31ZY, sonsuz vidalı) iple 20 çiftini kaldırır, ikinci ip ortadakini iki kat çıkarır; ipler önde ve arkada simetrik. Tam açıklıkta ayaklar kanala vidalı ayarlı durdurucu takozlara kama ile oturur. İlk aşama 3 kademe: 1,65 m profille açık tepe ~4,3 m (araç plakasından). Ayrıntı: `mekanik/direk_sigma/README.md`.
+
+**Bırakılan seçenekler:** profillerin basamak gibi yan yana dizilmesi (tek taraftan tutulur, arkaya taşar); sabit kule üzerinde kayan araba (kullanıcı istemedi: yükseklik artmıyor); iç içe kare boru (malzeme yok).
+
+**Açık:** 6 m için dördüncü kademe ya da daha uzun profil; kamera tutucuları; motor bağlantısı; açıkken sürüş için yüksekliğe bağlı hız sınırı (yazılım); direk kontrolcüsü (K-010).
 
 ## K-016 — Enkoderi ayrı bir Raspberry Pi Pico sayar
 
