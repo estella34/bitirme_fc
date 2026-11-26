@@ -1,4 +1,4 @@
-# Devir notu (son güncelleme 25 Kasım 2026)
+# Devir notu (son güncelleme 26 Kasım 2026)
 
 > Bu not, işi devralacak kişi ya da yapay zekâ içindir. **Önce bunu okuyun.**
 > Bu çalışma `ozellik/profesyonel-arayuz-robot` dalında yapıldı ve 16 Kasım'da kullanıcının isteğiyle **`main`'e alındı** (önce `main`'deki 15 Kasım belge güncellemeleri dala birleştirildi, sonra `main` ileri sarıldı). Yeni iş yine ayrı bir dalda yapılır; `main`'e almadan önce kullanıcıya sorun.
@@ -6,6 +6,13 @@
 **Tek cümleyle:** Girişli yeni arayüz, robot denetim katmanı (sürüş, engel koruması, görevler), simülasyon, Pi kamera ajanı ve sürüş kartı firmware'i yazıldı ve simülasyonda uçtan uca doğrulandı. Robotta sürüş, koridor taraması, haritalama ve haritada kısa otonom gidiş denendi; ayrıntı ve denenmeyenler eklerde.
 
 ## ŞİMDİ YAPILACAKLAR (22 Kasım gece bırakıldığı yer)
+
+**26 Kasım, dallar:** yazılım ve donanım **`ozellik/sade-ayarlar`** dalında (bu dal; Jetson'da çalışan kod). Mekanik (direk tasarımı, baskı dosyaları) **`ozellik/direk-sigma`** dalında, onu ayrı bir sohbet yürütüyor; iki dal birbirine katılmaz. İkisi de GitHub'da güncel. Jetson 25 Kasım'daki gezinme kodunda; bu daldaki sonraki commitler yalnız belge. Mac robotun ağına girince depo kökünden:
+```bash
+git push ssh://depogoz_fc@depogoz.local/home/depogoz_fc/bitirme ozellik/sade-ayarlar:refs/remotes/mac/ozellik/sade-ayarlar
+ssh -t depogoz_fc@depogoz.local 'cd ~/bitirme && git merge --ff-only mac/ozellik/sade-ayarlar && git log --oneline -1'
+```
+Sunucu kodu değişmediyse servisi yeniden başlatmak gerekmez. Ana klasördeki `mekanik/direk_sigma/` ve `son_3d_bitirme/` bu dalda commit'siz durur (mekanik sohbetin işi). Ekran kayıtları (`.mov`) depoya girmez.
 
 Güncel kod **`ozellik/sade-ayarlar`** dalında (GitHub'da; `main`'e alınmadı). Bu dal `ozellik/pi-kapat`'ın üstündedir (içinde `ozellik/pi-hat-kanal` da var). **Jetson bu dalda çalışıyor** (22 Kasım 21:21'de gönderildi, servis yeniden başlatıldı; testler Jetson'ın Python 3.10'unda geçti, kayıtlı ayarlar yeni kodla okunuyor). Bu dalda neler var: aşağıdaki "Ek 8" ve "Ek 7". Robotta hâlâ yapılacak: Ayarlar → Derinlik kamerası → Kare hızı 30 (kayıtlı değer 15), Robot sayfasına gerçek ölçüler.
 

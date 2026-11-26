@@ -72,3 +72,4 @@ result.json
 *.gcode.3mf
 DepoGoz_*_STL/
 DepoGoz_*_STL.zip
+*.mov
