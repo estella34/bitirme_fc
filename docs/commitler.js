@@ -1,6 +1,22 @@
 // Bu dosya araclar/commitleri_guncelle.py tarafından üretilir; elle düzenlemeyin.
 window.DEPOGOZ_COMMITLER = [
   {
+    "kisa": "2a123aa",
+    "hash": "2a123aaae94370dd8d939255f3dd1829eed47219",
+    "yazar": "estella34",
+    "tarih": "2026-11-26T15:04:59+03:00",
+    "mesaj": "mekanik: ABS ayarları hızlandırıldı, Bambu Studio ayarları tanıyor, deneme dilleri 20 mm",
+    "dosya": 14
+  },
+  {
+    "kisa": "9f6f2b8",
+    "hash": "9f6f2b8e6b7ce2f8c9c6ce4cba3575fdd76f011d",
+    "yazar": "estella34",
+    "tarih": "2026-11-26T14:53:13+03:00",
+    "mesaj": "docs: commit listesi güncellendi",
+    "dosya": 1
+  },
+  {
     "kisa": "a2ffd8a",
     "hash": "a2ffd8ac152451c5d744b65dca2a34423f1e5fb0",
     "yazar": "estella34",
@@ -1583,21 +1599,5 @@ window.DEPOGOZ_COMMITLER = [
     "tarih": "2026-11-15T16:18:42+03:00",
     "mesaj": "docs: commit listesi güncellendi",
     "dosya": 1
-  },
-  {
-    "kisa": "32766a6",
-    "hash": "32766a662d952bc8d4d454f2f88b9b183eb1e290",
-    "yazar": "Ömerhan Sancak",
-    "tarih": "2026-11-15T16:18:41+03:00",
-    "mesaj": "docs: 15 Kasım durumu, K-006–K-010 kararları, proje günlüğü ve ağ testi",
-    "dosya": 14
-  },
-  {
-    "kisa": "b415042",
-    "hash": "b415042cf2e9ab940e12800cbc7842a1d2003ff2",
-    "yazar": "estella34",
-    "tarih": "2026-10-29T15:20:51+03:00",
-    "mesaj": "jetson: güç butonuna kısa basınca kapatan servis",
-    "dosya": 3
   }
 ];
