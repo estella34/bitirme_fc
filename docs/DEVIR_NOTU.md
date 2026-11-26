@@ -7,14 +7,14 @@
 
 ## ŞİMDİ YAPILACAKLAR (22 Kasım gece bırakıldığı yer)
 
-**26 Kasım, dallar:** yazılım ve donanım **`ozellik/sade-ayarlar`** dalında (bu dal; Jetson'da çalışan kod). Mekanik (direk tasarımı, baskı dosyaları) **`ozellik/direk-sigma`** dalında, onu ayrı bir sohbet yürütüyor; iki dal birbirine katılmaz. İkisi de GitHub'da güncel. Jetson 25 Kasım'daki gezinme kodunda; bu daldaki sonraki commitler yalnız belge. Mac robotun ağına girince depo kökünden:
+**26 Kasım, dallar:** yazılım ve donanım artık doğrudan **`main`**'de ilerler (kullanıcının kararı; `ozellik/sade-ayarlar` `main`'e ileri sarıldı, eski dal yalnız geçmiş için duruyor). Mekanik (direk tasarımı, baskı dosyaları) **`ozellik/direk-sigma`** dalında, onu ayrı bir sohbet yürütüyor; `main`'e katılmaz. İkisi de GitHub'da güncel. Jetson 25 Kasım'daki gezinme kodunda (`ozellik/sade-ayarlar`); sonraki commitler yalnız belge. Mac robotun ağına girince depo kökünden Jetson'ı `main`'e geçir:
 ```bash
-git push ssh://depogoz_fc@depogoz.local/home/depogoz_fc/bitirme ozellik/sade-ayarlar:refs/remotes/mac/ozellik/sade-ayarlar
-ssh -t depogoz_fc@depogoz.local 'cd ~/bitirme && git merge --ff-only mac/ozellik/sade-ayarlar && git log --oneline -1'
+git push ssh://depogoz_fc@depogoz.local/home/depogoz_fc/bitirme main:refs/remotes/mac/main
+ssh -t depogoz_fc@depogoz.local 'cd ~/bitirme && git checkout main && git merge --ff-only mac/main && git log --oneline -1'
 ```
-Sunucu kodu değişmediyse servisi yeniden başlatmak gerekmez. Ana klasördeki `mekanik/direk_sigma/` ve `son_3d_bitirme/` bu dalda commit'siz durur (mekanik sohbetin işi). Ekran kayıtları (`.mov`) depoya girmez.
+Sunucu kodu değişmediyse servisi yeniden başlatmak gerekmez. Ana klasördeki `mekanik/direk_sigma/` ve `son_3d_bitirme/` `main`'de commit'siz durur (mekanik sohbetin işi). Ekran kayıtları (`.mov`) depoya girmez.
 
-Güncel kod **`ozellik/sade-ayarlar`** dalında (GitHub'da; `main`'e alınmadı). Bu dal `ozellik/pi-kapat`'ın üstündedir (içinde `ozellik/pi-hat-kanal` da var). **Jetson bu dalda çalışıyor** (22 Kasım 21:21'de gönderildi, servis yeniden başlatıldı; testler Jetson'ın Python 3.10'unda geçti, kayıtlı ayarlar yeni kodla okunuyor). Bu dalda neler var: aşağıdaki "Ek 8" ve "Ek 7". Robotta hâlâ yapılacak: Ayarlar → Derinlik kamerası → Kare hızı 30 (kayıtlı değer 15), Robot sayfasına gerçek ölçüler.
+22–25 Kasım işleri `ozellik/sade-ayarlar` dalında yapıldı (26 Kasım'da `main`'e alındı). Bu dal `ozellik/pi-kapat`'ın üstündedir (içinde `ozellik/pi-hat-kanal` da var). **Jetson bu dalda çalışıyor** (22 Kasım 21:21'de gönderildi, servis yeniden başlatıldı; testler Jetson'ın Python 3.10'unda geçti, kayıtlı ayarlar yeni kodla okunuyor). Bu dalda neler var: aşağıdaki "Ek 8" ve "Ek 7". Robotta hâlâ yapılacak: Ayarlar → Derinlik kamerası → Kare hızı 30 (kayıtlı değer 15), Robot sayfasına gerçek ölçüler.
 
 **Pi (`depogoz-pi1`, Pi 4, modemde `192.168.1.217`, kullanıcı `depogoz`) açılınca, sırayla:**
 1. Pi iki kez gücü kesilerek kapandı (pil bitti). Önce sağlam mı bak: `ssh depogoz@depogoz-pi1.local 'vcgencmd get_throttled; rpicam-hello --list-cameras; systemctl is-active depogoz-cam'` → `throttled=0x0`, `imx519 [4656x3496]`, `active`.

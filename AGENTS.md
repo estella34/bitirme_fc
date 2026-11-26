@@ -31,7 +31,7 @@ ENVANTER_DATA_DIR=var.nosync/sim backend/.venv/bin/depogoz serve --port 8000 --s
 
 ## Kurallar
 
-- `main`'e doğrudan itmeyin; iş dalında çalışın, birleştirmeden önce kullanıcıya sorun.
+- Yazılım ve donanım doğrudan `main`'de ilerler (26 Kasım kararı); mekanik (direk) `ozellik/direk-sigma` dalındadır ve ayrı bir sohbette yürür, `main`'e katmadan önce kullanıcıya sorun.
 - Commit biçimi `alan: ne yapıldı`.
 - Oturum sonunda `docs/veri.js`'e kayıt ekleyin; commit'ten sonra `python3 araclar/commitleri_guncelle.py` çalıştırıp `docs/commitler.js`'i ayrıca commit'leyin.
 - Teknik kararlar `docs/KARARLAR.md`'ye yazılır.

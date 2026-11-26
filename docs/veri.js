@@ -72,8 +72,8 @@ window.DEPOGOZ = {
 
   gunluk: [
     { tarih: "2026-11-26", tur: "not", kisi: "Emre", asama: "I",
-      baslik: "Robot yazılımı GitHub'a gönderildi, mekanik ayrı dalda",
-      metin: "Haritalama ve otonom gidiş dahil, daha önce yalnız Mac'te duran 36 commit GitHub'a gönderildi. Yazılım ve donanım ozellik/sade-ayarlar, mekanik (direk) ozellik/direk-sigma dalında ayrı yürüyor. Jetson aynı dala, Mac robotun ağına girince getirilecek.",
+      baslik: "Robot yazılımı main'e alındı, mekanik ayrı dalda",
+      metin: "Haritalama ve otonom gidiş dahil, daha önce yalnız Mac'te duran 36 commit GitHub'a gönderildi. Yazılım ve donanım artık doğrudan main'de ilerliyor (ozellik/sade-ayarlar main'e alındı); mekanik (direk) ozellik/direk-sigma dalında ayrı yürüyor. Jetson main'e, Mac robotun ağına girince geçirilecek.",
       etiketler: ["git", "yedek"] },
     { tarih: "2026-11-26", tur: "karar", kisi: "Emre", asama: "I",
       baslik: "İlk aşamada enkoder takılmıyor",
