@@ -1,6 +1,22 @@
 // Bu dosya araclar/commitleri_guncelle.py tarafından üretilir; elle düzenlemeyin.
 window.DEPOGOZ_COMMITLER = [
   {
+    "kisa": "7007834",
+    "hash": "7007834215c27464c9c9d5a8c01a4818e918cd3a",
+    "yazar": "estella34",
+    "tarih": "2026-11-26T16:21:37+03:00",
+    "mesaj": "haritalama: yalnız enkoder kaynağı kaldırıldı (yalnız LiDAR ya da LiDAR + enkoder)",
+    "dosya": 9
+  },
+  {
+    "kisa": "e0d591e",
+    "hash": "e0d591e43ecf12dae5f5c0a1877da18b5db5df2e",
+    "yazar": "estella34",
+    "tarih": "2026-11-26T16:14:32+03:00",
+    "mesaj": "docs: commit listesi güncellendi",
+    "dosya": 1
+  },
+  {
     "kisa": "8ddab14",
     "hash": "8ddab14f856d06eb9655785dc4d59555b0d2820f",
     "yazar": "estella34",
@@ -1583,21 +1599,5 @@ window.DEPOGOZ_COMMITLER = [
     "tarih": "2026-11-16T01:52:49+03:00",
     "mesaj": "arayüz: tarayıcı doğrulaması düzeltmeleri; pi: kurulum betiği ve servis",
     "dosya": 21
-  },
-  {
-    "kisa": "69247c4",
-    "hash": "69247c4928f89c08cb20cc14c591a47c59038070",
-    "yazar": "estella34",
-    "tarih": "2026-11-15T20:49:01+03:00",
-    "mesaj": "Profesyonel arayüz, kimlik/yetki, robot yığını, Pi kamera ajanı ve sürüş firmware'i",
-    "dosya": 104
-  },
-  {
-    "kisa": "fb678c1",
-    "hash": "fb678c16a74818a82b176292b747f1fa8228c075",
-    "yazar": "Ömerhan Sancak",
-    "tarih": "2026-11-15T16:18:42+03:00",
-    "mesaj": "docs: commit listesi güncellendi",
-    "dosya": 1
   }
 ];
