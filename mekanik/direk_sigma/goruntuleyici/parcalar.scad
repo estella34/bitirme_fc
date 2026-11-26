@@ -12,7 +12,7 @@ if (c == "taban")         taban();
 if (c == "durdurucu40")   { translate([0, 0, STOP40]) durdurucu40(); translate([0, 0, STOP40]) mirror([1, 0, 0]) durdurucu40(); }
 if (c == "tambur")        translate([-59, DRUM_Y, DRUM_Z]) rotate([0, 90, 0]) tambur();
 if (c == "makara_a")      for (s = [-1, 1]) translate([s*PA_X, ROPE_Y + 3, L - 15]) rotate([90, 0, 0]) makara();
-if (c == "makara_yon")    for (s = [-1, 1]) translate([s*(X40 - 19) - 3, -38, 14]) rotate([0, 90, 0]) makara();
+if (c == "makara_yon")    for (s = [-1, 1]) translate([s*(PA_X + P_R) - 3, -38, 14]) rotate([0, 90, 0]) makara();
 if (c == "p20_on")        translate([-X20, 0, Z1C]) prof(P20, L);
 if (c == "p20_arka")      translate([X20, 0, Z1C]) prof(P20, L);
 if (c == "ayak20")        translate([0, 0, Z1C]) ayak20();

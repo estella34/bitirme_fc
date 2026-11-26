@@ -1,5 +1,8 @@
 # Sigma profilli teleskopik direk (3 kademe)
 
+> **Durum (26 Kasım akşam):** "40'lık" denen profiller ölçülünce **35×35** çıktı; çizim 35'liğe göre ayarlandı (`P40[0] = 35`). **35'liğin kanal ölçüsü bilinmiyor:** 40'lık deneme dilleri kanala girmedi. Kalın profilin kanalına giren parçalar (`ayak20`'nin 35'liğe giren dilleri, `durdurucu40`, kalın profile giden vidalar) ölçü gelene kadar basılmamalı. 20'lik denemesi başarılı: dil en geniş ölçüde (`NECK_CL = 0.2`), başlıklar 4,8 mm pim + yan kanala havşa başlı M4 (çekiç başlı somun) ile.
+
+
 Kare boru yerine eldeki sigma (T kanallı) profillerle yapılan direk. Profiller iç içe değil **yan yana** kayar; aracın ortasında, simetriktir (forklift direği gibi).
 
 ![kapalı](onizleme/montaj_e0.png) ![açık](onizleme/montaj_e1310.png)

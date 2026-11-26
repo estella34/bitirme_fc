@@ -26,8 +26,11 @@ ipler = true;          // montajda ipleri çiz
 // ---------------------------------------------------------------------------
 // Profil ölçüleri. STANDART DEĞERLER: kumpasla ölçüp düzeltin, sonra build.sh.
 // [kenar, kanal ağzı, dudak kalınlığı, kanal içi genişlik, kanal derinliği, orta delik]
-P20 = [20, 6.2, 1.8, 11.0,  6.1, 4.2];   // 20x20, 6'lık kanal
-P40 = [40, 8.2, 2.2, 14.0, 12.2, 6.8];   // 40x40, 8'lik kanal
+P20 = [20, 6.2, 1.8, 11.0,  6.1, 4.9];   // 20x20, 6'lık kanal (orta delik: 4,8 pim oturdu)
+P40 = [35, 8.2, 2.2, 14.0, 11.0, 6.8];   // kalın profil: 35x35 ("40'lık" denen profil ölçülünce 35 çıktı,
+                                         // 26 Kasım). KANAL ÖLÇÜSÜ BİLİNMİYOR: 40'lık deneme dilleri
+                                         // bu kanala girmedi. Ölçülünce düzeltilecek; o zamana dek
+                                         // kalın profile giren parçalar (ayak20 dili, durdurucu40) yanlış.
 
 L   = 1650;    // profil boyu (hepsi; birkaç mm fark durdurucuyla karşılanır)
 OVL = 300;     // tam açıkken iki kademe arası bindirme
@@ -39,7 +42,9 @@ STROKE = L - OVL - Z1C;   // 20 çiftinin yolu; ortadaki bunun iki katı
 CAP_T = 8;     // profil ucuna oturan başlık kalınlığı
 FIN_H = 40;    // kayma dilinin boyu (kanal boyunca)
 CL    = 0.2;   // pabuç ile karşı yüz arası boşluk
-NECK_CL = 0.3; // dil boynu ile kanal ağzı arası (her yanda)
+NECK_CL = 0.2; // dil boynu ile kanal ağzı arası (her yanda); denemede en iyi kayan buydu
+PIN20 = 4.8;   // başlıkların orta deliğe giren pimi (20'likte denendi: tam oturuyor)
+PIN40 = 6.6;   // kalın profilin orta deliği için (denenmedi; standart delik 6,8)
 
 // İp düzlemi ve makaralar
 ROPE_Y = -30;
@@ -59,7 +64,9 @@ function hw(P) = P[3] - 1.5;                       // dil başı genişliği
 function ht(P) = min(3, P[4] - P[2] - 0.8);       // dil başı kalınlığı
 function nd(P) = P[2] + 0.4;                       // boynun kanala girdiği derinlik
 
-X40 = 60;      // 40'lıkların merkezi (±)
+HW  = P40[0]/2;       // kalın profilin yarı genişliği
+X40 = 40 + HW;        // kalın profillerin merkezi (±); iç yüzleri ±40'ta (20'ler ve aralar)
+XO  = 40 + P40[0];    // kalın profillerin dış yüzü (±)
 X20 = 25;      // 20 çiftinin merkezi (±)
 
 // Profil (yalnız görünüm ve çakışma kontrolü için)
@@ -97,27 +104,35 @@ module v_oluk(xc) {
 }
 
 // ---------------------------------------------------------------------------
-// 40 yakası (öndeki; arkadaki aynasıdır). Yerel z = 0: 40'lığın tepesi.
+// Kalın profil yakası (öndeki; arkadaki aynasıdır). Yerel z = 0: kalın profilin tepesi.
+// Orta deliğe pimle oturur, sol yüzdeki kanala iki M6 vidayla sabitlenir.
 module yaka40() {
     difference() {
         union() {
-            translate([-80, -20, 0]) cube([44.5, 40, CAP_T]);
+            translate([-XO, -HW, 0]) cube([XO - 35.5, 2*HW, CAP_T]);
+            translate([-X40, 0, -10]) cylinder(d=PIN40, h=10, $fn=48);  // orta deliğe pim
             joint(-35, 1, P20, -FIN_H, CAP_T);
-            // sol: A makarası taşıyıcısı
-            translate([-75, -26, -40]) cube([35, 6, 40 + CAP_T]);   // 40'ın sol yüzüne
-            translate([-45, -37, 0]) cube([22, 17, CAP_T]);
+            // sol: kalın profilin sol yüzüne iki vidayla (çekiç başlı T somun) bağlanan kulak
+            // ve A makarası taşıyıcısı
+            translate([-(XO - 5), -(HW + 6), -40]) cube([XO - 45, 6, 40 + CAP_T]);
+            translate([-45, -37, 0]) cube([22, 37 - HW, CAP_T]);
             translate([-45, -37, -27]) cube([22, 3.5, 27]);
-            translate([-45, -26.5, -27]) cube([22, 6.5, 27]);
+            translate([-45, -26.5, -27]) cube([22, 26.5 - HW, 27]);
         }
-        translate([-X40, 0, -1]) cylinder(d=M8, h=CAP_T + 2);
-        translate([-X40, 0, CAP_T - 3]) cylinder(d=14, h=4);
-        for (z = [-30, -12]) translate([-X40, -40, z]) rotate([-90, 0, 0]) cylinder(d=M6, h=25);
+        for (z = [-30, -14]) translate([-X40, -40, z]) rotate([-90, 0, 0]) cylinder(d=M6, h=25);
         translate([-46, -33.5, -28]) cube([24, 7, 26]);              // makara yeri
         translate([-PA_X, -40, -15]) rotate([-90, 0, 0]) cylinder(d=M3, h=25);
     }
 }
 
+// 20'liğin sağ (+y) kanalına havşa başlı M4: delik y = y0'dan içeri, baş y0'da gömülü.
+module vida_sag(x, z, y0) {
+    translate([x, y0 + 1, z]) rotate([90, 0, 0]) cylinder(d=M4, h=y0 - 9 + 1);
+    translate([x, y0 + 0.01, z]) rotate([90, 0, 0]) cylinder(d1=8.4, d2=4.4, h=2.2);
+}
+
 // 20 çiftinin ayağı (tek parça, U). Yerel z = 0: 20'liklerin dibi.
+// Orta deliklere pimle oturur, sağ kanallara birer M4 ile sabitlenir.
 module ayak20() {
     difference() {
         union() {
@@ -128,10 +143,10 @@ module ayak20() {
                 translate([-28, -33, -CAP_T]) cube([6, 23, CAP_T + 12]);    // ip kolu
             }
             translate([-35, 13, -CAP_T]) cube([70, 5, CAP_T + 20]);          // sağ köprü
+            for (s = [-1, 1]) translate([s*X20, 0, 0]) cylinder(d=PIN20, h=10, $fn=40);
         }
         for (s = [-1, 1]) {
-            translate([s*X20, 0, -CAP_T - 1]) cylinder(d=M5, h=CAP_T + 2);
-            translate([s*X20, 0, -CAP_T - 1]) cylinder(d=9.5, h=4);
+            vida_sag(s*X20, 10, 18);
             translate([s*X20, ROPE_Y, -CAP_T - 1]) cylinder(d=2.5, h=30);  // ip deliği
             translate([s*X20, ROPE_Y, -CAP_T - 1]) cylinder(d=5.5, h=5);   // düğüm yuvası
         }
@@ -139,6 +154,7 @@ module ayak20() {
 }
 
 // 20 çiftinin yakası (tek parça). Yerel z = 0: 20'liklerin tepesi.
+// Orta deliklere pimle oturur, sağ kanallara birer M4 ile sabitlenir.
 module yaka20() {
     difference() {
         union() {
@@ -152,10 +168,10 @@ module yaka20() {
             translate([-35, -37, 0]) cube([70, 25, CAP_T]);        // sol plaka
             translate([-23.5, -37, -27]) cube([47, 3.5, 27]);
             translate([-23.5, -26.5, -27]) cube([47, 14.5, 27]);
+            for (s = [-1, 1]) translate([s*X20, 0, -10]) cylinder(d=PIN20, h=10, $fn=40);
         }
         for (s = [-1, 1]) {
-            translate([s*X20, 0, -1]) cylinder(d=M5, h=CAP_T + 2);
-            translate([s*X20, 0, CAP_T - 3]) cylinder(d=9.5, h=4);
+            vida_sag(s*X20, -10, 18);
             translate([s < 0 ? -24 : 1.5, -33.5, -28]) cube([22.5, 7, 26]);
             translate([s*PB_X, -40, -15]) rotate([-90, 0, 0]) cylinder(d=M3, h=25);
         }
@@ -163,15 +179,18 @@ module yaka20() {
 }
 
 // Ortadaki 20'liğin ayağı. Yerel z = 0: profilin dibi.
+// Orta deliğe pimle oturur, sağ kanala ince sekmeden bir M4 ile sabitlenir (sekme 20 çiftinin
+// köprüsüyle arasında yer kalsın diye 2,6 mm).
 module ayak_orta() {
     difference() {
         union() {
             translate([-10, -10, -CAP_T]) cube([20, 20, CAP_T]);
             for (s = [-1, 1]) scale([s, 1, 1]) joint(-15, -1, P20, -CAP_T, FIN_H, wedge=true);
             translate([-8, -33, -CAP_T]) cube([16, 23, CAP_T + 12]);
+            translate([-8, 10, -CAP_T]) cube([16, 2.6, CAP_T + 22]);      // sağ sekme
+            translate([0, 0, 0]) cylinder(d=PIN20, h=10, $fn=40);
         }
-        translate([0, 0, -CAP_T - 1]) cylinder(d=M5, h=CAP_T + 2);
-        translate([0, 0, -CAP_T - 1]) cylinder(d=9.5, h=4);
+        vida_sag(0, 8, 12.6);
         for (s = [-1, 1]) {
             translate([s*(PB_X - P_R), ROPE_Y, -CAP_T - 1]) cylinder(d=2.5, h=30);
             translate([s*(PB_X - P_R), ROPE_Y, -CAP_T - 1]) cylinder(d=4.5, h=5);
@@ -180,14 +199,16 @@ module ayak_orta() {
 }
 
 // Ortadaki 20'liğin tepe kapağı (kamera tutucusu sonra). Yerel z = 0: tepe.
+// Orta deliğe pimle oturur, sağ kanala ince sekmeden bir M4 ile sabitlenir.
 module kapak_orta() {
     difference() {
         union() {
             translate([-10, -10, 0]) cube([20, 20, 6]);
             translate([-10, 10, 0]) cube([20, 4, 30]);             // sağda kamera kulağı
+            translate([-8, 10, -20]) cube([16, 2.6, 20]);           // sağ sekme (aşağı)
+            translate([0, 0, -10]) cylinder(d=PIN20, h=10, $fn=40);
         }
-        translate([0, 0, -1]) cylinder(d=M5, h=8);
-        translate([0, 0, 3]) cylinder(d=9.5, h=4);
+        vida_sag(0, -10, 12.6);
         for (z = [12, 24]) translate([0, 8, z]) rotate([-90, 0, 0]) cylinder(d=M3, h=8);
     }
 }
@@ -211,9 +232,9 @@ module durdurucu20() translate([-15, 0, 0]) scale([-1, 1, 1]) durdurucu(P20, 4);
 // 40 bağlantı plakası (sağ yüzlere, T somun + M6). Yerel: plakanın alt kenarı z = 0.
 module baglanti40() {
     difference() {
-        translate([-80, 20, 0]) cube([160, 6, 40]);
-        for (s = [-1, 1], z = [12, 28]) translate([s*X40, 18, z]) rotate([-90, 0, 0]) cylinder(d=M6, h=10);
-        translate([-30, 19, 10]) cube([60, 8, 20]);                // hafifletme
+        translate([-XO, HW, 0]) cube([2*XO, 6, 40]);
+        for (s = [-1, 1], z = [12, 28]) translate([s*X40, HW - 2, z]) rotate([-90, 0, 0]) cylinder(d=M6, h=10);
+        translate([-30, HW - 1, 10]) cube([60, 8, 20]);            // hafifletme
     }
 }
 
@@ -222,15 +243,15 @@ module baglanti40() {
 module taban() {
     difference() {
         union() {
-            translate([-80, -45, 0]) cube([160, 25, 25]);
-            for (s = [-1, 1]) translate([s > 0 ? 45 : -75, -26, 0]) cube([30, 6, 60]);
+            translate([-XO, -45, 0]) cube([2*XO, 45 - HW, 25]);
+            for (s = [-1, 1]) translate([s*X40 - 15, -(HW + 6), 0]) cube([30, 6, 60]);
             translate([-66, -95, 0]) cube([132, 50, 4]);
             for (s = [-1, 1]) translate([s > 0 ? 60 : -66, -95, 0]) cube([6, 50, 40]);
         }
         for (s = [-1, 1]) {
             // A yönlendirme makarası: ip yukarıdan iner, tambura doğru döner
-            translate([s*(X40 - 19) - 3.5, -50, 3]) cube([7, 24, 25]);
-            translate([s*(X40 - 19) - 12, -38, 14]) rotate([0, 90, 0]) cylinder(d=M3, h=24);
+            translate([s*(PA_X + P_R) - 3.5, -50, 3]) cube([7, 24, 25]);
+            translate([s*(PA_X + P_R) - 12, -38, 14]) rotate([0, 90, 0]) cylinder(d=M3, h=24);
             // B ipinin sabit ucu: delikten iner, sol yüzden çıkar, vidaya bağlanır
             translate([s*(PB_X + P_R), ROPE_Y, 7]) cylinder(d=3, h=20);
             translate([s*(PB_X + P_R), -50, 8]) rotate([-90, 0, 0]) cylinder(d=3, h=21);
@@ -334,7 +355,7 @@ module sabit() {
     color("dimgray") translate([-59, DRUM_Y, DRUM_Z]) rotate([0, 90, 0]) tambur();
     color("gold") {
         for (s = [-1, 1]) translate([s*PA_X, ROPE_Y + 3, L - 15]) rotate([90, 0, 0]) makara();
-        for (s = [-1, 1]) translate([s*(X40 - 19) - 3, -38, 14]) rotate([0, 90, 0]) makara();
+        for (s = [-1, 1]) translate([s*(PA_X + P_R) - 3, -38, 14]) rotate([0, 90, 0]) makara();
     }
 }
 module kademe1() {

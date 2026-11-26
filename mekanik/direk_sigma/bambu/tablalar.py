@@ -32,7 +32,7 @@ BED_TYPE = "Textured PEI Plate"
 TEK = [
     ("taban", 1), ("yaka40_on", 1), ("yaka40_arka", 1), ("yaka20", 1),
     ("ayak20", 1), ("ayak_orta", 1), ("kapak_orta", 1), ("tambur", 1), ("makara", 6),
-    ("durdurucu40", 2), ("durdurucu20", 2), ("deneme20", 1), ("deneme40", 1),
+    ("durdurucu40", 2), ("durdurucu20", 2),
 ]
 PLATES = {
     "tabla_hepsi": TEK,

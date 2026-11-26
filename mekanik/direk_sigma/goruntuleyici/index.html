@@ -107,7 +107,7 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); ou
       <div class="legend">
         <label><input type="checkbox" id="g-arac" checked><span class="sw" style="background:#555c63"></span>Araç (ölçüleri tahmini)</label>
         <label><input type="checkbox" id="g-destek" checked><span class="sw" style="background:#c89a4e"></span>Önerilen yan destekler</label>
-        <label><input type="checkbox" id="g-sabit" checked><span class="sw" style="background:var(--fixed)"></span>Sabit: 40'lar ve parçaları</label>
+        <label><input type="checkbox" id="g-sabit" checked><span class="sw" style="background:var(--fixed)"></span>Sabit: 35'likler ve parçaları</label>
         <label><input type="checkbox" id="g-k1" checked><span class="sw" style="background:var(--pair)"></span>20 çifti ve parçaları (kayar)</label>
         <label><input type="checkbox" id="g-k2" checked><span class="sw" style="background:var(--mid)"></span>Ortadaki 20'lik (kayar)</label>
         <label><input type="checkbox" id="g-ip" checked><span class="sw" style="background:var(--rope)"></span>İpler</label>
@@ -125,7 +125,7 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); ou
     <section class="block" aria-labelledby="h-not">
       <h2 id="h-not">Notlar</h2>
       <ul class="notes">
-        <li>Direğin ölçüleri tasarımdaki gerçek değerler (profil boyu 1650 mm). Aracın ölçüleri tahmini: plaka yerden 22 cm, 30 cm'lik 5 profil, tepeleri birbirine bağlı, ortada iki çubuk.</li>
+        <li>Direğin ölçüleri tasarımdaki değerler (profil boyu 1650 mm). "40'lık" denen profiller ölçülünce 35 mm çıktı; çizim 35'liğe göre, ama 35'liğin kanal ölçüsü henüz bilinmiyor. Aracın ölçüleri tahmini: plaka yerden 22 cm, 30 cm'lik 5 profil, tepeleri birbirine bağlı, ortada iki çubuk.</li>
         <li>40'lar ortadaki iki çubuğa oturuyor; altta kart olduğu için aşağı inmiyor. Bu yüzden direk 30 cm yukarıda başlıyor: kapalı tepe ~2,24 m, tam açık ~4,86 m (yerden). Kapalıyken 2 m'nin altında kalsın istersen profiller ~1,35 m'ye kısaltılmalı.</li>
         <li>Sarımsı yan destekler öneri: 40'lar yalnız iki çubuktan tutulursa direk sallanır.</li>
         <li>LiDAR kulesi şimdilik çizilmedi; direk ortaya gelince yeri değişecek.</li>
@@ -146,6 +146,7 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); ou
   // Direk ölçüleri (direk_sigma.scad ile aynı, mm)
   const L = 1650, Z1C = 40, Z2C = 60, STROKE = 1310, OVL = 300;
   const PA_X = 33, PB_X = 12, P_R = 8, ROPE_Y = -30;
+  const X40 = 57.5, HW = 17.5;   // kalın profil 35x35: merkezi ±57,5
   // Araç (tahmini, mm). Robot ekseni: x ileri, y sol, z yukarı; yer z = 0.
   const DECK = 220, POST_H = 300;
   const BASE = DECK + POST_H;   // 40'ların oturduğu iki çubuğun üstü
@@ -200,8 +201,8 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); ou
   // Parça bilgileri: [dosya, grup, malzeme, ad, tür, açıklama]
   const METAL = 'Metal profil', BASKI = '3B baskı (ABS)';
   const PARTS = [
-    ['p40_on', 'sabit', 'metal', "Öndeki 40'lık", METAL, "Araca sabit, hiç hareket etmez. İç yüzündeki kanal, 20 çiftinin ayağı için ray görevi görür."],
-    ['p40_arka', 'sabit', 'metal', "Arkadaki 40'lık", METAL, "Araca sabit, hiç hareket etmez. İç yüzündeki kanal, 20 çiftinin ayağı için ray görevi görür."],
+    ['p40_on', 'sabit', 'metal', "Öndeki kalın profil (35'lik)", METAL, "Araca sabit, hiç hareket etmez. İç yüzündeki kanal, 20 çiftinin ayağı için ray görevi görür."],
+    ['p40_arka', 'sabit', 'metal', "Arkadaki kalın profil (35'lik)", METAL, "Araca sabit, hiç hareket etmez. İç yüzündeki kanal, 20 çiftinin ayağı için ray görevi görür."],
     ['yaka40_on', 'sabit', 'fixed', '40 yakası (ön)', BASKI, "40'lığın tepesine sabit. Aşağı inen parmağı yandaki 20'liğin kanalına girer; 20'lik bu parmak boyunca kayar. Yanında A ipinin makarası var."],
     ['yaka40_arka', 'sabit', 'fixed', '40 yakası (arka)', BASKI, "40'lığın tepesine sabit. Aşağı inen parmağı yandaki 20'liğin kanalına girer; 20'lik bu parmak boyunca kayar. Yanında A ipinin makarası var."],
     ['baglanti_ust', 'sabit', 'fixed', 'Bağlantı plakası (üst)', 'Baskı ya da 5 mm alüminyum', "İki 40'lığı sağ yüzlerinden birbirine bağlar, çerçeveyi sağlamlaştırır. Kayan parçalar bunun iç tarafından geçer."],
@@ -270,14 +271,14 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); ou
     for (const [a, b] of [[[100, 170], [-100, 170]], [[100, -170], [-100, -170]], [[100, 170], [100, -170]], [[-100, 170], [-220, 0]], [[-100, -170], [-220, 0]]])
       bar(a[0], a[1], b[0], b[1], mat.metal, cerceve);
     const cubuk = { ad: 'Ortadaki çubuk', tur: METAL, ac: "Ortaya attığın iki çubuktan biri. 40'lardan biri bunun üstüne oturup köşebentle bağlanıyor. Altında kart (PCB) olduğu için 40'lar aşağı inmiyor. Yerleri tahmini: her biri bir 40'ın tam altında." };
-    for (const x of [-60, 60]) bar(x, 170, x, -170, mat.cubuk, cubuk);
+    for (const x of [-X40, X40]) bar(x, 170, x, -170, mat.cubuk, cubuk);
   })();
 
   // Önerilen yan destekler: 40'ların sol ve sağ yüzünden üst çerçeveye (iç yüze değil)
   (function buildBraces() {
     const info = { ad: 'Önerilen yan destek', tur: "Öneri: 20'lik profil", ac: "40'lar yalnız alttaki iki çubuktan tutulunca uzun direk sallanır. 40'ın sol ve sağ yüzünden (~45 cm yukarıdan) üst çerçeveye çapraz birer 20'lik üçgen kurar ve direği sağlamlaştırır. 40'ın iç yüzüne bağlanmaz: o kanal kayma için." };
-    for (const x of [-60, 60]) for (const sy of [-1, 1]) {
-      const a = new THREE.Vector3(x, sy * 30, BASE + 450), b = new THREE.Vector3(x, sy * 168, BASE - 10);
+    for (const x of [-X40, X40]) for (const sy of [-1, 1]) {
+      const a = new THREE.Vector3(x, sy * (HW + 10), BASE + 450), b = new THREE.Vector3(x, sy * 168, BASE - 10);
       const g = new THREE.BoxGeometry(20, 20, a.distanceTo(b));
       g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), b.clone().sub(a).normalize()));
       g.translate((a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2);
