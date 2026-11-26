@@ -19,7 +19,7 @@
 // Kullanım:  openscad -D 'part="yaka40_on"' -o yaka40_on.stl direk_sigma.scad
 //            part="montaj" → montaj görünümü, e = 20 çiftinin açıklığı (mm)
 
-part = "montaj";
+part = "montaj";   // parcalar.scad içinden "yok" verilir
 e = 0;
 ipler = true;          // montajda ipleri çiz
 

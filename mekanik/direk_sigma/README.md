@@ -19,6 +19,8 @@ Kare boru yerine eldeki sigma (T kanallı) profillerle yapılan direk. Profiller
 
 Profil boyu 1650 mm iken (aracın üst plakasından): kapalı tepe ~1,71 m, açık tepe ~4,33 m; 20 çiftinin yolu 1310 mm. Profil boyu değişirse yalnız yükseklik değişir, parçalar değişmez.
 
+**3B görüntüleyici:** `goruntuleyici/index.html` (araç üstünde direk, açıp kapatma, parçaya tıklayınca açıklama). Yerelde `python3 -m http.server -d goruntuleyici` ile açılır; tasarım değişince `goruntuleyici/disa_aktar.sh`.
+
 ## Ölçüler: önce bunları düzeltin
 
 `direk_sigma.scad`'ın başındaki değerler **standart katalog ölçüleri**, sizin profilinizde ölçülmedi:
