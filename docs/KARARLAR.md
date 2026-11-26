@@ -26,7 +26,7 @@ Yeni kararı en üste ekleyin. Durum: `açık` (henüz verilmedi), `kabul`, `de�
 
 ## K-016 — Enkoderi ayrı bir Raspberry Pi Pico sayar
 
-**Durum:** kabul (25 Kasım 2026; masa başında doğrulandı, robotta sürerken denenmedi)
+**Durum:** kabul, **ilk aşamada takılmıyor** (25 Kasım 2026'da masa başında doğrulandı; 26 Kasım'da danışman ilk aşamada enkoder istemedi, duruma göre sonra takılacak)
 
 **Sorun:** Robottaki Maxon enkoderler (1024 CPT, dişli ~310:1) tekerin bir turunda ~1,27 milyon kenar üretiyor. Arduino Uno bunları kesmeyle sayarken (kesme ~12,6 µs) ana döngüsü durdu: durdurma komutu ve bekçi de işlenmiyordu.
 

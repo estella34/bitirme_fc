@@ -69,7 +69,8 @@ Güncel kod **`ozellik/sade-ayarlar`** dalında (GitHub'da; `main`'e alınmadı)
 - **Pico'nun portu** USB kimliğiyle (`2e8a`) ayrılır; sürüş kartı ve LiDAR onu yoklamaz.
 - **Doğrulandı:** Pico kendi ürettiği sinyalde 2 milyon kenar/s; sol ve sağ enkoder elle çevrilerek; sunucunun okuyucusu gerçek Pico ile (47–50 Hz, bozuk satır 0); program durdurulmuş Pico'yu yeniden başlatma.
 - **Doğrulanmadı:** motor çalışırken sayım (parazit), Jetson'da çalışma, 2 m ileri-geri ve tam tur ölçümü, ayarlanacak sayım değeri robotta girilmedi (`encoder_ticks_per_rev` = 0).
-- **Yarın/sonra:** Pico'yu Jetson'a tak → Ayarlar'da 1269350 gir → tekerler havada sür → 2 m testi. Sonra RealSense'in Nav2 maliyet haritasına girmesi, AprilTag ile park ve konum, haritalama.
+- **26 Kasım: ilk aşamada enkoder takılmıyor** (danışman istemedi; duruma göre sonra). Robot enkodersiz çalışır: `encoder_ticks_per_rev` = 0 iken kod enkoderi hiç okumaz, haritalama ve otonom gidiş yalnız LiDAR (+ RealSense) ile robotta çalıştı. Kod ve Pico hazır duruyor.
+- **Takılırsa:** Pico'yu Jetson'a tak → Ayarlar'da 1269350 gir → tekerler havada sür → 2 m testi. Sonra RealSense'in Nav2 maliyet haritasına girmesi, AprilTag ile park ve konum, haritalama.
 
 ## Ek 10 (23 Kasım gece): Robot sayfasında bataryalar, ön koruma ve plaka; batarya ölçümü
 
