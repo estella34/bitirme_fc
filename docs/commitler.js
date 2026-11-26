@@ -1,6 +1,22 @@
 // Bu dosya araclar/commitleri_guncelle.py tarafından üretilir; elle düzenlemeyin.
 window.DEPOGOZ_COMMITLER = [
   {
+    "kisa": "60aa008",
+    "hash": "60aa00814a87155fa3392471927d345926739bd0",
+    "yazar": "estella34",
+    "tarih": "2026-11-26T16:46:09+03:00",
+    "mesaj": "docs: otonom gezinme ve yapay zekâ ile algılama için araştırma istemi",
+    "dosya": 1
+  },
+  {
+    "kisa": "27482d0",
+    "hash": "27482d0633f688f89443287f7f749d87c11ce9ad",
+    "yazar": "estella34",
+    "tarih": "2026-11-26T16:41:22+03:00",
+    "mesaj": "docs: commit listesi güncellendi",
+    "dosya": 1
+  },
+  {
     "kisa": "55d55cf",
     "hash": "55d55cfd2e4d05b2147b88cb2f2a30ee28ebb21c",
     "yazar": "estella34",
@@ -1583,21 +1599,5 @@ window.DEPOGOZ_COMMITLER = [
     "tarih": "2026-11-16T02:35:10+03:00",
     "mesaj": "docs: commit listesi güncellendi",
     "dosya": 1
-  },
-  {
-    "kisa": "18a70e4",
-    "hash": "18a70e45924658ba061b374ebdf95845cac7815d",
-    "yazar": "estella34",
-    "tarih": "2026-11-16T02:35:10+03:00",
-    "mesaj": "docs: yeni mimariye göre belgeler, K-011–K-015, devreye alma listesi, devir notu",
-    "dosya": 13
-  },
-  {
-    "kisa": "7426347",
-    "hash": "7426347116193349f4d41c0770f6e7554667435b",
-    "yazar": "estella34",
-    "tarih": "2026-11-16T02:35:10+03:00",
-    "mesaj": "robot: geri gidişte kör hareket sınırı; firmware ve Pi kurulumunda düzeltmeler",
-    "dosya": 14
   }
 ];
