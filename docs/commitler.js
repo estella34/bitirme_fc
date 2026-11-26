@@ -1,6 +1,22 @@
 // Bu dosya araclar/commitleri_guncelle.py tarafından üretilir; elle düzenlemeyin.
 window.DEPOGOZ_COMMITLER = [
   {
+    "kisa": "8c7aa83",
+    "hash": "8c7aa83b03c49730e43106def48a403f7ba2cefa",
+    "yazar": "estella34",
+    "tarih": "2026-11-26T15:43:56+03:00",
+    "mesaj": "mekanik: görüntüleyicide direk aracın üst çerçevesindeki iki çubuğa oturuyor, önerilen yan destekler",
+    "dosya": 1
+  },
+  {
+    "kisa": "c5ab115",
+    "hash": "c5ab11536a8f28749f6ba58713a17c797e832d87",
+    "yazar": "estella34",
+    "tarih": "2026-11-26T15:40:32+03:00",
+    "mesaj": "docs: commit listesi güncellendi",
+    "dosya": 1
+  },
+  {
     "kisa": "9b9909c",
     "hash": "9b9909c88a63be2576b584916b898f9ec813ccbb",
     "yazar": "estella34",
@@ -1583,21 +1599,5 @@ window.DEPOGOZ_COMMITLER = [
     "tarih": "2026-11-16T02:35:10+03:00",
     "mesaj": "docs: commit listesi güncellendi",
     "dosya": 1
-  },
-  {
-    "kisa": "18a70e4",
-    "hash": "18a70e45924658ba061b374ebdf95845cac7815d",
-    "yazar": "estella34",
-    "tarih": "2026-11-16T02:35:10+03:00",
-    "mesaj": "docs: yeni mimariye göre belgeler, K-011–K-015, devreye alma listesi, devir notu",
-    "dosya": 13
-  },
-  {
-    "kisa": "7426347",
-    "hash": "7426347116193349f4d41c0770f6e7554667435b",
-    "yazar": "estella34",
-    "tarih": "2026-11-16T02:35:10+03:00",
-    "mesaj": "robot: geri gidişte kör hareket sınırı; firmware ve Pi kurulumunda düzeltmeler",
-    "dosya": 14
   }
 ];
