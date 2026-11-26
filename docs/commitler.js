@@ -1,6 +1,22 @@
 // Bu dosya araclar/commitleri_guncelle.py tarafından üretilir; elle düzenlemeyin.
 window.DEPOGOZ_COMMITLER = [
   {
+    "kisa": "07c3d7f",
+    "hash": "07c3d7f63fdb5c50055767ca1116a1f16eec802f",
+    "yazar": "estella34",
+    "tarih": "2026-11-26T15:21:51+03:00",
+    "mesaj": "mekanik: deneme tablasına profil ucuna geçen başlık denemesi (pim + kanal dili + vida)",
+    "dosya": 14
+  },
+  {
+    "kisa": "e5af0f1",
+    "hash": "e5af0f103f7a297c6d061d35ff2a980267e3994b",
+    "yazar": "estella34",
+    "tarih": "2026-11-26T15:05:00+03:00",
+    "mesaj": "docs: commit listesi güncellendi",
+    "dosya": 1
+  },
+  {
     "kisa": "2a123aa",
     "hash": "2a123aaae94370dd8d939255f3dd1829eed47219",
     "yazar": "estella34",
@@ -1583,21 +1599,5 @@ window.DEPOGOZ_COMMITLER = [
     "tarih": "2026-11-16T01:52:49+03:00",
     "mesaj": "arayüz: tarayıcı doğrulaması düzeltmeleri; pi: kurulum betiği ve servis",
     "dosya": 21
-  },
-  {
-    "kisa": "69247c4",
-    "hash": "69247c4928f89c08cb20cc14c591a47c59038070",
-    "yazar": "estella34",
-    "tarih": "2026-11-15T20:49:01+03:00",
-    "mesaj": "Profesyonel arayüz, kimlik/yetki, robot yığını, Pi kamera ajanı ve sürüş firmware'i",
-    "dosya": 104
-  },
-  {
-    "kisa": "fb678c1",
-    "hash": "fb678c16a74818a82b176292b747f1fa8228c075",
-    "yazar": "Ömerhan Sancak",
-    "tarih": "2026-11-15T16:18:42+03:00",
-    "mesaj": "docs: commit listesi güncellendi",
-    "dosya": 1
   }
 ];
