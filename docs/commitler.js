@@ -1,6 +1,22 @@
 // Bu dosya araclar/commitleri_guncelle.py tarafından üretilir; elle düzenlemeyin.
 window.DEPOGOZ_COMMITLER = [
   {
+    "kisa": "b5f26ba",
+    "hash": "b5f26bae94df4d789dd497250cae32585d78410e",
+    "yazar": "estella34",
+    "tarih": "2026-11-26T14:48:25+03:00",
+    "mesaj": "mekanik: sigma profilli teleskopik direk (3 kademe) ve ABS baskı tablaları",
+    "dosya": 46
+  },
+  {
+    "kisa": "5945be7",
+    "hash": "5945be75bad5fbb80c3643ddbd9aca72a527d9a9",
+    "yazar": "estella34",
+    "tarih": "2026-11-25T16:32:56+03:00",
+    "mesaj": "docs: commit listesi güncellendi",
+    "dosya": 1
+  },
+  {
     "kisa": "3c8140f",
     "hash": "3c8140f51c743460e9d463ef23465e68d81746f4",
     "yazar": "estella34",
@@ -1583,21 +1599,5 @@ window.DEPOGOZ_COMMITLER = [
     "tarih": "2026-10-07T22:19:35+03:00",
     "mesaj": "docs: güncel durum özeti (ekip arkadaşı için)",
     "dosya": 1
-  },
-  {
-    "kisa": "ea87418",
-    "hash": "ea874187f960ec71743159e076a0f46b88daec10",
-    "yazar": "estella34",
-    "tarih": "2026-10-07T22:17:12+03:00",
-    "mesaj": "arayüz: ekran kartı yoksa 3B sahne düşük çözünürlükte çizilir (Jetson snap Chromium)",
-    "dosya": 1
-  },
-  {
-    "kisa": "d167207",
-    "hash": "d1672075a6dca964ca90e3baf98b51a5b00e1ce8",
-    "yazar": "estella34",
-    "tarih": "2026-10-07T22:01:51+03:00",
-    "mesaj": "arayüz: Kameralar sayfası (canlı görüntü, odak, çek-ve-oku); 3B sahne hatası sayfayı beyaza düşürmez",
-    "dosya": 8
   }
 ];
