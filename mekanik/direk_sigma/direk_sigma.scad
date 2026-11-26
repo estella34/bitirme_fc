@@ -276,12 +276,13 @@ module makara() {
 
 // Deneme dilleri: kanala uçtan sokulup kaydırılır. Boyun genişliği farklı üç tane;
 // üstteki çıkıntı sayısı hangisi olduğunu gösterir (1 = en dar).
+DEN_H = 20;    // deneme dilinin boyu
 module deneme(P, necks) {
     for (i = [0:len(necks) - 1]) translate([i*30, 0, 0]) {
-        translate([-G, -10, 0]) cube([G - CL, 20, 30]);
-        translate([-G, -necks[i]/2, 0]) cube([G + nd(P), necks[i], 30]);
-        translate([nd(P), -hw(P)/2, 0]) cube([ht(P), hw(P), 30]);
-        for (k = [0:i]) translate([-G + 0.6, -8 + k*5, 30]) cube([2, 3, 2]);
+        translate([-G, -10, 0]) cube([G - CL, 20, DEN_H]);
+        translate([-G, -necks[i]/2, 0]) cube([G + nd(P), necks[i], DEN_H]);
+        translate([nd(P), -hw(P)/2, 0]) cube([ht(P), hw(P), DEN_H]);
+        for (k = [0:i]) translate([-G + 0.6, -8 + k*5, DEN_H]) cube([2, 3, 2]);
     }
 }
 

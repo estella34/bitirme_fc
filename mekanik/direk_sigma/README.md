@@ -58,15 +58,15 @@ Bütün parçalar baskı yönünde hazır, destek gerekmez (yatay delikler küç
 
 | Dosya | İçinde | Süre (tahmin) | ABS |
 |---|---|---|---|
-| `tabla_hepsi.3mf` | **Bağlantı plakaları hariç her şey tek tablada** (20 parça) | ~17 sa 30 dk | 322 g |
-| `tabla1_deneme.3mf` | 2 deneme seti | ~1 sa 20 dk | 22 g |
-| `tabla2_yakalar_ayaklar.3mf` | 2 yaka40, yaka20, ayak20, ayak_orta, kapak, 4 durdurucu | ~8 sa 50 dk | 162 g |
-| `tabla3_taban_tambur.3mf` | taban, tambur, 6 makara | ~7 sa 10 dk | 138 g |
-| `tabla4_baglanti.3mf` | 2 bağlantı plakası | ~2 sa | 41 g |
+| `tabla_hepsi.3mf` | **Bağlantı plakaları hariç her şey tek tablada** (20 parça) | ~10 sa 55 dk | 255 g |
+| `tabla1_deneme.3mf` | 2 deneme seti (6 dil) | ~43 dk | 13 g |
+| `tabla2_yakalar_ayaklar.3mf` | 2 yaka40, yaka20, ayak20, ayak_orta, kapak, 4 durdurucu | ~5 sa 50 dk | 132 g |
+| `tabla3_taban_tambur.3mf` | taban, tambur, 6 makara | ~4 sa 25 dk | 110 g |
+| `tabla4_baglanti.3mf` | 2 bağlantı plakası | ~1 sa 10 dk | 33 g |
 
 Her şeyi birden basmak için `tabla_hepsi` + `tabla4_baglanti` yeter (iki 160 mm'lik bağlantı plakası tek tablaya sığmıyor; 5 mm alüminyum lamadan da kesilebilir). Ayrı tablalar (1–4) aynı parçaların bölünmüş hâli: önce denemeyi basıp kanal ölçüsünü düzeltmek isteyen için.
 
-Ayarlar: nozul 260 °C, tabla 100 °C (dokulu PEI), ilk 3 katman fan kapalı, fan en çok %15; 0,2 mm katman, 4 duvar, üst 5 / alt 4 katman, %40 gyroid dolgu; 6 mm kenar (brim), **hava kalkanı** (parçaların çevresine ince duvar), delikler 0,15 mm büyütülmüş (ABS çeker; rulman ve cıvata yuvaları için).
+Ayarlar (Bambu'nun `0.20mm Standard @BBL A1` ve `Generic ABS @BBL A1` ön ayarları temel): nozul 260 °C, tabla 100 °C (dokulu PEI), ilk 3 katman fan kapalı, fan en çok %15; 0,2 mm katman, 3 duvar, üst 4 / alt 3 katman, %25 dolgu, dış duvar 120 mm/s; 5 mm kenar (brim); delikler 0,15 mm büyütülmüş (ABS çeker; rulman ve cıvata yuvaları için). Hava kalkanı süreyi uzattığı için kapalı; yerine karton kutu.
 
 **A1 kapalı kasalı değil; Bambu ABS'yi A1 için önermiyor.** Çarpılma (köşelerin kalkması) ve katman ayrılması riski var, en çok büyük düz parçalarda (`taban`, `baglanti40`). Bunun için:
 - Yazıcının üstüne bir karton kutu kapat ya da odayı kapalı ve sıcak tut; cereyan olmasın.

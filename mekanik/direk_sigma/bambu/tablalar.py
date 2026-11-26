@@ -77,6 +77,28 @@ def flatten(src: Path | str, kind: str, out: Path) -> Path:
     return out
 
 
+META = {"type", "name", "inherits", "from", "print_settings_id", "filament_settings_id",
+        "compatible_printers", "version", "instantiation", "setting_id"}
+
+
+def mark_differences(path: Path) -> None:
+    """Komut satırı 3MF'e 'sistemden farklı ayarlar' listesini boş yazıyor; Bambu Studio açarken
+    bu liste boşsa ayarlarımızı yok sayıp sistem ön ayarını gösteriyor. Listeyi doldur."""
+    import zipfile
+    proc = sorted(set(json.loads(PROCESS.read_text())) - META) + ["curr_bed_type"]
+    fil = sorted(set(json.loads(FILAMENT.read_text())) - META)
+    tmp = path.with_suffix(".tmp")
+    with zipfile.ZipFile(path) as zin, zipfile.ZipFile(tmp, "w", zipfile.ZIP_DEFLATED) as zout:
+        for item in zin.infolist():
+            data = zin.read(item.filename)
+            if item.filename == "Metadata/project_settings.config":
+                cfg = json.loads(data)
+                cfg["different_settings_to_system"] = [";".join(proc), ";".join(fil), ""]
+                data = json.dumps(cfg, indent=4, ensure_ascii=False).encode()
+            zout.writestr(item, data)
+    tmp.replace(path)
+
+
 def main() -> None:
     if not BS.exists():
         sys.exit("Bambu Studio bulunamadı: " + str(BS))
@@ -96,6 +118,7 @@ def main() -> None:
         if r.returncode != 0 or not out.exists():
             errs = [line for line in (r.stdout + r.stderr).splitlines() if "[error]" in line]
             sys.exit(f"{plate}: dilimlenemedi\n" + "\n".join(errs[-5:]))
+        mark_differences(out)
         print(f"{plate}.3mf: {len(files)} parça")
 
 
