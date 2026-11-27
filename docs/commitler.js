@@ -1,6 +1,22 @@
 // Bu dosya araclar/commitleri_guncelle.py tarafından üretilir; elle düzenlemeyin.
 window.DEPOGOZ_COMMITLER = [
   {
+    "kisa": "9c2f36e",
+    "hash": "9c2f36ed3df0db7eace57efc4373f7a9101aaefe",
+    "yazar": "estella34",
+    "tarih": "2026-11-27T14:10:29+03:00",
+    "mesaj": "docs: Jetson main'de, robotta denenecekler",
+    "dosya": 1
+  },
+  {
+    "kisa": "30c585f",
+    "hash": "30c585f985ad05777e00e7b16cb71c8d46332469",
+    "yazar": "estella34",
+    "tarih": "2026-11-27T14:03:30+03:00",
+    "mesaj": "docs: commit listesi güncellendi",
+    "dosya": 1
+  },
+  {
     "kisa": "4c7f3d6",
     "hash": "4c7f3d6523a741c80e68bcb282df1564a716f00d",
     "yazar": "estella34",
@@ -1581,22 +1597,6 @@ window.DEPOGOZ_COMMITLER = [
     "hash": "259cea565ca9fcba4c54513c6044bc7f9906d615",
     "yazar": "estella34",
     "tarih": "2026-11-16T12:53:51+03:00",
-    "mesaj": "docs: commit listesi güncellendi",
-    "dosya": 1
-  },
-  {
-    "kisa": "b449db9",
-    "hash": "b449db9a7f9207aba62ce3b8c4cbf1ddfa999958",
-    "yazar": "estella34",
-    "tarih": "2026-11-16T12:53:51+03:00",
-    "mesaj": "docs: devir notu: konumlama bilerek yazılmadı, ekipçe ele alınacak",
-    "dosya": 1
-  },
-  {
-    "kisa": "4430492",
-    "hash": "4430492387d20aa3fab0d2dba3c650ef21dac0f2",
-    "yazar": "estella34",
-    "tarih": "2026-11-16T12:41:20+03:00",
     "mesaj": "docs: commit listesi güncellendi",
     "dosya": 1
   }
