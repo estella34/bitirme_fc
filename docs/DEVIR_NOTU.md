@@ -7,12 +7,19 @@
 
 ## ŞİMDİ YAPILACAKLAR (22 Kasım gece bırakıldığı yer)
 
-**26 Kasım, dallar:** yazılım ve donanım artık doğrudan **`main`**'de ilerler (kullanıcının kararı; `ozellik/sade-ayarlar` `main`'e ileri sarıldı, eski dal yalnız geçmiş için duruyor). Mekanik (direk tasarımı, baskı dosyaları) **`ozellik/direk-sigma`** dalında, onu ayrı bir sohbet yürütüyor; `main`'e katılmaz. İkisi de GitHub'da güncel. Jetson 25 Kasım'daki gezinme kodunda (`ozellik/sade-ayarlar`); sonraki commitler yalnız belge. Mac robotun ağına girince depo kökünden Jetson'ı `main`'e geçir:
+**27 Kasım, kalınan yer:** Jetson `main`'de (27 Kasım 14:10 gönderildi, arayüz `web/dist` Mac'ten kopyalandı; Jetson'da Node yok). Servis yeniden başlatılmalı: `sudo systemctl restart depogoz`. Robotta denenecekler, sırayla:
+1. Başlangıca dön: ekranda "fark x cm" yazmalı; yere bant + metreyle gerçek farkı ölç. Son yarım metrede robot kıpırdamıyorsa (0,035 m/s, `min_pwm` 45) `FINE_V_MIN` yükseltilir.
+2. Haritalama → kayıtlı harita → Raflar → iki köşeyle yerleştir → Kaydet (Ayarlar → Depo düzeni'ndeki raflar laboratuvardaki gerçek nesnelere göre girilmiş olmalı).
+3. Haritada konumlan → Sürüş ve görev → Tam tur: her gözde dur-çek, başlangıca dönüş.
+4. Duvar dibinde yerinde dönüş ("Dönüş alanında engel var" artık sonsuz beklememeli).
+Sonra sıradaki yazılım işi: deney kaydı ve ölçütler; ardından arayüzde "bu göze git", direk hız zarfı, RPP, YOLO ile insan algılama.
+
+Dallar: yazılım ve donanım doğrudan **`main`**'de ilerler; mekanik (direk) **`ozellik/direk-sigma`**'da, ayrı sohbette, `main`'e katılmaz. Jetson'a gönderme (Mac robot ağındayken, depo kökünden):
 ```bash
 git push ssh://depogoz_fc@depogoz.local/home/depogoz_fc/bitirme main:refs/remotes/mac/main
-ssh -t depogoz_fc@depogoz.local 'cd ~/bitirme && git checkout main && git merge --ff-only mac/main && git log --oneline -1'
+ssh depogoz_fc@depogoz.local 'cd ~/bitirme && git merge --ff-only mac/main && git log --oneline -1'
+cd web && npm run build && rsync -a --delete dist/ depogoz_fc@depogoz.local:bitirme/web/dist/
 ```
-Sunucu kodu değişmediyse servisi yeniden başlatmak gerekmez. Ana klasördeki `mekanik/direk_sigma/` ve `son_3d_bitirme/` `main`'de commit'siz durur (mekanik sohbetin işi). Ekran kayıtları (`.mov`) depoya girmez.
 
 22–25 Kasım işleri `ozellik/sade-ayarlar` dalında yapıldı (26 Kasım'da `main`'e alındı). Bu dal `ozellik/pi-kapat`'ın üstündedir (içinde `ozellik/pi-hat-kanal` da var). **Jetson bu dalda çalışıyor** (22 Kasım 21:21'de gönderildi, servis yeniden başlatıldı; testler Jetson'ın Python 3.10'unda geçti, kayıtlı ayarlar yeni kodla okunuyor). Bu dalda neler var: aşağıdaki "Ek 8" ve "Ek 7". Robotta hâlâ yapılacak: Ayarlar → Derinlik kamerası → Kare hızı 30 (kayıtlı değer 15), Robot sayfasına gerçek ölçüler.
 
