@@ -251,6 +251,25 @@ def test_wrong_hint_and_foreign_place_are_rejected(room):
     assert not ok
 
 
+def test_changed_room_is_still_found_when_the_map_is_chosen(room):
+    """Haritadan beri eşya taşınmış: uyum düşer. Harita operatörce seçildiyse yine bulunur;
+    "hangi haritada?" aramasında (sıkı) bulunmaz. Gösterilen yer kaba olsa da bulunur."""
+    from envanter.robot.slam import Tracker
+
+    clutter = [box(1.8 + 1.1 * i, 0.4, 2.3 + 1.1 * i, 0.8) for i in range(5)]
+    clutter += [box(0.4, 1.8 + 0.9 * i, 0.9, 2.2 + 0.9 * i) for i in range(4)]
+    world = np.vstack([ROOM, np.array(sum(clutter, []), dtype=float)])
+    truth = (1.4, 1.3, 0.3)
+    pts = scan(world, truth, np.random.default_rng(3))
+    t = Tracker(*room)
+    ok, text = t.locate(pts)
+    assert ok, text
+    assert math.hypot(*between(truth, t.state.pose)[:2]) < 0.08
+    t2 = Tracker(*room)
+    ok, text = t2.locate(pts, (1.9, 0.9, 0.3 + math.radians(60)), reach=2.0)
+    assert ok, text
+
+
 def test_ambiguous_place_asks_for_a_hint():
     """İki yarısı birebir aynı oda: robotun hangisinde olduğu taramadan anlaşılamaz."""
     from envanter.robot.slam import Tracker

@@ -12,6 +12,7 @@
 2. Haritalama → kayıtlı harita → Raflar → iki köşeyle yerleştir → Kaydet (Ayarlar → Depo düzeni'ndeki raflar laboratuvardaki gerçek nesnelere göre girilmiş olmalı).
 3. Haritada konumlan → Sürüş ve görev → Tam tur: her gözde dur-çek, başlangıca dönüş.
 4. Duvar dibinde yerinde dönüş ("Dönüş alanında engel var" artık sonsuz beklememeli).
+**27 Kasım öğleden sonra, robotta:** "Bu haritada konumlan" bulamadı (uyum %65–67) ve arada "LiDAR verisi gelmiyor" dedi. Nedenler: (1) ipucusuz arama %75 istiyordu, laboratuvar 25.11'deki haritadan beri değiştiği için uyum ~%65; (2) bütün haritada arama Jetson'da 1 sn'den uzun sürüyor (işlemci %335), ekran bunu "LiDAR gelmiyor" sanıyordu; (3) gösterilen yer 3 denemeden sonra bırakılıp yine bütün haritada aranıyordu. Düzeltme: harita seçilince eşik %60 (ikinci aday açık farkla geride olmalı), "hangi haritada?" aramasında %75 kaldı; gösterilen yer bırakılmıyor, 3 denemeden sonra çevresi 2 m / ±90° genişliyor (eşik %50); LiDAR uyarısı artık gelen tura göre. **Robotta denenmedi.** Ortam çok değiştiyse en sağlamı haritayı yeniden çıkarmak.
 Sonra sıradaki yazılım işi: deney kaydı ve ölçütler; ardından arayüzde "bu göze git", direk hız zarfı, RPP, YOLO ile insan algılama.
 
 Dallar: yazılım ve donanım doğrudan **`main`**'de ilerler; mekanik (direk) **`ozellik/direk-sigma`**'da, ayrı sohbette, `main`'e katılmaz. Jetson'a gönderme (Mac robot ağındayken, depo kökünden):

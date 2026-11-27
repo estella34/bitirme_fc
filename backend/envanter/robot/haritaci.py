@@ -116,6 +116,9 @@ class Haritaci:
         self._last_stamp = stamp
         with self._lock:
             self._inbox = (stamp, pts, odom, kind, v, w)
+        tr = self._track
+        if tr is not None:  # konum aranırken (uzun sürer) "LiDAR gelmiyor" sanılmasın
+            tr.last_scan = time.monotonic()
         self._wake.set()
 
     # --- komutlar ------------------------------------------------------------------------------
@@ -268,7 +271,7 @@ class Haritaci:
         for m in self.maps()[:8]:  # yeniden eskiye
             img, frame = self._image(m["id"]), m["frame"]
             t = Tracker(img == 0, img == 254, (frame["x"], frame["y"]))
-            if t.locate(pts)[0]:
+            if t.locate(pts, strict=True)[0]:
                 found.append((t.state.score, m["id"], t.state.pose))
         if not found:
             raise HaritaError("Robot kayıtlı haritaların hiçbirinde bulunamadı")
@@ -311,11 +314,11 @@ class Haritaci:
             tr.odom_kind, tr.last_scan = kind, now
             try:
                 if not tr.located:
-                    ok, text = tr.tracker.locate(pts, tr.guess)
+                    # Gösterilen yer bırakılmaz (operatör biliyor); bulunamazsa çevresi genişletilir.
+                    reach = 1.0 if tr.tries < 3 else 2.0
+                    ok, text = tr.tracker.locate(pts, tr.guess, reach)
                     tr.tries += 1
                     tr.message = text
-                    if not ok and tr.guess is not None and tr.tries >= 3:
-                        tr.guess = None  # gösterilen yerde değil: bütün haritada ara
                     tr.located = ok
                     if not ok:
                         time.sleep(0.5)

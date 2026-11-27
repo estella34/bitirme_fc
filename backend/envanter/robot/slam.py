@@ -678,9 +678,12 @@ class Tracker:
         self._t: float | None = None
         self._bad = 0
 
-    def locate(self, pts: np.ndarray, guess=None, reach: float = 1.0) -> tuple[bool, str]:
+    def locate(
+        self, pts: np.ndarray, guess=None, reach: float = 1.0, strict: bool = False
+    ) -> tuple[bool, str]:
         """Robotun yerini bulur. `guess` verilirse çevresinde, yoksa bütün haritada arar.
-        (bulundu mu, açıklama). Birbirine benzeyen iki yer ayırt edilemiyorsa bulunmadı sayılır."""
+        (bulundu mu, açıklama). Birbirine benzeyen iki yer ayırt edilemiyorsa bulunmadı sayılır.
+        `strict`: robotun bu haritada olduğu bilinmiyor (hangi haritada? araması): %75 ister."""
         pts = thin(np.asarray(pts, dtype=float))
         near = pts[np.hypot(pts[:, 0], pts[:, 1]) < MATCH_RANGE]
         if len(near) < 40:
@@ -698,7 +701,8 @@ class Tracker:
             off = np.arange(-reach, reach + 1e-6, 0.2)
             ox, oy = np.meshgrid(off, off)
             places = np.array(guess[:2]) + np.column_stack([ox.ravel(), oy.ravel()])
-            yaws = guess[2] + np.radians(np.arange(-40, 41, 5))
+            turn = 40 if reach <= 1.0 else 90  # gösterilen yön de kaba olabilir
+            yaws = guess[2] + np.radians(np.arange(-turn, turn + 1, 5))
         if not len(places):
             return False, "Haritada boş alan yok"
         scored = []
@@ -721,10 +725,16 @@ class Tracker:
                 best = [b for b in best if b not in same] + [m]
         best.sort(key=lambda m: -m.score)
         top = best[0]
-        # İpucu yoksa daha sıkı: küçük bir yer, büyük haritanın köşesine de uyabilir.
-        if top.score < (0.75 if guess is None else 0.55):
-            return False, f"Tarama haritaya uymuyor (uyum %{top.score * 100:.0f})"
-        if guess is None and len(best) > 1 and best[1].score > top.score - 0.06:
+        # İpucu yoksa daha sıkı: küçük bir yer, büyük haritanın köşesine de uyabilir. Ortam
+        # haritadan beri değiştiyse (eşya, insan) uyum %60–75'e düşer: o zaman ikinci aday
+        # açık farkla geride kalmalı, yoksa operatörden yer istenir.
+        second = best[1].score if len(best) > 1 else 0.0
+        if top.score < (0.50 if guess is not None else 0.75 if strict else 0.60):
+            return False, (
+                f"Tarama haritaya uymuyor (uyum %{top.score * 100:.0f}): ortam haritadan "
+                "beri çok değişmiş olabilir"
+            )
+        if guess is None and second > top.score - (0.06 if top.score >= 0.75 else 0.12):
             return False, "Haritada birbirine benzeyen yerler var; robotun yerini gösterin"
         self.state = SlamState(pose=top.pose, score=top.score)
         self._odom = self._t = None
