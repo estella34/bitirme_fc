@@ -1,6 +1,22 @@
 // Bu dosya araclar/commitleri_guncelle.py tarafından üretilir; elle düzenlemeyin.
 window.DEPOGOZ_COMMITLER = [
   {
+    "kisa": "2a43720",
+    "hash": "2a43720c954acbe70e1f5832e057618b67db6d83",
+    "yazar": "estella34",
+    "tarih": "2026-11-28T00:21:01+03:00",
+    "mesaj": "haritalama: otomatik bul önce son bilinen yere bakar, bulamazsa en yakın haritayı söyler",
+    "dosya": 4
+  },
+  {
+    "kisa": "f4912cc",
+    "hash": "f4912cc5ac25dd6b8d33b0cf96b18bed30360735",
+    "yazar": "estella34",
+    "tarih": "2026-11-27T21:53:57+03:00",
+    "mesaj": "docs: commit listesi güncellendi",
+    "dosya": 1
+  },
+  {
     "kisa": "409ecdc",
     "hash": "409ecdc4b4cb85c5c673e73e7ebb1b96d2c0163c",
     "yazar": "estella34",
@@ -1583,21 +1599,5 @@ window.DEPOGOZ_COMMITLER = [
     "tarih": "2026-11-16T17:18:54+03:00",
     "mesaj": "docs: konumlama dalı için devir notu eki, K-013 önerisi ve günlük kaydı",
     "dosya": 3
-  },
-  {
-    "kisa": "bdcd987",
-    "hash": "bdcd9877d1c0af454d95f2451bdca30551a00f79",
-    "yazar": "Ömerhan Sancak",
-    "tarih": "2026-11-16T17:17:59+03:00",
-    "mesaj": "robot: LiDAR + depo düzeniyle konumlama; tam tur konuma güvenince çalışır",
-    "dosya": 7
-  },
-  {
-    "kisa": "433b363",
-    "hash": "433b36363a337cdc32687b62c19847257b8043e5",
-    "yazar": "Ömerhan Sancak",
-    "tarih": "2026-11-16T17:17:59+03:00",
-    "mesaj": "lidar: tarama hızı hesabında sıfıra bölme (kaba saat çözünürlüğünde sürücü kopuyordu)",
-    "dosya": 1
   }
 ];
