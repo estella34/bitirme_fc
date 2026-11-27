@@ -10,6 +10,11 @@ Yerinde dönüş: gövdenin dönerken gerçekten süpüreceği alana bakılır (
 kısa yön kapalıysa uzun yön denenir. İkisi de kapalıysa robot 10–20 cm ileri ya da geri kıpırdayıp
 oradan döner ("kıpırdama"); geri yalnız LiDAR arkayı görüyorsa ve arka boşsa gidilir.
 
+Hassas yaklaşma (varışta yön istenen hedeflerde, ör. başlangıca dönüş): robot önce hedefin
+50 cm gerisine (hedef yönünde) gider ve yönünü oturtur, son yarım metreyi yavaş ve düz, yan
+sapmayı düzelterek gider, yönü 1,5° içine getirir, durup farkı ölçer. Fark 2 cm'den büyükse bir
+kez yeniden yaklaşır. Gerisi kapalıysa (duvar) daha kısa yaklaşma denenir ya da doğrudan gidilir.
+
 Durur ve bırakır: operatör sürüşü devralınca, acil duruşta, konum kaybolunca, LiDAR ya da derinlik
 kamerası verisi kesilince, yol uzun süre kapalı kalınca.
 """
@@ -55,6 +60,14 @@ SHUFFLE_V = 0.08
 SHUFFLE_CLEAR = 0.40  # kıpırdanan yönde ayrıca boş kalmalı (engel korumasının durma mesafesi)
 SHUFFLE_S = 6.0
 SHUFFLE_MAX = 4  # bir hedefte en çok bu kadar kıpırdama (gidip gelmesin)
+STAGE_DISTS = (0.50, 0.35, 0.25)  # hassas yaklaşmanın başladığı nokta: hedefin bu kadar gerisi
+FINE_TOL = 0.02  # hassas varışta kabul edilen konum farkı (m)
+FINE_YAW = math.radians(1.5)
+FINE_V, FINE_V_MIN = 0.07, 0.035
+FINE_LAT_GAIN = 3.0  # yan sapmada çizgiye dönme açısı: atan(k · sapma)
+FINE_SETTLE_S = 0.6  # ölçmeden önce bekleme; konum bu sürede ortalanır
+FINE_RETRIES = 1
+FINE_PHASE_S = 25.0  # bir hassas adım bundan uzun sürerse bırakılır (ölçülür)
 
 
 class GezginError(RuntimeError):
@@ -289,31 +302,78 @@ class Gezgin:
         snap = self.h.snapshot()
         if snap is None:
             raise GezginError("Önce bir haritada konumlanın")
+        goal = (float(goal[0]), float(goal[1]))
         plan = self.preview(goal)
+        found = None if yaw is None else self._staging(snap, goal, yaw)
+        stage, head = found if found else (None, None)
+        if stage is not None:
+            try:
+                plan = self.preview(stage)
+            except GezginError:
+                stage = None  # yaklaşma noktasına yol yok: doğrudan gidilir
         now = time.monotonic()
         run = _Run(
-            (float(goal[0]), float(goal[1])),
+            stage or goal,
             actor,
             self._costmap(snap),
             snap["map_id"],
             plan,
-            yaw=yaw,
+            yaw=head if stage is not None else yaw,
             moved_at=now,
             moved_from=tuple(snap["pose"][:2]),
             next_plan=now + REPLAN_S,
             remaining=plan.length,
         )
+        if stage is not None:
+            run.extra["fine"] = {
+                "goal": goal,
+                "yaw": float(yaw),
+                "head": head,
+                "stage": stage,
+                "phase": "yol",
+            }
+            run.remaining += math.hypot(goal[0] - stage[0], goal[1] - stage[1])
         with self._lock:
             self._run = run
-        log.info("Hedefe gidiş başladı: (%.2f, %.2f) %s", *run.goal, actor)
+        log.info(
+            "Hedefe gidiş başladı: (%.2f, %.2f) %s%s",
+            *goal,
+            actor,
+            "" if stage is None else " (hassas yaklaşma)",
+        )
         return plan
+
+    def _staging(self, snap, goal, yaw) -> tuple[tuple[float, float], float] | None:
+        """(yaklaşma noktası, yaklaşma yönü): oradan hedefe düz yol açık. Önce hedefin gerisi
+        (hedef yönünde varılır); kapalıysa yandan ya da önden (hedefte yerinde dönülür)."""
+        cm = self._costmap(snap)
+        blocked, _ = cm.costs(time.monotonic())
+        for head in (yaw, yaw + math.pi / 2, yaw - math.pi / 2, yaw + math.pi):
+            c, s = math.cos(head), math.sin(head)
+            for d in STAGE_DISTS:
+                ok = True
+                for t in np.arange(0.05, d + 1e-9, 0.05):
+                    r, k = cm.cell((goal[0] - t * c, goal[1] - t * s))
+                    if not (0 <= r < cm.h and 0 <= k < cm.w) or blocked[r, k]:
+                        ok = False
+                        break
+                if ok:
+                    return (goal[0] - d * c, goal[1] - d * s), wrap_angle(head)
+        return None
 
     def stop(self, reason: str, state: str = "durdu") -> None:
         with self._lock:
             run, self._run = self._run, None
             if run is None:
                 return
-            self._last = {"state": state, "message": reason, "goal": list(run.goal)}
+            fine = run.extra.get("fine")
+            self._last = {
+                "state": state,
+                "message": reason,
+                "goal": list(fine["goal"] if fine else run.goal),
+            }
+            if "arrival" in run.extra:
+                self._last["arrival"] = run.extra["arrival"]
         log.info("Hedefe gidiş bitti (%s): %s", state, reason)
 
     def status(self) -> dict:
@@ -321,15 +381,19 @@ class Gezgin:
             run = self._run
             if run is None:
                 return dict(self._last)
+            fine = run.extra.get("fine")
+            path = [
+                [round(x, 2), round(y, 2)]
+                for x, y in (run.plan.path[run.idx :: 2] if run.plan else [])
+            ]
+            if fine:  # yaklaşma noktasından hedefe düz parça
+                path.append([round(fine["goal"][0], 2), round(fine["goal"][1], 2)])
             return {
                 "state": run.state,
                 "message": run.message,
-                "goal": list(run.goal),
+                "goal": list(fine["goal"] if fine else run.goal),
                 "remaining_m": round(run.remaining, 2),
-                "path": [
-                    [round(x, 2), round(y, 2)]
-                    for x, y in (run.plan.path[run.idx :: 2] if run.plan else [])
-                ],
+                "path": path,
             }
 
     # --- denetim döngüsünden ---------------------------------------------------------------------
@@ -373,6 +437,9 @@ class Gezgin:
         pose = snap["pose"]
         self._observe(run, pose, lidar_xy, depth_xyz, now)
         obst = self._obstacles(lidar_xy, depth_xyz)
+        fine = run.extra.get("fine")
+        if fine is not None and fine["phase"] != "yol":
+            return self._fine(run, fine, pose, obst, w_limit, level, now)
         if now >= run.next_plan and not run.planning:
             run.planning = True
             run.next_plan = now + REPLAN_S
@@ -386,7 +453,15 @@ class Gezgin:
             # Bir kez varılınca dönüş sırasındaki küçük kaymada yeniden yürümesin.
             turn = None if run.yaw is None else wrap_angle(run.yaw - pose[2])
             if turn is None or abs(turn) < YAW_TOL:
-                self.stop("Hedefe varıldı", "vardi")
+                if fine is not None:  # yaklaşma noktasındayız: son yarım metre
+                    for k in ("arrived", "turn_at", "turning", "turn_sign", "shuffle"):
+                        run.extra.pop(k, None)
+                    fine.update(phase="yaklas", t0=now)
+                    run.state, run.message = "gidiyor", "Hassas yaklaşma"
+                    return 0.0, 0.0
+                err = math.hypot(gx - pose[0], gy - pose[1])
+                run.extra["arrival"] = {"pos_cm": round(err * 100, 1)}
+                self.stop(f"Hedefe varıldı (fark {_cm(err)})", "vardi")
                 return None
             run.extra["arrived"] = True
             run.remaining = 0.0
@@ -497,6 +572,72 @@ class Gezgin:
         w = 2.0 * v * math.sin(alpha) / reach
         return v, max(-w_max, min(w_max, w))
 
+    # --- hassas yaklaşma --------------------------------------------------------------------------
+
+    def _fine(self, run: _Run, fine: dict, pose, obst, w_limit, level, now):
+        """Son yarım metre: yaklas → yon → olc. Komut (v, w) ya da None (bitti)."""
+        gx, gy = fine["goal"]
+        yaw, head = fine["yaw"], fine["head"]
+        dx, dy = pose[0] - gx, pose[1] - gy
+        phase, late = fine["phase"], now - fine["t0"] > FINE_PHASE_S
+
+        if phase == "yaklas":
+            c, s = math.cos(head), math.sin(head)
+            along, lat = dx * c + dy * s, -dx * s + dy * c  # yaklaşma ekseninde (eksi: geride)
+            run.remaining = max(0.0, -along)
+            if along >= -0.004 or late:
+                fine.update(phase="yon", t0=now)
+                return 0.0, 0.0
+            if level == "stop":
+                run.state, run.message = "bekliyor", "Önde engel var, bekleniyor"
+                return 0.0, 0.0
+            run.state, run.message = "gidiyor", "Hassas yaklaşma"
+            v = min(FINE_V, max(FINE_V_MIN, 0.5 * -along))
+            ref = head + max(-0.35, min(0.35, math.atan(-FINE_LAT_GAIN * lat)))
+            w = max(-0.5, min(0.5, 2.5 * wrap_angle(ref - pose[2])))
+            return v, w
+
+        if phase == "yon":
+            turn = wrap_angle(yaw - pose[2])
+            if abs(turn) < FINE_YAW or late:
+                fine.update(phase="olc", t0=now, samples=[])
+                return 0.0, 0.0
+            way = self._pick_turn(obst, turn)
+            if way is None:
+                run.state, run.message = "bekliyor", "Dönüş alanında engel var"
+                return 0.0, 0.0
+            run.state, run.message = "gidiyor", "Yön düzeltiliyor"
+            return 0.0, math.copysign(min(w_limit, 0.5, max(0.15, 1.5 * abs(way))), way)
+
+        # olc: dur, konumu ortala, farkı yaz (hedef yönüne göre ileri / yan)
+        c, s = math.cos(yaw), math.sin(yaw)
+        fine["samples"].append((dx * c + dy * s, -dx * s + dy * c, wrap_angle(pose[2] - yaw)))
+        run.state, run.message = "gidiyor", "Varış ölçülüyor"
+        if now - fine["t0"] < FINE_SETTLE_S:
+            return 0.0, 0.0
+        a, b, e = (float(np.mean(v)) for v in zip(*fine["samples"], strict=True))
+        err = math.hypot(a, b)
+        run.extra["arrival"] = {
+            "pos_cm": round(err * 100, 1),
+            "along_cm": round(a * 100, 1),
+            "side_cm": round(b * 100, 1),
+            "yaw_deg": round(math.degrees(e), 1),
+            "tries": fine.get("tries", 0) + 1,
+        }
+        log.info("Hassas varış: %s", run.extra["arrival"])
+        if err > FINE_TOL and fine.get("tries", 0) < FINE_RETRIES:
+            fine.update(phase="yol", tries=fine.get("tries", 0) + 1)
+            run.goal, run.yaw, run.plan, run.idx = fine["stage"], head, None, 0
+            run.next_plan, run.moved_at = now, now
+            run.state, run.message = "gidiyor", f"Fark {_cm(err)}, yeniden yaklaşılıyor"
+            return 0.0, 0.0
+        self.stop(
+            f"Hedefe varıldı (fark {_cm(err)}, {_deg(e)})"
+            + ("" if err <= FINE_TOL else "; 2 cm'ye inilemedi"),
+            "vardi",
+        )
+        return None
+
     # --- yerinde dönüş ve kıpırdama ---------------------------------------------------------------
 
     def _obstacles(self, lidar_xy: np.ndarray, depth_xyz: np.ndarray | None) -> np.ndarray:
@@ -584,3 +725,11 @@ class Gezgin:
             return None
         run.state, run.message = "gidiyor", "Dönebilmek için kıpırdanıyor"
         return math.copysign(SHUFFLE_V, shift), 0.0
+
+
+def _cm(m: float) -> str:
+    return f"{m * 100:.1f} cm".replace(".", ",")
+
+
+def _deg(rad: float) -> str:
+    return f"{abs(math.degrees(rad)):.1f}°".replace(".", ",")

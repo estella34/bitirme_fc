@@ -71,6 +71,10 @@ window.DEPOGOZ = {
   ],
 
   gunluk: [
+    { tarih: "2026-11-27", tur: "ilerleme", kisi: "Emre", asama: "I",
+      baslik: "Hassas yaklaşma: başlangıca dönüşte 12 cm yerine ~1 cm",
+      metin: "Robot artık hedefin 50 cm gerisinden yavaş ve düz yaklaşıp yan sapmayı düzeltiyor, yönü 1,5° içine getirip durarak farkı ölçüyor; 2 cm'yi aşarsa bir kez yeniden deniyor ve kalan farkı ekranda gösteriyor. Gerisi duvarsa yandan ya da önden yaklaşıp hedefte dönüyor. Gürültülü simülasyonda ortalama varış farkı 11,5 cm'den 0,8 cm'ye, yön farkı 3,5°'den 0,7°'ye indi. Robotta henüz denenmedi.",
+      etiketler: ["otonom", "gezinme", "hassasiyet"] },
     { tarih: "2026-11-26", tur: "not", kisi: "Emre", asama: "I",
       baslik: "Robot yazılımı main'e alındı, mekanik ayrı dalda",
       metin: "Haritalama ve otonom gidiş dahil, daha önce yalnız Mac'te duran 36 commit GitHub'a gönderildi. Yazılım ve donanım artık doğrudan main'de ilerliyor (ozellik/sade-ayarlar main'e alındı); mekanik (direk) ozellik/direk-sigma dalında ayrı yürüyor. Jetson main'e, Mac robotun ağına girince geçirilecek.",

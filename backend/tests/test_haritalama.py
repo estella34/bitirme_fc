@@ -382,6 +382,84 @@ def test_return_to_start_also_restores_heading(room):
     assert abs(between((0, 0, 0), (0, 0, fm.pose[2]))[2]) < math.radians(5)
 
 
+class NoisyMap(FakeMap):
+    """Gerçek konum `true`; gezgin ±5 mm, ±0,3° titreyen bir tahmin görür."""
+
+    def __init__(self, room, pose, seed=0):
+        super().__init__(room, pose)
+        self.true, self.rng = pose, np.random.default_rng(seed)
+
+    def snapshot(self):
+        d = super().snapshot()
+        t, n = self.true, self.rng.normal
+        d["pose"] = (t[0] + n(0, 0.005), t[1] + n(0, 0.005), t[2] + n(0, math.radians(0.3)))
+        return d
+
+
+def drive_noisy(g, fm, goal, yaw, limit=3000, dt=0.05):
+    """Teker hızında %5 hata ve yana kaymayla kapalı çevrim. Son durumu döndürür."""
+    import envanter.robot.gezgin as mod
+
+    clock = [1000.0]
+    mod.time = type("T", (), {"monotonic": staticmethod(lambda: clock[0])})
+    rng = np.random.default_rng(7)
+    try:
+        g.start(goal, "test", yaw)
+        for _ in range(limit):
+            clock[0] += dt
+            pts = scan(ROOM, fm.true, rng, 181)
+            cmd = g.tick(pts, np.zeros((0, 3)), True, 0.3, 0.8, "clear")
+            if cmd is None:
+                break
+            while g._run is not None and g._run.planning:
+                time.sleep(0.001)
+            v, w = cmd[0] * (1 + rng.normal(0, 0.05)), cmd[1] * (1 + rng.normal(0, 0.05))
+            fm.true = compose(fm.true, (v * dt, v * dt * rng.normal(0, 0.03), w * dt))
+        return g.status()
+    finally:
+        mod.time = time
+
+
+@pytest.mark.parametrize("start", [(6.9, 1.2, 2.0), (4.5, 4.6, -1.0)])
+def test_precise_return_to_start_within_two_centimetres(room, start):
+    """Başlangıca dönüş: gürültülü konum ve kayan tekerle bile 2 cm, 2° içinde durur ve
+    ölçtüğü farkı yazar (eskiden 12 cm'lik payda duruyordu)."""
+    from envanter.robot.gezgin import Gezgin
+
+    fm = NoisyMap(room, start)
+    g = Gezgin(fm, lambda: (0.30, 0.26))
+    st = drive_noisy(g, fm, (1.2, 1.1), 0.0)
+    assert st["state"] == "vardi", st
+    assert math.hypot(fm.true[0] - 1.2, fm.true[1] - 1.1) < 0.02
+    assert abs(between((0, 0, 0), (0, 0, fm.true[2]))[2]) < math.radians(2)
+    assert "fark" in st["message"] and st["arrival"]["pos_cm"] < 2.0
+
+
+def test_precise_approach_retries_once_then_reports(room, monkeypatch):
+    """Fark kabul payından büyükse bir kez geri gidip yeniden yaklaşır, sonra yine de bitirir."""
+    import envanter.robot.gezgin as mod
+    from envanter.robot.gezgin import Gezgin
+
+    monkeypatch.setattr(mod, "FINE_TOL", 0.0005)  # hiçbir varış kabul edilmesin
+    fm = NoisyMap(room, (4.5, 1.2, 0.0))
+    g = Gezgin(fm, lambda: (0.30, 0.26))
+    st = drive_noisy(g, fm, (1.2, 1.1), 0.0)
+    assert st["state"] == "vardi", st
+    assert st["arrival"]["tries"] == 2 and "inilemedi" in st["message"]
+
+
+def test_precise_approach_shortens_or_skips_staging_near_a_wall(room):
+    """Hedefin gerisi duvar: robot yandan yaklaşır, hedefte döner; yine 2 cm içinde."""
+    from envanter.robot.gezgin import Gezgin
+
+    fm = NoisyMap(room, (4.0, 1.4, 0.0))
+    g = Gezgin(fm, lambda: (0.30, 0.26))
+    st = drive_noisy(g, fm, (6.0, 0.45), math.pi / 2)  # arkası güney duvarı (y = 0)
+    assert st["state"] == "vardi", st
+    assert math.hypot(fm.true[0] - 6.0, fm.true[1] - 0.45) < 0.02
+    assert abs(between((0, 0, math.pi / 2), (0, 0, fm.true[2]))[2]) < math.radians(2)
+
+
 def test_goto_refuses_walls_unknown_places_and_lost_pose(room):
     from envanter.robot.gezgin import Gezgin, GezginError
 
