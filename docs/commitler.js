@@ -1,6 +1,22 @@
 // Bu dosya araclar/commitleri_guncelle.py tarafından üretilir; elle düzenlemeyin.
 window.DEPOGOZ_COMMITLER = [
   {
+    "kisa": "409ecdc",
+    "hash": "409ecdc4b4cb85c5c673e73e7ebb1b96d2c0163c",
+    "yazar": "estella34",
+    "tarih": "2026-11-27T21:53:56+03:00",
+    "mesaj": "haritalama: değişmiş ortamda konum bulma (seçilen haritada %60, gösterilen yer bırakılmaz), yanlış LiDAR uyarısı giderildi",
+    "dosya": 4
+  },
+  {
+    "kisa": "831447e",
+    "hash": "831447ef7be9197c1e33f8ac215ca8d10fd99984",
+    "yazar": "estella34",
+    "tarih": "2026-11-27T14:10:29+03:00",
+    "mesaj": "docs: commit listesi güncellendi",
+    "dosya": 1
+  },
+  {
     "kisa": "9c2f36e",
     "hash": "9c2f36ed3df0db7eace57efc4373f7a9101aaefe",
     "yazar": "estella34",
@@ -1582,22 +1598,6 @@ window.DEPOGOZ_COMMITLER = [
     "yazar": "Ömerhan Sancak",
     "tarih": "2026-11-16T17:17:59+03:00",
     "mesaj": "lidar: tarama hızı hesabında sıfıra bölme (kaba saat çözünürlüğünde sürücü kopuyordu)",
-    "dosya": 1
-  },
-  {
-    "kisa": "75be208",
-    "hash": "75be208b9367234dac804a3bd12350ab20435ef6",
-    "yazar": "Ömerhan Sancak",
-    "tarih": "2026-11-16T16:59:44+03:00",
-    "mesaj": "testler: Windows'ta firmware testleri atlanır; sistem bilgisi getloadavg olmadan da çalışır",
-    "dosya": 2
-  },
-  {
-    "kisa": "259cea5",
-    "hash": "259cea565ca9fcba4c54513c6044bc7f9906d615",
-    "yazar": "estella34",
-    "tarih": "2026-11-16T12:53:51+03:00",
-    "mesaj": "docs: commit listesi güncellendi",
     "dosya": 1
   }
 ];
