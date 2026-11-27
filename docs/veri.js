@@ -71,6 +71,10 @@ window.DEPOGOZ = {
   ],
 
   gunluk: [
+    { tarih: "2026-11-28", tur: "ilerleme", kisi: "Emre", asama: "I",
+      baslik: "Robot haritada yerini 6–7 kat hızlı ve daha güvenli buluyor",
+      metin: "Laboratuvar değiştiği için robot kayıtlı haritada yerini bulamıyor, arama Jetson'ı kilitliyordu. Araştırma raporundaki yöntemle bütün haritada arama dal-ve-sınıra çevrildi (oda 152 → 22 ms, 30×40 m depo 990 → 163 ms); kabul artık ışın ışın: yeni eşyaya çarpan kısa ışınlar hoş görülüyor, duvarın içinden geçen ışınlar yanlış yer sayılıyor. Robot son yerini kaydediyor, \"hangi haritada?\" önce oraya bakıyor. Robotta henüz denenmedi.",
+      etiketler: ["konumlama", "haritalama", "hız"] },
     { tarih: "2026-11-27", tur: "ilerleme", kisi: "Emre", asama: "I",
       baslik: "Raflar haritaya yerleşti, tam tur haritayla yürüyor",
       metin: "Haritalama sayfasında depo düzenindeki raflar haritanın üstünde görünüyor; iki köşe gösterilince haritaya oturuyor ve harita ile saklanıyor. Robot o haritada konumluyken tam tur her gözün önüne yol bulup hassas yaklaşmayla gidip çekiyor, bir göze gidilemezse onu atlıyor; tek bir göz de taranabiliyor. Simülasyonda döndürülmüş bir haritada denendi: yerleştirme 1 cm, 0,1° içinde; tur her göze 0,1–0,7 cm farkla vardı. Robotta henüz denenmedi.",
@@ -457,6 +461,8 @@ window.DEPOGOZ = {
   ],
 
   kararlar: [
+    { no: "K-019", tarih: "2026-11-28", konu: "Haritada konum bulma: dal-ve-sınır araması ve ışın ışın kabul", durum: "kabul",
+      ozet: "Bütün haritada arama Cartographer'ın piramit üzerinde dal-ve-sınır yöntemiyle 6–7 kat hızlandı; kabul, değişmiş odada kısa kalan ışınları hoş görüp duvarın içinden geçen ışınları yanlış yer sayan ışın ışın ölçüme dayanıyor." },
     { no: "K-018", tarih: "2026-11-27", konu: "Rafların LiDAR haritasına iki noktayla yerleştirilmesi; tam tur haritayla", durum: "kabul",
       ozet: "Depo düzeni ile LiDAR haritası bir dönme ve kaydırmayla bağlanır; operatör iki raf köşesinin haritadaki yerini gösterir, dönüşüm haritayla saklanır. Robot o haritada konumluyken tam tur her göze gezgin ve hassas yaklaşmayla gider." },
     { no: "K-016", tarih: "2026-11-25", konu: "Enkoderi ayrı bir Raspberry Pi Pico sayar", durum: "kabul",

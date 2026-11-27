@@ -6,6 +6,7 @@ Yeni kararı en üste ekleyin. Durum: `açık` (henüz verilmedi), `kabul`, `de�
 
 | No | Tarih | Konu | Durum |
 |---|---|---|---|
+| K-019 | 2026-11-28 | Haritada konum bulma: dal-ve-sınır araması ve ışın ışın kabul | kabul |
 | K-018 | 2026-11-27 | Rafların LiDAR haritasına iki noktayla yerleştirilmesi; tam tur haritayla | kabul |
 | K-015 | 2026-11-15 | Kodun raf gözüne bağlanması ve konumsuz tarama | kabul |
 | K-014 | 2026-11-15 | Sürüş kartı: Arduino Uno + satır tabanlı seri protokol | kabul |
@@ -24,6 +25,18 @@ Yeni kararı en üste ekleyin. Durum: `açık` (henüz verilmedi), `kabul`, `de�
 | K-001 | 2026-10-03 | Depo yapısı ve dokümantasyon düzeni | kabul |
 
 ---
+
+## K-019 — Haritada konum bulma: dal-ve-sınır araması ve ışın ışın kabul
+
+**Durum:** kabul (28 Kasım 2026; simülasyonda ölçüldü, robotta denenmedi).
+
+**Sorun:** 27 Kasım'da robot değişmiş laboratuvarda yerini bulamadı (uyum %65–67); bütün haritada kaba ızgara araması Jetson'da 1 sn'yi aşıp işlemciyi %335'e çıkarıyordu. Eşiği düşürmek (27 Kasım: %60) yanlış yere kilitlenme riskini büyütür.
+
+**Karar:** (1) Bütün haritada arama Cartographer'ın (Hess vd. 2016) en büyük-havuz piramidi üzerinde en-iyi-önce dal-ve-sınırla yapılır (`slam.Pyramid`, `Tracker._bnb`; 6 düzey, 1,5° açı adımı, 8 m içindeki ~140 nokta); üst sınırı en iyi adayın 0,10 altında kalan karelere bakılmaz. (2) Kabul ham uyum yüzdesine değil ışın ışın tutarlılığa dayanır (`slam.visibility`): yüzeye oturan, kısa kalan (yeni eşya/insan; hoş görülür) ve haritadaki duvarın içinden geçen ışınlar ayrılır. Seçilen haritada kabul: kısa kalanlar dışında uyum ≥ %72, oturan ≥ %35, duvardan geçen ≤ %15, oturanların açısal yayılımı ≥ 120°, ikinci aday karışık puanda 0,08 geride. "Hangi haritada?" (sıkı): eski %75 kuralı + duvardan geçen ≤ %10. Gösterilen yerde: %50 + duvardan geçen ≤ %20. (3) Robot izlerken son yerini kaydeder; "hangi haritada?" önce oraya bakar.
+
+**Ölçüm (Mac, simülasyon):** 9×6 m oda 152 → 22 ms; eşya eklenmiş oda 192 → 71 ms; 30×40 m depo 990 → 163 ms; doğruluk aynı (≤ 3 cm). Özdeş raf koridorlarında iki yöntem de "benzer yerler var" der (doğru davranış; çözüm AprilTag ya da ilerledikçe aday eleme).
+
+**Bırakılan seçenekler:** eşiği düşürmek; AMCL (ROS gerekir, ilk konumda yavaş yakınsar); görsel yer tanıma (Orin Nano'da GPU/RAM, tekrarlı raflarda yanılır).
 
 ## K-018 — Rafların LiDAR haritasına iki noktayla yerleştirilmesi; tam tur haritayla
 

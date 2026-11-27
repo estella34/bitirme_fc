@@ -21,6 +21,7 @@ poz grafiği Gauss-Newton ile düzeltilir ve ızgara baştan çizilir.
 
 from __future__ import annotations
 
+import heapq
 import math
 from dataclasses import dataclass, field
 
@@ -662,6 +663,83 @@ def optimize(poses, loops, iters: int = 8) -> list[tuple[float, float, float]]:
     return [(float(a), float(b), float(wrap_angle(c))) for a, b, c in out]
 
 
+# --- bütün haritada hızlı arama (dal-ve-sınır) ve görünürlüğe duyarlı kabul --------------------
+
+BNB_LEVELS = 6  # en üst düzey kare: 2^6 hücre = 3,2 m
+BNB_YAW_STEP = math.radians(1.5)
+BNB_RANGE = 8.0  # bütün haritada aramada bu uzaklığa kadarki noktalar (açı adımı küçük kalsın)
+BNB_POINTS = 140
+BNB_MARGIN = 0.10  # en iyiden bu kadar düşük adaylar da toplanır (benzer yer var mı?)
+BNB_MAX_NODES = 60_000
+INLIER_FIELD = math.exp(-0.5 * (0.10 / FIELD_SIGMA) ** 2)  # duvara 10 cm'den yakın
+
+
+class Pyramid:
+    """Eşleştirme alanının en büyük-havuz piramidi (Cartographer, Hess vd. 2016). Düzey h'de bir
+    hücre, sağ-üstündeki 2^h × 2^h pencerenin en büyük değerini tutar: o karenin içindeki hiçbir
+    konum bu değerden iyi uyamaz (üst sınır). Kenar dışı sıfır; robotun durabileceği yer (boş
+    hücre) aynı biçimde "pencerede boş hücre var mı" olarak tutulur."""
+
+    def __init__(self, field: np.ndarray, free: np.ndarray, pad: int) -> None:
+        self.pad = pad
+        f = np.pad(field.astype(np.float32), pad)
+        g = np.pad(free, pad)
+        self.f, self.free = [f], [g]
+        for h in range(1, BNB_LEVELS + 1):
+            s = 2 ** (h - 1)
+            f2, g2 = f.copy(), g.copy()
+            f2[:, :-s] = np.maximum(f[:, :-s], f[:, s:])
+            g2[:, :-s] = g[:, :-s] | g[:, s:]
+            f, g = f2.copy(), g2.copy()
+            f[:-s] = np.maximum(f2[:-s], f2[s:])
+            g[:-s] = g2[:-s] | g2[s:]
+            self.f.append(f)
+            self.free.append(g)
+
+
+def visibility(occ: np.ndarray, origin: np.ndarray, field: Field, pts: np.ndarray, pose) -> dict:
+    """Bir konumun taramayla tutarlılığı, ışın ışın (olasılıksal ışın modelinin sade hâli):
+    `inlier` haritadaki bir yüzeye 10 cm'den yakın biten, `short` haritadaki yüzeyden önce biten
+    (yeni eşya, insan: hoş görülür), `through` haritadaki bir duvarın içinden geçip öteye uzanan
+    ışınların oranı. Yanlış yerde ışınlar duvarlardan geçer; değişmiş odada yalnız kısa kalır.
+    `vis`: kısa kalanlar dışarıda tutulunca uyum; `spread`: oturan ışınların açısal yayılımı."""
+    n = len(pts)
+    if n == 0:
+        return {"inlier": 0.0, "short": 0.0, "through": 1.0, "vis": 0.0, "spread": 0.0, "mix": 0.0}
+    r = rot(pose[2])
+    world = pts @ r.T + np.asarray(pose[:2])
+    dist = np.hypot(pts[:, 0], pts[:, 1])
+    inl = field.nearest(world) >= INLIER_FIELD
+    dirs = (world - np.asarray(pose[:2])) / np.maximum(dist, 1e-6)[:, None]
+    ts = np.arange(0.15, float(dist.max()) + 1.0, RES)
+    ray = np.asarray(pose[:2])[None, None, :] + ts[None, :, None] * dirs[:, None, :]
+    c = np.floor((ray - origin) / RES).astype(np.int64)
+    h, w = occ.shape
+    ok = (c[..., 0] >= 0) & (c[..., 1] >= 0) & (c[..., 0] < w) & (c[..., 1] < h)
+    hit = np.zeros(ok.shape, dtype=bool)
+    hit[ok] = occ[c[..., 1][ok], c[..., 0][ok]]
+    hit &= ts[None, :] <= (dist + 1.0)[:, None]
+    first = np.where(hit.any(axis=1), ts[np.argmax(hit, axis=1)], np.inf)
+    through = ~inl & (first < dist - 0.25)
+    short = ~inl & ~through & (dist < first - 0.20)
+    k = float(n)
+    seen = inl.sum() + through.sum() + (n - inl.sum() - through.sum() - short.sum())
+    spread = 0.0
+    if inl.sum() >= 3:
+        b = np.sort(np.arctan2(dirs[inl, 1], dirs[inl, 0]))
+        gaps = np.diff(np.concatenate([b, b[:1] + 2 * math.pi]))
+        spread = float(2 * math.pi - gaps.max())
+    return {
+        "inlier": inl.sum() / k,
+        "short": short.sum() / k,
+        "through": through.sum() / k,
+        "vis": float(inl.sum() / max(seen, 1)),
+        "spread": spread,
+        # kısa kalanlara düşük taban puan: değişmiş odada doğru yer, boş yerden öne geçsin
+        "mix": float((inl.sum() + 0.3 * short.sum()) / k),
+    }
+
+
 class Tracker:
     """Kayıtlı haritada konum: harita değişmez, yalnız robotun yeri izlenir.
 
@@ -681,9 +759,11 @@ class Tracker:
     def locate(
         self, pts: np.ndarray, guess=None, reach: float = 1.0, strict: bool = False
     ) -> tuple[bool, str]:
-        """Robotun yerini bulur. `guess` verilirse çevresinde, yoksa bütün haritada arar.
-        (bulundu mu, açıklama). Birbirine benzeyen iki yer ayırt edilemiyorsa bulunmadı sayılır.
-        `strict`: robotun bu haritada olduğu bilinmiyor (hangi haritada? araması): %75 ister."""
+        """Robotun yerini bulur. `guess` verilirse çevresinde, yoksa bütün haritada arar
+        (dal-ve-sınır). (bulundu mu, açıklama). Kabul ham uyum yüzdesine değil ışın ışın
+        tutarlılığa dayanır (`visibility`): değişmiş odada kısa kalan ışınlar hoş görülür, duvarın
+        içinden geçen ışın yanlış yer sayılır. Birbirine benzeyen iki yer ayırt edilemiyorsa
+        bulunmadı sayılır. `strict`: robotun bu haritada olduğu bilinmiyor ("hangi haritada?")."""
         pts = thin(np.asarray(pts, dtype=float))
         near = pts[np.hypot(pts[:, 0], pts[:, 1]) < MATCH_RANGE]
         if len(near) < 40:
@@ -692,56 +772,127 @@ class Tracker:
         w = balance(*normals(small))
         w = w / w.sum()
         if guess is None:
-            cells = np.argwhere(self.free)
-            step = 5 if len(cells) < 120_000 else 8  # 0,25–0,4 m
-            cells = cells[(cells[:, 0] % step == 0) & (cells[:, 1] % step == 0)]
-            places = self.origin + (cells[:, ::-1] + 0.5) * RES
-            yaws = np.radians(np.arange(0, 360, 8))
+            cands = self._bnb(near)
+            if not cands:
+                return False, "Tarama haritanın hiçbir yerine uymuyor"
         else:
-            off = np.arange(-reach, reach + 1e-6, 0.2)
-            ox, oy = np.meshgrid(off, off)
-            places = np.array(guess[:2]) + np.column_stack([ox.ravel(), oy.ravel()])
-            turn = 40 if reach <= 1.0 else 90  # gösterilen yön de kaba olabilir
-            yaws = guess[2] + np.radians(np.arange(-turn, turn + 1, 5))
-        if not len(places):
-            return False, "Haritada boş alan yok"
-        scored = []
-        for a in yaws:
-            world = small @ rot(float(a)).T
-            for i in range(0, len(places), 400):
-                part = places[i : i + 400]
-                v = self.field.nearest(world[None] + part[:, None, :]) @ w
-                k = np.argsort(v)[-3:]
-                scored += [(float(v[j]), float(part[j, 0]), float(part[j, 1]), float(a)) for j in k]
-        scored.sort(reverse=True)
-        best: list[Match] = []
-        for _, x, y, a in scored[:40]:
+            cands = self._around(small, w, guess, reach)
+        found: list[tuple[Match, dict]] = []
+        for _, x, y, a in cands:
             p, _ = search(
                 self.field, small, (x, y, a), 0.15, math.radians(5), RES, math.radians(2.5), w
             )
             m = refine(self.field, near, p, p, (0.3, 0.3, 0.2))
-            same = [b for b in best if math.hypot(*between(b.pose, m.pose)[:2]) < 0.4]
-            if not same or m.score > same[0].score:
-                best = [b for b in best if b not in same] + [m]
-        best.sort(key=lambda m: -m.score)
-        top = best[0]
+            if any(math.hypot(*between(f[0].pose, m.pose)[:2]) < 0.4 for f in found):
+                continue
+            found.append((m, visibility(self.occ, self.origin, self.field, near, m.pose)))
+            if len(found) >= 6:
+                break
+        found.sort(key=lambda f: -f[1]["mix"])
+        top, vis = found[0]
         self.best_score = top.score  # bulunamasa da operatöre söylenir
-        # İpucu yoksa daha sıkı: küçük bir yer, büyük haritanın köşesine de uyabilir. Ortam
-        # haritadan beri değiştiyse (eşya, insan) uyum %60–75'e düşer: o zaman ikinci aday
-        # açık farkla geride kalmalı, yoksa operatörden yer istenir.
-        second = best[1].score if len(best) > 1 else 0.0
-        if top.score < (0.50 if guess is not None else 0.75 if strict else 0.60):
-            return False, (
-                f"Tarama haritaya uymuyor (uyum %{top.score * 100:.0f}): ortam haritadan "
-                "beri çok değişmiş olabilir"
+        self.last_check = vis
+        uyum = f"uyum %{vis['vis'] * 100:.0f}, duvardan geçen ışın %{vis['through'] * 100:.0f}"
+        if guess is not None:
+            ok = top.score >= 0.50 and vis["through"] <= 0.20
+        elif strict:
+            ok = top.score >= 0.75 and vis["through"] <= 0.10 and vis["vis"] >= 0.80
+        else:
+            ok = (
+                vis["vis"] >= 0.72
+                and vis["inlier"] >= 0.35
+                and vis["through"] <= 0.15
+                and vis["spread"] >= math.radians(120)
             )
-        if guess is None and second > top.score - (0.06 if top.score >= 0.75 else 0.12):
-            return False, "Haritada birbirine benzeyen yerler var; robotun yerini gösterin"
+        if not ok:
+            return False, f"Tarama haritaya uymuyor ({uyum}): ortam çok değişmiş olabilir"
+        if guess is None and len(found) > 1:
+            second = found[1][1]["mix"]
+            if second > vis["mix"] - (0.06 if strict else 0.08):
+                return False, "Haritada birbirine benzeyen yerler var; robotun yerini gösterin"
         self.state = SlamState(pose=top.pose, score=top.score)
         self._odom = self._t = None
         self._vel = (0.0, 0.0, 0.0)
         self._bad = 0
-        return True, f"Konum bulundu (uyum %{top.score * 100:.0f})"
+        return True, f"Konum bulundu ({uyum})"
+
+    def _around(self, small, w, guess, reach) -> list[tuple[float, float, float, float]]:
+        """Gösterilen yerin çevresinde kaba arama: (puan, x, y, yaw) adayları, iyiden kötüye."""
+        off = np.arange(-reach, reach + 1e-6, 0.2)
+        ox, oy = np.meshgrid(off, off)
+        places = np.array(guess[:2]) + np.column_stack([ox.ravel(), oy.ravel()])
+        turn = 40 if reach <= 1.0 else 90  # gösterilen yön de kaba olabilir
+        yaws = guess[2] + np.radians(np.arange(-turn, turn + 1, 5))
+        scored = []
+        for a in yaws:
+            world = small @ rot(float(a)).T
+            v = self.field.nearest(world[None] + places[:, None, :]) @ w
+            for j in np.argsort(v)[-3:]:
+                scored.append((float(v[j]), float(places[j, 0]), float(places[j, 1]), float(a)))
+        scored.sort(reverse=True)
+        return scored[:40]
+
+    def _bnb(self, pts: np.ndarray) -> list[tuple[float, float, float, float]]:
+        """Bütün haritada dal-ve-sınır araması (Cartographer). En iyi aday ve ondan en çok
+        BNB_MARGIN düşük adaylar: (puan, x, y, yaw), iyiden kötüye. Üst sınırı bunların altında
+        kalan karelerin içine hiç bakılmaz; kaba ızgara taramasından onlarca kat az iş."""
+        pyr = getattr(self, "_pyr", None)
+        if pyr is None:
+            pad = math.ceil(BNB_RANGE / RES) + 2**BNB_LEVELS + 2
+            pyr = self._pyr = Pyramid(self.field.f, self.free, pad)
+        pad = pyr.pad
+        p = pts[np.hypot(pts[:, 0], pts[:, 1]) < BNB_RANGE]
+        if len(p) < 30:
+            p = pts[np.argsort(np.hypot(pts[:, 0], pts[:, 1]))[:200]]
+        p = p[:: max(1, len(p) // BNB_POINTS)]
+        w = balance(*normals(p))
+        w = (w / w.sum()).astype(np.float32)
+        yaws = np.arange(0.0, 2 * math.pi, BNB_YAW_STEP)
+        c, s = np.cos(yaws)[:, None], np.sin(yaws)[:, None]
+        bx = np.floor((c * p[:, 0] - s * p[:, 1]) / RES).astype(np.int64) + pad
+        by = np.floor((s * p[:, 0] + c * p[:, 1]) / RES).astype(np.int64) + pad
+        h, wd = self.free.shape
+        top = 2**BNB_LEVELS
+        gx, gy = np.meshgrid(np.arange(0, wd, top), np.arange(0, h, top))
+        gx, gy = gx.ravel(), gy.ravel()
+        keep = pyr.free[BNB_LEVELS][gy + pad, gx + pad]
+        gx, gy = gx[keep], gy[keep]
+        floor = 0.30  # bundan kötü uyan yere bakılmaz bile
+        heap: list = []
+        f = pyr.f[BNB_LEVELS]
+        for ai in range(len(yaws)):
+            sc = f[by[ai][None, :] + gy[:, None], bx[ai][None, :] + gx[:, None]] @ w
+            heap += [
+                (-float(sc[j]), BNB_LEVELS, ai, int(gx[j]), int(gy[j]))
+                for j in np.flatnonzero(sc > floor)
+            ]
+        heapq.heapify(heap)
+        best, leaves, nodes = 0.0, [], 0
+        while heap and nodes < BNB_MAX_NODES and len(leaves) < 400:
+            nb, lv, ai, cx, cy = heapq.heappop(heap)
+            if -nb < max(floor, best - BNB_MARGIN):
+                break  # kalanların hepsi daha kötü (en iyi önce çıkar)
+            if lv == 0:
+                leaves.append((-nb, cx, cy, ai))
+                best = max(best, -nb)
+                continue
+            lv -= 1
+            d = 2**lv
+            ch = np.array([(cx, cy), (cx + d, cy), (cx, cy + d), (cx + d, cy + d)])
+            ch = ch[pyr.free[lv][ch[:, 1] + pad, ch[:, 0] + pad]]
+            if not len(ch):
+                continue
+            sc = pyr.f[lv][by[ai][None, :] + ch[:, 1, None], bx[ai][None, :] + ch[:, 0, None]] @ w
+            nodes += len(ch)
+            limit = max(floor, best - BNB_MARGIN)
+            for k in np.flatnonzero(sc >= limit):
+                heapq.heappush(heap, (-float(sc[k]), lv, ai, int(ch[k, 0]), int(ch[k, 1])))
+        self.bnb_nodes = nodes
+        ox, oy = self.origin
+        return sorted(
+            ((sc, ox + cx * RES, oy + cy * RES, float(yaws[ai])) for sc, cx, cy, ai in leaves),
+            reverse=True,
+        )
 
     def feed(self, pts: np.ndarray, odom, t: float) -> SlamState:
         st = self.state

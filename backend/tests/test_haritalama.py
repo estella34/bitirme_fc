@@ -306,6 +306,35 @@ def test_which_map_looks_at_the_last_known_place_first(room, tmp_path):
     assert h.last_pose()[0] == mid
 
 
+def test_rays_through_walls_mark_a_wrong_place(room):
+    """Görünürlük ölçümü: doğru yerde ışınlar ya yüzeye oturur ya kısa kalır (yeni eşya); yanlış
+    yerde ışınlar haritadaki duvarların içinden geçer."""
+    from envanter.robot.slam import Tracker, thin, visibility
+
+    t = Tracker(*room)
+    truth = (2.0, 4.6, 1.0)
+    pts = thin(scan(ROOM, truth, np.random.default_rng(1)))
+    good = visibility(t.occ, t.origin, t.field, pts, truth)
+    assert good["inlier"] > 0.85 and good["through"] < 0.03 and good["spread"] > math.radians(200)
+    bad = visibility(t.occ, t.origin, t.field, pts, (2.9, 3.9, 1.3))
+    assert bad["through"] > 0.15 and bad["vis"] < 0.72
+    clutter = np.array(box(2.6, 4.9, 3.4, 5.3) + box(1.0, 4.0, 1.4, 4.5), dtype=float)
+    moved = thin(scan(np.vstack([ROOM, clutter]), truth, np.random.default_rng(1)))
+    ch = visibility(t.occ, t.origin, t.field, moved, truth)
+    assert ch["short"] > 0.05 and ch["through"] < 0.03 and ch["vis"] > 0.9
+
+
+def test_global_search_prunes_most_of_the_map(room):
+    """Dal-ve-sınır: bütün haritayı kaba ızgarayla taramak yerine az sayıda kareye bakar."""
+    from envanter.robot.slam import BNB_YAW_STEP, Tracker
+
+    t = Tracker(*room)
+    ok, text = t.locate(scan(ROOM, (6.9, 1.3, -2.4), np.random.default_rng(2)))
+    assert ok, text
+    every = int(t.free.sum()) * round(2 * math.pi / BNB_YAW_STEP)
+    assert t.bnb_nodes < every / 100
+
+
 def test_ambiguous_place_asks_for_a_hint():
     """İki yarısı birebir aynı oda: robotun hangisinde olduğu taramadan anlaşılamaz."""
     from envanter.robot.slam import Tracker
