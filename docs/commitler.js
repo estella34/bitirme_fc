@@ -1,6 +1,22 @@
 // Bu dosya araclar/commitleri_guncelle.py tarafından üretilir; elle düzenlemeyin.
 window.DEPOGOZ_COMMITLER = [
   {
+    "kisa": "24ef5b9",
+    "hash": "24ef5b947e845407565a387aee430e7f7b0cb63e",
+    "yazar": "estella34",
+    "tarih": "2026-11-28T00:33:39+03:00",
+    "mesaj": "haritalama: bütün haritada konum arama dal-ve-sınırla, kabul ışın ışın (duvardan geçen ışın yanlış yer)",
+    "dosya": 5
+  },
+  {
+    "kisa": "c5afd28",
+    "hash": "c5afd28045089ac4bbbec4feedb6a69fea4cbe8e",
+    "yazar": "estella34",
+    "tarih": "2026-11-28T00:21:01+03:00",
+    "mesaj": "docs: commit listesi güncellendi",
+    "dosya": 1
+  },
+  {
     "kisa": "2a43720",
     "hash": "2a43720c954acbe70e1f5832e057618b67db6d83",
     "yazar": "estella34",
@@ -1583,21 +1599,5 @@ window.DEPOGOZ_COMMITLER = [
     "tarih": "2026-11-16T18:01:29+03:00",
     "mesaj": "lidar: Hokuyo UTM-30LX'e göre varsayılanlar, sanal LiDAR ve sürücü testi",
     "dosya": 4
-  },
-  {
-    "kisa": "76bc13e",
-    "hash": "76bc13e8bbfecb0953a31b2cb31694dcf9a87e6d",
-    "yazar": "Ömerhan Sancak",
-    "tarih": "2026-11-16T17:18:54+03:00",
-    "mesaj": "docs: commit listesi güncellendi",
-    "dosya": 1
-  },
-  {
-    "kisa": "f33ffd5",
-    "hash": "f33ffd5195e5e3c25db344f71dbdc9b725a85b7f",
-    "yazar": "Ömerhan Sancak",
-    "tarih": "2026-11-16T17:18:54+03:00",
-    "mesaj": "docs: konumlama dalı için devir notu eki, K-013 önerisi ve günlük kaydı",
-    "dosya": 3
   }
 ];
