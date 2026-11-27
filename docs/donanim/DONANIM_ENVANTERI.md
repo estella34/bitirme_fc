@@ -11,7 +11,7 @@ Eldeki her parçanın model kodunu, elektrik değerlerini ve durumunu burada tut
 | Parça | Model / parça kodu | Elektrik değerleri | Durum | Fotoğraf | Not |
 |---|---|---|---|---|---|
 | Jetson Orin Nano Developer Kit | Orin Nano Super (tam kod ?) | 19 V DC | takılı | | JetPack 6.2.1; bilgisayar adı `depogoz`, kullanıcı `depogoz_fc` |
-| Jetson güç adaptörü | ? | ? V / ? A | ? | | Araçta bataryadan nasıl beslendiği yazılacak (dönüştürücü modeli ?) |
+| Jetson güç adaptörü | regülatör (model ?) | 19 V çıkış | takılı | | Batarya → regülatör → 19 V Jetson (kullanıcı, 27 Kasım 2026). 6S tam dolu 25,2 V; Jetson girişi en çok 20 V, regülatör şart. Regülatörün modeli ve akımı yazılacak. |
 | NVMe SSD | KIOXIA, 500 GB | — | takılı | | Sistem 12 Ekim'den beri burada (K-003) |
 | microSD kart | ? | — | takılı | | Yedek açılış girişi (`sdkart`) |
 | Raspberry Pi 3 × 4 | Model B mi B+ mı ? | 5 V / en az 2,5 A (her biri) | takılı | | Kamera düğümleri `cam1`…`cam4`. B: 100 Mbps, B+: gigabit Ethernet |
