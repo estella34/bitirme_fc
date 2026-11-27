@@ -100,6 +100,7 @@ class Haritaci:
         self._command: str | None = None
         self._error: str | None = None
         self._last_saved: str | None = None
+        self._last_pose_at = 0.0
 
     # --- robot denetim döngüsünden -----------------------------------------------------------
 
@@ -264,17 +265,54 @@ class Haritaci:
         )
         self._track_thread.start()
 
+    def _save_last(self, map_id: str, pose) -> None:
+        """Son bilinen yer (harita + konum): "hangi haritada?" önce buraya bakar. Robot çoğu
+        zaman kaldığı yerden açılır; bütün haritada aramaktan hem hızlı hem güvenilir."""
+        self._last_pose_at = time.monotonic()
+        data = {"map_id": map_id, "pose": [round(float(v), 4) for v in pose]}
+        try:
+            self.root.mkdir(parents=True, exist_ok=True)
+            tmp = self.root / ".son_konum.json"
+            tmp.write_text(json.dumps(data), encoding="utf-8")
+            tmp.replace(self.root / "son_konum.json")
+        except OSError:
+            log.warning("Son konum yazılamadı", exc_info=True)
+
+    def last_pose(self) -> tuple[str, tuple[float, float, float]] | None:
+        try:
+            d = json.loads((self.root / "son_konum.json").read_text(encoding="utf-8"))
+            self._dir(d["map_id"])
+            return d["map_id"], tuple(float(v) for v in d["pose"])  # type: ignore[return-value]
+        except (OSError, ValueError, KeyError, TypeError):
+            return None
+
     def find(self, pts: np.ndarray) -> tuple[str, tuple[float, float, float]]:
-        """Robot hangi kayıtlı haritada? En çok uyan haritanın kimliği ve oradaki yer. Aynı yerin
-        birden çok haritası varsa (uyumları yakın) en yenisi seçilir."""
+        """Robot hangi kayıtlı haritada? Önce son bilinen yerin çevresine bakılır (robot
+        taşınmadıysa hemen bulunur). Olmazsa her harita baştan aranır: en çok uyan haritanın
+        kimliği ve oradaki yer; aynı yerin birden çok haritası varsa en yenisi seçilir."""
+        last = self.last_pose()
+        if last is not None:
+            img, frame = self._image(last[0]), self.info(last[0])["frame"]
+            t = Tracker(img == 0, img == 254, (frame["x"], frame["y"]))
+            if t.locate(pts, last[1])[0]:
+                return last[0], t.state.pose
         found: list[tuple[float, str, tuple[float, float, float]]] = []
+        near: tuple[float, str] | None = None  # bulunamasa da en yakın aday
         for m in self.maps()[:8]:  # yeniden eskiye
             img, frame = self._image(m["id"]), m["frame"]
             t = Tracker(img == 0, img == 254, (frame["x"], frame["y"]))
             if t.locate(pts, strict=True)[0]:
                 found.append((t.state.score, m["id"], t.state.pose))
+            elif near is None or getattr(t, "best_score", 0.0) > near[0]:
+                near = (getattr(t, "best_score", 0.0), m["name"])
         if not found:
-            raise HaritaError("Robot kayıtlı haritaların hiçbirinde bulunamadı")
+            hint = (
+                f" En yakın: “{near[1]}”, uyum %{near[0] * 100:.0f}. Haritayı açıp robotun "
+                "yerini gösterin; ortam çok değiştiyse yeniden haritalayın."
+                if near
+                else ""
+            )
+            raise HaritaError("Robot kayıtlı haritalarda kesin bulunamadı." + hint)
         best = max(f[0] for f in found)
         _, map_id, pose = next(f for f in found if f[0] >= best - 0.08)
         return map_id, pose
@@ -332,6 +370,8 @@ class Haritaci:
             tr.stamp = now
             if st.lost:
                 tr.message = "Konum kayboldu"
+            elif now - self._last_pose_at > 2.0:
+                self._save_last(tr.map_id, st.pose)
             x, y, yaw = st.pose
             near = pts[:: max(1, len(pts) // 160)]
             tr.scan = np.round(near @ rot(yaw).T + np.array([x, y]), 2).reshape(-1).tolist()

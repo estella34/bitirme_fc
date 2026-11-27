@@ -725,6 +725,7 @@ class Tracker:
                 best = [b for b in best if b not in same] + [m]
         best.sort(key=lambda m: -m.score)
         top = best[0]
+        self.best_score = top.score  # bulunamasa da operatöre söylenir
         # İpucu yoksa daha sıkı: küçük bir yer, büyük haritanın köşesine de uyabilir. Ortam
         # haritadan beri değiştiyse (eşya, insan) uyum %60–75'e düşer: o zaman ikinci aday
         # açık farkla geride kalmalı, yoksa operatörden yer istenir.

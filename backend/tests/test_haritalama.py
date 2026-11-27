@@ -258,7 +258,7 @@ def test_changed_room_is_still_found_when_the_map_is_chosen(room):
 
     clutter = [box(1.8 + 1.1 * i, 0.4, 2.3 + 1.1 * i, 0.8) for i in range(5)]
     clutter += [box(0.4, 1.8 + 0.9 * i, 0.9, 2.2 + 0.9 * i) for i in range(4)]
-    world = np.vstack([ROOM, np.array(sum(clutter, []), dtype=float)])
+    world = np.vstack([ROOM, np.array([s for b in clutter for s in b], dtype=float)])
     truth = (1.4, 1.3, 0.3)
     pts = scan(world, truth, np.random.default_rng(3))
     t = Tracker(*room)
@@ -268,6 +268,42 @@ def test_changed_room_is_still_found_when_the_map_is_chosen(room):
     t2 = Tracker(*room)
     ok, text = t2.locate(pts, (1.9, 0.9, 0.3 + math.radians(60)), reach=2.0)
     assert ok, text
+
+
+def _write_map(root, room, map_id="20261125-161102", name="Lab"):
+    """Fixture odasını kayıtlı harita dosyası olarak yazar."""
+    import json as _json
+
+    occ, free, origin = room
+    img = np.full(occ.shape, 205, dtype=np.uint8)
+    img[free], img[occ] = 254, 0
+    d = root / map_id
+    d.mkdir(parents=True)
+    out = img[::-1]
+    (d / "harita.pgm").write_bytes(
+        f"P5\n{out.shape[1]} {out.shape[0]}\n255\n".encode() + out.tobytes()
+    )
+    frame = {"w": out.shape[1], "h": out.shape[0], "x": origin[0], "y": origin[1], "res": 0.05}
+    (d / "bilgi.json").write_text(_json.dumps({"id": map_id, "name": name, "frame": frame}))
+    return map_id
+
+
+def test_which_map_looks_at_the_last_known_place_first(room, tmp_path):
+    """Ortam değişmiş (uyum ~%67): bütün haritada sıkı arama bulamaz, ama robot son bilinen
+    yerindeyse "hangi haritada?" onu hemen bulur. Yoksa en yakın haritayı söyler."""
+    clutter = [box(1.8 + 1.1 * i, 0.4, 2.3 + 1.1 * i, 0.8) for i in range(5)]
+    clutter += [box(0.4, 1.8 + 0.9 * i, 0.9, 2.2 + 0.9 * i) for i in range(4)]
+    world = np.vstack([ROOM, np.array([s for b in clutter for s in b], dtype=float)])
+    truth = (1.4, 1.3, 0.3)
+    pts = scan(world, truth, np.random.default_rng(3))
+    h = Haritaci(tmp_path / "haritalar")
+    mid = _write_map(h.root, room)
+    with pytest.raises(HaritaError, match="Lab"):
+        h.find(pts)
+    h._save_last(mid, (1.6, 1.1, 0.5))  # son bilinen yer, kabaca
+    found, pose = h.find(pts)
+    assert found == mid and math.hypot(pose[0] - 1.4, pose[1] - 1.3) < 0.08
+    assert h.last_pose()[0] == mid
 
 
 def test_ambiguous_place_asks_for_a_hint():
