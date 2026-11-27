@@ -1,6 +1,22 @@
 // Bu dosya araclar/commitleri_guncelle.py tarafından üretilir; elle düzenlemeyin.
 window.DEPOGOZ_COMMITLER = [
   {
+    "kisa": "4d0048f",
+    "hash": "4d0048fdb6c224a68b971aeab9c42d1e99449600",
+    "yazar": "estella34",
+    "tarih": "2026-11-27T13:22:32+03:00",
+    "mesaj": "docs: Jetson bataryadan regülatörle 19 V besleniyor",
+    "dosya": 1
+  },
+  {
+    "kisa": "196698c",
+    "hash": "196698cd60af1c5b1d3feddc221a53ab1aa6c87b",
+    "yazar": "estella34",
+    "tarih": "2026-11-26T16:46:09+03:00",
+    "mesaj": "docs: commit listesi güncellendi",
+    "dosya": 1
+  },
+  {
     "kisa": "60aa008",
     "hash": "60aa00814a87155fa3392471927d345926739bd0",
     "yazar": "estella34",
@@ -1581,22 +1597,6 @@ window.DEPOGOZ_COMMITLER = [
     "hash": "eb7b8739d2753a90ed5ac2c615ce5ba2c477257a",
     "yazar": "estella34",
     "tarih": "2026-11-16T02:36:10+03:00",
-    "mesaj": "docs: commit listesi güncellendi",
-    "dosya": 1
-  },
-  {
-    "kisa": "4f51a2a",
-    "hash": "4f51a2a9490b47394d385a7d82c117ad5143088a",
-    "yazar": "estella34",
-    "tarih": "2026-11-16T02:36:10+03:00",
-    "mesaj": "araclar: proje günlüğü sayfası için önizleme ayarı",
-    "dosya": 1
-  },
-  {
-    "kisa": "787ce24",
-    "hash": "787ce24433b3cd02ed96e9041b296bca0f9c2aaf",
-    "yazar": "estella34",
-    "tarih": "2026-11-16T02:35:10+03:00",
     "mesaj": "docs: commit listesi güncellendi",
     "dosya": 1
   }
