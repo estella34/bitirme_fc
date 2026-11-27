@@ -216,6 +216,36 @@ def map_rename(
     return out
 
 
+class DepoIn(BaseModel):
+    """Depo düzeninin haritadaki yeri: harita = R(yaw) · depo + (x, y)."""
+
+    warehouse_id: int | None = None  # verilmezse robotun deposu
+    x: float = Field(ge=-1000, le=1000)
+    y: float = Field(ge=-1000, le=1000)
+    yaw: float = Field(ge=-7, le=7)
+
+
+@router.put("/maps/{map_id}/depo")
+def map_set_depo(
+    map_id: str, body: DepoIn, request: Request, who: Principal = Depends(require_operator)
+) -> dict:
+    wid = body.warehouse_id if body.warehouse_id is not None else runtime().warehouse_id
+    if wid is None:
+        raise HTTPException(409, "Tanımlı depo yok")
+    out = _found(haritaci().set_depo, map_id, wid, body.x, body.y, body.yaw)
+    audit(who.username, "map.depo_set", map_id, out["depo"], ip=client_ip(request))
+    return out
+
+
+@router.delete("/maps/{map_id}/depo")
+def map_clear_depo(
+    map_id: str, request: Request, who: Principal = Depends(require_operator)
+) -> dict:
+    out = _found(haritaci().clear_depo, map_id)
+    audit(who.username, "map.depo_cleared", map_id, ip=client_ip(request))
+    return out
+
+
 @router.delete("/maps/{map_id}", status_code=204)
 def map_delete(map_id: str, request: Request, who: Principal = Depends(require_operator)) -> None:
     _found(haritaci().delete, map_id)

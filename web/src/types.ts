@@ -130,6 +130,10 @@ export interface RobotState {
   battery_v?: number | null;
   battery_low?: boolean;
   pose_source?: string;
+  /** "harita": konum kayıtlı haritadan geliyor (raflar haritaya yerleştirilmiş). */
+  pose_ref?: string | null;
+  /** Robot kayıtlı haritada konumlu ve raflar o haritaya yerleştirilmiş: tam tur haritayla yürür. */
+  map_tour?: boolean;
   pose_reliable?: boolean;
   sim?: boolean;
   sim_speed?: number;
@@ -542,7 +546,7 @@ export interface MappingStatus {
   warnings?: { kod: string; ton: "warn" | "bad"; metin: string }[];
   progress?: number;
   // kayıtlı haritada konum izleme
-  map?: { id: string; name: string; frame: MapFrame };
+  map?: { id: string; name: string; frame: MapFrame; depo?: MapDepo | null };
   located?: boolean;
   message?: string;
   no_scan?: boolean;
@@ -556,9 +560,17 @@ export interface NavStatus {
   remaining_m?: number;
   path?: [number, number][];
 }
+/** Depo düzeninin haritadaki yeri: harita = R(yaw) · depo + (x, y). */
+export interface MapDepo {
+  warehouse_id: number;
+  x: number;
+  y: number;
+  yaw: number;
+}
 export interface SavedMap {
   id: string;
   name: string;
+  depo?: MapDepo;
   created_at: string;
   source: MappingSource;
   odom: string;

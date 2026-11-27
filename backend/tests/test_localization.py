@@ -378,7 +378,7 @@ def test_real_robot_tour_needs_explicit_permission(sim_robot_estimated, monkeypa
     rt = sim_robot_estimated
     run_until(rt, lambda: rt.localizer.state == "ok", max_s=10)
     monkeypatch.setattr(type(rt), "simulated", property(lambda self: False))
-    with pytest.raises(MissionError, match="Gerçek robotta tam tur kapalı"):
+    with pytest.raises(MissionError, match="kayıtlı haritada konumlayın"):
         rt.missions.start("tour", {}, "ayse")
     store.update("localization", {"allow_real_tour": True})
     m = rt.missions.start("tour", {"reset": False}, "ayse")

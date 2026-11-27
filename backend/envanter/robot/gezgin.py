@@ -260,6 +260,7 @@ class _Run:
     planning: bool = False
     remaining: float = 0.0
     cmd: tuple[float, float] = (0.0, 0.0)
+    mission: bool = False  # görev (tam tur) yürütüyor: denetim döngüsü değil görev tick'ler
     extra: dict = field(default_factory=dict)
 
 
@@ -275,6 +276,11 @@ class Gezgin:
     @property
     def active(self) -> bool:
         return self._run is not None
+
+    @property
+    def for_mission(self) -> bool:
+        run = self._run
+        return run is not None and run.mission
 
     # --- komutlar ------------------------------------------------------------------------------
 
@@ -295,7 +301,7 @@ class Gezgin:
             raise GezginError("Bu noktaya yol yok (duvara çok yakın ya da haritada boş değil)")
         return plan
 
-    def start(self, goal, actor: str, yaw: float | None = None) -> Plan:
+    def start(self, goal, actor: str, yaw: float | None = None, mission: bool = False) -> Plan:
         with self._lock:
             if self._run is not None:
                 raise GezginError("Robot zaten bir hedefe gidiyor")
@@ -324,6 +330,7 @@ class Gezgin:
             next_plan=now + REPLAN_S,
             remaining=plan.length,
         )
+        run.mission = mission
         if stage is not None:
             run.extra["fine"] = {
                 "goal": goal,

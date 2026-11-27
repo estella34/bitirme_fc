@@ -50,6 +50,8 @@ from ..services.layout import location_code, rack_local_to_world
 from ..services.live import broker
 from ..services.mapping import get_map_store
 from ..services.settings_store import store
+from .gezgin import GezginError
+from .hizalama import to_map
 from .kinematics import clamp, wrap_angle
 
 log = logging.getLogger("depogoz.gorev")
@@ -58,6 +60,8 @@ BLOCKED_TIMEOUT_S = 10.0
 NAV_RETRIES = 2  # Nav2 bir hedefi bu kadar kez daha dener, sonra görev düşer
 NAV_SILENT_S = 3.0  # köprüden bu kadar süre haber gelmezse gezinme bırakılır
 POSE_KINDS = {"tour"}  # dünya konumuna dayanan görevler
+PAUSED_MSG = "Görev duraklatıldı"
+FATAL_NAV = ("LiDAR", "RealSense", "Konum kayboldu", "konum izlenmiyor", "Sürüş kartı")
 KIND_TR = {"manual": "Elle tarama", "aisle": "Koridor taraması", "tour": "Tam tur"}
 
 
@@ -144,13 +148,22 @@ class MissionRunner:
                 if store.safety.lidar_required_for_auto and rt.lidar_xy() is None:
                     raise MissionError("LiDAR verisi yok: otonom görev başlatılamaz")
             if kind == "tour":
-                if not rt.simulated and not store.localization.allow_real_tour:
+                _parse_location(params.get("location"))  # biçim hatası hemen bildirilsin
+                # Robot kayıtlı haritada konumlu ve raflar o haritaya yerleştirilmişse tur gezginle
+                # (haritada yol bulma, engelden dolanma, hassas yaklaşma) yürür; izin gerekmez.
+                via_map = rt.map_depo() is not None
+                if not via_map and not rt.simulated and not store.localization.allow_real_tour:
                     raise MissionError(
-                        "Gerçek robotta tam tur kapalı: konumlama sahada doğrulandıktan sonra "
-                        "Ayarlar → Konumlama'dan açılır. Koridor taramasını ya da elle taramayı "
-                        "kullanın."
+                        "Tam tur için robotu Haritalama sayfasında kayıtlı haritada konumlayın ve "
+                        "rafları o haritaya yerleştirin. Koridor taramasını ya da elle taramayı "
+                        "da kullanabilirsiniz."
                     )
-                if not rt.simulated and store.localization.mode == "ros" and not rt.nav_ready():
+                if (
+                    not via_map
+                    and not rt.simulated
+                    and store.localization.mode == "ros"
+                    and not rt.nav_ready()
+                ):
                     raise MissionError(
                         "ROS 2 / Nav2 hazır değil: Jetson'da “ros2 launch depogoz_ros "
                         "gezinme.launch.py” çalışmalı (Cihazlar sayfasında ROS 2 satırına bakın)."
@@ -209,6 +222,8 @@ class MissionRunner:
             if a is not None and not a.paused:
                 a.paused, a.pause_reason = True, reason
                 self.rt.ros.clear_goal()  # Nav2 sürüyorsa bıraksın
+                if self.rt.gezgin.for_mission:  # sürünce aynı hedefe yeniden başlar
+                    self.rt.gezgin.stop(PAUSED_MSG)
                 self._save(a, MissionStatus.PAUSED, reason, force=True)
                 broker.event(a.warehouse_id, f"Görev duraklatıldı: {reason}", "warn")
 
@@ -321,6 +336,8 @@ class MissionRunner:
         self._active = None
         a.gen.close()
         self.rt.ros.clear_goal()
+        if self.rt.gezgin.for_mission:
+            self.rt.gezgin.stop(f"Görev bitti: {message}")
         result = {**(result or {}), "captures": a.captures, "codes": a.codes, "errors": a.errors}
         scan_status = {
             MissionStatus.COMPLETED: ScanStatus.COMPLETED,
@@ -446,6 +463,41 @@ class MissionRunner:
                 v, w = link.command(goal) or (0.0, 0.0)
                 state = "moving" if abs(v) > 0.02 else "turning" if abs(w) > 0.05 else "settling"
                 yield Cmd(v, w, state)
+
+    def _map_goto(self, goal, yaw: float) -> Generator[Cmd, None, tuple[bool, str]]:
+        """Kayıtlı haritada gezginle hedefe gider (harita ekseninde). (varıldı mı, mesaj).
+        Sensör ya da konum kaybında görev düşer; yol bulunamazsa False döner (hedef atlanır)."""
+        rt, g, rc = self.rt, self.rt.gezgin, store.robot
+        started = False
+        while True:
+            if not g.active:
+                st = g.status() if started else {}
+                if st.get("state") == "vardi":
+                    return True, st.get("message", "")
+                if started and st.get("message") != PAUSED_MSG:
+                    msg = st.get("message", "Hedefe gidilemedi")
+                    if any(k in msg for k in FATAL_NAV):
+                        raise MissionError(msg)
+                    return False, msg
+                try:
+                    g.start(goal, "görev", yaw, mission=True)
+                except GezginError as e:
+                    return False, str(e)
+                started = True
+            cmd = g.tick(
+                rt.lidar_xy(),
+                rt.depth_xyz(),
+                store.depth.enabled,
+                rc.auto_speed_mps,
+                rc.auto_turn_rps,
+                rt.safety.level,
+                rt.rear_visible,
+            )
+            if cmd is None:
+                continue
+            v, w = cmd
+            state = "moving" if abs(v) > 0.02 else "turning" if abs(w) > 0.05 else "settling"
+            yield Cmd(v, w, state)
 
     def _rack_line(self, sign: int) -> tuple[float, float] | None:
         """LiDAR'dan robotun `sign` (+1 sol, −1 sağ) yanındaki raf yüzüne doğru uydurur.
@@ -650,17 +702,29 @@ class MissionRunner:
         }
 
     def _tour(self, a: _Active, params: dict) -> Generator[Cmd, None, dict]:
+        """Rafları göz göz gezer. `racks`: yalnız bu raf kodları; `location`: yalnız bu göz
+        (ör. "A01-2-3", gözün önüne gidip çeker ve döner)."""
         rt, cfg = self.rt, store.scan
         side = params.get("side") or rt.camera_side()
         left = side != "right"
+        only = _parse_location(params.get("location"))
+        codes = set(params.get("racks") or ([only[0]] if only else []))
         with SessionLocal() as session:
             wh = session.get(Warehouse, a.warehouse_id)
             racks = list(session.scalars(select(Rack).where(Rack.warehouse_id == a.warehouse_id)))
             session.expunge_all()
+        if codes:
+            racks = [r for r in racks if r.code in codes]
         if wh is None or not racks:
-            raise MissionError("Bu depoda raf tanımlı değil (Ayarlar → Depo düzeni)")
+            raise MissionError(
+                "Bu depoda raf tanımlı değil (Ayarlar → Depo düzeni)"
+                if not codes
+                else f"Raf bulunamadı: {', '.join(sorted(codes))}"
+            )
+        if only and not 1 <= only[2] <= racks[0].positions:
+            raise MissionError(f"{params.get('location')} gözü bu rafta yok")
 
-        if params.get("reset", True):  # temiz başlangıç: harita ve önceki sonuçlar silinir
+        if params.get("reset", not only):  # temiz başlangıç: harita ve önceki sonuçlar silinir
             get_map_store().reset_map(a.warehouse_id)
             with SessionLocal() as session:
                 session.execute(
@@ -670,7 +734,7 @@ class MissionRunner:
                 )
                 session.commit()
             broker.publish(a.warehouse_id, {"type": "reset"})
-        if rt.world is not None:
+        if rt.world is not None and not only:
             seed = params.get("scenario_seed")
             rt.world.reset_truth(int(seed) if seed is not None else None)
             if rt.world.scenario:
@@ -680,6 +744,8 @@ class MissionRunner:
             return rack_local_to_world(rack, (pos - 0.5) * rack.bay_width_m, -cfg.rack_distance_m)
 
         def bays(rack: Rack) -> list[int]:
+            if only:
+                return [only[2]]
             order = list(range(1, rack.positions + 1))
             return order if left else order[::-1]
 
@@ -692,20 +758,40 @@ class MissionRunner:
             order.append(nxt)
             cx, cy = waypoint(nxt, bays(nxt)[-1])
 
+        # Yol: kayıtlı haritada gezgin (raflar haritaya yerleştirilmişse), Nav2 ya da düz çizgi.
+        found = rt.map_depo()
+        tf = found[1] if found else None
+        home_map = tuple(found[0]["pose"]) if found else None
         home = (rt.x, rt.y, rt.yaw)
-        nav = rt.nav_ready()  # yolu Nav2 mi sürecek, yoksa düz çizgide mi gidilecek
-        total = sum(r.positions for r in racks)
-        done = 0
+        nav = tf is None and rt.nav_ready()
+        if tf is not None:
+            broker.event(a.warehouse_id, "Tam tur kayıtlı haritayla yürüyor")
+        total = sum(len(bays(r)) for r in racks)
+        done = skipped = 0
         cameras = [d.node for d in rt.hub.devices.values() if d.node.side == side]
         for rack in order:
             heading = math.radians(rack.yaw_deg) + (0.0 if left else math.pi)
             for pos in bays(rack):
+                label = location_code(rack.code, only[1], pos) if only else f"{rack.code}-{pos}"
                 a.message = f"{rack.code} rafı, {pos}. göz"
-                if nav:
-                    yield from self._navigate_to(*waypoint(rack, pos), heading)
+                if tf is not None:
+                    ok, why = yield from self._map_goto(
+                        to_map(tf, *waypoint(rack, pos)), wrap_angle(heading + tf[2])
+                    )
+                    if not ok:
+                        skipped += 1
+                        done += 1
+                        a.progress = done / total * 0.97
+                        broker.event(a.warehouse_id, f"{label} atlandı: {why}", "warn")
+                        if skipped == total:
+                            raise MissionError(f"Hiçbir göze gidilemedi: {why}")
+                        continue
                 else:
-                    yield from self._drive_to(*waypoint(rack, pos))
-                yield from self._rotate_to(heading)
+                    if nav:
+                        yield from self._navigate_to(*waypoint(rack, pos), heading)
+                    else:
+                        yield from self._drive_to(*waypoint(rack, pos))
+                    yield from self._rotate_to(heading)
                 yield from self._wait(cfg.settle_ms / 1000)
                 hints = {}
                 for cam in cameras:
@@ -717,12 +803,20 @@ class MissionRunner:
                 a.progress = done / total * 0.97
 
         a.message = "Başlangıç noktasına dönüyor"
-        if nav:
-            yield from self._navigate_to(*home)
+        if home_map is not None:
+            ok, why = yield from self._map_goto(home_map[:2], home_map[2])
+            if not ok:
+                broker.event(a.warehouse_id, f"Başlangıca dönülemedi: {why}", "warn")
         else:
-            yield from self._drive_to(home[0], home[1])
-        yield from self._rotate_to(home[2])
-        return self._scenario_result(a)
+            if nav:
+                yield from self._navigate_to(*home)
+            else:
+                yield from self._drive_to(home[0], home[1])
+            yield from self._rotate_to(home[2])
+        out = self._scenario_result(a)
+        if skipped:
+            out["skipped"] = skipped
+        return out
 
     def _scenario_result(self, a: _Active) -> dict:
         """Simülasyonda bilinçli konan anomalilerin kaçının yakalandığını ölçer."""
@@ -758,3 +852,13 @@ class MissionRunner:
             "ok" if s["detected"] == s["anomalies"] else "warn",
         )
         return result
+
+
+def _parse_location(code) -> tuple[str, int, int] | None:
+    """ "A01-2-3" → ("A01", 2, 3). Raf kodunda tire olabilir: son iki parça kat ve göz."""
+    if not code:
+        return None
+    parts = str(code).rsplit("-", 2)
+    if len(parts) != 3 or not parts[1].isdigit() or not parts[2].isdigit():
+        raise MissionError(f"Göz kodu anlaşılamadı: {code} (biçim: RAF-KAT-GÖZ)")
+    return parts[0], int(parts[1]), int(parts[2])

@@ -62,6 +62,8 @@ from .encoder import PicoEncoder, wrap_delta
 from .gamepad import GamepadReader, PadCommand
 from .gezgin import Gezgin
 from .haritaci import Haritaci
+from .hizalama import parse as parse_depo
+from .hizalama import pose_to_depo
 from .kinematics import Chassis, body_velocity, clamp, integrate, mix, shape_axis, slew, wrap_angle
 from .lidar import Lidar, open_lidar
 from .lidar.sim import SimLidar
@@ -200,6 +202,7 @@ class RobotRuntime:
         self.state = "offline"
         self.source: str | None = None  # elle sürüşün kaynağı: "kol" | "web"
         self.pose_source = "yok"
+        self.pose_ref: str | None = None  # "harita": konum kayıtlı haritadan (depoya oturtulmuş)
         self.estop = False
         self.estop_reason: str | None = None
         # Sürücü arızası kilidi: arıza görülünce iki taraf durur; arıza kalkıp elle sürüşün
@@ -412,9 +415,22 @@ class RobotRuntime:
         return self.world is not None
 
     @property
+    def rear_visible(self) -> bool:
+        return self._rear_visible
+
+    def map_depo(self) -> tuple[dict, tuple[float, float, float]] | None:
+        """Robot kayıtlı bir haritada konumunu biliyor ve o harita bu depoya oturtulmuşsa
+        (haritanın anlık görüntüsü, depo → harita dönüşümü). Tam tur bu yolla gezgine gider."""
+        snap = self.haritaci.snapshot()
+        if snap is None or snap["lost"] or snap["age"] > 1.0:
+            return None
+        t = parse_depo({"depo": snap.get("depo")}, self.warehouse_id)
+        return None if t is None else (snap, t)
+
+    @property
     def pose_reliable(self) -> bool:
         """Dünya konumuna dayalı görevler (tam tur) için yeterli mi?"""
-        if self.pose_source == "sim":
+        if self.pose_source == "sim" or self.map_depo() is not None:
             return True
         lc = store.localization
         if lc.mode == "ros":
@@ -809,7 +825,7 @@ class RobotRuntime:
             self.drive_fault = False  # arıza kalktı ve kol / tuş bırakıldı
         auto = None if self.estop else self.missions.tick(manual is not None)
         goto = None
-        if self.gezgin.active:
+        if self.gezgin.active and not self.gezgin.for_mission:  # görevinkini görev yürütür
             if self.estop:
                 self.gezgin.stop("Acil duruş")
             elif manual is not None:
@@ -1006,6 +1022,14 @@ class RobotRuntime:
         if dt > 0:
             self.odom_twist = (d / dt, dth / dt)
         mode = store.localization.mode
+        found = self.map_depo()
+        if found is not None:
+            # Kayıtlı haritada konum + rafların haritadaki yeri: en güvenilir kaynak.
+            snap, t = found
+            self.x, self.y, self.yaw = pose_to_depo(t, snap["pose"])
+            self.pose_ref = "harita"
+            return
+        self.pose_ref = None
         if mode == "ros":
             # AMCL'nin map→odom dönüşümü + kendi odometrimiz. Dönüşüm hiç gelmediyse konum
             # yalnız odometriyle ilerler (güvenilmez; `pose_reliable` bunu bildirir).
@@ -1093,6 +1117,8 @@ class RobotRuntime:
             "battery_v": self.battery_v,
             "battery_low": self._battery_warned,
             "pose_source": self.pose_source,
+            "pose_ref": self.pose_ref,
+            "map_tour": self.map_depo() is not None,
             "pose_reliable": self.pose_reliable,
             "localization_mode": store.localization.mode,
             "localization": self.localizer.status() if self.localizer is not None else None,

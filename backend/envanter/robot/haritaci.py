@@ -341,6 +341,7 @@ class Haritaci:
         st = tr.tracker.state
         return {
             "map_id": tr.map_id,
+            "depo": tr.info.get("depo"),
             "occ": tr.tracker.occ,
             "free": tr.tracker.free,
             "origin": tr.tracker.origin,
@@ -352,7 +353,10 @@ class Haritaci:
     def _track_status(self, tr: _Track) -> dict:
         st = tr.tracker.state
         return {
-            "map": {k: tr.info[k] for k in ("id", "name", "frame")},
+            "map": {
+                **{k: tr.info[k] for k in ("id", "name", "frame")},
+                "depo": tr.info.get("depo"),
+            },
             "located": tr.located,
             "message": tr.message,
             "pose": [round(v, 4) for v in st.pose] if tr.located else None,
@@ -517,6 +521,35 @@ class Haritaci:
         info = json.loads((d / "bilgi.json").read_text(encoding="utf-8"))
         info["name"] = name.strip()[:48] or info["name"]
         (d / "bilgi.json").write_text(json.dumps(info, ensure_ascii=False), encoding="utf-8")
+        return info
+
+    def set_depo(self, map_id: str, warehouse_id: int, x: float, y: float, yaw: float) -> dict:
+        """Depo düzenini bu haritaya oturtan dönüşümü kaydeder (bkz. `hizalama`)."""
+        return self._edit(
+            map_id,
+            depo={
+                "warehouse_id": int(warehouse_id),
+                "x": round(float(x), 4),
+                "y": round(float(y), 4),
+                "yaw": round(float(yaw), 5),
+            },
+        )
+
+    def clear_depo(self, map_id: str) -> dict:
+        return self._edit(map_id, depo=None)
+
+    def _edit(self, map_id: str, **fields) -> dict:
+        d = self._dir(map_id)
+        info = json.loads((d / "bilgi.json").read_text(encoding="utf-8"))
+        for k, v in fields.items():
+            if v is None:
+                info.pop(k, None)
+            else:
+                info[k] = v
+        (d / "bilgi.json").write_text(json.dumps(info, ensure_ascii=False), encoding="utf-8")
+        tr = self._track
+        if tr is not None and tr.map_id == map_id:
+            tr.info = info  # izlenen haritada hemen geçerli olsun
         return info
 
     def png(self, map_id: str) -> bytes:

@@ -35,6 +35,8 @@ class MissionParams(BaseModel):
     # tam tur
     reset: bool | None = None
     scenario_seed: int | None = Field(default=None, ge=0, le=10_000)
+    racks: list[str] | None = Field(default=None, max_length=200)  # yalnız bu raflar
+    location: str | None = Field(default=None, max_length=64)  # yalnız bu göz: "A01-2-3"
 
 
 class MissionCreate(BaseModel):

@@ -6,6 +6,7 @@ Yeni kararı en üste ekleyin. Durum: `açık` (henüz verilmedi), `kabul`, `de�
 
 | No | Tarih | Konu | Durum |
 |---|---|---|---|
+| K-018 | 2026-11-27 | Rafların LiDAR haritasına iki noktayla yerleştirilmesi; tam tur haritayla | kabul |
 | K-015 | 2026-11-15 | Kodun raf gözüne bağlanması ve konumsuz tarama | kabul |
 | K-014 | 2026-11-15 | Sürüş kartı: Arduino Uno + satır tabanlı seri protokol | kabul |
 | K-013 | 2026-11-16 | Robot denetim katmanı sunucunun içinde; ROS 2 ile ilişkisi | kabul: (a) katmanlı |
@@ -23,6 +24,16 @@ Yeni kararı en üste ekleyin. Durum: `açık` (henüz verilmedi), `kabul`, `de�
 | K-001 | 2026-10-03 | Depo yapısı ve dokümantasyon düzeni | kabul |
 
 ---
+
+## K-018 — Rafların LiDAR haritasına iki noktayla yerleştirilmesi; tam tur haritayla
+
+**Durum:** kabul (27 Kasım 2026; simülasyonda uçtan uca doğrulandı, robotta denenmedi). (K-017 numarası mekanik dalında direk kararına verildi.)
+
+**Sorun:** Raflar depo düzeninde kendi ekseninde (köşesi sıfır) tanımlı, LiDAR haritası ise robotun haritalamaya başladığı yere göre. Robot haritada nerede olduğunu biliyor, ama rafın haritada nerede olduğunu bilmiyordu; tam tur bu yüzden gerçek robotta kapalıydı.
+
+**Karar:** İki eksen bir dönme ve kaydırmayla bağlanır (ölçek yok): `harita = R(yaw) · depo + (x, y)`. Operatör Haritalama sayfasında iki raf köşesinin haritadaki gerçek yerini gösterir; dönüşüm iki noktadan bulunur, ölçek oranı ölçü hatasını göstermek için raporlanır (%3'ü aşarsa uyarı). Dönüşüm haritanın `bilgi.json`'unda `depo` alanında, depo kimliğiyle saklanır (`robot/hizalama.py`). Robot o haritada konumluyken tam tur her gözün önüne gezginle gider (A*, engelden dolanma, hassas yaklaşma); bir göze yol yoksa o göz atlanır, hepsi atlanırsa görev düşer; sensör ya da konum kaybında görev düşer. Dijital ikizdeki robot konumu da haritadan gelir.
+
+**Bırakılan seçenekler:** rafları doğrudan haritanın üstüne çizmek (depo düzeni ve WMS kodları ikinci kez girilirdi); LiDAR noktalarına otomatik oturtma (ICP; ilk sürüm için elle iki nokta daha güvenilir, sonra eklenebilir); eski düzen-tabanlı konumlama (`localization.py`, raf ölçülerine bağımlı).
 
 ## K-016 — Enkoderi ayrı bir Raspberry Pi Pico sayar
 

@@ -72,6 +72,10 @@ window.DEPOGOZ = {
 
   gunluk: [
     { tarih: "2026-11-27", tur: "ilerleme", kisi: "Emre", asama: "I",
+      baslik: "Raflar haritaya yerleşti, tam tur haritayla yürüyor",
+      metin: "Haritalama sayfasında depo düzenindeki raflar haritanın üstünde görünüyor; iki köşe gösterilince haritaya oturuyor ve harita ile saklanıyor. Robot o haritada konumluyken tam tur her gözün önüne yol bulup hassas yaklaşmayla gidip çekiyor, bir göze gidilemezse onu atlıyor; tek bir göz de taranabiliyor. Simülasyonda döndürülmüş bir haritada denendi: yerleştirme 1 cm, 0,1° içinde; tur her göze 0,1–0,7 cm farkla vardı. Robotta henüz denenmedi.",
+      etiketler: ["otonom", "raf", "harita", "tam tur"] },
+    { tarih: "2026-11-27", tur: "ilerleme", kisi: "Emre", asama: "I",
       baslik: "Hassas yaklaşma: başlangıca dönüşte 12 cm yerine ~1 cm",
       metin: "Robot artık hedefin 50 cm gerisinden yavaş ve düz yaklaşıp yan sapmayı düzeltiyor, yönü 1,5° içine getirip durarak farkı ölçüyor; 2 cm'yi aşarsa bir kez yeniden deniyor ve kalan farkı ekranda gösteriyor. Gerisi duvarsa yandan ya da önden yaklaşıp hedefte dönüyor. Gürültülü simülasyonda ortalama varış farkı 11,5 cm'den 0,8 cm'ye, yön farkı 3,5°'den 0,7°'ye indi. Robotta henüz denenmedi.",
       etiketler: ["otonom", "gezinme", "hassasiyet"] },
@@ -453,6 +457,8 @@ window.DEPOGOZ = {
   ],
 
   kararlar: [
+    { no: "K-018", tarih: "2026-11-27", konu: "Rafların LiDAR haritasına iki noktayla yerleştirilmesi; tam tur haritayla", durum: "kabul",
+      ozet: "Depo düzeni ile LiDAR haritası bir dönme ve kaydırmayla bağlanır; operatör iki raf köşesinin haritadaki yerini gösterir, dönüşüm haritayla saklanır. Robot o haritada konumluyken tam tur her göze gezgin ve hassas yaklaşmayla gider." },
     { no: "K-016", tarih: "2026-11-25", konu: "Enkoderi ayrı bir Raspberry Pi Pico sayar", durum: "kabul",
       ozet: "Enkoder tekerin bir turunda ~1,27 milyon kenar üretiyor, Arduino Uno sayarken durdurma komutunu ve bekçiyi işleyemiyor. Pico WH'nin PIO'su sayar, USB'den Jetson'a yollar; veri kesilirse odometri komut tahminine döner ve otonom görev duraklar." },
     { no: "K-015", tarih: "2026-11-15", konu: "Kodun raf gözüne bağlanması ve konumsuz tarama", durum: "kabul",

@@ -486,9 +486,15 @@ function MissionPanel({ state }: { state: TeleopState | null }) {
       )}
       {tourBlocked && (
         <p className="note warn">
-          Tam tur robotun depodaki konumunu güvenilir bilmesini ister. Gerçek robotta henüz yok; koridor taramasını ya
-          da elle taramayı kullanın.
+          Tam tur robotun depodaki yerini güvenilir bilmesini ister: Haritalama sayfasında robotu kayıtlı haritada konumlayın
+          ve rafları o haritaya yerleştirin.{" "}
+          <button type="button" className="link" onClick={() => go("haritalama")}>
+            Haritalamaya git
+          </button>
         </p>
+      )}
+      {kind === "tour" && state?.map_tour && (
+        <p className="note">Tam tur kayıtlı haritayla yürüyecek: her gözün önüne yol bulup hassas yaklaşır, çeker, başlangıca döner.</p>
       )}
       {operator ? (
         <div className="actions">

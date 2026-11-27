@@ -18,6 +18,11 @@ export interface HaritaVeri {
   taslak?: boolean;
   /** Başlangıç işareti (haritanın sıfırı) gösterilsin mi */
   baslangic?: boolean;
+  /** Depo düzenindeki raflar (harita ekseninde köşeler) ve yerleştirmede seçilen noktalar. */
+  raflar?: { kod: string; kose: [number, number][] }[];
+  /** Raflar yalnız bilgi için (soluk) mı, yoksa yerleştiriliyor mu (belirgin). */
+  rafSoluk?: boolean;
+  isaretler?: { p: [number, number]; renk: string; etiket?: string }[];
 }
 
 /**
@@ -113,6 +118,7 @@ export function HaritaTuval({
       c.scale(ppm, -ppm);
       c.rotate(don);
       c.translate(-mx, -my);
+      const mat = c.getTransform(); // yazılar ekran ekseninde çizilir (metin aynalanmasın)
       if (v.resim && v.kare) {
         const k = v.kare;
         c.save();
@@ -139,6 +145,43 @@ export function HaritaTuval({
       }
       c.stroke();
       c.globalAlpha = 1;
+      // depo düzenindeki raflar
+      const etiketler: { x: number; y: number; t: string; renk: string }[] = [];
+      if (v.raflar?.length) {
+        c.strokeStyle = "#60a5fa";
+        c.fillStyle = v.rafSoluk ? "rgba(96,165,250,0.10)" : "rgba(96,165,250,0.22)";
+        c.lineWidth = (v.rafSoluk ? 1.5 : 2.5) / ppm;
+        for (const r of v.raflar) {
+          c.beginPath();
+          r.kose.forEach(([x, y], i) => (i ? c.lineTo(x, y) : c.moveTo(x, y)));
+          c.closePath();
+          c.fill();
+          c.stroke();
+          if (!v.rafSoluk) {
+            // köşeler: yerleştirmede dokunulacak yerler
+            for (const [x, y] of r.kose) {
+              c.beginPath();
+              c.arc(x, y, 4 / ppm, 0, Math.PI * 2);
+              c.stroke();
+            }
+          }
+          const ox = r.kose.reduce((a, p) => a + p[0], 0) / r.kose.length;
+          const oy = r.kose.reduce((a, p) => a + p[1], 0) / r.kose.length;
+          etiketler.push({ x: ox, y: oy, t: r.kod, renk: "#93c5fd" });
+        }
+      }
+      for (const m of v.isaretler ?? []) {
+        c.strokeStyle = m.renk;
+        c.fillStyle = m.renk;
+        c.lineWidth = 2.5 / ppm;
+        c.beginPath();
+        c.arc(m.p[0], m.p[1], 8 / ppm, 0, Math.PI * 2);
+        c.stroke();
+        c.beginPath();
+        c.arc(m.p[0], m.p[1], 2.5 / ppm, 0, Math.PI * 2);
+        c.fill();
+        if (m.etiket) etiketler.push({ x: m.p[0] + 12 / ppm, y: m.p[1] + 12 / ppm, t: m.etiket, renk: m.renk });
+      }
       // iz
       if (v.iz.length > 1) {
         c.strokeStyle = P.beam;
@@ -223,6 +266,19 @@ export function HaritaTuval({
         c.stroke();
       }
       c.restore();
+      if (etiketler.length) {
+        c.save();
+        c.setTransform(1, 0, 0, 1, 0, 0);
+        c.font = `600 ${Math.round(11 * dpr)}px 'IBM Plex Mono', monospace`;
+        c.textAlign = "center";
+        c.textBaseline = "middle";
+        for (const e of etiketler) {
+          const p = mat.transformPoint(new DOMPoint(e.x, e.y));
+          c.fillStyle = e.renk;
+          c.fillText(e.t, p.x, p.y);
+        }
+        c.restore();
+      }
       // ölçek çubuğu
       const boy = ppm > 60 ? 1 : ppm > 14 ? 5 : 10;
       c.fillStyle = P.text;

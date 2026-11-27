@@ -107,6 +107,9 @@ export const api = {
   mapPngUrl: (id: string) => `/api/mapping/maps/${id}/harita.png`,
   mapZipUrl: (id: string) => `/api/mapping/maps/${id}/harita.zip`,
   mapDelete: (id: string) => request<void>(`/api/mapping/maps/${id}`, send("DELETE")),
+  mapSetDepo: (id: string, t: { x: number; y: number; yaw: number; warehouse_id?: number }) =>
+    request<SavedMap>(`/api/mapping/maps/${id}/depo`, send("PUT", t)),
+  mapClearDepo: (id: string) => request<SavedMap>(`/api/mapping/maps/${id}/depo`, send("DELETE")),
   // --- kimlik ---
   authStatus: () => request<AuthStatus>("/api/auth/status"),
   me: () => request<User>("/api/auth/me"),
