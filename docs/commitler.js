@@ -1,6 +1,22 @@
 // Bu dosya araclar/commitleri_guncelle.py tarafından üretilir; elle düzenlemeyin.
 window.DEPOGOZ_COMMITLER = [
   {
+    "kisa": "4c7f3d6",
+    "hash": "4c7f3d6523a741c80e68bcb282df1564a716f00d",
+    "yazar": "estella34",
+    "tarih": "2026-11-27T14:03:30+03:00",
+    "mesaj": "gezinme: raflar LiDAR haritasına iki noktayla yerleşir, tam tur haritayla her göze gider",
+    "dosya": 19
+  },
+  {
+    "kisa": "7308bce",
+    "hash": "7308bce279773a4ca6b3388f9833aa9576b133c7",
+    "yazar": "estella34",
+    "tarih": "2026-11-27T13:32:04+03:00",
+    "mesaj": "docs: commit listesi güncellendi",
+    "dosya": 1
+  },
+  {
     "kisa": "ad6e7ef",
     "hash": "ad6e7efb249dd93184c22c8aa4233e99623d0529",
     "yazar": "estella34",
@@ -1581,22 +1597,6 @@ window.DEPOGOZ_COMMITLER = [
     "hash": "4430492387d20aa3fab0d2dba3c650ef21dac0f2",
     "yazar": "estella34",
     "tarih": "2026-11-16T12:41:20+03:00",
-    "mesaj": "docs: commit listesi güncellendi",
-    "dosya": 1
-  },
-  {
-    "kisa": "6bb8f6b",
-    "hash": "6bb8f6b3afbfe0189199c5ece0ce95acae4bcde8",
-    "yazar": "estella34",
-    "tarih": "2026-11-16T12:41:19+03:00",
-    "mesaj": "docs: çalışma main'e alındı; belgelerdeki dal notları güncellendi",
-    "dosya": 5
-  },
-  {
-    "kisa": "0961d96",
-    "hash": "0961d9663e7cf8645bccdd853902168d93795ef6",
-    "yazar": "estella34",
-    "tarih": "2026-11-16T12:40:34+03:00",
     "mesaj": "docs: commit listesi güncellendi",
     "dosya": 1
   }
