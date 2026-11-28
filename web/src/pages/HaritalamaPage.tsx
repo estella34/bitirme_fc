@@ -72,8 +72,9 @@ export function HaritalamaPage() {
     }, "Rafların yerleşimi kaldırıldı");
   };
 
-  // Kayıt bitince listeyi tazele ve yeni haritayı aç.
-  const sonKayit = durum?.state === "bos" ? durum.last_saved : undefined;
+  // Kayıt bitince listeyi tazele. Kayıttan sonra robot hemen yeni haritada konum izlemeye
+  // geçer (durum "izliyor" olur): yalnız "bos"a bakılırsa liste hiç tazelenmiyordu.
+  const sonKayit = durum?.last_saved ?? undefined;
   useEffect(() => {
     if (sonKayit) reload();
   }, [sonKayit]); // eslint-disable-line react-hooks/exhaustive-deps
