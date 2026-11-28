@@ -1,6 +1,22 @@
 // Bu dosya araclar/commitleri_guncelle.py tarafından üretilir; elle düzenlemeyin.
 window.DEPOGOZ_COMMITLER = [
   {
+    "kisa": "35d0b95",
+    "hash": "35d0b9522711056121920ca5b1824d9d78170c4e",
+    "yazar": "estella34",
+    "tarih": "2026-11-29T00:39:26+03:00",
+    "mesaj": "mekanik: direk denetimi — alt takoz, alt limit ve gevşek ip anahtarları, tamburda tur sayacı, B ipi gergisi",
+    "dosya": 29
+  },
+  {
+    "kisa": "2dd131e",
+    "hash": "2dd131e85a9c0bc6fb7d8b115fd40ff628680aaa",
+    "yazar": "estella34",
+    "tarih": "2026-11-29T00:10:09+03:00",
+    "mesaj": "docs: commit listesi güncellendi",
+    "dosya": 1
+  },
+  {
     "kisa": "d354db1",
     "hash": "d354db1a57a5fd522d8e2a6eccf9c7f130db4904",
     "yazar": "estella34",
@@ -1583,21 +1599,5 @@ window.DEPOGOZ_COMMITLER = [
     "tarih": "2026-11-16T17:18:54+03:00",
     "mesaj": "docs: konumlama dalı için devir notu eki, K-013 önerisi ve günlük kaydı",
     "dosya": 3
-  },
-  {
-    "kisa": "bdcd987",
-    "hash": "bdcd9877d1c0af454d95f2451bdca30551a00f79",
-    "yazar": "Ömerhan Sancak",
-    "tarih": "2026-11-16T17:17:59+03:00",
-    "mesaj": "robot: LiDAR + depo düzeniyle konumlama; tam tur konuma güvenince çalışır",
-    "dosya": 7
-  },
-  {
-    "kisa": "433b363",
-    "hash": "433b36363a337cdc32687b62c19847257b8043e5",
-    "yazar": "Ömerhan Sancak",
-    "tarih": "2026-11-16T17:17:59+03:00",
-    "mesaj": "lidar: tarama hızı hesabında sıfıra bölme (kaba saat çözünürlüğünde sürücü kopuyordu)",
-    "dosya": 1
   }
 ];
