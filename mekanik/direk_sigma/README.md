@@ -4,6 +4,8 @@ Kare boru yerine eldeki sigma (T kanallı) profillerle yapılan direk. Profiller
 
 **3B görüntüleyici:** [goruntuleyici/index.html](goruntuleyici/index.html) (yayımlanmış hâli: https://claude.ai/artifact/DEKniUvUidhYVMycQh3LRb). Araç üstünde direk, açıp kapatma, parçaya tıklayınca açıklama. Yerelde `python3 -m http.server -d goruntuleyici`; tasarım değişince `goruntuleyici/disa_aktar.sh`.
 
+> **29 Kasım:** kamera kolları demirden 20x20 sigmaya geçti (kutu kolun ucuna arkadaki yuvayla geçer), kablolar Ethernet + güç olarak çözüldü (kamera 2 için kablo zinciri), kablo yolları iki kabloya göre genişletildi, 35'liği beklemeyen parçalar için `tabla_35siz`. Ayrıntı aşağıda; hiçbiri basılmadı.
+>
 > **Durum (26 Kasım gece):** Hiçbir parça basılmadı (yalnız deneme tablası). 20'lik denemesi başarılı: kayan dil `NECK_CL = 0.2`, başlıklar 4,8 mm pim + yan kanala havşa başlı M4 (çekiç başlı somun). **"40'lık" denen profiller 35×35 çıktı ve 35'liğin kanal ölçüsü bilinmiyor** (40'lık deneme dilleri girmedi). 35'liğin kanalına giren parçalar (`ayak20`'nin dilleri, `durdurucu40`) ve 35'liğe giden vidalar ölçü gelene kadar basılmamalı.
 
 ![kapalı](onizleme/montaj_e0.png) ![açık](onizleme/montaj_e1310.png)
@@ -21,9 +23,13 @@ Kare boru yerine eldeki sigma (T kanallı) profillerle yapılan direk. Profiller
 - **Kayma:** her geçişte baskı parçanın T biçimli dili karşı profilin kanalına girer; 5 mm'lik aradaki blok karşı yüze dayanır.
 - **Durma:** tam açıklıkta ayaklar kanala vidalı **durdurucu takozlara** kama ile oturur. Takoz kanalda kaydırılarak ayarlanır; profil boyları birkaç mm farklı olsa da çalışır. Aradaki yüksekliklerde direği sonsuz vidalı motor tutar.
 - **Sabitleme:** başlıklar profilin orta deliğine pimle oturur, **sol** kanala havşa başlı M4 + çekiç başlı somunla vidalanır. Profillere diş açmak gerekmez.
-- **Sağ taraf (raf) boş.** Her kademenin kamerası kendi profilinin **sağ** kanalında **kızakla** kayar ve istenen yükseklikte sıkılır: kamera 1 35'liğin tepesinden ortasına, kamera 2 ve 3 kendi kademelerinin üst yarısında. Kameralar önden arkaya ayrı şeritlerde (kamera 1 önde, 3 ortada, 2 arkada); kademeler kayarken birbirine çarpmaz. Bu yüzden kademeleri bağlayan köprüler, ipler, makaralar, motor ve kablo **solda**. 35'likler sağdan yalnız en altta bağlı (kameralar oraya inmez), tepeden soldan bir çubukla bağlı.
-- **Kablo (tepedeki kamera):** tabandan 20 çiftinin tepesindeki büyük makaraya çıkar, orta çiftin dibine iner, orada yarım daire çizip orta çift boyunca yukarı gider. B ipiyle aynı yolu izlediği için **boyu hiç değişmez**: kapalıyken sarkmaz, açılınca kendiliğinden uzar. Makara oluğu 27 mm yarıçaplı (Ethernet'in bükülme sınırı); yassı Ethernet kablosu daha rahat döner.
-- Kamera 1'in kablosu 35'liğe kelepçelenir. **Kamera 2'nin kablosunun boyu açılınca değişir**: yaylı geri sarma makarası gerekir (çizilmedi).
+- **Sağ taraf (raf) boş.** Her kademenin kamerası bir **kamera kolunun** ucunda: kol 20x20 sigma (20'liklerde 200 mm, 35'likte 192,5 mm; mercekler aynı düzlemde), kendi profilinin **sağ** kanalına **iki metal 90° köşe bağlantısıyla** (biri kolun üstünde, biri altında; çekiç somunlu) bağlı. Gevşetip kanalda kaydırınca kameranın yüksekliği değişir. İki köşe üçgen gibi çalışır, kol menteşe gibi oynamaz; 20 cm'lik 20x20 alüminyum 300 g'lık kutuyla ~0,02 mm eğilir, sallanmanın asıl kaynağı direğin kendisidir.
+- **Kutu kolun ucuna yuvayla geçer:** arka kapağın dışında kolun son 30 mm'sini saran yuva; içinde 4,8 mm pim profilin orta deliğine, üstten ve yandan iki havşa M4 kolun kanalındaki çekiç somuna (somunları kutuyu geçirmeden önce kanala sok, uçtan ~15 mm). 20'lik denemesinde iyi oturan bağlantının aynısı. Kameralar önden arkaya ayrı şeritlerde (kamera 1 önde, 3 ortada, 2 arkada); kademeler kayarken kutular birbirine çarpmasın diye yuva 2. ve 3. kamerada kutunun ortasından 25 mm, 1.'de 4,5 mm yana kayık: **iki çeşit kapak** (`kutu_kapak` ×2, `kutu_kapak1` ×1; içlerinde "2-3" / "1" yazar). Pi kapağa dört M2,5 × 5 mm ara parçayla (sütunlar kalktı, kapak yuva yukarı desteksiz basılır).
+- Bu yüzden kademeleri bağlayan köprüler, ipler, makaralar, motor ve 3. kameranın kablosu **solda**. 35'likler sağdan yalnız en altta bağlı (kameralar oraya inmez), tepeden soldan bir çubukla bağlı.
+- **Kablolar:** her kamerada Ethernet + güç yan yana tek demet (30 cm'de bir ince kelepçe). Kutuya alttaki yuvadan girer, kolun alt kanalından `kablo_klips`lerle profile gelir.
+  - **Kamera 1** (35'likte, sabit): boyu değişmez, 35'liğin kanalından tabana iner (35 klipsi ölçü gelince; o zamana kadar kelepçe).
+  - **Kamera 3** (en üstte): tabandan 20 çiftinin tepesindeki büyük makaraya çıkar, orta çiftin dibine iner, orada yarım daire çizip orta çift boyunca yukarı gider. B ipiyle aynı yolu izlediği için **boyu hiç değişmez**: kapalıyken sarkmaz, açılınca kendiliğinden uzar. Makara oluğu 27 mm yarıçaplı, dibi 13 mm (iki kablo yan yana); dönüş oluğu, yakalardaki geçişler ve taban kelepçesi de iki kabloya göre genişletildi.
+  - **Kamera 2** (20 çiftinde): boyu 1,31 m değişir → **kablo zinciri** (enerji zinciri, ~15×20 mm iç, bükülme yarıçapı 28 mm, **~1,5 m**; satın alınır). Sağda, arkada, U biçiminde: hareketli ucu kamera 2'nin kolunun altında (`zincir_hareketli`), sabit ucu arkadaki 35'liğin sağ yüzünde, 1,60 m'de (`zincir_sabit`). Döngü direğin yarı hızıyla kalkar (kapalıyken ~0,88 m'de, açıkken ~1,54 m'de). Kablo zincirden çıkınca 35'lik boyunca tabana iner. Bütün yol 200 mm adımla tarandı, zincir hiçbir şeye değmiyor.
 
 Profil boyu 1650 mm iken, çubukların üstünden: kapalı tepe ~1,72 m, açık ~4,34 m; 20 çiftinin yolu 1310 mm. Profil boyu değişirse yalnız yükseklik değişir.
 
@@ -61,10 +67,13 @@ Değiştirip `./build.sh` çalıştırın: STL'ler, önizlemeler ve Bambu tablal
 | `tambur` | 1 | Çift oluk (168 mm), D kesitli 8 mm mil yuvası |
 | `makara` | 6 | 623ZZ preslenir (2 yaka40, 2 yaka20, 2 taban) |
 | `kablo_makara` | 1 | Ø66, iki 625ZZ, M5 mil |
-| `kizak20` | 2 | Kamera 2 ve 3'ün kolunu 20'liğin sağ kanalına bağlar (2 × M4 çekiç somuna, kol 2 × M5) |
-| `kutu_govde`, `kutu_kapak` | 3'er | Kamera kutusu: Pi 4 dik, IMX519 önde (mercek rafa), regülatör üstte; alttan hava girişi ve kablo yuvası, üstte yarıklar ve 30 mm fan yeri. Kapak kola 2 × M5 ile bağlanır |
+| `kutu_govde` | 3 | Kamera kutusu: Pi 4 dik, IMX519 önde (mercek rafa), regülatör üstte; alttan hava girişi ve kablo yuvası, üstte yarıklar ve 30 mm fan yeri |
+| `kutu_kapak` / `kutu_kapak1` | 2 / 1 | Arka kapak + kolun ucuna geçen yuva (pim, iki havşa M4). `kutu_kapak` kamera 2 ve 3, `kutu_kapak1` kamera 1 |
+| `kablo_klips` | ~12 | Kablo demetini 20'liğin kanalına tutar; başı kanala boyuna sokulup çeyrek tur çevrilir |
+| `zincir_hareketli` | 1 | Kablo zincirinin kamera 2 kolunun altındaki ucu (2 × havşa M4 + çekiç somun; zincir 2 × M3) |
+| `zincir_sabit` | 1 | Kablo zincirinin arkadaki 35'likteki ucu (2 × M6, **35 ölçüsü bekleniyor**) |
 
-Kamera 1'in kızağı 35'liğin kanalına göre çizilecek (ölçü bekleniyor). Kolları kullanıcı demirden yapıyor (~6 cm).
+Kızaklar ve demir kollar kalktı.
 
 ## ABS ile baskı (Bambu Lab A1)
 
@@ -73,8 +82,9 @@ Kamera 1'in kızağı 35'liğin kanalına göre çizilecek (ölçü bekleniyor).
 | Dosya | İçinde | Süre (tahmin) | ABS |
 |---|---|---|---|
 | `tabla1_deneme.3mf` | Dil ve başlık denemeleri (hızlı ayar) | ~1 sa 30 dk | 25 g |
-| `tabla_hepsi.3mf` | Direğin bütün parçaları, **2 tabla** | ~13 sa 15 dk + ~2 sa 35 dk | 331 + 66 g |
-| `tabla_kamera.3mf` | 3 kamera kutusu, **2 tabla** | ~6 sa 20 dk + ~1 sa 30 dk | 176 + 45 g |
+| `tabla_35siz.3mf` | **35'liği beklemeyen parçalar** (yaka20, ayak_orta, yaka_orta, 2 durdurucu20, tambur, 6 makara, kablo makarası, zincirin hareketli ucu, 12 klips): ölçü gelmeden basılabilir | ~8 sa 34 dk | 191 g |
+| `tabla_hepsi.3mf` | Direğin bütün parçaları (35'e bağlı olanlar dahil), **2 tabla** | ~13 sa 14 dk + ~4 sa 8 dk | 330 + 99 g |
+| `tabla_kamera.3mf` | 3 kamera kutusu (2 + 1 kapak çeşidi), **2 tabla** | ~6 sa 33 dk + ~2 sa 6 dk | 182 + 60 g |
 
 Ayarlar: nozul 260 °C, tabla 100 °C, ilk 3 katman fan kapalı, fan en çok %15; 0,2 mm, 3 duvar, %25 dolgu, dış duvar 120 mm/s; 5 mm kenar; delikler +0,15 mm.
 
@@ -91,19 +101,25 @@ Ayarlar: nozul 260 °C, tabla 100 °C, ilk 3 katman fan kapalı, fan en çok %15
 | Havşa başlı M4 + çekiç başlı T somun (6'lık kanal) | ~16 |
 | 35'lik için vida ve somun (M6? kanal ölçülünce) | ~8 |
 | M3 cıvata + somun (makara milleri, üst bağ) | ~10 |
-| M5 cıvata (kablo makarası mili, kızak ↔ kol, kutu ↔ kol) | ~12 |
+| M5 cıvata (kablo makarası mili) | 1 |
 | M2,5 (Pi), M2 (kamera), M3 (kutu kapağı) vidalar | kutu başına 4 + 4 + 4 |
 | Motor 5840-31ZY + BTS7960, 2 limit anahtarı | 1 / 2 |
 | Yassı Ethernet + güç kablosu (tepedeki kamera), kelepçeler | ~6 m |
-| Yaylı geri sarma makarası (kamera 2 kablosu) | 1 |
+| 20x20 sigma, kamera kolu: 2 × 200 mm + 1 × 192,5 mm | 3 |
+| Metal 90° köşe bağlantısı: 20'lik (kamera 2, 3) / 35'liğe uyan (kamera 1, ölçü gelince) | 4 / 2 |
+| Kablo zinciri (enerji zinciri), iç ~15×20 mm, bükülme yarıçapı ~28 mm | ~1,5 m |
+| Havşa M4 × 10 + çekiç somun (kutu yuvası 2, zincir ucu 2 / kamera) | 8 |
+| M2,5 × 5 mm ara parça + vida (Pi'yi kapağa) | 12 |
 
 ## Bilinen eksikler / doğrulanmadı
 
 - Hiçbir parça (deneme dışında) basılmadı ve denenmedi.
 - 35'liğin kanalı ve orta deliği bilinmiyor.
 - Motorun bağlantı delikleri bilinmiyor (tabanın sağ duvarında yalnız mil deliği).
-- Kamera 1'in kızağı, kamera 2'nin kablo makarası, limit anahtarı yuvaları çizilmedi.
-- Kamera kutusu Pi 4 ve Arducam IMX519 katalog ölçülerine göre (Pi delikleri 58 × 49, kamera kartı 25 × 24); gerçek kartlarla denenmedi. Regülatör kelepçeyle tutturuluyor.
-- Çakışma kontrolü: bütün yol 20 mm adımla, kameralar dahil tarandı; çakışma yok. İpler ve kablo yalnız makara ve bağlantı uçlarında parçalara değiyor.
+- Limit anahtarı yuvaları çizilmedi. Kamera 1'in köşe bağlantısı ve 35'lik klipsi 35'liğin kanal ölçüsünü bekliyor.
+- Kablo zincirinin uç parçalarının delik aralığı bilinmiyor; tutucularda 10–20 mm'ye uyan oluklar var.
+- `kablo_klips`'in kanala oturması denenmedi (20'lik ölçüleriyle çizildi; çok sıkıysa baş 0,2 mm inceltilir).
+- Kamera kutusu Pi 4 ve Arducam IMX519 katalog ölçülerine göre (Pi delikleri 58 × 49, kamera kartı 25 × 24); gerçek kartlarla denenmedi. Regülatör kapaktaki yarıklardan kelepçeyle tutturuluyor.
+- Çakışma kontrolü: bütün yol 20 mm adımla, kameralar dahil tarandı; çakışma yok (29 Kasım: kollar, kutular ve zincir 200 mm adımla yeniden tarandı; yalnız tam açıktaki kama oturması ve kapalıdaki yüzey teması var, eskisi gibi). İpler ve kablo yalnız makara ve bağlantı uçlarında parçalara değiyor.
 - Yük: 20 çifti + orta çift + kameralar ~7–8 kg; motor ipine ~70–100 N, Ø20 tamburda ~1 N·m. 5840'ın sınırına yakın olabilir; motor gelince denenmeli.
 - Açıkken sallanma ve sürüş güvenliği ölçülmedi.

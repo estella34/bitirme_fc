@@ -6,8 +6,8 @@ cd "$(dirname "$0")"
 mkdir -p stl onizleme
 OS=(openscad --backend=manifold)
 PARTS=(deneme20 deneme40 baslik_deneme20 baslik_deneme40 yaka40_on yaka40_arka ust_bag ayak20 yaka20
-       ayak_orta yaka_orta durdurucu40 durdurucu20 baglanti40 taban tambur makara kablo_makara kizak20
-       kutu_govde kutu_kapak)
+       ayak_orta yaka_orta durdurucu40 durdurucu20 baglanti40 taban tambur makara kablo_makara kablo_klips
+       zincir_hareketli zincir_sabit kutu_govde kutu_kapak kutu_kapak1)
 for p in "${PARTS[@]}"; do
     echo "STL: $p"
     "${OS[@]}" --export-format binstl -D "part=\"$p\"" -o "stl/$p.stl" direk_sigma.scad 2>/dev/null

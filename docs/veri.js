@@ -71,6 +71,10 @@ window.DEPOGOZ = {
   ],
 
   gunluk: [
+    { tarih: "2026-11-29", tur: "ilerleme", kisi: "Emre", asama: "D",
+      baslik: "Direk: kamera kolları sigma, kutu kolun ucuna yuvayla, 2. kameraya kablo zinciri",
+      metin: "Demir kollar ve baskı kızaklar kalktı: her kamera 20x20 sigma bir kolun (20'liklerde 200 mm, 35'likte 192,5 mm) ucunda; kol profilin sağ kanalına biri üstte biri altta iki metal köşeyle bağlanıyor. Kutu arkasındaki yuvayla kolun ucuna geçiyor (4,8 mm pim + iki havşa M4). Kablolar Ethernet + güç yan yana: kamera 1 kanalda klipsle, kamera 3 sabit boylu makara yolundan (oluklar iki kabloya göre genişletildi), kamera 2 sağdaki ~1,5 m'lik kablo zincirinden. 35'liği beklemeyen parçalar için tabla_35siz (8,5 sa). Görüntüleyiciye kollar, açılıp kapanan zincir, Kamera kolları bakışı ve WASD ile uçma eklendi. Hiçbiri basılmadı.",
+      etiketler: ["direk", "kamera", "kablo", "baskı"] },
     { tarih: "2026-11-26", tur: "ilerleme", kisi: "Emre", asama: "D",
       baslik: "Direk: deneme baskısı, 35'lik profil, orta çift ve her kademede kamera",
       metin: "ABS deneme baskısı yapıldı: 20'likte kayan diller iyi kaydı, başlık 4,8 mm pimle oturdu ve yan vidayla sağlam oldu. \"40'lık\" denen profiller 35 mm çıktı; kanalına 40'lık diller girmedi, ölçüsü bekleniyor. Tasarım değişti: ortadaki tek 20'lik yerine çift (ileride 4. kademe için boşluk), her kademede kanalda kayan bir kamera kutusu (Pi 4 + IMX519), sağ taraf kameralara bırakıldı, bağlar ve ipler sola alındı, tepedeki kameranın kablosu sabit boylu yoldan. Bütün yol çakışma için tarandı; parçalar basılmadı.",

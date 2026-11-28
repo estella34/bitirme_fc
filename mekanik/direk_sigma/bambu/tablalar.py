@@ -32,12 +32,19 @@ BED_TYPE = "Textured PEI Plate"
 TEK = [
     ("taban", 1), ("tambur", 1), ("yaka40_on", 1), ("yaka40_arka", 1), ("ust_bag", 1),
     ("ayak20", 1), ("yaka20", 1), ("ayak_orta", 1), ("yaka_orta", 1), ("baglanti40", 1),
-    ("durdurucu40", 2), ("durdurucu20", 2), ("makara", 6), ("kablo_makara", 1), ("kizak20", 2),
+    ("durdurucu40", 2), ("durdurucu20", 2), ("makara", 6), ("kablo_makara", 1),
+    ("zincir_hareketli", 1), ("zincir_sabit", 1), ("kablo_klips", 12),
+]
+# 35'liğin kanal ölçüsünü beklemeyen parçalar: ölçü gelmeden basılabilir.
+SIMDI = [
+    ("yaka20", 1), ("ayak_orta", 1), ("yaka_orta", 1), ("durdurucu20", 2), ("tambur", 1),
+    ("makara", 6), ("kablo_makara", 1), ("zincir_hareketli", 1), ("kablo_klips", 12),
 ]
 PLATES = {
     "tabla_hepsi": TEK,
     "tabla1_deneme": [("deneme20", 1), ("deneme40", 1), ("baslik_deneme20", 1), ("baslik_deneme40", 1)],
-    "tabla_kamera": [("kutu_govde", 3), ("kutu_kapak", 3)],
+    "tabla_35siz": SIMDI,
+    "tabla_kamera": [("kutu_govde", 3), ("kutu_kapak", 2), ("kutu_kapak1", 1)],
 }
 
 

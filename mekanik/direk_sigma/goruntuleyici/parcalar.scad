@@ -13,17 +13,22 @@ if (c == "durdurucu40")   { translate([0, 0, STOP40]) durdurucu40(); translate([
 if (c == "tambur")        translate([-DL/2, DRUM_Y, DRUM_Z]) rotate([0, 90, 0]) tambur();
 if (c == "makara_a")      for (s = [-1, 1]) translate([s*PA_X, ROPE_Y + 3, L - 15]) rotate([90, 0, 0]) makara();
 if (c == "makara_yon")    for (s = [-1, 1]) translate([s*(PA_X + P_R) - 3, -38, 14]) rotate([0, 90, 0]) makara();
-if (c == "kamera1")       kamera(0, CAM_Z0[0], -X40);
+if (c == "kamera1")       kamera_kutu(0, CAM_Z0[0]);
+if (c == "kol1")          kamera_kol(0, CAM_Z0[0]);
+if (c == "zincir_sabit")  translate([F40 + 17.5, 0, CH_ZF]) zincir_sabit();
 if (c == "p20_on")        translate([-X20, 0, Z1C]) prof(P20, L);
 if (c == "p20_arka")      translate([X20, 0, Z1C]) prof(P20, L);
 if (c == "ayak20")        translate([0, 0, Z1C]) ayak20();
 if (c == "yaka20")        translate([0, 0, Z1C + L]) yaka20();
 if (c == "durdurucu20")   { translate([0, 0, Z1C + STOP20]) durdurucu20(); translate([0, 0, Z1C + STOP20]) mirror([1, 0, 0]) durdurucu20(); }
 if (c == "makara_b")      for (s = [-1, 1]) translate([s*PB_X, ROPE_Y + 3, Z1C + L - 15]) rotate([90, 0, 0]) makara();
-if (c == "kablo_makara")  translate([SHV_X, CAB_Y + 6, Z1C + L + SHV_Z]) rotate([90, 0, 0]) kablo_makara();
-if (c == "kamera2")       kamera(1, Z1C + CAM_Z0[1], X20);
+if (c == "kablo_makara")  translate([SHV_X, CAB_Y + SHV_T/2, Z1C + L + SHV_Z]) rotate([90, 0, 0]) kablo_makara();
+if (c == "kamera2")       kamera_kutu(1, Z1C + CAM_Z0[1]);
+if (c == "kol2")          kamera_kol(1, Z1C + CAM_Z0[1]);
+if (c == "zincir_hareketli") translate([ARM_X[1], 0, arm_z(Z1C + CAM_Z0[1]) - 10]) zincir_hareketli();
 if (c == "p_orta_on")     translate([-XM, 0, Z2C]) prof(P20, L);
 if (c == "p_orta_arka")   translate([XM, 0, Z2C]) prof(P20, L);
 if (c == "ayak_orta")     translate([0, 0, Z2C]) ayak_orta();
 if (c == "yaka_orta")     translate([0, 0, Z2C + L]) yaka_orta();
-if (c == "kamera3")       kamera(2, Z2C + CAM_Z0[2], -XM);
+if (c == "kamera3")       kamera_kutu(2, Z2C + CAM_Z0[2]);
+if (c == "kol3")          kamera_kol(2, Z2C + CAM_Z0[2]);
