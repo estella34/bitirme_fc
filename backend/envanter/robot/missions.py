@@ -66,7 +66,7 @@ NAV_SILENT_S = 3.0  # köprüden bu kadar süre haber gelmezse gezinme bırakıl
 POSE_KINDS = {"tour"}  # dünya konumuna dayanan görevler
 PAUSED_MSG = "Görev duraklatıldı"
 # Akarak tarama (tam tur, kayıtlı haritayla)
-V_SWEEP_MAX = 0.35  # gezginin haritadaki en yüksek hızı
+V_SWEEP_MAX = 0.30  # gezginin haritadaki en yüksek hızı (ISO 3691-4 kısıtlı hız)
 SWEEP_LEAD_M = 0.5  # ilk gözden bu kadar önce çizgiye girilir (yan sapma düzelsin)
 SWEEP_STOP_EARLY_M = 0.01  # dur-çek kipinde göz ortasına bu kadar kala durulur
 SWEEP_V_MIN = 0.04

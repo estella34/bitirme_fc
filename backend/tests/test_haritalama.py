@@ -370,6 +370,31 @@ def test_tracker_follows_robot_past_new_obstacle(room):
     assert worst < 0.12 and not t.state.lost
 
 
+def test_cauchy_weighting_keeps_new_boxes_by_the_walls_from_pulling_the_pose(room):
+    """Duvar diplerine haritada olmayan koliler konmuş oda: Cauchy ağırlıklı izleme en kötü
+    konum hatasını ağırlıksızdan küçük tutar (K-021)."""
+    from envanter.robot.slam import Tracker
+
+    p = path([(1.2, 1.1), (7.4, 1.1), (6.3, 4.8), (1.5, 4.6)])
+    extra = []
+    for x0, y0 in [(2.0, 0.15), (3.2, 0.2), (5.0, 0.18), (8.3, 2.0), (8.25, 3.2), (3.0, 5.25)]:
+        extra += box(x0, y0, x0 + 0.4, y0 + 0.3)
+    world = np.vstack([ROOM, np.array(extra, dtype=float)])
+    worst = {}
+    for robust in (False, True):
+        rng = np.random.default_rng(1)
+        t = Tracker(*room)
+        t.robust = robust
+        assert t.locate(scan(world, p[0], rng))[0]
+        errs = []
+        for k, pose in enumerate(p):
+            st = t.feed(scan(world, pose, rng), None, k * 0.1)
+            errs.append(math.hypot(*between(pose, st.pose)[:2]))
+        assert not t.state.lost
+        worst[robust] = max(errs)
+    assert worst[True] < 0.05 and worst[True] < worst[False]
+
+
 def body_gap(world, pose, dims, n=64):
     """Gövde dikdörtgeninin kenarından en yakın duvara uzaklık (m)."""
     hl, hw = dims

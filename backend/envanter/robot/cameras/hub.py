@@ -148,6 +148,44 @@ class PiCamera(CameraDevice):
         super().__init__(node)
         self.hub = hub
         self._status: tuple[float, dict] | None = None
+        self._applied: str | None = None  # ayarların gönderildiği ajan (yeniden başlarsa tekrar)
+        self._apply_error: str | None = None
+
+    def wanted_controls(self) -> tuple[float | None, dict]:
+        """Pi'ye gönderilecek (mercek konumu diyoptri, kamera denetimleri)."""
+        n = self.node
+        lens = round(1.0 / n.focus_m, 3) if n.focus_m > 0 else None
+        ctrl: dict = {}
+        if n.exposure_us > 0:
+            ctrl = {"AeEnable": False, "ExposureTime": int(n.exposure_us)}
+            if n.gain > 0:
+                ctrl["AnalogueGain"] = float(n.gain)
+        return lens, ctrl
+
+    async def _apply(self, data: dict) -> None:
+        """Odak ve pozlama ayarlarını ajana bir kez gönderir (ajan yeniden başlarsa yine)."""
+        # Ajanın açılış anı (yaklaşık): yeniden başlayınca değişir, ayarlar yine gönderilir.
+        # (Sınırda bir kez fazladan gönderilebilir; zararsız.)
+        started = round((time.time() - float(data.get("uptime_s") or 0)) / 60)
+        key = f"{data.get('id')}/{started}"
+        if self._applied == key:
+            return
+        lens, ctrl = self.wanted_controls()
+        problems = []
+        try:
+            if lens is not None:
+                if (data.get("focus") or {}).get("supported"):
+                    await self._call("POST", "/api/focus", json={"position": lens})
+                else:
+                    problems.append("odak kilitlenemedi (kamerada odak denetimi yok)")
+            if ctrl:
+                await self._call("POST", "/api/controls", json=ctrl)
+        except CameraUnavailable as e:
+            problems.append(str(e))
+        self._applied = key
+        self._apply_error = "; ".join(problems) or None
+        if problems:
+            log.warning("%s: ayarlar uygulanamadı: %s", self.node.name, self._apply_error)
 
     def _base(self) -> str:
         addr = self.node.address.strip()
@@ -196,8 +234,12 @@ class PiCamera(CameraDevice):
             )
             if data.get("id") and data["id"] != self.node.id:
                 out["warning"] = f"Bu adresteki ajan kendini {data['id']} olarak tanıtıyor"
+            await self._apply(data)
+            if self._apply_error and not out.get("warning"):
+                out["warning"] = self._apply_error
         except CameraUnavailable as e:
             out["error"] = str(e)
+            self._applied = None  # yeniden bağlanınca ayarlar yine gönderilsin
         self._status = (time.monotonic(), out)
         return out
 

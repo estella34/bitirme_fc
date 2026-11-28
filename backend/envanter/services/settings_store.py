@@ -163,6 +163,12 @@ class SafetySettings(_Section):
     enabled: bool = True
     # Bu mesafeden yakında engel varsa o yöne hareket kesilir.
     stop_distance_m: float = Field(0.35, ge=0.05, le=3.0)
+    # Hıza bağlı koruma alanı (ISO 3691-4): durma mesafesi en az
+    #   hız × tepki süresi + hız² / (2 × fren ivmesi) + pay
+    # olur; düşük hızda `stop_distance_m` geçerli kalır. Tepki: LiDAR iki tur + yazılım + sürücü.
+    response_time_s: float = Field(0.15, ge=0.0, le=2.0)
+    brake_decel_mps2: float = Field(0.5, ge=0.1, le=5.0)
+    field_margin_m: float = Field(0.20, ge=0.0, le=2.0)
     # Bu mesafeden itibaren hız orantılı düşürülür.
     slow_distance_m: float = Field(0.90, ge=0.1, le=6.0)
     # Sensörlerin görmediği yöne (öndeki LiDAR ile geri gidiş) izin verilen en yüksek hız.
@@ -245,7 +251,16 @@ class CameraNode(_Section):
     rotation: Literal[0, 90, 180, 270] = 0
     # Görüntünün dikey açısı (derece, döndürme uygulandıktan sonra yukarı-aşağı). Kapsama planı
     # bununla kameranın rafın hangi yükseklik aralığını gördüğünü hesaplar. Ölçülüp girilmeli.
-    vfov_deg: float = Field(50.0, ge=5, le=170)
+    vfov_deg: float = Field(49.5, ge=5, le=170)  # IMX519 stok 4,28 mm lens: 66° × 49,5°
+    # Odak bu uzaklığa kilitlenir (m; mercek = 1/uzaklık diyoptri). 0: Pi kendi bilir (açılışta
+    # bir kez otomatik odak ya da DEPOGOZ_FOCUS). Taramada sürekli otomatik odak hiç açılmaz:
+    # hareket hâlinde odak arayan kamera kareyi bulandırır. Rafa uzaklığın biraz altı önerilir.
+    focus_m: float = Field(0.0, ge=0, le=20)
+    # Pozlama süresi (µs). 0: otomatik. Hareket hâlinde okumak için kısa tutulur (~1000–2000);
+    # ışık yetmezse kazanç artırılır ya da LED aydınlatma eklenir.
+    exposure_us: int = Field(0, ge=0, le=200_000)
+    # Analog kazanç (pozlama elle verildiğinde). 0: Pi'nin son değeri.
+    gain: float = Field(0.0, ge=0, le=16)
 
 
 def _default_cameras() -> list[CameraNode]:

@@ -6,6 +6,7 @@ Yeni kararı en üste ekleyin. Durum: `açık` (henüz verilmedi), `kabul`, `de�
 
 | No | Tarih | Konu | Durum |
 |---|---|---|---|
+| K-021 | 2026-11-28 | Teknik analiz raporu: odak kilidi ve pozlama, hıza bağlı koruma alanı, 0,30 m/s, izlemede Cauchy | kabul |
 | K-020 | 2026-11-28 | Tam tur rafın önünden akarak; kapsama planı, okuma hızı ölçümü, raf yasak alanı | kabul |
 | K-019 | 2026-11-28 | Haritada konum bulma: dal-ve-sınır araması ve ışın ışın kabul | kabul |
 | K-018 | 2026-11-27 | Rafların LiDAR haritasına iki noktayla yerleştirilmesi; tam tur haritayla | kabul |
@@ -26,6 +27,20 @@ Yeni kararı en üste ekleyin. Durum: `açık` (henüz verilmedi), `kabul`, `de�
 | K-001 | 2026-10-03 | Depo yapısı ve dokümantasyon düzeni | kabul |
 
 ---
+
+## K-021 — Teknik analiz raporu: odak kilidi ve pozlama, hıza bağlı koruma alanı, 0,30 m/s, izlemede Cauchy
+
+**Durum:** kabul (28 Kasım 2026; simülasyonda doğrulandı, robotta denenmedi). Değerlendirme: [ARASTIRMA_TEKNIK_ANALIZ.md](ARASTIRMA_TEKNIK_ANALIZ.md).
+
+**Karar:**
+- **Kamera:** her kameraya odak uzaklığı, pozlama süresi ve kazanç ayarı eklendi. Sunucu Pi ajanını görünce (ve ajan yeniden başlayınca) mercek konumunu 1/uzaklık diyoptriye kilitler, `AeEnable=0` + `ExposureTime` (+ `AnalogueGain`) gönderir. Varsayılan 0: dokunulmaz. Sürekli otomatik odak hiç açılmaz. Raporun önerisi: odak ~0,9 m, pozlama 1–2 ms, ışık yetmezse LED (donanım).
+- **Hıza bağlı koruma alanı (ISO 3691-4):** durma mesafesi `max(stop_distance_m, v·t_tepki + v²/(2·a_fren) + pay)` (varsayılan 0,15 sn, 0,5 m/s², 0,20 m); yavaşlama bölgesi en az durma + 0,1 m. Mevcut koruma yalnız sıkılaştı; eski testlerin hepsi geçiyor.
+- **Kısıtlı hız:** haritada otonom gidiş ve akarak tarama en çok 0,30 m/s (önce 0,35).
+- **İzlemede Cauchy ağırlığı:** kayıtlı haritada konum izlemenin Gauss-Newton adımında her nokta `1 / (1 + (artık/0,35)²)` ile tartılır (IRLS). Haritalama (ScanSlam) değişmedi.
+
+**Ölçüm (simülasyon, duvar diplerinde 6 yeni koli, 3 tohum):** en kötü konum hatası 5,0–6,3 → 4,2–4,3 cm; ortalama ~2 cm, değişmedi.
+
+**Bırakılan / sonraya:** küresel perdeli kamera ve flaş (rapor: bu kamerada zarar); YOLO etiket bulucu ve şüpheli tetikleyici (model ve veri gerekir); AprilTag, katmanlı harita, koridor yozlaşma kilidi; direk hız zarfı (direk yüksekliği ölçülemiyor).
 
 ## K-020 — Tam tur rafın önünden akarak; kapsama planı, okuma hızı ölçümü, raf yasak alanı
 

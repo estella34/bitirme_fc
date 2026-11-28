@@ -72,6 +72,10 @@ window.DEPOGOZ = {
 
   gunluk: [
     { tarih: "2026-11-28", tur: "ilerleme", kisi: "Emre", asama: "I",
+      baslik: "Teknik analiz raporundan: odak kilidi, kısa pozlama, hıza bağlı koruma alanı",
+      metin: "İkinci araştırma raporu (43 sayfa) koda göre ayıklandı (docs/ARASTIRMA_TEKNIK_ANALIZ.md). Yapılanlar: kameraya odak uzaklığı, pozlama süresi ve kazanç ayarı (Pi görülünce gönderiliyor); durma mesafesi ISO 3691-4 formülüyle hıza bağlı (0,30 m/s'de 0,34 m); otonom en çok 0,30 m/s; kayıtlı haritada izlemede Cauchy ağırlığı (yeni kolilerle en kötü hata 6 → 4 cm, simülasyon). Raporun önemli bulguları: 0,9 m'den 0,3 mm çizgili barkod okunmaz (≥0,5 mm basılmalı), hareket hâlinde okumak için PWM'siz LED aydınlatma gerekiyor, küresel perdeli kamera bu projede zarar. Robotta denenmedi (K-021).",
+      etiketler: ["kamera", "güvenlik", "konumlama", "araştırma"] },
+    { tarih: "2026-11-28", tur: "ilerleme", kisi: "Emre", asama: "I",
       baslik: "Tam tur rafın önünden akarak tarıyor; kapsama planı ve okuma hızı ölçümü",
       metin: "Robotta tam tur her göze ayrı ayrı 2 cm'ye kadar yaklaştığı için göz başına ~1 dk sürüyordu ve robot rafa sol yanını dönüyordu (bağlı olmayan 3 kamera ayarda soldaydı). Artık robot rafın başına bir kez gidip rafın önünden düz geçerek her gözde çekiyor (simülasyonda hareket süresi 168 → 47 sn, göz hatası 0,8 cm); okuma hızı ölçülmüşse durmadan çekiyor, hareketteyken kaçırdığı kod için durup yeniden çekiyor. Yeni Hız ölçümü görevi aynı etiketleri artan hızlarla geçip hepsini okuduğu en yüksek hızı buluyor. Haritalama → Raflar kartı her katı hangi kameranın gördüğünü gösteriyor (kamera dikey açısı, kat yüksekliği, etiket bölgesi, direk durakları); üst üste raf yeniden çizmeden ekleniyor. Haritadaki raflar gezgin için 10 cm paylı yasak alan. Robotta denenmedi (K-020).",
       etiketler: ["otonom", "tam tur", "kamera", "raf", "hız"] },

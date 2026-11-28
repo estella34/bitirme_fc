@@ -154,8 +154,16 @@ export const SECTIONS: SectionDef[] = [
       { type: "bool", key: "protect_manual", label: "Elle sürüşte de uygula", hint: "Kapalıyken operatör engele doğru sürebilir." },
       { type: "bool", key: "lidar_required_for_auto", label: "Otonom görev LiDAR verisi ister", hint: "LiDAR kesilirse görev duraklar." },
       { type: "heading", label: "Mesafeler" },
-      { type: "number", key: "stop_distance_m", label: "Durma mesafesi", unit: "m", hint: "Tampondan bu kadar yakında engel varsa o yöne hareket kesilir." },
+      { type: "number", key: "stop_distance_m", label: "Durma mesafesi", unit: "m", hint: "Tampondan bu kadar yakında engel varsa o yöne hareket kesilir (en az; hızlıyken aşağıdaki formülle büyür)." },
       { type: "number", key: "slow_distance_m", label: "Yavaşlama mesafesi", unit: "m" },
+      {
+        type: "heading",
+        label: "Hıza bağlı koruma alanı (ISO 3691-4)",
+        hint: "Durma mesafesi en az: hız × tepki süresi + hız² / (2 × fren ivmesi) + pay. Örnek: 0,30 m/s'de 0,34 m.",
+      },
+      { type: "number", key: "response_time_s", label: "Tepki süresi", unit: "sn", hint: "LiDAR iki tur + yazılım + motor sürücüsü." },
+      { type: "number", key: "brake_decel_mps2", label: "Fren ivmesi", unit: "m/s²", hint: "Direk sallanmasın diye yumuşak tutulur." },
+      { type: "number", key: "field_margin_m", label: "Pay", unit: "m", hint: "Sensör hatası ve açıklık." },
       {
         type: "number",
         key: "blind_speed_mps",

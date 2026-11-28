@@ -356,9 +356,13 @@ def test_pi_kapat_skips_reboot(monkeypatch):
         def __init__(self, out):
             self.stdout = out
 
-    monkeypatch.setattr(pi_kapat.subprocess, "run", lambda *a, **k: R("12 reboot.target start waiting\n"))
+    monkeypatch.setattr(
+        pi_kapat.subprocess, "run", lambda *a, **k: R("12 reboot.target start waiting\n")
+    )
     assert not pi_kapat.system_powering_off()
-    monkeypatch.setattr(pi_kapat.subprocess, "run", lambda *a, **k: R("7 poweroff.target start waiting\n"))
+    monkeypatch.setattr(
+        pi_kapat.subprocess, "run", lambda *a, **k: R("7 poweroff.target start waiting\n")
+    )
     assert pi_kapat.system_powering_off()
 
 
@@ -388,3 +392,35 @@ def test_listen_for_agents_reads_announcements(monkeypatch):
     s.close()
     th.join(5)
     assert got["cam7"].url == "http://127.0.0.1:8081" and got["cam7"].source == "duyuru"
+
+
+def test_focus_and_exposure_settings_are_pushed_to_the_agent(agent):
+    """Ayardaki odak uzaklığı ve pozlama, ajan görülünce bir kez gönderilir (taramada sürekli
+    otomatik odak yok; hareket hâlinde okumak için kısa pozlama)."""
+    url, _cfg, camera = agent("cam1")
+    sent = []
+    real = camera.set_controls
+    camera.set_controls = lambda values: (sent.append(values), real(values))[1]
+
+    async def scenario():
+        import httpx
+
+        hub = CameraHub()
+        hub.http = httpx.AsyncClient()
+        node = CameraNode(
+            id="cam1", name="Kamera 1", address=url, focus_m=0.9, exposure_us=1200, gain=6.0
+        )
+        dev = PiCamera(node, hub)
+        hub.devices = {"cam1": dev}
+        st = await dev.status()
+        assert st["online"] and st["focus"]["position"] != pytest.approx(1 / 0.9, abs=0.01)
+        dev._status = None
+        st = await dev.status()  # ikinci yoklamada yeniden gönderilmez
+        assert st["focus"]["position"] == pytest.approx(1 / 0.9, abs=0.01)
+        assert sent == [{"AeEnable": False, "ExposureTime": 1200, "AnalogueGain": 6.0}]
+        # varsayılan ayarlarda hiçbir şey gönderilmez
+        plain = PiCamera(CameraNode(id="cam1", name="K", address=url), hub)
+        assert plain.wanted_controls() == (None, {})
+        await hub.stop()
+
+    run(scenario())

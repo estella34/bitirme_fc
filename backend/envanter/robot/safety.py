@@ -26,6 +26,14 @@ MIN_SCALE = 0.2  # yavaşlama bölgesinde inilen en düşük hız oranı
 REAR_VISIBLE_SPAN_DEG = 300.0
 
 
+def protective_distance(v: float, cfg: SafetySettings) -> float:
+    """Hıza bağlı durma mesafesi (ISO 3691-4 koruma alanı): tepki süresinde gidilen yol + fren
+    yolu + pay; ayardaki sabit durma mesafesinden küçük olmaz."""
+    v = abs(v)
+    s = v * cfg.response_time_s + v * v / (2 * cfg.brake_decel_mps2) + cfg.field_margin_m
+    return max(cfg.stop_distance_m, s)
+
+
 @dataclass
 class SafetyState:
     # clear | slow | stop | blind (gidilen yön görülmüyor) | unknown (sensör verisi yok) | off
@@ -34,10 +42,11 @@ class SafetyState:
     rear_m: float | None = None
     scale: float = 1.0  # istenen çizgisel hıza uygulanan çarpan
     source: str | None = None  # en yakın engeli gören sensör
+    stop_m: float | None = None  # bu hızdaki durma mesafesi (koruma alanı)
 
     def as_dict(self) -> dict:
         d = asdict(self)
-        for k in ("front_m", "rear_m"):
+        for k in ("front_m", "rear_m", "stop_m"):
             if d[k] is not None:
                 d[k] = round(d[k], 2)
         d["scale"] = round(d["scale"], 2)
@@ -110,16 +119,18 @@ def evaluate(
     if not cfg.enabled:
         return SafetyState(level="off")
     front, rear, source = corridor_distances(lidar_xy, depth_xyz, cfg, rear_visible)
-    state = SafetyState(front_m=front, rear_m=rear, source=source)
+    stop = protective_distance(v, cfg)
+    slow = max(cfg.slow_distance_m, stop + 0.1)
+    state = SafetyState(front_m=front, rear_m=rear, source=source, stop_m=stop)
     ahead = front if v >= 0 else rear
     if ahead is None:
         # Sensörler çalışıyor ama gidilen yönü görmüyor (öndeki LiDAR ile geri gidiş): kör
         # hareket. Hiç sensör verisi yoksa "unknown".
         state.level = "blind" if front is not None else "unknown"
-    elif ahead <= cfg.stop_distance_m:
+    elif ahead <= stop:
         state.level, state.scale = "stop", 0.0
-    elif ahead < cfg.slow_distance_m:
-        ratio = (ahead - cfg.stop_distance_m) / (cfg.slow_distance_m - cfg.stop_distance_m)
+    elif ahead < slow:
+        ratio = (ahead - stop) / (slow - stop)
         state.level, state.scale = "slow", max(MIN_SCALE, ratio)
     else:
         state.level = "clear"

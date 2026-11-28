@@ -117,6 +117,8 @@ export interface SafetyState {
   rear_m: number | null;
   scale: number;
   source: string | null;
+  /** Bu hızdaki durma mesafesi (hıza bağlı koruma alanı). */
+  stop_m?: number | null;
 }
 
 export interface MissionLive {
@@ -488,6 +490,11 @@ export interface CameraNode {
   rotation: 0 | 90 | 180 | 270;
   /** Görüntünün dikey açısı (derece); kapsama planı için. */
   vfov_deg?: number;
+  /** Odak kilidi uzaklığı (m); 0: Pi kendi odaklar. */
+  focus_m?: number;
+  /** Pozlama (µs); 0: otomatik. */
+  exposure_us?: number;
+  gain?: number;
 }
 
 export type SettingsValues = Record<string, Record<string, unknown>>;

@@ -301,8 +301,21 @@ def search(
     return best, best_s
 
 
-def refine(fieldmap: Field, pts: np.ndarray, start, prior, prior_sigma, iters: int = 12) -> Match:
-    """Gauss-Newton: uyumu büyütür, `prior`'dan uzaklaşmayı `prior_sigma` ölçüsünde frenler."""
+ROBUST_C = 0.35  # Cauchy ölçeği (uyum artığı 1 − alan değeri; 0 tam oturmuş, 1 boşlukta)
+
+
+def refine(
+    fieldmap: Field,
+    pts: np.ndarray,
+    start,
+    prior,
+    prior_sigma,
+    iters: int = 12,
+    robust: bool = False,
+) -> Match:
+    """Gauss-Newton: uyumu büyütür, `prior`'dan uzaklaşmayı `prior_sigma` ölçüsünde frenler.
+    `robust`: her adımda noktalar Cauchy ağırlığıyla tartılır (IRLS); haritada olmayan yeni
+    eşyaya yarım oturan noktalar (koli, insan) konumu kendine doğru çekmez."""
     x = np.array(start, dtype=float)
     w_prior = 1.0 / np.asarray(prior_sigma, dtype=float) ** 2
     h_meas = np.zeros((3, 3))
@@ -316,7 +329,7 @@ def refine(fieldmap: Field, pts: np.ndarray, start, prior, prior_sigma, iters: i
         c, s = math.cos(x[2]), math.sin(x[2])
         dth = np.column_stack([-s * pts[:, 0] - c * pts[:, 1], c * pts[:, 0] - s * pts[:, 1]])
         j = np.column_stack([g, (g * dth).sum(axis=1)])
-        jw = j.T * w
+        jw = j.T * (w / (1.0 + ((1.0 - v) / ROBUST_C) ** 2) if robust else w)
         h_meas = jw @ j / sigma_meas**2
         e = np.array([x[0] - prior[0], x[1] - prior[1], wrap_angle(x[2] - prior[2])])
         h = h_meas + np.diag(w_prior) + np.eye(3) * 1e-6
@@ -755,6 +768,9 @@ class Tracker:
         self._vel = (0.0, 0.0, 0.0)
         self._t: float | None = None
         self._bad = 0
+        # İzlerken noktalar Cauchy ağırlığıyla tartılır (K-021): haritada olmayan yeni koli ya da
+        # insan konumu kendine çekmez. Simülasyonda en kötü hata 5–6 cm → ~4 cm.
+        self.robust = True
 
     def locate(
         self, pts: np.ndarray, guess=None, reach: float = 1.0, strict: bool = False
@@ -917,7 +933,7 @@ class Tracker:
         coarse = pts if len(pts) <= 200 else pts[:: len(pts) // 200 + 1]
         w = balance(*normals(coarse))
         start, _ = search(self.field, coarse, guess, *win, RES, math.radians(1.5), w, 0.05)
-        m = refine(self.field, pts, start, guess, sigma)
+        m = refine(self.field, pts, start, guess, sigma, robust=self.robust)
         st.degenerate, st.weak_dir = m.ratio < DEGENERATE, m.weak_dir
         if m.score < LOST_SCORE:
             self._bad += 1
