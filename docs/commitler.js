@@ -1,6 +1,22 @@
 // Bu dosya araclar/commitleri_guncelle.py tarafından üretilir; elle düzenlemeyin.
 window.DEPOGOZ_COMMITLER = [
   {
+    "kisa": "3113f3c",
+    "hash": "3113f3cf273f0e901a95469fdda43521c29811dc",
+    "yazar": "estella34",
+    "tarih": "2026-11-28T18:52:56+03:00",
+    "mesaj": "gezinme: tam tur rafın önünden akarak; kapsama planı, hız ölçümü, raf yasak alanı",
+    "dosya": 24
+  },
+  {
+    "kisa": "4b90773",
+    "hash": "4b90773804d031d61f3afb3cf5b3ebff8dcf8d62",
+    "yazar": "estella34",
+    "tarih": "2026-11-28T17:27:32+03:00",
+    "mesaj": "docs: commit listesi güncellendi",
+    "dosya": 1
+  },
+  {
     "kisa": "759102d",
     "hash": "759102d0958cb38a45468afb7a91fb3409ae6728",
     "yazar": "estella34",
@@ -1583,21 +1599,5 @@ window.DEPOGOZ_COMMITLER = [
     "tarih": "2026-11-19T20:59:15+03:00",
     "mesaj": "derinlik: RealSense takılı değilken süreç 15 sn donuyordu",
     "dosya": 2
-  },
-  {
-    "kisa": "6285f8f",
-    "hash": "6285f8f7bbcc40de040daee205affb0adb8e1c6a",
-    "yazar": "estella34",
-    "tarih": "2026-11-19T20:40:23+03:00",
-    "mesaj": "firmware: Pololu Dual VNH5019 kalkanı (robottaki kart); arıza ucu telemetride",
-    "dosya": 3
-  },
-  {
-    "kisa": "9f7a09b",
-    "hash": "9f7a09b6d95bc7f89f30b5cb0dff8da495858b1f",
-    "yazar": "estella34",
-    "tarih": "2026-11-19T20:19:24+03:00",
-    "mesaj": "docs: commit listesi güncellendi",
-    "dosya": 1
   }
 ];
