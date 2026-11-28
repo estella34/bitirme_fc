@@ -34,6 +34,7 @@ TEK = [
     ("ayak20", 1), ("yaka20", 1), ("ayak_orta", 1), ("yaka_orta", 1), ("baglanti40", 1),
     ("durdurucu40", 2), ("durdurucu20", 2), ("makara", 6), ("kablo_makara", 1),
     ("zincir_hareketli", 1), ("zincir_sabit", 1), ("kablo_klips", 12),
+    ("durdurucu_alt", 2), ("gergi_kizagi", 2), ("gevsek_ip_tutucu", 1), ("gevsek_ip_tutucu_on", 1),
 ]
 # 35'liğin kanal ölçüsünü beklemeyen parçalar: ölçü gelmeden basılabilir.
 SIMDI = [

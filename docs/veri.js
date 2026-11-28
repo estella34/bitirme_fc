@@ -71,6 +71,10 @@ window.DEPOGOZ = {
   ],
 
   gunluk: [
+    { tarih: "2026-11-29", tur: "ilerleme", kisi: "Emre", asama: "E",
+      baslik: "Direk denetimi çizildi: alt takoz, limit ve gevşek ip anahtarları, tur sayacı, B ipi gergisi",
+      metin: "Direğin nerede duracağı: tamburun ucundaki 8 mıknatısı tabandaki Hall sensörü sayıyor (bir atım ~8 mm), açılışta direk alt limit anahtarında sıfırlanıyor. En altta 35'liklerin kanalında ayarlanabilir alt takoz, en üstte yazılımda sınır + motor akımı + takozlar. İki A ipinin yanındaki anahtarlar ip gevşeyince motoru durduruyor (kademe takılırsa ya da dibe oturursa). B ipi tabandaki vidalı kızakla ayarlanıyor. Motor sonsuz vidalı olduğu için direği havada kendisi tutuyor; masada denenecek. Pico bağlantı şeması README'de; kart yazılımı motorun etiketi gelince.",
+      etiketler: ["direk", "motor", "güvenlik"] },
     { tarih: "2026-11-29", tur: "ilerleme", kisi: "Emre", asama: "D",
       baslik: "Direk: kamera kolları sigma, kutu kolun ucuna yuvayla, 2. kameraya kablo zinciri",
       metin: "Demir kollar ve baskı kızaklar kalktı: her kamera 20x20 sigma bir kolun (20'liklerde 200 mm, 35'likte 192,5 mm) ucunda; kol profilin sağ kanalına biri üstte biri altta iki metal köşeyle bağlanıyor. Kutu arkasındaki yuvayla kolun ucuna geçiyor (4,8 mm pim + iki havşa M4). Kablolar Ethernet + güç yan yana: kamera 1 kanalda klipsle, kamera 3 sabit boylu makara yolundan (oluklar iki kabloya göre genişletildi), kamera 2 sağdaki ~1,5 m'lik kablo zincirinden. 35'liği beklemeyen parçalar için tabla_35siz (8,5 sa). Görüntüleyiciye kollar, açılıp kapanan zincir, Kamera kolları bakışı ve WASD ile uçma eklendi. Hiçbiri basılmadı.",

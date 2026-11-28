@@ -71,6 +71,14 @@ P_R  = 8;              // ipin makara merkezine uzaklığı
 PA_X = X20 + P_R;      // A makarası: iner kolu 20'liğin ortasında
 PB_X = XM + P_R;       // B makarası: iner kolu orta çiftin ortasında
 DRUM_Y = -100; DRUM_Z = 24;
+// Direk denetimi: tur sayacı (tamburun sol ucunda 8 mıknatıs, tabanın sol duvarında Hall sensörü),
+// alt limit anahtarı (20 çiftinin ayağı oturunca), gevşek ip anahtarları (A iplerinde, tabanda).
+MAG_N = 8;             // mıknatıs sayısı: bir atım = 66,6 / 8 ≈ 8,3 mm (20 çifti), 16,7 mm (orta çift)
+MAG_D = 6.3; MAG_H = 3.2;   // 6 x 3 mm neodim disk
+MAG_R = 15;            // mıknatısların tambur ekseninden uzaklığı
+// Limit anahtarı: KW11-3Z makaralı (20 x 10 x 6,4 mm; iki delik 9,5 mm arayla, gövdenin
+// alt kenarından ~2,9 mm). Başka model gelirse yuvalar ayarlanır.
+SW_L = 20; SW_H = 10; SW_W = 6.4; SW_HOLE = 9.5; SW_HOLE_Z = 2.9;
 DL  = 2*(PA_X + P_R + 18);   // tambur boyu: iki A ipi ±(PA_X + P_R)'de sarılır
 
 // Sol köprüler: kayan parçaların ipten (y = -30) uzaktaki bağları
@@ -309,6 +317,56 @@ module durdurucu(P, screw) {
     }
 }
 module durdurucu40() translate([-F40, 0, 0]) scale([-1, 1, 1]) durdurucu(P40, 5);
+
+// Alt takoz: 35'liğin iç kanalında, 20 çiftinin ayağı kapalıyken bunun üstüne oturur (direğin
+// en alt noktası; kanalda kaydırılarak ayarlanır, profil boyundan bağımsız). Yerel z = 0 alt
+// yüz, üst yüz düz.
+module durdurucu_alt() translate([-F40, 0, 0]) scale([-1, 1, 1]) difference() {
+    union() {
+        translate([-G + 0.4, -10, 0]) cube([G - 0.4, 20, 25]);
+        translate([-G + 0.4, -nw(P40)/2, 0]) cube([G - 0.4 + P40[2], nw(P40), 25]);
+    }
+    translate([-G - 1, 0, 11]) rotate([0, 90, 0]) cylinder(d=5.4, h=G + P40[2] + 2);
+    translate([-G + 0.39, 0, 11]) rotate([0, 90, 0]) cylinder(d1=10, d2=5, h=2.5);
+}
+
+// B ipi gergi kızağı: tabandaki cebe soldan girer. İp üstteki delikten iner, kızağın altında
+// düğümlenir; üstten gelen M4 kızaktaki somuna vidalanır. Vidayı gevşetmek kızağı indirir
+// (ip gerilir). Yerel: ip deliği x = 0, y = 0.
+module gergi_kizagi() difference() {
+    translate([-5, -13, 0]) cube([10, 20, 8]);
+    translate([0, 0, -1]) cylinder(d=2.6, h=10);                          // ip
+    translate([0, 0, -1]) cylinder(d=6, h=3);                            // düğüm yuvası
+    translate([0, -6, -1]) cylinder(d=M4, h=10);                         // gergi vidası
+    translate([0, -6, 3]) cylinder(d=8.1, h=3.4, $fn=6);                 // M4 somunu
+    translate([-6, -6 - 4.05, 3]) cube([6, 8.1, 3.4]);                   // somun yandan girer
+}
+
+// KW11 makaralı limit anahtarı (yalnız görünüm). Yerel: gövdenin alt kenarı z = 0, düğme +z
+// yüzünde, makara kolun ucunda.
+module kw11() {
+    color("black") translate([-SW_L/2, -SW_W/2, 0]) cube([SW_L, SW_W, SW_H]);
+    color("silver") hull() { translate([-SW_L/2 + 1, -2, SW_H]) cube([1, 4, 1]); translate([SW_L/2 - 3, -2, SW_H + 4]) cube([1, 4, 1]); }
+    color("white") translate([SW_L/2 - 2.5, 0, SW_H + 5]) rotate([90, 0, 0]) cylinder(d=5, h=3, center=true);
+}
+
+// Gevşek ip anahtarı tutucusu: tabanın üstüne, A ipinin dik koluna yanından bakar. Anahtarın
+// makarası gergin ipe dayanınca anahtar basılı kalır; ip gevşeyince anahtarın yayı ipi iter,
+// anahtar bırakılır, motor durur. Oluklar makarayı ipe ±4 mm yaklaştırıp uzaklaştırır.
+// Yerel: A ipinin ekseni x = 0, y = ROPE_Y; taban üstü z = 25. s: +1 arka, -1 ön (aynalı).
+module gevsek_ip_tutucu() {
+    x0 = 5;                                  // tutucunun ipe yakın kenarı
+    difference() {
+        union() {
+            translate([x0, -46, 25]) cube([18, 20, 4]);                      // taban plakası
+            translate([x0 + 2, ROPE_Y - SW_W/2 - 3, 25]) cube([16, 3, 32]);  // dik plaka (anahtar ipin hizasında)
+        }
+        for (dx = [4, 12]) translate([x0 + dx, -39, 24]) cylinder(d=M3, h=6);
+        // anahtar delikleri: dikey plakada, x yönünde oluk
+        for (dz = [-SW_HOLE/2, SW_HOLE/2]) hull() for (dx = [-4, 4])
+            translate([x0 + 12 + dx, ROPE_Y - SW_W/2 - 4, 43 + dz]) rotate([-90, 0, 0]) cylinder(d=2.9, h=5);
+    }
+}
 module durdurucu20() translate([-(X20 - 10), 0, 0]) scale([-1, 1, 1]) durdurucu(P20, 4);
 
 // 35'likleri sağ yüzden en altta bağlayan plaka (kameralar oraya inmez).
@@ -335,14 +393,30 @@ module taban() {
         for (s = [-1, 1]) {
             translate([s*(PA_X + P_R) - 3.5, -50, 3]) cube([7, 24, 25]);
             translate([s*(PA_X + P_R) - 12, -38, 14]) rotate([0, 90, 0]) cylinder(d=M3, h=24);
-            translate([s*(PB_X + P_R), ROPE_Y, 7]) cylinder(d=3, h=20);
-            translate([s*(PB_X + P_R), -50, 8]) rotate([-90, 0, 0]) cylinder(d=3, h=21);
-            translate([s*(PB_X + P_R), -50, 18]) rotate([-90, 0, 0]) cylinder(d=4, h=10);
+            translate([s*(PB_X + P_R), ROPE_Y, 7]) cylinder(d=3, h=20);              // ip kızağa iner
             for (z = [12, 45]) translate([s*X40, -50, z]) rotate([-90, 0, 0]) cylinder(d=M6, h=40);
             translate([s*X40, -50, 12]) rotate([-90, 0, 0]) cylinder(d=12, h=22);
         }
         translate([CAB_UP - 4, CAB_Y - 7, 30]) cube([8, 14, 11]);                  // kablo yuvası (iki kablo)
         translate([CAB_UP - 7, CAB_Y - 10, 33]) cube([14, 2, 3]);                   // kelepçe kayışı
+        // Hall sensörü (A3144, TO-92) sol duvarın iç yüzünde, mıknatısların geçtiği yarıçapta;
+        // bacakları duvarın içindeki oluktan yukarı çıkar
+        translate([-wx - 2.2, DRUM_Y - 2.6, DRUM_Z + MAG_R - 2.2]) cube([2.21, 5.2, 4.4]);
+        translate([-wx - 1.6, DRUM_Y - 1.2, DRUM_Z + MAG_R]) cube([1.61, 2.4, 30]);
+        // alt limit anahtarı cebi: 20 çiftinin ayağının sol köprüsünün altında; anahtar soldan iki
+        // M2,5 ile, dikey oluklarda yüksekliği ayarlanır (somunlar cebin içinde)
+        translate([-SW_L/2 - 1, -41, 6]) cube([SW_L + 2, SW_W + 1.4, 25]);
+        for (dx = [-SW_HOLE/2, SW_HOLE/2]) hull() for (z = [12, 20])
+            translate([dx, -46, z]) rotate([-90, 0, 0]) cylinder(d=2.9, h=8);
+        translate([-SW_L/2 - 1, -41 + SW_W + 1.4 - 0.01, 6]) cube([SW_L + 2, 2.6, 22]);  // somun boşluğu
+        // gevşek ip tutucusunun iki M3'ü (plastiğe kendi diş açar)
+        for (s = [-1, 1], dx = [4, 12]) translate([s*(PA_X + P_R + 5 + dx), -39, 10]) cylinder(d=2.6, h=16);
+        // B ipi gergisi: ip tabandaki kızağa bağlı; üstten M4 çevrilince kızak iner (ip gerilir)
+        // ya da çıkar. Kızak soldan cebe sokulur.
+        for (s = [-1, 1]) {
+            translate([s*(PB_X + P_R) - 5.3, -46, 3]) cube([10.6, 23, 20]);          // kızak cebi
+            translate([s*(PB_X + P_R), ROPE_Y - 6, 20]) cylinder(d=M4, h=10);        // gergi vidası
+        }
         translate([-(wx + 7), DRUM_Y, DRUM_Z]) rotate([0, 90, 0]) cylinder(d=9, h=8);
         translate([-(wx + 3.5), DRUM_Y, DRUM_Z]) rotate([0, 90, 0]) cylinder(d=22.2, h=4);
         translate([wx - 1, DRUM_Y, DRUM_Z]) rotate([0, 90, 0]) cylinder(d=16, h=8);
@@ -354,7 +428,7 @@ module taban() {
 module tambur() {
     difference() {
         union() {
-            cylinder(d=34, h=3);
+            cylinder(d=38, h=5);                              // sol uç: mıknatıslar burada
             cylinder(d=20, h=DL - 3);
             translate([0, 0, 33]) cylinder(d1=20, d2=34, h=8);
             translate([0, 0, 41]) cylinder(d=34, h=DL - 82);
@@ -366,6 +440,8 @@ module tambur() {
             translate([-5, -4.15, 0]) cube([10, 7.65, 21]);
         }
         for (z = [18, DL - 18]) translate([0, 0, z]) rotate([90, 0, 0]) cylinder(d=2.5, h=30, center=true);
+        // tur sayacı mıknatısları (hepsi aynı kutup dışarı; yapıştırılır)
+        for (i = [0:MAG_N - 1]) rotate(i*360/MAG_N) translate([MAG_R, 0, -0.01]) cylinder(d=MAG_D, h=MAG_H, $fn=32);
     }
 }
 
@@ -639,7 +715,16 @@ module sabit() {
         taban();
         translate([0, 0, STOP40]) durdurucu40();
         translate([0, 0, STOP40]) mirror([1, 0, 0]) durdurucu40();
+        // alt takozlar: üst yüzleri 20 çiftinin kapalıkenki ayak altında
+        for (m = [0, 1]) mirror([m, 0, 0]) translate([0, 0, Z1C - CAP_T - 25]) durdurucu_alt();
+        for (s = [-1, 1]) translate([s*(PB_X + P_R), ROPE_Y, 6]) gergi_kizagi();
+        translate([PA_X + P_R, 0, 0]) gevsek_ip_tutucu();
+        mirror([1, 0, 0]) translate([PA_X + P_R, 0, 0]) gevsek_ip_tutucu();
     }
+    // anahtarlar (görünüm): alt limit tabanın cebinde, makara yukarı; gevşek ip anahtarları dik
+    translate([0, -41 + SW_W/2 + 0.7, 16]) kw11();
+    for (m = [0, 1]) mirror([m, 0, 0])
+        translate([PA_X + P_R + 0.6 + 2.5 + SW_H + 5, ROPE_Y, 43]) rotate([0, -90, 0]) kw11();   // makara ipe değiyor
     color("dimgray") translate([-DL/2, DRUM_Y, DRUM_Z]) rotate([0, 90, 0]) tambur();
     color("gold") {
         for (s = [-1, 1]) translate([s*PA_X, ROPE_Y + 3, L - 15]) rotate([90, 0, 0]) makara();
@@ -702,6 +787,10 @@ module baski(p) {
     if (p == "makara")       makara();
     if (p == "kablo_makara") kablo_makara();
     if (p == "kablo_klips")  kablo_klips();
+    if (p == "durdurucu_alt") durdurucu_alt();
+    if (p == "gergi_kizagi")  gergi_kizagi();
+    if (p == "gevsek_ip_tutucu") translate([0, 0, -25]) gevsek_ip_tutucu();
+    if (p == "gevsek_ip_tutucu_on") mirror([1, 0, 0]) translate([0, 0, -25]) gevsek_ip_tutucu();   // öndeki (ayna)
     if (p == "zincir_hareketli") rotate([180, 0, 0]) translate([0, -CH_YC, 0]) zincir_hareketli();
     if (p == "zincir_sabit") rotate([90, 0, 0]) translate([0, -HW, 0]) zincir_sabit();
     if (p == "kutu_govde")   rotate([-90, 0, 0]) translate([0, -BOX_IN[1] - BOX_W, 0]) kutu_govde();

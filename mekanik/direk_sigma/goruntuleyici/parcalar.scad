@@ -32,3 +32,13 @@ if (c == "ayak_orta")     translate([0, 0, Z2C]) ayak_orta();
 if (c == "yaka_orta")     translate([0, 0, Z2C + L]) yaka_orta();
 if (c == "kamera3")       kamera_kutu(2, Z2C + CAM_Z0[2]);
 if (c == "kol3")          kamera_kol(2, Z2C + CAM_Z0[2]);
+if (c == "denetim")       {
+    for (m = [0, 1]) mirror([m, 0, 0]) translate([0, 0, Z1C - CAP_T - 25]) durdurucu_alt();
+    for (s = [-1, 1]) translate([s*(PB_X + P_R), ROPE_Y, 6]) gergi_kizagi();
+    translate([PA_X + P_R, 0, 0]) gevsek_ip_tutucu();
+    mirror([1, 0, 0]) translate([PA_X + P_R, 0, 0]) gevsek_ip_tutucu();
+}
+if (c == "anahtarlar")    {
+    translate([0, -41 + SW_W/2 + 0.7, 16]) kw11();
+    for (m = [0, 1]) mirror([m, 0, 0]) translate([PA_X + P_R + 0.6 + 2.5 + SW_H + 5, ROPE_Y, 43]) rotate([0, -90, 0]) kw11();
+}
