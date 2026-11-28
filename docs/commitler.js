@@ -1,6 +1,22 @@
 // Bu dosya araclar/commitleri_guncelle.py tarafından üretilir; elle düzenlemeyin.
 window.DEPOGOZ_COMMITLER = [
   {
+    "kisa": "d354db1",
+    "hash": "d354db1a57a5fd522d8e2a6eccf9c7f130db4904",
+    "yazar": "estella34",
+    "tarih": "2026-11-29T00:10:09+03:00",
+    "mesaj": "mekanik: kamera kolu sigma + köşe, kutuya kol yuvası, 2. kameraya kablo zinciri, iki kabloluk yol",
+    "dosya": 43
+  },
+  {
+    "kisa": "40a47ca",
+    "hash": "40a47ca7e1061564f7706b2cb638266873c23c17",
+    "yazar": "estella34",
+    "tarih": "2026-11-26T22:32:03+03:00",
+    "mesaj": "docs: commit listesi güncellendi",
+    "dosya": 1
+  },
+  {
     "kisa": "39f44ae",
     "hash": "39f44ae81bd040253b3f940cff7a6e531fd2006c",
     "yazar": "estella34",
@@ -1582,22 +1598,6 @@ window.DEPOGOZ_COMMITLER = [
     "yazar": "Ömerhan Sancak",
     "tarih": "2026-11-16T17:17:59+03:00",
     "mesaj": "lidar: tarama hızı hesabında sıfıra bölme (kaba saat çözünürlüğünde sürücü kopuyordu)",
-    "dosya": 1
-  },
-  {
-    "kisa": "75be208",
-    "hash": "75be208b9367234dac804a3bd12350ab20435ef6",
-    "yazar": "Ömerhan Sancak",
-    "tarih": "2026-11-16T16:59:44+03:00",
-    "mesaj": "testler: Windows'ta firmware testleri atlanır; sistem bilgisi getloadavg olmadan da çalışır",
-    "dosya": 2
-  },
-  {
-    "kisa": "259cea5",
-    "hash": "259cea565ca9fcba4c54513c6044bc7f9906d615",
-    "yazar": "estella34",
-    "tarih": "2026-11-16T12:53:51+03:00",
-    "mesaj": "docs: commit listesi güncellendi",
     "dosya": 1
   }
 ];
