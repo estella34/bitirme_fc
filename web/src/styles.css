@@ -4432,6 +4432,12 @@ button.loctag:hover {
 .harita-adim li.is-bitti {
   color: var(--ok, #34d399);
 }
+.raf-form {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px 12px;
+  margin: 6px 0 12px;
+}
 .raf-ince {
   display: flex;
   flex-wrap: wrap;

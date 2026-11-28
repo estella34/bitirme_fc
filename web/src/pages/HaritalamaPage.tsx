@@ -7,10 +7,10 @@ import { api } from "../api";
 import { HaritaTuval } from "../components/HaritaTuval";
 import { fmtNum } from "../format";
 import { KAYNAK, gidiyor, haritaBoya, haritaTazele, sureYaz, useHaritalama } from "../haritalama";
-import { haritaya, rafKoseleri, useRafYerlesim } from "../rafYerlesim";
+import { cizimKoseleri, depoya, haritaya, rafKoseleri, useRafYerlesim } from "../rafYerlesim";
 import { useStore } from "../store";
 import type { MappingSource, SavedMap } from "../types";
-import { Badge, Button, Card, Confirm, Empty, Field, Icon, PageHead, TextInput, useLoad } from "../ui";
+import { Badge, Button, Card, Confirm, Empty, Field, Icon, NumberInput, PageHead, TextInput, useLoad } from "../ui";
 
 export function HaritalamaPage() {
   const can = useStore((s) => s.can);
@@ -37,6 +37,18 @@ export function HaritalamaPage() {
   const twin = useStore((s) => s.twin);
   const warehouseId = useStore((s) => s.warehouseId);
   const raflar = twin?.racks ?? [];
+  const loadWarehouse = useStore((s) => s.loadWarehouse);
+  const warehouses = useStore((s) => s.warehouses);
+  const robotDepo = useStore((s) => s.robot?.warehouse_id);
+  // Haritada raf çizme: ön kenarın iki köşesi (harita ekseni) ve rafın bilgileri.
+  const [ciz, setCiz] = useState<{ p1?: [number, number]; p2?: [number, number] } | null>(null);
+  const [rafForm, setRafForm] = useState({ kod: "", kat: 1, goz: 2, derinlik: 0.5 });
+  const cizBaslat = () => {
+    let n = raflar.length + 1;
+    while (raflar.some((r) => r.code === `R${n}`)) n++;
+    setRafForm((f) => ({ ...f, kod: `R${n}` }));
+    setCiz({});
+  };
 
   // Rafların bu haritadaki yeri (yalnız şu anki depoya aitse).
   const haritaId = izliyor ? durum?.map?.id : secili?.info.id;
@@ -46,8 +58,48 @@ export function HaritalamaPage() {
   const ry = useRafYerlesim(raflar, kareSimdi, yerlesim);
   useEffect(() => {
     ry.kapat();
+    setCiz(null);
   }, [haritaId]); // eslint-disable-line react-hooks/exhaustive-deps
-  const rafCizim =
+  const cizBoy = ciz?.p1 && ciz.p2 ? Math.hypot(ciz.p2[0] - ciz.p1[0], ciz.p2[1] - ciz.p1[1]) : 0;
+  const rafEkle = async () => {
+    if (!haritaId || !ciz?.p1 || !ciz.p2 || warehouseId == null) return;
+    const { p1, p2 } = ciz;
+    const kare = kareSimdi;
+    await yap(async () => {
+      // Bu harita bu depoya henüz oturtulmadıysa depo ekseni = haritanın sol alt köşesi.
+      const t: [number, number, number] = yerlesim ? [yerlesim.x, yerlesim.y, yerlesim.yaw] : [kare?.x ?? 0, kare?.y ?? 0, 0];
+      if (!yerlesim) {
+        await api.mapSetDepo(haritaId, { x: t[0], y: t[1], yaw: 0, warehouse_id: warehouseId });
+        if (!raflar.length && kare) await api.updateWarehouse(warehouseId, { width_m: Math.ceil(kare.w * kare.res), length_m: Math.ceil(kare.h * kare.res) });
+      }
+      const a = depoya(t, p1);
+      const b = depoya(t, p2);
+      const boy = Math.hypot(b[0] - a[0], b[1] - a[1]);
+      const goz = Math.max(1, Math.round(rafForm.goz));
+      await api.createRack({
+        warehouse_id: warehouseId,
+        code: rafForm.kod.trim(),
+        x: a[0],
+        y: a[1],
+        yaw_deg: (Math.atan2(b[1] - a[1], b[0] - a[0]) * 180) / Math.PI,
+        levels: Math.max(1, Math.round(rafForm.kat)),
+        positions: goz,
+        bay_width_m: boy / goz,
+        depth_m: rafForm.derinlik,
+        level_height_m: 0.5,
+      });
+      if (secili?.info.id === haritaId) setSecili({ ...secili, info: await api.mapInfo(haritaId) });
+      await loadWarehouse(warehouseId);
+      reload();
+      setCiz(null);
+    }, `${rafForm.kod.trim()} rafı eklendi`);
+  };
+  const cizOnizleme =
+    ciz?.p1 && ciz.p2
+      ? { kod: rafForm.kod || "?", kose: cizimKoseleri(ciz.p1, ciz.p2, rafForm.derinlik) }
+      : null;
+  const cizIsaret = [ciz?.p1, ciz?.p2].filter((p): p is [number, number] => !!p).map((p, i) => ({ p, renk: "#f2a23a", etiket: i ? "sağ" : "sol" }));
+  const rafCizimTemel =
     ry.cizim ??
     (yerlesim && !acik
       ? { raflar: raflar.map((r) => ({ kod: r.code, kose: rafKoseleri(r).map((p) => haritaya([yerlesim.x, yerlesim.y, yerlesim.yaw], p)) })), isaretler: [] }
@@ -138,7 +190,14 @@ export function HaritalamaPage() {
     : secili
       ? { resim: secili.resim, kare: secili.info.frame, iz: secili.info.trail ?? [], poz: null }
       : { resim: null, kare: null, iz: [], poz: null };
-  const veri = rafCizim ? { ...veriTemel, raflar: rafCizim.raflar, isaretler: rafCizim.isaretler, rafSoluk: !ry.acik } : veriTemel;
+  const rafCizim =
+    ciz !== null
+      ? {
+          raflar: [...(rafCizimTemel?.raflar ?? []), ...(cizOnizleme ? [cizOnizleme] : [])],
+          isaretler: cizIsaret,
+        }
+      : rafCizimTemel;
+  const veri = rafCizim ? { ...veriTemel, raflar: rafCizim.raflar, isaretler: rafCizim.isaretler, rafSoluk: !ry.acik && ciz === null } : veriTemel;
 
   return (
     <main className="page page-wide harita-page">
@@ -155,9 +214,11 @@ export function HaritalamaPage() {
         <section className="harita-ekran" aria-label="Harita">
           <HaritaTuval
             veri={veri}
-            className={`harita-tuval${(izliyor && durum?.located && !yolda && operator) || yerSec || ry.acik ? " is-hedef" : ""}`}
+            className={`harita-tuval${(izliyor && durum?.located && !yolda && operator) || yerSec || ry.acik || ciz !== null ? " is-hedef" : ""}`}
             onNokta={
-              ry.acik
+              ciz !== null && !(ciz.p1 && ciz.p2)
+                ? (x, y) => setCiz((c) => (c?.p1 ? { ...c, p2: [x, y] } : { p1: [x, y] }))
+                : ry.acik
                 ? (x, y) => {
                     const uyari = ry.dokun(x, y);
                     if (uyari) toast("info", uyari);
@@ -204,9 +265,15 @@ export function HaritalamaPage() {
               </span>
             </div>
           )}
-          {ry.acik && (
+          {(ry.acik || (ciz !== null && !(ciz.p1 && ciz.p2))) && (
             <ul className="harita-uyari" role="status">
-              <li className="is-warn">{ry.metin}</li>
+              <li className="is-warn">
+                {ry.acik
+                  ? ry.metin
+                  : !ciz?.p1
+                    ? "Rafın önünde durup rafa baktığınızı düşünün: önce rafın SOL ön köşesine dokunun."
+                    : "Şimdi rafın SAĞ ön köşesine dokunun."}
+              </li>
             </ul>
           )}
           {!ry.acik && izliyor && (yerSec || !durum?.located || durum?.lost || nav?.state === "bekliyor") && (
@@ -225,7 +292,7 @@ export function HaritalamaPage() {
               ))}
             </ul>
           )}
-          {!acik && secili && operator && !ry.acik && (
+          {!acik && secili && operator && !ry.acik && ciz === null && (
             <div className="harita-kullan">
               <Button variant="primary" icon="target" busy={mesgul} onClick={() => haritaAc(secili.info.id)}>
                 Bu haritada konumlan
@@ -289,8 +356,50 @@ export function HaritalamaPage() {
           )}
           {!acik && haritaId && (
             <Card title="Raflar" aside={<Badge tone={yerlesim ? "ok" : "warn"}>{yerlesim ? "Yerleştirildi" : "Yerleştirilmedi"}</Badge>}>
-              {!raflar.length ? (
-                <p className="muted">Bu depoda raf tanımlı değil. Önce Ayarlar → Depo düzeni'nden rafları girin.</p>
+              {robotDepo != null && warehouseId != null && robotDepo !== warehouseId && (
+                <p className="note warn">
+                  Robot şu an “{warehouses.find((w) => w.id === robotDepo)?.name ?? robotDepo}” deposunda; tam tur o depoyla yürür. Bu depoyu kullanmak için Ayarlar → Genel → Depo'dan seçin.
+                </p>
+              )}
+              {ciz !== null ? (
+                <div className="raf-yerlesim">
+                  {!(ciz.p1 && ciz.p2) ? (
+                    <p className="muted">Haritada rafın ön kenarının iki köşesine dokunun: rafın önünde durup ona baktığınızı düşünün, önce sol köşe, sonra sağ köşe. Duvara dayalı raflar için duvarın önündeki çizginin iki ucu.</p>
+                  ) : (
+                    <>
+                      <p className="muted">
+                        Ön kenar {fmtNum(cizBoy, 2)} m. Turuncu dikdörtgen rafın kendisi; ters taraftaysa “Ters çevir”.
+                      </p>
+                      <div className="raf-form">
+                        <Field label="Raf kodu">{(id) => <TextInput id={id} value={rafForm.kod} maxLength={12} onChange={(e) => setRafForm({ ...rafForm, kod: e.target.value })} />}</Field>
+                        <Field label="Göz sayısı">{(id) => <NumberInput id={id} value={rafForm.goz} onChange={(v) => setRafForm({ ...rafForm, goz: v })} />}</Field>
+                        <Field label="Kat sayısı">{(id) => <NumberInput id={id} value={rafForm.kat} onChange={(v) => setRafForm({ ...rafForm, kat: v })} />}</Field>
+                        <Field label="Derinlik">{(id) => <NumberInput id={id} value={rafForm.derinlik} unit="m" onChange={(v) => setRafForm({ ...rafForm, derinlik: v })} />}</Field>
+                      </div>
+                    </>
+                  )}
+                  <div className="harita-dugme">
+                    <Button variant="primary" icon="check" busy={mesgul} disabled={!(ciz.p1 && ciz.p2) || !rafForm.kod.trim() || cizBoy < 0.2 || rafForm.derinlik <= 0} onClick={() => void rafEkle()}>
+                      Rafı ekle
+                    </Button>
+                    {ciz.p1 && ciz.p2 && <Button onClick={() => setCiz({ p1: ciz.p2, p2: ciz.p1 })}>Ters çevir</Button>}
+                    {ciz.p1 && <Button onClick={() => setCiz({})}>Baştan</Button>}
+                    <Button variant="ghost" onClick={() => setCiz(null)}>
+                      Vazgeç
+                    </Button>
+                  </div>
+                </div>
+              ) : !raflar.length ? (
+                <>
+                  <p className="muted">Bu depoda raf yok. Rafları haritanın üstünde çizebilirsiniz: iki köşeye dokunup göz ve kat sayısını yazın.</p>
+                  {operator && (
+                    <div className="harita-dugme">
+                      <Button icon="layout" onClick={cizBaslat}>
+                        Haritada raf çiz
+                      </Button>
+                    </div>
+                  )}
+                </>
               ) : ry.acik ? (
                 <div className="raf-yerlesim">
                   <ol className="harita-adim">
@@ -333,9 +442,10 @@ export function HaritalamaPage() {
                   </p>
                   {operator && (
                     <div className="harita-dugme">
-                      <Button icon="layout" onClick={ry.baslat}>
-                        {yerlesim ? "Yerleşimi düzelt" : "Rafları haritaya yerleştir"}
+                      <Button icon="layout" onClick={cizBaslat}>
+                        Haritada raf çiz
                       </Button>
+                      <Button onClick={ry.baslat}>{yerlesim ? "Yerleşimi düzelt" : "Rafları haritaya yerleştir"}</Button>
                       {yerlesim && izliyor && (
                         <Button icon="play" onClick={() => go("surus")}>
                           Tam tur

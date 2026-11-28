@@ -15,6 +15,26 @@ export const haritaya = (t: Donusum, [x, y]: Nokta): Nokta => {
   return [t[0] + c * x - s * y, t[1] + s * x + c * y];
 };
 
+/** Harita → depo ekseni (`haritaya`nın tersi). */
+export const depoya = (t: Donusum, [x, y]: Nokta): Nokta => {
+  const c = Math.cos(t[2]);
+  const s = Math.sin(t[2]);
+  const dx = x - t[0];
+  const dy = y - t[1];
+  return [c * dx + s * dy, -s * dx + c * dy];
+};
+
+/** Haritada çizilen rafın önizlemesi: ön kenar p1 → p2 (önünde durup bakınca sol → sağ), gövde
+ * kenarın solunda (yukarıdan bakınca), `derinlik` kadar. */
+export const cizimKoseleri = (p1: Nokta, p2: Nokta, derinlik: number): Nokta[] => {
+  const dx = p2[0] - p1[0];
+  const dy = p2[1] - p1[1];
+  const l = Math.hypot(dx, dy) || 1;
+  const nx = (-dy / l) * derinlik;
+  const ny = (dx / l) * derinlik;
+  return [p1, p2, [p2[0] + nx, p2[1] + ny], [p1[0] + nx, p1[1] + ny]];
+};
+
 const yerel = (r: RackBase, lx: number, ly: number): Nokta => {
   const a = (r.yaw_deg * Math.PI) / 180;
   return [r.x + Math.cos(a) * lx - Math.sin(a) * ly, r.y + Math.sin(a) * lx + Math.cos(a) * ly];
