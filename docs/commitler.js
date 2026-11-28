@@ -1,6 +1,22 @@
 // Bu dosya araclar/commitleri_guncelle.py tarafından üretilir; elle düzenlemeyin.
 window.DEPOGOZ_COMMITLER = [
   {
+    "kisa": "74e7430",
+    "hash": "74e7430bc3df3bb3e937c752cffbb741f83074d6",
+    "yazar": "estella34",
+    "tarih": "2026-11-28T17:03:51+03:00",
+    "mesaj": "arayüz: kayıttan sonra harita listesi tazelenir (robot yeni haritada izlemeye geçse de)",
+    "dosya": 2
+  },
+  {
+    "kisa": "6563153",
+    "hash": "65631531be9ad14545c9ec399faf8b6d99aad6f8",
+    "yazar": "estella34",
+    "tarih": "2026-11-28T00:33:40+03:00",
+    "mesaj": "docs: commit listesi güncellendi",
+    "dosya": 1
+  },
+  {
     "kisa": "24ef5b9",
     "hash": "24ef5b947e845407565a387aee430e7f7b0cb63e",
     "yazar": "estella34",
@@ -1583,21 +1599,5 @@ window.DEPOGOZ_COMMITLER = [
     "tarih": "2026-11-16T18:21:32+03:00",
     "mesaj": "docs: commit listesi güncellendi",
     "dosya": 1
-  },
-  {
-    "kisa": "5898daf",
-    "hash": "5898daf71f24dea2f68d1f9d6ff1f00830054ff6",
-    "yazar": "Ömerhan Sancak",
-    "tarih": "2026-11-16T18:21:31+03:00",
-    "mesaj": "ros2: UTM-30LX için ROS 2 köprüsü, AMCL + Nav2 başlatıcıları (K-013: katmanlı)",
-    "dosya": 29
-  },
-  {
-    "kisa": "5327ddc",
-    "hash": "5327ddcb5107e56a8040ae99dd81eaa9e1e7c4f8",
-    "yazar": "Ömerhan Sancak",
-    "tarih": "2026-11-16T18:01:29+03:00",
-    "mesaj": "lidar: Hokuyo UTM-30LX'e göre varsayılanlar, sanal LiDAR ve sürücü testi",
-    "dosya": 4
   }
 ];
