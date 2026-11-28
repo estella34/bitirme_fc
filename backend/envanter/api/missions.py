@@ -37,10 +37,14 @@ class MissionParams(BaseModel):
     scenario_seed: int | None = Field(default=None, ge=0, le=10_000)
     racks: list[str] | None = Field(default=None, max_length=200)  # yalnız bu raflar
     location: str | None = Field(default=None, max_length=64)  # yalnız bu göz: "A01-2-3"
+    # hız ölçümü
+    speeds: list[float] | None = Field(default=None, max_length=12)
+    spacing_m: float | None = Field(default=None, ge=0.4, le=5)
+    save: bool | None = None
 
 
 class MissionCreate(BaseModel):
-    kind: Literal["manual", "aisle", "tour"]
+    kind: Literal["manual", "aisle", "tour", "speed"]
     params: MissionParams = MissionParams()
 
 

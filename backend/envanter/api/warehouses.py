@@ -25,7 +25,7 @@ from ..robot.runtime import get_runtime
 from ..schemas import RackCreate, ReviewAction, WarehouseCreate
 from ..services.audit import audit
 from ..services.inventory import capture_dict, expected_codes, iso, location_state, scan_dict
-from ..services.layout import create_rack, rack_dict
+from ..services.layout import create_rack, level_center_mm, rack_dict
 from ..services.live import broker
 from ..services.mapping import RESOLUTION_M, get_map_store
 from ..services.settings_store import store
@@ -163,6 +163,11 @@ class RackUpdate(BaseModel):
     y: float | None = None
     yaw_deg: float | None = Field(default=None, ge=-360, le=360)
     aisle: str | None = Field(default=None, max_length=32)
+    level_height_m: float | None = Field(default=None, gt=0, le=5)
+    base_height_m: float | None = Field(default=None, ge=0, le=20)
+    # Etiket bölgesi: ikisi de verilirse yazılır; ikisi de -1 ise silinir (rafın tamamı).
+    label_min_m: float | None = Field(default=None, ge=-1, le=25)
+    label_max_m: float | None = Field(default=None, ge=-1, le=25)
 
 
 def _rack(session: Session, rack_id: int) -> Rack:
@@ -183,8 +188,18 @@ def update_rack(
     """Rafın konumunu düzeltir. Göz sayısı değişecekse raf silinip yeniden eklenir."""
     rack = _rack(session, rack_id)
     changes = body.model_dump(exclude_none=True)
+    lo, hi = changes.get("label_min_m"), changes.get("label_max_m")
+    if (lo is None) != (hi is None):
+        raise HTTPException(422, "Etiket bölgesinin altı ve üstü birlikte verilmeli")
+    if lo is not None and (lo < 0) != (hi < 0):
+        raise HTTPException(422, "Etiket bölgesini silmek için ikisi de -1 olmalı")
+    if lo is not None and lo >= 0 and hi <= lo:
+        raise HTTPException(422, "Etiket bölgesinin üstü altından yüksek olmalı")
     for key, value in changes.items():
-        setattr(rack, key, value)
+        setattr(rack, key, None if key.startswith("label_") and value < 0 else value)
+    if "level_height_m" in changes or "base_height_m" in changes:
+        for loc in rack.locations:
+            loc.camera_height_mm = level_center_mm(rack, loc.level)
     session.commit()
     if changes:
         audit(admin.username, "rack.updated", rack.code, changes, client_ip(request))
@@ -208,6 +223,18 @@ def delete_rack(
     audit(admin.username, "rack.deleted", code, ip=client_ip(request))
     _layout_changed(wid)
     return {"ok": True}
+
+
+@router.get("/warehouses/{warehouse_id}/coverage")
+def coverage(warehouse_id: int, session: Session = Depends(get_session)) -> dict:
+    """Kapsama planı: her rafta hangi katı hangi kamera görüyor, direk nerelerde durmalı."""
+    from ..services.kapsama import depo_kapsama
+
+    wh = _warehouse(session, warehouse_id)
+    racks = session.scalars(
+        select(Rack).where(Rack.warehouse_id == wh.id).order_by(Rack.code)
+    ).all()
+    return depo_kapsama(racks)
 
 
 @router.get("/warehouses/{warehouse_id}/twin")

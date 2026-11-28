@@ -6,6 +6,7 @@ Yeni kararı en üste ekleyin. Durum: `açık` (henüz verilmedi), `kabul`, `de�
 
 | No | Tarih | Konu | Durum |
 |---|---|---|---|
+| K-020 | 2026-11-28 | Tam tur rafın önünden akarak; kapsama planı, okuma hızı ölçümü, raf yasak alanı | kabul |
 | K-019 | 2026-11-28 | Haritada konum bulma: dal-ve-sınır araması ve ışın ışın kabul | kabul |
 | K-018 | 2026-11-27 | Rafların LiDAR haritasına iki noktayla yerleştirilmesi; tam tur haritayla | kabul |
 | K-015 | 2026-11-15 | Kodun raf gözüne bağlanması ve konumsuz tarama | kabul |
@@ -25,6 +26,25 @@ Yeni kararı en üste ekleyin. Durum: `açık` (henüz verilmedi), `kabul`, `de�
 | K-001 | 2026-10-03 | Depo yapısı ve dokümantasyon düzeni | kabul |
 
 ---
+
+## K-020 — Tam tur rafın önünden akarak; kapsama planı, okuma hızı ölçümü, raf yasak alanı
+
+**Durum:** kabul (28 Kasım 2026; simülasyonda doğrulandı, robotta denenmedi).
+
+**Sorun:** 28 Kasım'da robotta tam tur her göze ayrı ayrı hassas yaklaşıyordu (gözün 50 cm gerisine git, 3,5–7 cm/s ile süzül, 2 cm'yi tutturamazsa yeniden dene); göz başına ~45–60 sn sürdü. Robot rafa sol yanını döndü: bağlı olmayan 3 kamera ayarda "sol" ve etkin kalmıştı, yan çoğunluk oyuyla seçiliyordu. Her kamera yalnız merceğinin hizasındaki katı görüyor sayılıyordu (görüş açısı yok); haritada çizilen rafların kat yüksekliği 0,5 m'ye sabitti, bu yüzden 1,86 m'deki kamera 1 katlı rafı hiçbir kata bağlayamıyordu. Gezgin haritaya yerleştirilen rafları bilmiyordu; LiDAR yalnız 57 cm'de, RealSense robotun yakınında ~65 cm'ye kadar görüyor.
+
+**Karar:**
+- **Akarak tarama** (`scan.tour_mode = sweep`, varsayılan): robot rafın başına (ilk gözün 50 cm önüne) gezginle bir kez gider, sonra rafın 0,9 m önündeki çizgide düz ilerler, yan sapmayı düzeltir. `scan.read_speed_mps` 0 ise her gözün ortasında kısa durup çeker; değilse durmadan çeker, ayrıca önizlemede yeni kod görülünce çeker ve önizlemenin gördüğü kod tam çekimde okunamadıysa durup yeniden çeker. Yol kapanır, robot ilerleyemez ya da çizgiden 40 cm saparsa sıradaki göze gezginle dolaşır. Eski kip `precise` olarak duruyor; tek göz (`location`) hep hassas.
+- **Hız ölçümü görevi** (`speed`): aynı etiketler duvara eşit aralıkla yapıştırılır; robot ilkini durarak okur (referans), sonra her etiketi bir öncekinden hızlı geçerek hareket hâlinde bir kez çeker (tam turdaki gibi). Referansın hepsini okuduğu en yüksek hız (yavaşlarının hepsi de geçmiş olmalı) `read_speed_mps`'e yazılır; QR ve 1B barkod ayrı raporlanır. Simülasyonda bulanıklık olmadığı için yazılmaz.
+- **Kapsama planı** (`services/kapsama.py`, `GET /api/warehouses/{id}/coverage`): kameranın gördüğü bant = yükseklik ± mesafe·tan(dikey açı/2), iki uçtan 4 cm daraltılmış. Rafa taban yüksekliği ve etiket bölgesi eklendi; her kat için "tam / kısmen / görülmüyor / etiket yok". Direk boyu (`robot.mast_travel_m`) girilirse etiket bölgesini en az durakla örten direk yükseklikleri açgözlü seçimle bulunur. Tam tur ipuçları (kamera → göz) bununla verilir; üst üste raflar (aynı ön kenar) tek yığın olarak bir kez gezilir ve her kamera merceğinin hizasındaki rafa bağlanır.
+- **Raf yasak alanı:** haritaya yerleştirilmiş rafların gövdesi + 10 cm gezginin ızgarasında duvar sayılır.
+- **Tarama yanı uyarısı:** kameralar iki yana bölünmüşse durum ve görev başında uyarı.
+
+**Ölçüm (simülasyon, 4 gözlük raf, çekim süresi hariç hareket):** hassas 168 sn → akarak 47 sn; göz başına en büyük konum hatası 0,7 / 0,8 cm.
+
+**Bırakılan seçenekler:** her gözde hassas yaklaşma (yavaş; etiket okumak için 2 cm gerekmiyor); hız ölçümünde aynı etiketi ileri-geri geçmek (robot arkayı görmüyor, kör geri gitmek gerekir); sabit "yeterince yavaş" hız (kamera, ışık ve etiket boyuna bağlı, ölçülmeli); kod bölgesini önizlemede çözmeden "kod var mı" diye sezmek (ileride yapay zekâ ile).
+
+**Doğrulanmadı:** robotta; gerçek kameranın dikey görüş açısı (varsayılan 50°, ölçülmeli); hareket hâlinde gerçek okuma hızı; direk sürme (direk takılı değil, plan yalnız gösteriliyor).
 
 ## K-019 — Haritada konum bulma: dal-ve-sınır araması ve ışın ışın kabul
 

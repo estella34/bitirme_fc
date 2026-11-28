@@ -70,6 +70,13 @@ export const SECTIONS: SectionDef[] = [
         hint: "Tam ileri + tam yan verilince çizilen yayın yarıçapı; az yan verilince yay genişler. Yalnız dönüşte robot yerinde döner. Küçültün: daha sert döner.",
       },
       { type: "number", key: "auto_speed_mps", label: "Otonom hız", unit: "m/s" },
+      {
+        type: "number",
+        key: "mast_travel_m",
+        label: "Kamera direği kaldırma boyu",
+        unit: "m",
+        hint: "Direk kameraları bu kadar yükseltebiliyorsa yazın; 0: direk sabit. Haritalama → Raflar'daki kapsama planı direk duraklarını buna göre hesaplar.",
+      },
       { type: "number", key: "auto_turn_rps", label: "Otonom dönüş hızı", unit: "rad/s" },
       { type: "heading", label: "Kalkış ve duruş", hint: "Küçük değer yumuşak, büyük değer sert. Önde engel varsa ve acil duruşta fren bunlardan etkilenmez." },
       {
@@ -281,6 +288,25 @@ export const SECTIONS: SectionDef[] = [
       { type: "number", key: "step_m", label: "Adım (sabit aralık kipi)", unit: "m", hint: "İki çekim arasında gidilen yol." },
       { type: "number", key: "settle_ms", label: "Durduktan sonra bekleme", unit: "ms", hint: "Titreşim yatışsın." },
       { type: "number", key: "max_aisle_length_m", label: "En uzun koridor", unit: "m" },
+      { type: "heading", label: "Tam tur", hint: "Robot kayıtlı haritada konumlu ve raflar haritaya yerleştirilmişken." },
+      {
+        type: "select",
+        key: "tour_mode",
+        label: "Gözlere nasıl gitsin?",
+        hint: "Akarak: rafın başına bir kez gider, rafın önünden düz geçerek her gözde çeker. Hassas: her göze ayrı ayrı 2 cm'ye kadar yaklaşır (yavaş).",
+        options: [
+          { value: "sweep", label: "Rafın önünden akarak (önerilen)" },
+          { value: "precise", label: "Her göze hassas yaklaşarak" },
+        ],
+      },
+      {
+        type: "number",
+        key: "read_speed_mps",
+        label: "Okuma hızı",
+        unit: "m/s",
+        hint: "Hareket hâlinde kodların hâlâ okunduğu en yüksek hız; 0: her gözde kısa durup çeker. Sürüş → Hız ölçümü görevi bulur; robotta ölçmeden büyütmeyin.",
+      },
+      { type: "number", key: "bay_tol_m", label: "Göz ortasına pay", unit: "m", hint: "Akarak taramada göz ortasına bu kadar kala çekilir." },
     ],
   },
   {

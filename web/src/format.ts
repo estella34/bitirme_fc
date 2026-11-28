@@ -63,7 +63,11 @@ export const MISSION_KIND: Record<MissionKind, { label: string; hint: string }> 
   },
   tour: {
     label: "Tam tur",
-    hint: "Bütün rafları sırayla dolaşır. Güvenilir konumlama (ROS 2: harita + AMCL) ister.",
+    hint: "Bütün rafları sırayla dolaşır. Robot kayıtlı haritada konumlu ve raflar o haritaya yerleştirilmiş olmalı.",
+  },
+  speed: {
+    label: "Hız ölçümü",
+    hint: "Duvara aynı etiketten birkaç tane eşit aralıkla yapıştırın, robotu ilkinin önüne paralel koyun. Robot her etiketi öncekinden hızlı geçerek çeker; hepsini okuduğu en yüksek hız tam turun okuma hızı olur.",
   },
 };
 

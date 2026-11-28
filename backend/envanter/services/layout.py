@@ -26,6 +26,9 @@ def create_rack(
     bay_width_m: float = 1.2,
     depth_m: float = 0.8,
     level_height_m: float = 0.5,
+    base_height_m: float = 0.0,
+    label_min_m: float | None = None,
+    label_max_m: float | None = None,
     aisle: str | None = None,
 ) -> Rack:
     rack = Rack(
@@ -40,6 +43,9 @@ def create_rack(
         bay_width_m=bay_width_m,
         depth_m=depth_m,
         level_height_m=level_height_m,
+        base_height_m=base_height_m,
+        label_min_m=label_min_m,
+        label_max_m=label_max_m,
     )
     for level in range(1, levels + 1):
         for pos in range(1, positions + 1):
@@ -48,11 +54,50 @@ def create_rack(
                     code=location_code(code, level, pos),
                     level=level,
                     position=pos,
-                    camera_height_mm=round(((level - 1) + 0.5) * level_height_m * 1000),
+                    camera_height_mm=level_center_mm(rack, level),
                 )
             )
     session.add(rack)
     return rack
+
+
+def rack_base(rack) -> float:
+    return rack.base_height_m or 0.0
+
+
+def rack_top(rack) -> float:
+    return rack_base(rack) + rack.levels * rack.level_height_m
+
+
+def level_center_mm(rack, level: int) -> float:
+    """Katın ortasının yerden yüksekliği (mm): kameranın o kat için hedef yüksekliği."""
+    return round((rack_base(rack) + (level - 0.5) * rack.level_height_m) * 1000)
+
+
+def level_at(rack, height_m: float) -> int | None:
+    """Bu yükseklik rafın hangi katına denk geliyor (1 en alt); rafın dışındaysa None."""
+    rel = height_m - rack_base(rack)
+    if rel < 0 or rel >= rack.levels * rack.level_height_m:
+        return None
+    return int(rel // rack.level_height_m) + 1
+
+
+def label_zone(rack) -> tuple[float, float]:
+    """Etiketlerin bulunabileceği yükseklik aralığı (m); girilmemişse rafın tamamı."""
+    lo = rack.label_min_m if rack.label_min_m is not None else rack_base(rack)
+    hi = rack.label_max_m if rack.label_max_m is not None else rack_top(rack)
+    return lo, hi
+
+
+def same_footprint(a, b, tol: float = 0.03) -> bool:
+    """İki raf aynı yerde mi (üst üste konmuş)? Ön kenarları ve derinlikleri çakışıyor."""
+    la, lb = a.positions * a.bay_width_m, b.positions * b.bay_width_m
+    dyaw = math.remainder(math.radians(a.yaw_deg - b.yaw_deg), math.tau)
+    return (
+        math.hypot(a.x - b.x, a.y - b.y) < tol
+        and abs(la - lb) < tol
+        and abs(dyaw) < math.radians(2)
+    )
 
 
 def rack_local_to_world(rack: Rack, lx: float, ly: float) -> tuple[float, float]:
@@ -85,4 +130,7 @@ def rack_dict(rack: Rack) -> dict:
         "bay_width_m": rack.bay_width_m,
         "depth_m": rack.depth_m,
         "level_height_m": rack.level_height_m,
+        "base_height_m": rack_base(rack),
+        "label_min_m": rack.label_min_m,
+        "label_max_m": rack.label_max_m,
     }

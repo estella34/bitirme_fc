@@ -70,6 +70,7 @@ class SimRack:
     bay_w: float
     depth: float
     level_h: float
+    base: float = 0.0  # alt katın yerden yüksekliği (üst üste konan raflar)
 
 
 @dataclass
@@ -169,11 +170,12 @@ class SimWorld:
                         bay_w=r.bay_width_m,
                         depth=r.depth_m,
                         level_h=r.level_height_m,
+                        base=r.base_height_m or 0.0,
                     )
                 )
                 fp = rack_footprint(r)
                 xs, ys = [p[0] for p in fp], [p[1] for p in fp]
-                height = r.levels * r.level_height_m + 0.05
+                height = (r.base_height_m or 0.0) + r.levels * r.level_height_m + 0.05
                 boxes.append((min(xs), min(ys), 0.0, max(xs), max(ys), height))
                 segs += [(*fp[i], *fp[(i + 1) % 4]) for i in range(4)]
                 for loc in r.locations:
@@ -394,11 +396,16 @@ class SimWorld:
             facing = math.cos(look - (r.yaw + math.pi / 2))
             if facing < math.cos(math.radians(35)):
                 continue
-            if best.distance_m is not None and dist >= best.distance_m:
-                continue
-            level = int(height_mm / 1000 // r.level_h) + 1
+            rel = height_mm / 1000 - r.base
+            level = int(rel // r.level_h) + 1 if rel >= 0 else 0
             pos = min(r.positions, int(lx // r.bay_w) + 1)
             loc = location_code(r.code, level, pos) if 1 <= level <= r.levels else None
+            # Üst üste raflarda (aynı uzaklık) kameranın yüksekliğine denk gelen raf seçilir.
+            if best.distance_m is not None and (
+                dist > best.distance_m + 0.02
+                or (dist >= best.distance_m - 0.02 and (loc is None or best.location))
+            ):
+                continue
             best = CameraTarget(loc, r.code, dist)
         return best
 

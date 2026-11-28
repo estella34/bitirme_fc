@@ -4438,6 +4438,78 @@ button.loctag:hover {
   gap: 8px 12px;
   margin: 6px 0 12px;
 }
+.raf-etiket {
+  margin: 0 0 10px;
+}
+.raf-kapsama > ul {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+}
+.raf-kapsama > ul > li {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 10px 12px;
+}
+.raf-kapsama-bas {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+}
+.raf-kapsama-bas small {
+  color: var(--muted);
+  flex: 1;
+}
+.raf-katlar {
+  list-style: none;
+  margin: 8px 0;
+  padding: 0;
+  display: grid;
+  gap: 3px;
+}
+.raf-katlar li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 3px 8px;
+  border-radius: 6px;
+  font-size: 12.5px;
+  border-left: 4px solid var(--muted);
+  background: color-mix(in srgb, var(--muted) 10%, transparent);
+}
+.raf-katlar li span {
+  font-weight: 600;
+  min-width: 2ch;
+}
+.raf-katlar li small {
+  color: var(--muted);
+}
+.raf-katlar li.is-tam {
+  border-left-color: var(--ok, #34d399);
+  background: color-mix(in srgb, var(--ok, #34d399) 12%, transparent);
+}
+.raf-katlar li.is-kismi {
+  border-left-color: var(--warn, #f2a23a);
+  background: color-mix(in srgb, var(--warn, #f2a23a) 12%, transparent);
+}
+.raf-katlar li.is-yok {
+  border-left-color: var(--bad, #ef4444);
+  background: color-mix(in srgb, var(--bad, #ef4444) 12%, transparent);
+}
+.raf-direk {
+  margin: 0 0 8px;
+  font-size: 12.5px;
+}
+.raf-duzenle {
+  margin-top: 6px;
+}
+.speed-result .table {
+  margin: 4px 0 10px;
+  font-size: 12.5px;
+}
 .raf-ince {
   display: flex;
   flex-wrap: wrap;

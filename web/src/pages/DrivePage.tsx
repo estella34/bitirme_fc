@@ -363,6 +363,8 @@ function MissionPanel({ state }: { state: TeleopState | null }) {
   const [side, setSide] = useState<"auto" | "left" | "right">("auto");
   const [aisleMode, setAisleMode] = useState<"targeted" | "step">("targeted");
   const [reset, setReset] = useState(true);
+  const [spacing, setSpacing] = useState(1);
+  const [saveSpeed, setSaveSpeed] = useState(true);
   const operator = can("operator");
 
   const run = async (fn: () => Promise<unknown>, ok?: string) => {
@@ -431,7 +433,11 @@ function MissionPanel({ state }: { state: TeleopState | null }) {
       ? { continuous, interval_s: interval }
       : kind === "aisle"
         ? { mode: aisleMode, ...(side === "auto" ? {} : { side }) }
-        : { reset };
+        : kind === "speed"
+          ? { spacing_m: spacing, save: saveSpeed }
+          : { reset };
+  const sideName = state?.scan_side === "right" ? "sağ" : "sol";
+  const speedResult = lastMission?.kind === "speed" ? lastMission.result : null;
   const tourBlocked = kind === "tour" && !state?.pose_reliable;
 
   return (
@@ -494,7 +500,53 @@ function MissionPanel({ state }: { state: TeleopState | null }) {
         </p>
       )}
       {kind === "tour" && state?.map_tour && (
-        <p className="note">Tam tur kayıtlı haritayla yürüyecek: her gözün önüne yol bulup hassas yaklaşır, çeker, başlangıca döner.</p>
+        <p className="note">
+          Tam tur kayıtlı haritayla yürüyecek: her rafın başına gider, rafın önünden düz akarak her gözde çeker (Ayarlar → Tarama'daki okuma hızı 0 ise
+          gözlerde kısa durur), sonra başlangıca hassas döner.
+        </p>
+      )}
+      {kind === "speed" && (
+        <div className="form form-tight">
+          <Field label="Etiketler arası" hint="Aynı etiketten her hız için bir tane (otonom hıza kadar en çok 7), bu aralıkla yapıştırın. İlki robotun tam önünde olsun.">
+            {(id) => <NumberInput id={id} value={spacing} onChange={setSpacing} unit="m" />}
+          </Field>
+          <Switch checked={saveSpeed} onChange={setSaveSpeed} label="Sonucu ayara yaz" hint="Ayarlar → Tarama → okuma hızı. Tam tur bu hızda durmadan tarar." />
+        </div>
+      )}
+      {kind === "speed" && speedResult?.rows && (
+        <div className="speed-result">
+          <p className="note">
+            Son ölçüm: {speedResult.best_mps ? `${fmtNum(speedResult.best_mps, 2)} m/s'ye kadar hepsi okundu` : "hareket hâlinde okunamadı"}
+            {speedResult.best_qr_mps != null && ` · QR ${fmtNum(speedResult.best_qr_mps, 2)} m/s`}
+            {speedResult.best_other_mps != null && ` · barkod ${fmtNum(speedResult.best_other_mps, 2)} m/s`}
+            {speedResult.saved ? " (ayara yazıldı)" : ""}
+          </p>
+          <table className="table">
+            <thead>
+              <tr>
+                <th>Hız</th>
+                <th>Okunan</th>
+                <th>Kaçan</th>
+              </tr>
+            </thead>
+            <tbody>
+              {speedResult.rows.map((r) => (
+                <tr key={r.speed_mps}>
+                  <td>{fmtNum(r.speed_mps, 2)} m/s</td>
+                  <td className={r.read === r.expected ? undefined : "bad"}>
+                    {r.read}/{r.expected}
+                  </td>
+                  <td>{r.missing.join(", ") || "—"}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+      {kind !== "manual" && !(kind === "aisle" && side !== "auto") && state && (
+        <p className={`note${state.side_warning ? " warn" : ""}`}>
+          {state.side_warning ?? `Robot rafa ${sideName} yanını döner (kameraların baktığı yan).`}
+        </p>
       )}
       {operator ? (
         <div className="actions">

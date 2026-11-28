@@ -72,6 +72,37 @@ export interface RackBase {
   bay_width_m: number;
   depth_m: number;
   level_height_m: number;
+  /** Alt katın yerden yüksekliği: üst üste konan raflarda alttakinin tepesi. */
+  base_height_m?: number;
+  /** Etiketlerin bulunabileceği yükseklik aralığı (m); boş: rafın tamamı. */
+  label_min_m?: number | null;
+  label_max_m?: number | null;
+}
+
+/** Kapsama planı (GET /api/warehouses/{id}/coverage). */
+export interface CoverageLevel {
+  level: number;
+  lo: number;
+  hi: number;
+  covered?: number;
+  state: "tam" | "kismi" | "yok" | "etiketsiz";
+  seen_by?: { camera: string; mast_m: number }[];
+}
+export interface RackCoverage {
+  rack_id: number;
+  code: string;
+  zone: [number, number];
+  mast_stops: { mast_m: number; levels: number[] }[];
+  levels: CoverageLevel[];
+  gaps: [number, number][];
+}
+export interface Coverage {
+  side: "left" | "right";
+  sides: { left: number; right: number };
+  distance_m: number;
+  mast_travel_m: number;
+  cameras: { id: string; name: string; height_m: number; vfov_deg: number; band: [number, number] }[];
+  racks: RackCoverage[];
 }
 
 export interface Rack extends RackBase {
@@ -134,6 +165,10 @@ export interface RobotState {
   pose_ref?: string | null;
   /** Robot kayıtlı haritada konumlu ve raflar o haritaya yerleştirilmiş: tam tur haritayla yürür. */
   map_tour?: boolean;
+  /** Robotun rafa döndüğü yan (kameraların çoğunun baktığı yan). */
+  scan_side?: "left" | "right";
+  /** Kameralar iki yana bölünmüşse uyarı. */
+  side_warning?: string | null;
   pose_reliable?: boolean;
   sim?: boolean;
   sim_speed?: number;
@@ -255,6 +290,16 @@ export interface MissionResult {
   ended?: string;
   counts?: Partial<Record<Status, number>>;
   scenario?: ScenarioResult;
+  /** Tam tur */
+  mode?: string;
+  skipped?: number;
+  moving_misses?: number;
+  /** Hız ölçümü */
+  rows?: { speed_mps: number; shot_speed_mps: number; read: number; expected: number; missing: string[]; qr_ok: boolean; other_ok: boolean }[];
+  best_mps?: number;
+  best_qr_mps?: number | null;
+  best_other_mps?: number | null;
+  saved?: boolean;
 }
 
 export interface ScanDetail extends Scan {
@@ -271,7 +316,7 @@ export interface ScanDetail extends Scan {
   unassigned: Capture[];
 }
 
-export type MissionKind = "manual" | "aisle" | "tour";
+export type MissionKind = "manual" | "aisle" | "tour" | "speed";
 export type MissionStatus = "running" | "paused" | "completed" | "failed" | "cancelled";
 
 export interface Mission {
@@ -441,6 +486,8 @@ export interface CameraNode {
   height_mm: number;
   side: "left" | "right" | "front";
   rotation: 0 | 90 | 180 | 270;
+  /** Görüntünün dikey açısı (derece); kapsama planı için. */
+  vfov_deg?: number;
 }
 
 export type SettingsValues = Record<string, Record<string, unknown>>;

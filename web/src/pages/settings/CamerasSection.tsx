@@ -48,7 +48,7 @@ export function CamerasSection({
       ...d,
       nodes: [
         ...d.nodes,
-        { id: nodeId, name: `Kamera ${d.nodes.length + 1}`, kind: "pi", address, enabled: true, height_mm: 500, side: "left", rotation: 0 },
+        { id: nodeId, name: `Kamera ${d.nodes.length + 1}`, kind: "pi", address, enabled: true, height_mm: 500, side: "left", rotation: 0, vfov_deg: 50 },
       ],
     }));
   };
@@ -125,6 +125,9 @@ export function CamerasSection({
                     <option value="front">Ön</option>
                   </Select>
                 )}
+              </Field>
+              <Field label="Dikey görüş açısı" hint="Görüntünün yukarıdan aşağıya açısı. Kapsama planı bununla kameranın rafın hangi yüksekliklerini gördüğünü hesaplar; ölçüp girin.">
+                {(id) => <NumberInput id={id} value={n.vfov_deg ?? 50} unit="°" onChange={(v) => setNode(i, { vfov_deg: v })} />}
               </Field>
               <Field label="Görüntüyü döndür" hint="Kamera yan ya da ters takılıysa">
                 {(id) => (

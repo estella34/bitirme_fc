@@ -15,6 +15,10 @@ Hassas yaklaşma (varışta yön istenen hedeflerde, ör. başlangıca dönüş)
 sapmayı düzelterek gider, yönü 1,5° içine getirir, durup farkı ölçer. Fark 2 cm'den büyükse bir
 kez yeniden yaklaşır. Gerisi kapalıysa (duvar) daha kısa yaklaşma denenir ya da doğrudan gidilir.
 
+Raflar: depo düzenindeki raflar haritaya yerleştirilmişse rafın gövdesi (+ `RACK_MARGIN`) haritada
+duvar gibi sayılır. LiDAR yalnız tek yükseklikte görür; rafın üst katlarından taşan koli ya da
+kiriş görülmese de robot rafa bu paydan fazla yaklaşmaz.
+
 Durur ve bırakır: operatör sürüşü devralınca, acil duruşta, konum kaybolunca, LiDAR ya da derinlik
 kamerası verisi kesilince, yol uzun süre kapalı kalınca.
 """
@@ -68,6 +72,7 @@ FINE_LAT_GAIN = 3.0  # yan sapmada çizgiye dönme açısı: atan(k · sapma)
 FINE_SETTLE_S = 0.6  # ölçmeden önce bekleme; konum bu sürede ortalanır
 FINE_RETRIES = 1
 FINE_PHASE_S = 25.0  # bir hassas adım bundan uzun sürerse bırakılır (ölçülür)
+RACK_MARGIN = 0.10  # haritaya yerleştirilen rafın gövdesine eklenen yasak pay (m)
 
 
 class GezginError(RuntimeError):
@@ -83,21 +88,51 @@ class Plan:
 class Costmap:
     """Yol ızgarası: haritadan sabit engeller + algılanan geçici engeller."""
 
-    def __init__(self, occ: np.ndarray, free: np.ndarray, origin, half_width: float) -> None:
+    def __init__(
+        self, occ: np.ndarray, free: np.ndarray, origin, half_width: float, keepout=()
+    ) -> None:
         self.origin = np.asarray(origin, dtype=float)
         k = round(CELL / RES)
         h, w = (occ.shape[0] + k - 1) // k, (occ.shape[1] + k - 1) // k
         pad = ((0, h * k - occ.shape[0]), (0, w * k - occ.shape[1]))
         o = np.pad(occ, pad).reshape(h, k, w, k).any(axis=(1, 3))
         f = np.pad(free, pad).reshape(h, k, w, k).any(axis=(1, 3))
+        self.h, self.w = h, w
+        self.racks = self._boxes(keepout)
+        o = o | self.racks  # raf gövdesi duvar sayılır (yanındaki nokta "yeni engel" değil)
         self.static = o | ~f  # bilinmeyen yere girilmez
         self.walls = o
-        self.h, self.w = h, w
         self.hard = half_width + PAD
         self.near_wall = self._distance(o, 0.6)  # yeni engel ayıklamak için
         self.first = np.full((h, w), -1e9)  # engelin ilk / son görüldüğü an
         self.last = np.full((h, w), -1e9)
         self.keep = np.zeros((h, w))
+
+    def _boxes(self, keepout) -> np.ndarray:
+        """Raf kutularını ızgaraya işler. Her kutu (ön sol köşe x, y, yön, boy, derinlik): ön yüz
+        yerel y = 0, gövde +y tarafında. Kutu her yönden `RACK_MARGIN` büyütülür."""
+        out = np.zeros((self.h, self.w), dtype=bool)
+        m = RACK_MARGIN
+        for ox, oy, yaw, length, depth in keepout:
+            c, s = math.cos(yaw), math.sin(yaw)
+            corners = np.array(
+                [(lx, ly) for lx in (-m, length + m) for ly in (-m, depth + m)], dtype=float
+            )
+            wx = ox + c * corners[:, 0] - s * corners[:, 1]
+            wy = oy + s * corners[:, 0] + c * corners[:, 1]
+            c0 = max(0, int((wx.min() - self.origin[0]) // CELL))
+            c1 = min(self.w, int((wx.max() - self.origin[0]) // CELL) + 1)
+            r0 = max(0, int((wy.min() - self.origin[1]) // CELL))
+            r1 = min(self.h, int((wy.max() - self.origin[1]) // CELL) + 1)
+            if c0 >= c1 or r0 >= r1:
+                continue
+            xs = self.origin[0] + (np.arange(c0, c1) + 0.5) * CELL - ox
+            ys = self.origin[1] + (np.arange(r0, r1) + 0.5) * CELL - oy
+            dx, dy = np.meshgrid(xs, ys)
+            lx, ly = c * dx + s * dy, -s * dx + c * dy
+            inside = (lx >= -m) & (lx <= length + m) & (ly >= -m) & (ly <= depth + m)
+            out[r0:r1, c0:c1] |= inside
+        return out
 
     def _distance(self, mask: np.ndarray, reach: float) -> np.ndarray:
         n = math.ceil(reach / CELL)
@@ -265,10 +300,12 @@ class _Run:
 
 
 class Gezgin:
-    def __init__(self, haritaci, dims=None) -> None:
+    def __init__(self, haritaci, dims=None, keepout=None) -> None:
         self.h = haritaci
         # (yarı boy, yarı genişlik) metre
         self.dims = dims or (lambda: (0.33, 0.26))
+        # snapshot → haritadaki raf kutuları [(x, y, yön, boy, derinlik)] (harita ekseni)
+        self.keepout = keepout or (lambda snap: [])
         self._lock = threading.RLock()
         self._run: _Run | None = None
         self._last: dict = {"state": "bos", "message": ""}
@@ -285,7 +322,12 @@ class Gezgin:
     # --- komutlar ------------------------------------------------------------------------------
 
     def _costmap(self, snap) -> Costmap:
-        return Costmap(snap["occ"], snap["free"], snap["origin"], self.dims()[1])
+        try:
+            boxes = self.keepout(snap)
+        except Exception:
+            log.exception("Raf yasak alanları alınamadı")
+            boxes = []
+        return Costmap(snap["occ"], snap["free"], snap["origin"], self.dims()[1], boxes)
 
     def preview(self, goal) -> Plan:
         """Yolu hesaplar, robotu yürütmez."""
@@ -301,7 +343,16 @@ class Gezgin:
             raise GezginError("Bu noktaya yol yok (duvara çok yakın ya da haritada boş değil)")
         return plan
 
-    def start(self, goal, actor: str, yaw: float | None = None, mission: bool = False) -> Plan:
+    def start(
+        self,
+        goal,
+        actor: str,
+        yaw: float | None = None,
+        mission: bool = False,
+        fine: bool = True,
+    ) -> Plan:
+        """Hedefe gidişi başlatır. `yaw` verilirse varınca o yöne dönülür; `fine` ise (varsayılan)
+        hassas yaklaşmayla (2 cm), değilse olağan payla (12 cm, 4°)."""
         with self._lock:
             if self._run is not None:
                 raise GezginError("Robot zaten bir hedefe gidiyor")
@@ -310,7 +361,7 @@ class Gezgin:
             raise GezginError("Önce bir haritada konumlanın")
         goal = (float(goal[0]), float(goal[1]))
         plan = self.preview(goal)
-        found = None if yaw is None else self._staging(snap, goal, yaw)
+        found = None if yaw is None or not fine else self._staging(snap, goal, yaw)
         stage, head = found if found else (None, None)
         if stage is not None:
             try:

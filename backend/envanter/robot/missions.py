@@ -5,6 +5,9 @@
   aisle   Koridor taraması. Robot rafın yanına, ona paralel konur; LiDAR ile rafın ön yüzüne
           sabit mesafede ilerler, adım adım durup çeker, raf bitince durur. Robotun depodaki
           konumunu bilmesi gerekmez: yalnız rafa göre *göreli* ölçüm kullanır.
+  speed   Hız ölçümü. Duvara ya da rafa aynı etiketten birkaç tane eşit aralıkla yapıştırılır; robot
+          ilkinin önünde durup okur (referans), sonra her etiketi bir öncekinden hızlı geçerek
+          hareket hâlinde çeker. Bütün kodları okuduğu en yüksek hız tam turun okuma hızı olur.
   tour    Tam tur. Depodaki bütün rafları sırayla dolaşır, her gözün önünde durur. Dünya
           konumuna dayanır; bu yüzden güvenilir konumlama ister. Konumu ROS 2 (AMCL) verir
           ve gözler arasındaki yolu Nav2 sürer (`_navigate_to`); ROS'suz yedek kipte robot
@@ -46,7 +49,8 @@ from ..models import (
     Warehouse,
 )
 from ..services.inventory import finish_scan, iso, scan_counts, start_scan
-from ..services.layout import location_code, rack_local_to_world
+from ..services.kapsama import Kamera, gorulen_kat
+from ..services.layout import level_at, location_code, rack_local_to_world, same_footprint
 from ..services.live import broker
 from ..services.mapping import get_map_store
 from ..services.settings_store import store
@@ -61,8 +65,26 @@ NAV_RETRIES = 2  # Nav2 bir hedefi bu kadar kez daha dener, sonra görev düşer
 NAV_SILENT_S = 3.0  # köprüden bu kadar süre haber gelmezse gezinme bırakılır
 POSE_KINDS = {"tour"}  # dünya konumuna dayanan görevler
 PAUSED_MSG = "Görev duraklatıldı"
+# Akarak tarama (tam tur, kayıtlı haritayla)
+V_SWEEP_MAX = 0.35  # gezginin haritadaki en yüksek hızı
+SWEEP_LEAD_M = 0.5  # ilk gözden bu kadar önce çizgiye girilir (yan sapma düzelsin)
+SWEEP_STOP_EARLY_M = 0.01  # dur-çek kipinde göz ortasına bu kadar kala durulur
+SWEEP_V_MIN = 0.04
+SWEEP_LAT_GAIN = 3.0
+SWEEP_TURN_FIRST = math.radians(25)  # yön bundan çok saptıysa önce yerinde dön
+SWEEP_OFF_LINE_M = 0.40
+SWEEP_STUCK_S = 15.0
+SWEEP_POSE_STALE_S = 0.8
+SWEEP_LOST_S = 8.0
 FATAL_NAV = ("LiDAR", "RealSense", "Konum kayboldu", "konum izlenmiyor", "Sürüş kartı")
-KIND_TR = {"manual": "Elle tarama", "aisle": "Koridor taraması", "tour": "Tam tur"}
+KIND_TR = {
+    "manual": "Elle tarama",
+    "aisle": "Koridor taraması",
+    "tour": "Tam tur",
+    "speed": "Hız ölçümü",
+}
+SPEED_STEPS = (0.05, 0.08, 0.12, 0.16, 0.20, 0.25, 0.30)  # hız ölçümünde denenecek hızlar (m/s)
+QR_TYPES = ("QRCode", "MicroQRCode", "rMQRCode")
 
 
 @dataclass
@@ -142,7 +164,7 @@ class MissionRunner:
             wid = rt.warehouse_id
             if wid is None:
                 raise MissionError("Tanımlı depo yok")
-            if kind in ("aisle", "tour"):
+            if kind in ("aisle", "tour", "speed"):
                 if not rt.drive_ready():
                     raise MissionError("Sürüş kartı bağlı değil")
                 if store.safety.lidar_required_for_auto and rt.lidar_xy() is None:
@@ -199,7 +221,12 @@ class MissionRunner:
                 session.add(m)
                 session.commit()
                 data = mission_dict(m)
-            factory = {"manual": self._manual, "aisle": self._aisle, "tour": self._tour}[kind]
+            factory = {
+                "manual": self._manual,
+                "aisle": self._aisle,
+                "tour": self._tour,
+                "speed": self._speed,
+            }[kind]
             a = _Active(mission_id, kind, data["scan_id"], wid, actor, iter(()))  # type: ignore[arg-type]
             a.gen = factory(a, params)
             self._active = a
@@ -464,9 +491,12 @@ class MissionRunner:
                 state = "moving" if abs(v) > 0.02 else "turning" if abs(w) > 0.05 else "settling"
                 yield Cmd(v, w, state)
 
-    def _map_goto(self, goal, yaw: float) -> Generator[Cmd, None, tuple[bool, str]]:
+    def _map_goto(
+        self, goal, yaw: float, fine: bool = True
+    ) -> Generator[Cmd, None, tuple[bool, str]]:
         """Kayıtlı haritada gezginle hedefe gider (harita ekseninde). (varıldı mı, mesaj).
-        Sensör ya da konum kaybında görev düşer; yol bulunamazsa False döner (hedef atlanır)."""
+        Sensör ya da konum kaybında görev düşer; yol bulunamazsa False döner (hedef atlanır).
+        `fine`: hassas yaklaşma (2 cm); değilse olağan pay (12 cm, 4°)."""
         rt, g, rc = self.rt, self.rt.gezgin, store.robot
         started = False
         while True:
@@ -480,7 +510,7 @@ class MissionRunner:
                         raise MissionError(msg)
                     return False, msg
                 try:
-                    g.start(goal, "görev", yaw, mission=True)
+                    g.start(goal, "görev", yaw, mission=True, fine=fine)
                 except GezginError as e:
                     return False, str(e)
                 started = True
@@ -547,30 +577,12 @@ class MissionRunner:
         max_len = float(params.get("max_length_m") or cfg.max_aisle_length_m)
         step = float(params.get("step_m") or cfg.step_m)
 
-        a.message = "Raf aranıyor"
-        t0 = self.rt.now()
-        while self._rack_line(sign) is None:
-            if self.rt.now() - t0 > 4.0:
-                raise MissionError(
-                    f"{'Sağda' if sign < 0 else 'Solda'} raf görünmüyor: robotu rafın yanına, "
-                    "ona paralel yerleştirin"
-                )
-            yield Cmd(state="starting")
-
-        dist = self._rack_line(sign)[0] if self._rack_line(sign) else target
+        dist = yield from self._find_and_align(a, sign)
         if dist > target + 0.7:
             # Uzaktaki bir yapıya (karşı raf, duvar) doğru çapraz sürmesin: operatör yaklaştırsın.
             raise MissionError(
                 f"Raf {dist:.1f} m uzakta: robotu rafın ön yüzüne yaklaşık {target:.1f} m yaklaştırın"
             )
-
-        a.message = "Rafa hizalanıyor"
-        t0 = self.rt.now()
-        while True:
-            line = self._rack_line(sign)
-            if line is None or abs(line[1]) < math.radians(2.5) or self.rt.now() - t0 > 12:
-                break
-            yield Cmd(0.0, clamp(1.8 * line[1], -0.6, 0.6), "turning")
 
         mode = params.get("mode") or cfg.aisle_mode
         if mode == "targeted":
@@ -614,6 +626,128 @@ class MissionRunner:
             "distance_m": round(traveled, 2),
             "ended": "raf bitti" if lost > 0.8 else "uzunluk sınırı",
         }
+
+    def _find_and_align(self, a: _Active, sign: int) -> Generator[Cmd, None, float]:
+        """Robotun `sign` yanındaki raf/duvar yüzünü bulur, ona paralel döner. Dönüş: yüze uzaklık."""
+        a.message = "Raf aranıyor"
+        t0 = self.rt.now()
+        while self._rack_line(sign) is None:
+            if self.rt.now() - t0 > 4.0:
+                raise MissionError(
+                    f"{'Sağda' if sign < 0 else 'Solda'} raf görünmüyor: robotu rafın yanına, "
+                    "ona paralel yerleştirin"
+                )
+            yield Cmd(state="starting")
+        a.message = "Rafa hizalanıyor"
+        t0 = self.rt.now()
+        line = self._rack_line(sign)
+        while True:
+            now = self._rack_line(sign)
+            line = now or line
+            if now is None or abs(now[1]) < math.radians(2.5) or self.rt.now() - t0 > 12:
+                break
+            yield Cmd(0.0, clamp(1.8 * now[1], -0.6, 0.6), "turning")
+        return line[0] if line else 0.0
+
+    def _speed(self, a: _Active, params: dict) -> Generator[Cmd, None, dict]:
+        """Hız ölçümü. Robot ilk etiketin önünde, duvara/rafa paralel durur. Önce durarak okur
+        (referans: bu kodların hepsi okunabiliyor). Sonra `spacing_m` arayla yapıştırılmış aynı
+        etiketleri sırayla artan hızlarla geçer; her etiketin ortasına gelince hareket hâlinde
+        bir kez çeker (tam turdaki gibi). Bir hızda referans kodların hepsi okunduysa o hız
+        geçer. En yüksek geçen hız (kendinden yavaşların hepsi de geçmiş olmalı) sonuçtur ve
+        istenirse Ayarlar → Tarama → okuma hızı'na yazılır (simülasyonda bulanıklık olmadığı için
+        yazılmaz)."""
+        rt, cfg, rc = self.rt, store.scan, store.robot
+        side = params.get("side") or rt.camera_side()
+        sign = -1 if side == "right" else 1
+        spacing = float(params.get("spacing_m") or 1.0)
+        limit = min(rc.auto_speed_mps, V_SWEEP_MAX)
+        asked = params.get("speeds") or SPEED_STEPS
+        speeds = sorted({round(float(v), 3) for v in asked if 0 < float(v) <= limit + 1e-9})
+        if not speeds:
+            raise MissionError(
+                f"Denenecek hız yok: hızlar otonom hızı ({limit:.2f} m/s) aşmamalı "
+                "(Ayarlar → Robot ve sürüş → Otonom hız)"
+            )
+        save = bool(params.get("save", not rt.simulated))
+        target = yield from self._find_and_align(a, sign)
+
+        def codes(res) -> set[tuple[str, str]]:
+            return {
+                (c["text"], c.get("symbology", ""))
+                for cam in (res or {}).get("cameras", [])
+                for c in cam.get("codes", [])
+            }
+
+        a.message = "İlk etiket durarak okunuyor"
+        yield from self._wait(cfg.settle_ms / 1000)
+        expected = codes((yield from self._capture(a)))
+        if not expected:
+            raise MissionError(
+                "Başlangıçta kamerada etiket okunmadı: robotu ilk etiketin tam önüne koyun"
+            )
+        rows: list[dict] = []
+        traveled, lost = 0.0, 0.0
+        px, py = rt.x, rt.y
+        blocked: float | None = None
+        for k, v in enumerate(speeds, start=1):
+            goal, fut, shot_v = k * spacing, None, 0.0
+            while fut is None or not fut.done():
+                moved = math.hypot(rt.x - px, rt.y - py)
+                px, py = rt.x, rt.y
+                traveled += moved
+                if fut is None and traveled >= goal:
+                    fut, shot_v = rt.submit_capture(a.scan_id), abs(rt.v)
+                w, visible = self._follow(sign, target)
+                lost = 0.0 if visible else lost + moved
+                if lost > 0.8:
+                    raise MissionError("Duvar/raf yüzü kayboldu: etiketler düz bir yüzde olmalı")
+                blocked = self._guard(v, blocked)
+                a.message = f"{k}. etiket, {v:.2f} m/s · {traveled:.1f} m"
+                a.progress = min(0.99, traveled / (len(speeds) * spacing + 0.01))
+                yield Cmd(v, w, "moving")
+            got = codes(self._collect(a, fut))
+            missing = expected - got
+            rows.append(
+                {
+                    "speed_mps": v,
+                    "shot_speed_mps": round(shot_v, 3),
+                    "read": len(expected) - len(missing),
+                    "expected": len(expected),
+                    "missing": sorted(t for t, _ in missing),
+                    "qr_ok": not any(s in QR_TYPES for _, s in missing),
+                    "other_ok": not any(s not in QR_TYPES for _, s in missing),
+                }
+            )
+        yield from self._wait(cfg.settle_ms / 1000)
+
+        def best(ok_key) -> float:
+            out = 0.0
+            for row in rows:
+                if not ok_key(row):
+                    break
+                out = row["speed_mps"]
+            return out
+
+        has_qr = any(s in QR_TYPES for _, s in expected)
+        has_other = any(s not in QR_TYPES for _, s in expected)
+        overall = best(lambda r: r["read"] == r["expected"])
+        result = {
+            "rows": rows,
+            "best_mps": overall,
+            "best_qr_mps": best(lambda r: r["qr_ok"]) if has_qr else None,
+            "best_other_mps": best(lambda r: r["other_ok"]) if has_other else None,
+            "codes": sorted(t for t, _ in expected),
+            "saved": save,
+        }
+        if save:
+            store.update("scan", {"read_speed_mps": overall})
+        verdict = (
+            f"en yüksek okuma hızı {overall:.2f} m/s" if overall else "hareket hâlinde okuyamadı"
+        )
+        a.message = f"Hız ölçümü: {verdict}" + (" (ayara yazıldı)" if save else "")
+        broker.event(a.warehouse_id, a.message, "ok" if overall else "warn")
+        return result
 
     def _follow(self, sign: int, target: float) -> tuple[float, bool]:
         """Rafa paralel ve hedef mesafede kalmak için dönüş komutu; raf görünüyor mu."""
@@ -703,7 +837,10 @@ class MissionRunner:
 
     def _tour(self, a: _Active, params: dict) -> Generator[Cmd, None, dict]:
         """Rafları göz göz gezer. `racks`: yalnız bu raf kodları; `location`: yalnız bu göz
-        (ör. "A01-2-3", gözün önüne gidip çeker ve döner)."""
+        (ör. "A01-2-3", gözün önüne hassas gidip çeker ve döner).
+
+        Üst üste konmuş raflar (aynı yer) tek "yığın" sayılır ve bir kez gezilir; her durakta her
+        kamera yüksekliğine denk gelen rafın gözünü ipucu olarak alır (`services.kapsama`)."""
         rt, cfg = self.rt, store.scan
         side = params.get("side") or rt.camera_side()
         left = side != "right"
@@ -723,6 +860,8 @@ class MissionRunner:
             )
         if only and not 1 <= only[2] <= racks[0].positions:
             raise MissionError(f"{params.get('location')} gözü bu rafta yok")
+        if not params.get("side") and (warn := rt.side_warning()):
+            broker.event(a.warehouse_id, warn, "warn")
 
         if params.get("reset", not only):  # temiz başlangıç: harita ve önceki sonuçlar silinir
             get_map_store().reset_map(a.warehouse_id)
@@ -740,23 +879,51 @@ class MissionRunner:
             if rt.world.scenario:
                 broker.event(a.warehouse_id, "Senaryo: " + ", ".join(rt.world.scenario))
 
-        def waypoint(rack: Rack, pos: int) -> tuple[float, float]:
-            return rack_local_to_world(rack, (pos - 0.5) * rack.bay_width_m, -cfg.rack_distance_m)
+        dist = cfg.rack_distance_m
+        cams = [
+            Kamera(d.node.id, d.node.name, d.node.height_mm / 1000, d.node.vfov_deg)
+            for d in rt.hub.devices.values()
+            if d.node.side == side
+        ]
+        stacks = _stacks(racks)
 
-        def bays(rack: Rack) -> list[int]:
+        def stops(stack: list[Rack]) -> list[float]:
+            """Yığının durakları: gözlerin ortası (rafın yerel x'i), gidiş sırasıyla."""
             if only:
-                return [only[2]]
-            order = list(range(1, rack.positions + 1))
-            return order if left else order[::-1]
+                r = stack[0]
+                return [(only[2] - 0.5) * r.bay_width_m]
+            xs: list[float] = []
+            for r in stack:
+                for pos in range(1, r.positions + 1):
+                    x = (pos - 0.5) * r.bay_width_m
+                    if all(abs(x - q) > 0.05 for q in xs):
+                        xs.append(x)
+            return sorted(xs, reverse=not left)
 
-        # Sıra: her seferinde başlangıcı en yakın olan raf (açgözlü; küçük depolar için yeterli).
-        todo, order = list(racks), []
+        def hints_at(stack: list[Rack], lx: float) -> dict[str, str]:
+            """Her kamera için gördüğü göz: merceğin hizasındaki raf öncelikli (üst üste raflarda
+            kamera alttakinin üst katını da görebilir)."""
+            out = {}
+            for cam in cams:
+                seen = [(r, lv) for r in stack if (lv := gorulen_kat(r, cam, dist)) is not None]
+                seen.sort(key=lambda p: level_at(p[0], cam.height_m) is None)
+                if seen:
+                    r, level = seen[0]
+                    pos = min(r.positions, max(1, int(lx // r.bay_width_m) + 1))
+                    out[cam.id] = location_code(r.code, level, pos)
+            return out
+
+        def local(stack: list[Rack], lx: float) -> tuple[float, float]:
+            return rack_local_to_world(stack[0], lx, -dist)
+
+        # Sıra: her seferinde başlangıcı en yakın olan yığın (açgözlü; küçük depolar için yeterli).
+        todo, order = list(stacks), []
         cx, cy = rt.x, rt.y
         while todo:
-            nxt = min(todo, key=lambda r: math.dist((cx, cy), waypoint(r, bays(r)[0])))
+            nxt = min(todo, key=lambda st: math.dist((cx, cy), local(st, stops(st)[0])))
             todo.remove(nxt)
             order.append(nxt)
-            cx, cy = waypoint(nxt, bays(nxt)[-1])
+            cx, cy = local(nxt, stops(nxt)[-1])
 
         # Yol: kayıtlı haritada gezgin (raflar haritaya yerleştirilmişse), Nav2 ya da düz çizgi.
         found = rt.map_depo()
@@ -764,43 +931,53 @@ class MissionRunner:
         home_map = tuple(found[0]["pose"]) if found else None
         home = (rt.x, rt.y, rt.yaw)
         nav = tf is None and rt.nav_ready()
+        sweep = tf is not None and not only and cfg.tour_mode == "sweep"
         if tf is not None:
-            broker.event(a.warehouse_id, "Tam tur kayıtlı haritayla yürüyor")
-        total = sum(len(bays(r)) for r in racks)
-        done = skipped = 0
-        cameras = [d.node for d in rt.hub.devices.values() if d.node.side == side]
-        for rack in order:
-            heading = math.radians(rack.yaw_deg) + (0.0 if left else math.pi)
-            for pos in bays(rack):
-                label = location_code(rack.code, only[1], pos) if only else f"{rack.code}-{pos}"
-                a.message = f"{rack.code} rafı, {pos}. göz"
+            how = (
+                "rafların önünden akarak"
+                + (f", {cfg.read_speed_mps:.2f} m/s'de durmadan" if cfg.read_speed_mps > 0 else "")
+                if sweep
+                else "her göze hassas yaklaşarak"
+            )
+            broker.event(a.warehouse_id, f"Tam tur kayıtlı haritayla yürüyor ({how})")
+        st = {"total": sum(len(stops(s)) for s in stacks), "done": 0, "skipped": 0, "misses": 0}
+
+        def skip(label: str, why: str) -> None:
+            st["skipped"] += 1
+            st["done"] += 1
+            a.progress = st["done"] / st["total"] * 0.97
+            broker.event(a.warehouse_id, f"{label} atlandı: {why}", "warn")
+            if st["skipped"] == st["total"]:
+                raise MissionError(f"Hiçbir göze gidilemedi: {why}")
+
+        for stack in order:
+            heading = math.radians(stack[0].yaw_deg) + (0.0 if left else math.pi)
+            name = "/".join(r.code for r in stack)
+            if sweep:
+                yield from self._sweep(a, stack, tf, stops(stack), heading, hints_at, skip, st)
+                continue
+            for lx in stops(stack):
+                hints = hints_at(stack, lx)
+                pos = int(lx // stack[0].bay_width_m) + 1
+                label = location_code(stack[0].code, only[1], pos) if only else f"{name}-{pos}"
+                a.message = f"{name} rafı, {pos}. göz"
                 if tf is not None:
                     ok, why = yield from self._map_goto(
-                        to_map(tf, *waypoint(rack, pos)), wrap_angle(heading + tf[2])
+                        to_map(tf, *local(stack, lx)), wrap_angle(heading + tf[2])
                     )
                     if not ok:
-                        skipped += 1
-                        done += 1
-                        a.progress = done / total * 0.97
-                        broker.event(a.warehouse_id, f"{label} atlandı: {why}", "warn")
-                        if skipped == total:
-                            raise MissionError(f"Hiçbir göze gidilemedi: {why}")
+                        skip(label, why)
                         continue
                 else:
                     if nav:
-                        yield from self._navigate_to(*waypoint(rack, pos), heading)
+                        yield from self._navigate_to(*local(stack, lx), heading)
                     else:
-                        yield from self._drive_to(*waypoint(rack, pos))
+                        yield from self._drive_to(*local(stack, lx))
                     yield from self._rotate_to(heading)
                 yield from self._wait(cfg.settle_ms / 1000)
-                hints = {}
-                for cam in cameras:
-                    level = int(cam.height_mm / 1000 // rack.level_height_m) + 1
-                    if 1 <= level <= rack.levels:
-                        hints[cam.id] = location_code(rack.code, level, pos)
                 yield from self._capture(a, hints)
-                done += 1
-                a.progress = done / total * 0.97
+                st["done"] += 1
+                a.progress = st["done"] / st["total"] * 0.97
 
         a.message = "Başlangıç noktasına dönüyor"
         if home_map is not None:
@@ -814,9 +991,195 @@ class MissionRunner:
                 yield from self._drive_to(home[0], home[1])
             yield from self._rotate_to(home[2])
         out = self._scenario_result(a)
-        if skipped:
-            out["skipped"] = skipped
+        if sweep:
+            out["mode"] = "sweep"
+            out["read_speed_mps"] = cfg.read_speed_mps
+            if st["misses"]:
+                out["moving_misses"] = st["misses"]
+        if st["skipped"]:
+            out["skipped"] = st["skipped"]
         return out
+
+    def _map_pose(self) -> Generator[Cmd, None, tuple[float, float, float]]:
+        """Haritadaki konum (gezginin yaptığı denetimlerle). Konum kısa süre kaybolursa bekler;
+        sensör ya da konum kaybında görev düşer."""
+        rt = self.rt
+        t0 = None
+        while True:
+            if rt.lidar_xy() is None:
+                raise MissionError("LiDAR verisi kesildi")
+            if store.depth.enabled and rt.depth_xyz() is None:
+                # LiDAR yukarıda: alçak engeli yalnız derinlik kamerası görür.
+                raise MissionError("Derinlik kamerası (RealSense) verisi kesildi")
+            snap = rt.haritaci.snapshot()
+            if snap is None:
+                raise MissionError("Haritada konum izlenmiyor")
+            if not snap["lost"] and snap["age"] <= SWEEP_POSE_STALE_S:
+                return tuple(snap["pose"][:3])
+            t0 = rt.now() if t0 is None else t0
+            if rt.now() - t0 > SWEEP_LOST_S:
+                raise MissionError("Konum kayboldu")
+            yield Cmd(0.0, 0.0, "settling")
+
+    def _collect(self, a: _Active, future) -> dict | None:
+        """Biten bir çekim işinin sonucunu sayaçlara işler (`_capture` gibi, beklemeden)."""
+        try:
+            res = future.result()
+        except Exception as e:
+            a.errors += 1
+            log.warning("Çekim başarısız (%s): %s", a.id, e)
+            broker.event(a.warehouse_id, f"Çekim başarısız: {e}", "warn")
+            return None
+        a.captures += 1
+        a.codes += res["total_codes"]
+        a.errors += len(res["failed"])
+        return res
+
+    def _sweep(self, a, stack, tf, xs, heading, hints_at, skip, st) -> Generator[Cmd, None, None]:
+        """Akarak tarama: rafın başına bir kez gider, sonra rafın önündeki çizgi üzerinde düz
+        ilerler, yan sapmayı düzeltir. Her gözün ortasında çeker: `read_speed_mps` 0 ise kısa
+        durarak, değilse durmadan. Durmadan kipinde önizlemede yeni kod görülürse ayrıca çeker;
+        o çekim önizlemenin gördüğü kodu kaçırırsa robot durup yeniden çeker (şüpheli kod).
+        Yol kapanırsa sıradaki göze gezginle dolaşarak gider."""
+        rt, cfg, rc = self.rt, store.scan, store.robot
+        r0 = stack[0]
+        name = "/".join(r.code for r in stack)
+        dist = cfg.rack_distance_m
+        yaw_r = math.radians(r0.yaw_deg) + tf[2]
+        ux, uy = math.cos(yaw_r), math.sin(yaw_r)  # rafın yerel +x'i (harita ekseni)
+        ox, oy = to_map(tf, *rack_local_to_world(r0, 0.0, -dist))  # çizginin yerel x = 0 noktası
+        sdir = 1.0 if math.cos(heading - math.radians(r0.yaw_deg)) > 0 else -1.0
+        head = wrap_angle(heading + tf[2])
+
+        def point(lx: float) -> tuple[float, float]:
+            return ox + ux * lx, oy + uy * lx
+
+        def where(pose) -> tuple[float, float]:
+            """(yerel x, gidiş yönüne göre sola sapma)."""
+            dx, dy = pose[0] - ox, pose[1] - oy
+            lx = dx * ux + dy * uy
+            off = -dx * uy + dy * ux  # yerel +y (rafa doğru) yönünde sapma
+            return lx, off * sdir
+
+        def label(lx: float) -> str:
+            return f"{name}-{int(lx // r0.bay_width_m) + 1}"
+
+        moving = cfg.read_speed_mps > 0
+        v_travel = min(rc.auto_speed_mps, V_SWEEP_MAX)
+        v_scan = min(cfg.read_speed_mps, v_travel) if moving else v_travel
+        i, n = 0, len(xs)
+
+        def reach(k: int) -> Generator[Cmd, None, bool]:
+            """`k`. durağa (ya da rafın başındaki giriş noktasına) gezginle gider."""
+            nonlocal i
+            a.message = f"{name} rafına gidiliyor" if k == 0 else f"{label(xs[k])}: dolaşılıyor"
+            if k == 0:
+                ok, _ = yield from self._map_goto(
+                    point(xs[0] - sdir * SWEEP_LEAD_M), head, fine=False
+                )
+                if ok:
+                    return True
+            ok, why = yield from self._map_goto(point(xs[k]), head, fine=False)
+            if not ok:
+                skip(label(xs[k]), why)
+                i = k + 1
+            return ok
+
+        while i < n and not (yield from reach(i)):
+            pass
+        pending: list[tuple[object, set[str]]] = []  # (çekim işi, önizlemenin gördüğü kodlar)
+        seen: set[str] = set()
+        detect, detect_at = None, 0.0
+        blocked_since: float | None = None
+        best_q, progress_at = -math.inf, rt.now()
+
+        def texts(res) -> set[str]:
+            return {
+                c["text"] for cam in (res or {}).get("cameras", []) for c in cam.get("codes", [])
+            }
+
+        while i < n or pending:
+            pose = yield from self._map_pose()
+            lx, lat = where(pose)
+            q = sdir * lx
+            # bitmiş durmadan çekimler: önizlemenin gördüğü kod okunamadıysa durup yeniden çek
+            recheck: set[str] = set()
+            for fut, expect in list(pending):
+                if fut.done():
+                    pending.remove((fut, expect))
+                    got = texts(self._collect(a, fut))
+                    seen |= got
+                    recheck |= expect - got
+            if recheck:
+                st["misses"] += 1
+                a.message = f"{label(lx)}: {len(recheck)} kod hareketteyken okunamadı, duruyor"
+                yield from self._wait(cfg.settle_ms / 1000)
+                seen |= texts((yield from self._capture(a, hints_at(stack, lx))))
+                continue
+            if i >= n:  # bütün duraklar geçildi, son çekimler bekleniyor
+                yield Cmd(0.0, 0.0, "capturing")
+                continue
+            target = sdir * xs[i]
+            # durak: göz ortasına geldi (geçtiyse de çeker)
+            if q >= target - (cfg.bay_tol_m if moving else SWEEP_STOP_EARLY_M):
+                hints = hints_at(stack, xs[i])
+                if moving:
+                    pending.append((rt.submit_capture(a.scan_id, hints), set()))
+                else:
+                    a.message = f"{label(xs[i])}: çekiliyor"
+                    yield from self._wait(cfg.settle_ms / 1000)
+                    seen |= texts((yield from self._capture(a, hints)))
+                i += 1
+                st["done"] += 1
+                a.progress = st["done"] / st["total"] * 0.97
+                progress_at = rt.now()
+                continue
+            # önizleme (yalnız durmadan kipinde): yeni kod görülünce o an çek
+            if moving:
+                if detect is None:
+                    detect, detect_at = rt.submit_detect(), q
+                elif detect.done():
+                    try:
+                        new = detect.result() - seen
+                    except Exception:
+                        new = set()
+                    detect = None
+                    if new:
+                        seen |= new
+                        pending.append((rt.submit_capture(a.scan_id, hints_at(stack, lx)), new))
+            # çizgiden çok sapıldıysa ya da ilerlenemiyorsa sıradaki göze dolaşarak git
+            if q > best_q + 0.02:
+                best_q, progress_at = q, rt.now()
+            stuck = rt.now() - progress_at > SWEEP_STUCK_S
+            if abs(lat) > SWEEP_OFF_LINE_M or stuck:
+                why = "ilerleyemiyor" if stuck else f"çizgiden {abs(lat) * 100:.0f} cm saptı"
+                log.info("Akarak tarama: %s, %s gözüne dolaşılıyor", why, label(xs[i]))
+                while i < n and not (yield from reach(i)):
+                    pass
+                best_q, progress_at, blocked_since = -math.inf, rt.now(), None
+                continue
+            # sürüş: çizgiye dönerek ilerle, durak yaklaşınca yavaşla
+            err = wrap_angle(head - pose[2])
+            if abs(err) > SWEEP_TURN_FIRST:
+                yield Cmd(0.0, clamp(2.2 * err, -rc.auto_turn_rps, rc.auto_turn_rps), "turning")
+                continue
+            ref = head + clamp(math.atan(-SWEEP_LAT_GAIN * lat), -0.35, 0.35)
+            w = clamp(2.5 * wrap_angle(ref - pose[2]), -rc.auto_turn_rps, rc.auto_turn_rps)
+            v = v_scan if moving else min(v_travel, max(SWEEP_V_MIN, 0.8 * (target - q)))
+            if detect is not None and q - detect_at > cfg.detect_max_travel_m:
+                v = 0.0  # önizleme sonucu gecikti: kör ilerleme, bekle
+            if v > 0 and rt.safety.level == "stop":
+                blocked_since = blocked_since or rt.now()
+                if rt.now() - blocked_since > BLOCKED_TIMEOUT_S:
+                    progress_at = -math.inf  # bir sonraki döngüde dolaşarak git
+                a.message = f"{label(lx)}: önde engel, bekleniyor"
+            else:
+                blocked_since = None
+                a.message = f"{label(lx)} · {a.captures} çekim · {a.codes} kod"
+            yield Cmd(v, w, "moving" if v > 0 else "settling")
+        if detect is not None:
+            while not detect.done():
+                yield Cmd(0.0, 0.0, "settling")
 
     def _scenario_result(self, a: _Active) -> dict:
         """Simülasyonda bilinçli konan anomalilerin kaçının yakalandığını ölçer."""
@@ -852,6 +1215,21 @@ class MissionRunner:
             "ok" if s["detected"] == s["anomalies"] else "warn",
         )
         return result
+
+
+def _stacks(racks: list[Rack]) -> list[list[Rack]]:
+    """Aynı yerdeki (üst üste konmuş) rafları gruplar; her grup alttan üste sıralı."""
+    out: list[list[Rack]] = []
+    for r in racks:
+        for g in out:
+            if same_footprint(g[0], r):
+                g.append(r)
+                break
+        else:
+            out.append([r])
+    for g in out:
+        g.sort(key=lambda r: r.base_height_m or 0.0)
+    return out
 
 
 def _parse_location(code) -> tuple[str, int, int] | None:

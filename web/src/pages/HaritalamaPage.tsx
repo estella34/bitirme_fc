@@ -9,8 +9,8 @@ import { fmtNum } from "../format";
 import { KAYNAK, gidiyor, haritaBoya, haritaTazele, sureYaz, useHaritalama } from "../haritalama";
 import { cizimKoseleri, depoya, haritaya, rafKoseleri, useRafYerlesim } from "../rafYerlesim";
 import { useStore } from "../store";
-import type { MappingSource, SavedMap } from "../types";
-import { Badge, Button, Card, Confirm, Empty, Field, Icon, NumberInput, PageHead, TextInput, useLoad } from "../ui";
+import type { Coverage, MappingSource, RackBase, SavedMap } from "../types";
+import { Badge, Button, Card, Confirm, Empty, Field, Icon, NumberInput, PageHead, Switch, TextInput, useLoad } from "../ui";
 
 export function HaritalamaPage() {
   const can = useStore((s) => s.can);
@@ -42,11 +42,23 @@ export function HaritalamaPage() {
   const robotDepo = useStore((s) => s.robot?.warehouse_id);
   // Haritada raf çizme: ön kenarın iki köşesi (harita ekseni) ve rafın bilgileri.
   const [ciz, setCiz] = useState<{ p1?: [number, number]; p2?: [number, number] } | null>(null);
-  const [rafForm, setRafForm] = useState({ kod: "", kat: 1, goz: 2, derinlik: 0.5 });
-  const cizBaslat = () => {
+  const bosForm = { kod: "", kat: 1, goz: 2, derinlik: 0.5, katYuk: 0.5, taban: 0, etiketHepsi: true, etiketAlt: 0, etiketUst: 0.5 };
+  const [rafForm, setRafForm] = useState(bosForm);
+  // "Üstüne ekle": yeni raf bu rafın ön kenarını aynen alır, tabanı onun tepesidir.
+  const [ustune, setUstune] = useState<RackBase | null>(null);
+  const [duzenle, setDuzenle] = useState<{ id: number; katYuk: number; etiketHepsi: boolean; etiketAlt: number; etiketUst: number } | null>(null);
+  const { data: kapsama, reload: kapsamaTazele } = useLoad<Coverage | null>(
+    () => (warehouseId != null && raflar.length ? api.coverage(warehouseId) : Promise.resolve(null)),
+    [warehouseId, raflar],
+  );
+  const yeniKod = () => {
     let n = raflar.length + 1;
     while (raflar.some((r) => r.code === `R${n}`)) n++;
-    setRafForm((f) => ({ ...f, kod: `R${n}` }));
+    return `R${n}`;
+  };
+  const cizBaslat = () => {
+    setUstune(null);
+    setRafForm({ ...bosForm, kod: yeniKod() });
     setCiz({});
   };
 
@@ -72,27 +84,52 @@ export function HaritalamaPage() {
         await api.mapSetDepo(haritaId, { x: t[0], y: t[1], yaw: 0, warehouse_id: warehouseId });
         if (!raflar.length && kare) await api.updateWarehouse(warehouseId, { width_m: Math.ceil(kare.w * kare.res), length_m: Math.ceil(kare.h * kare.res) });
       }
-      const a = depoya(t, p1);
+      const a = ustune ? ([ustune.x, ustune.y] as [number, number]) : depoya(t, p1);
       const b = depoya(t, p2);
-      const boy = Math.hypot(b[0] - a[0], b[1] - a[1]);
+      const boy = ustune ? ustune.positions * ustune.bay_width_m : Math.hypot(b[0] - a[0], b[1] - a[1]);
       const goz = Math.max(1, Math.round(rafForm.goz));
       await api.createRack({
         warehouse_id: warehouseId,
         code: rafForm.kod.trim(),
         x: a[0],
         y: a[1],
-        yaw_deg: (Math.atan2(b[1] - a[1], b[0] - a[0]) * 180) / Math.PI,
+        yaw_deg: ustune ? ustune.yaw_deg : (Math.atan2(b[1] - a[1], b[0] - a[0]) * 180) / Math.PI,
         levels: Math.max(1, Math.round(rafForm.kat)),
         positions: goz,
         bay_width_m: boy / goz,
         depth_m: rafForm.derinlik,
-        level_height_m: 0.5,
+        level_height_m: rafForm.katYuk,
+        base_height_m: rafForm.taban,
+        ...(rafForm.etiketHepsi ? {} : { label_min_m: rafForm.etiketAlt, label_max_m: rafForm.etiketUst }),
       });
+      setUstune(null);
       if (secili?.info.id === haritaId) setSecili({ ...secili, info: await api.mapInfo(haritaId) });
       await loadWarehouse(warehouseId);
       reload();
       setCiz(null);
     }, `${rafForm.kod.trim()} rafı eklendi`);
+  };
+  const ustuneBaslat = (r: RackBase) => {
+    if (!yerlesim) return;
+    const t: [number, number, number] = [yerlesim.x, yerlesim.y, yerlesim.yaw];
+    const [k1, k2] = rafKoseleri(r);
+    const taban = (r.base_height_m ?? 0) + r.levels * r.level_height_m;
+    setUstune(r);
+    setRafForm({ ...bosForm, kod: yeniKod(), goz: r.positions, derinlik: r.depth_m, katYuk: r.level_height_m, taban, etiketAlt: taban, etiketUst: taban + r.level_height_m });
+    setCiz({ p1: haritaya(t, k1), p2: haritaya(t, k2) });
+  };
+  const duzenleKaydet = async () => {
+    if (!duzenle || warehouseId == null) return;
+    const d = duzenle;
+    await yap(async () => {
+      await api.updateRack(d.id, {
+        level_height_m: d.katYuk,
+        ...(d.etiketHepsi ? { label_min_m: -1, label_max_m: -1 } : { label_min_m: d.etiketAlt, label_max_m: d.etiketUst }),
+      });
+      await loadWarehouse(warehouseId);
+      kapsamaTazele();
+      setDuzenle(null);
+    }, "Raf güncellendi");
   };
   const cizOnizleme =
     ciz?.p1 && ciz.p2
@@ -368,23 +405,50 @@ export function HaritalamaPage() {
                   ) : (
                     <>
                       <p className="muted">
-                        Ön kenar {fmtNum(cizBoy, 2)} m. Turuncu dikdörtgen rafın kendisi; ters taraftaysa “Ters çevir”.
+                        {ustune
+                          ? `${ustune.code} rafının üstüne: ön kenar aynı, alt kat ${fmtNum(rafForm.taban, 2)} m'den başlar.`
+                          : `Ön kenar ${fmtNum(cizBoy, 2)} m. Turuncu dikdörtgen rafın kendisi; ters taraftaysa “Ters çevir”.`}
                       </p>
                       <div className="raf-form">
                         <Field label="Raf kodu">{(id) => <TextInput id={id} value={rafForm.kod} maxLength={12} onChange={(e) => setRafForm({ ...rafForm, kod: e.target.value })} />}</Field>
                         <Field label="Göz sayısı">{(id) => <NumberInput id={id} value={rafForm.goz} onChange={(v) => setRafForm({ ...rafForm, goz: v })} />}</Field>
                         <Field label="Kat sayısı">{(id) => <NumberInput id={id} value={rafForm.kat} onChange={(v) => setRafForm({ ...rafForm, kat: v })} />}</Field>
-                        <Field label="Derinlik">{(id) => <NumberInput id={id} value={rafForm.derinlik} unit="m" onChange={(v) => setRafForm({ ...rafForm, derinlik: v })} />}</Field>
+                        <Field label="Kat yüksekliği">{(id) => <NumberInput id={id} value={rafForm.katYuk} unit="m" onChange={(v) => setRafForm({ ...rafForm, katYuk: v })} />}</Field>
+                        {!ustune && <Field label="Derinlik">{(id) => <NumberInput id={id} value={rafForm.derinlik} unit="m" onChange={(v) => setRafForm({ ...rafForm, derinlik: v })} />}</Field>}
+                        {!ustune && (
+                          <Field label="Alt kat yerden" hint="Raf yerdeyse 0">
+                            {(id) => <NumberInput id={id} value={rafForm.taban} unit="m" onChange={(v) => setRafForm({ ...rafForm, taban: v })} />}
+                          </Field>
+                        )}
                       </div>
+                      <EtiketBolgesi
+                        hepsi={rafForm.etiketHepsi}
+                        alt={rafForm.etiketAlt}
+                        ust={rafForm.etiketUst}
+                        varsayilan={[rafForm.taban, rafForm.taban + rafForm.kat * rafForm.katYuk]}
+                        onChange={(v) => setRafForm({ ...rafForm, etiketHepsi: v.hepsi, etiketAlt: v.alt, etiketUst: v.ust })}
+                      />
                     </>
                   )}
                   <div className="harita-dugme">
-                    <Button variant="primary" icon="check" busy={mesgul} disabled={!(ciz.p1 && ciz.p2) || !rafForm.kod.trim() || cizBoy < 0.2 || rafForm.derinlik <= 0} onClick={() => void rafEkle()}>
+                    <Button
+                      variant="primary"
+                      icon="check"
+                      busy={mesgul}
+                      disabled={!(ciz.p1 && ciz.p2) || !rafForm.kod.trim() || cizBoy < 0.2 || rafForm.derinlik <= 0 || rafForm.katYuk <= 0 || (!rafForm.etiketHepsi && rafForm.etiketUst <= rafForm.etiketAlt)}
+                      onClick={() => void rafEkle()}
+                    >
                       Rafı ekle
                     </Button>
-                    {ciz.p1 && ciz.p2 && <Button onClick={() => setCiz({ p1: ciz.p2, p2: ciz.p1 })}>Ters çevir</Button>}
-                    {ciz.p1 && <Button onClick={() => setCiz({})}>Baştan</Button>}
-                    <Button variant="ghost" onClick={() => setCiz(null)}>
+                    {!ustune && ciz.p1 && ciz.p2 && <Button onClick={() => setCiz({ p1: ciz.p2, p2: ciz.p1 })}>Ters çevir</Button>}
+                    {!ustune && ciz.p1 && <Button onClick={() => setCiz({})}>Baştan</Button>}
+                    <Button
+                      variant="ghost"
+                      onClick={() => {
+                        setCiz(null);
+                        setUstune(null);
+                      }}
+                    >
                       Vazgeç
                     </Button>
                   </div>
@@ -437,9 +501,21 @@ export function HaritalamaPage() {
                 <>
                   <p className="muted">
                     {yerlesim
-                      ? "Depo düzenindeki raflar bu haritaya oturtuldu. Robot bu haritada konumlanınca tam tur her gözün önüne haritayla gider ve dijital ikizde gerçek yeri görünür."
+                      ? "Depo düzenindeki raflar bu haritaya oturtuldu. Robot bu haritada konumlanınca tam tur rafların önünden haritayla geçer; robot raf gövdesine 10 cm'den fazla yaklaşmaz."
                       : "Depo düzenindeki rafların bu haritada nerede olduğunu iki köşe göstererek bildirin. Tam tur ve “bu göze git” bununla çalışır."}
                   </p>
+                  {kapsama && (
+                    <RafKapsama
+                      kapsama={kapsama}
+                      raflar={raflar}
+                      operator={operator}
+                      ustune={yerlesim ? ustuneBaslat : undefined}
+                      duzenle={duzenle}
+                      setDuzenle={setDuzenle}
+                      kaydet={() => void duzenleKaydet()}
+                      mesgul={mesgul}
+                    />
+                  )}
                   {operator && (
                     <div className="harita-dugme">
                       <Button icon="layout" onClick={cizBaslat}>
@@ -607,5 +683,159 @@ export function HaritalamaPage() {
         </Confirm>
       )}
     </main>
+  );
+}
+
+const KAT_DURUM: Record<string, string> = { tam: "Tam görülüyor", kismi: "Kısmen görülüyor", yok: "Hiçbir kamera görmüyor", etiketsiz: "Etiket bölgesinin dışında" };
+
+/** Etiket bölgesi: varsayılan rafın tamamı; kapatılınca alt / üst yükseklik yazılır. */
+function EtiketBolgesi({
+  hepsi,
+  alt,
+  ust,
+  varsayilan,
+  onChange,
+}: {
+  hepsi: boolean;
+  alt: number;
+  ust: number;
+  varsayilan: [number, number];
+  onChange: (v: { hepsi: boolean; alt: number; ust: number }) => void;
+}) {
+  return (
+    <div className="raf-etiket">
+      <Switch
+        checked={hepsi}
+        onChange={(v) => onChange({ hepsi: v, alt: v ? alt : varsayilan[0], ust: v ? ust : varsayilan[1] })}
+        label="Etiketler rafın her yüksekliğinde olabilir"
+        hint={hepsi ? `${fmtNum(varsayilan[0], 2)}–${fmtNum(varsayilan[1], 2)} m arası aranır.` : "Etiketlerin bulunabileceği yükseklikleri yazın (yerden)."}
+      />
+      {!hepsi && (
+        <div className="raf-form">
+          <Field label="Etiketler en alçak">{(id) => <NumberInput id={id} value={alt} unit="m" onChange={(v) => onChange({ hepsi, alt: v, ust })} />}</Field>
+          <Field label="Etiketler en yüksek">{(id) => <NumberInput id={id} value={ust} unit="m" onChange={(v) => onChange({ hepsi, alt, ust: v })} />}</Field>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** Her raf için kat kat hangi kameranın gördüğü; direk varsa durak yükseklikleri. */
+function RafKapsama({
+  kapsama,
+  raflar,
+  operator,
+  ustune,
+  duzenle,
+  setDuzenle,
+  kaydet,
+  mesgul,
+}: {
+  kapsama: Coverage;
+  raflar: RackBase[];
+  operator: boolean;
+  ustune?: (r: RackBase) => void;
+  duzenle: { id: number; katYuk: number; etiketHepsi: boolean; etiketAlt: number; etiketUst: number } | null;
+  setDuzenle: (d: { id: number; katYuk: number; etiketHepsi: boolean; etiketAlt: number; etiketUst: number } | null) => void;
+  kaydet: () => void;
+  mesgul: boolean;
+}) {
+  const ad = (id: string) => kapsama.cameras.find((c) => c.id === id)?.name ?? id;
+  const yan = kapsama.side === "right" ? "sağ" : "sol";
+  return (
+    <div className="raf-kapsama">
+      <p className="muted">
+        Robot rafa {yan} yanını döner, rafın {fmtNum(kapsama.distance_m, 2)} m önünden geçer.{" "}
+        {kapsama.cameras.length
+          ? kapsama.cameras.map((c) => `${c.name} ${fmtNum(c.band[0], 2)}–${fmtNum(c.band[1], 2)} m arasını görür`).join(", ") + "."
+          : "Bu yana bakan etkin kamera yok (Ayarlar → Kameralar)."}
+        {kapsama.mast_travel_m > 0 ? ` Direk ${fmtNum(kapsama.mast_travel_m, 2)} m kalkar.` : ""}
+      </p>
+      <ul>
+        {kapsama.racks.map((k) => {
+          const r = raflar.find((x) => x.id === k.rack_id);
+          if (!r) return null;
+          const gorulmeyen = k.levels.filter((l) => l.state === "yok").length;
+          const kismi = k.levels.filter((l) => l.state === "kismi").length;
+          const acik = duzenle?.id === r.id;
+          return (
+            <li key={k.rack_id}>
+              <div className="raf-kapsama-bas">
+                <b>{k.code}</b>
+                <small>
+                  {r.levels} kat × {r.positions} göz · {fmtNum(r.base_height_m ?? 0, 2)}–{fmtNum((r.base_height_m ?? 0) + r.levels * r.level_height_m, 2)} m
+                </small>
+                <Badge tone={gorulmeyen ? "bad" : kismi ? "warn" : "ok"}>{gorulmeyen ? `${gorulmeyen} kat görülmüyor` : kismi ? `${kismi} kat kısmen` : "Hepsi görülüyor"}</Badge>
+              </div>
+              <ol className="raf-katlar" aria-label={`${k.code} katları`}>
+                {[...k.levels].reverse().map((l) => (
+                  <li
+                    key={l.level}
+                    className={`is-${l.state}`}
+                    title={`${l.level}. kat (${fmtNum(l.lo, 2)}–${fmtNum(l.hi, 2)} m): ${KAT_DURUM[l.state]}${
+                      l.seen_by?.length ? " · " + [...new Set(l.seen_by.map((g) => ad(g.camera) + (kapsama.mast_travel_m > 0 ? ` (direk ${fmtNum(g.mast_m, 2)} m)` : "")))].join(", ") : ""
+                    }`}
+                  >
+                    <span>{l.level}</span>
+                    <small>{l.state === "etiketsiz" ? "etiket yok" : l.seen_by?.length ? [...new Set(l.seen_by.map((g) => ad(g.camera)))].join(", ") : "görülmüyor"}</small>
+                  </li>
+                ))}
+              </ol>
+              {kapsama.mast_travel_m > 0 && k.mast_stops.length > 0 && (
+                <p className="muted raf-direk">
+                  Direk durakları: {k.mast_stops.map((d) => `${fmtNum(d.mast_m, 2)} m${d.levels.length ? ` (${d.levels.join(", ")}. kat)` : ""}`).join(" · ")}
+                </p>
+              )}
+              {acik && duzenle ? (
+                <div className="raf-duzenle">
+                  <div className="raf-form">
+                    <Field label="Kat yüksekliği">{(id) => <NumberInput id={id} value={duzenle.katYuk} unit="m" onChange={(v) => setDuzenle({ ...duzenle, katYuk: v })} />}</Field>
+                  </div>
+                  <EtiketBolgesi
+                    hepsi={duzenle.etiketHepsi}
+                    alt={duzenle.etiketAlt}
+                    ust={duzenle.etiketUst}
+                    varsayilan={[r.base_height_m ?? 0, (r.base_height_m ?? 0) + r.levels * duzenle.katYuk]}
+                    onChange={(v) => setDuzenle({ ...duzenle, etiketHepsi: v.hepsi, etiketAlt: v.alt, etiketUst: v.ust })}
+                  />
+                  <div className="harita-dugme">
+                    <Button size="sm" variant="primary" busy={mesgul} disabled={duzenle.katYuk <= 0 || (!duzenle.etiketHepsi && duzenle.etiketUst <= duzenle.etiketAlt)} onClick={kaydet}>
+                      Kaydet
+                    </Button>
+                    <Button size="sm" variant="ghost" onClick={() => setDuzenle(null)}>
+                      Vazgeç
+                    </Button>
+                  </div>
+                </div>
+              ) : (
+                operator && (
+                  <div className="harita-dugme">
+                    <Button
+                      size="sm"
+                      onClick={() =>
+                        setDuzenle({
+                          id: r.id,
+                          katYuk: r.level_height_m,
+                          etiketHepsi: r.label_min_m == null,
+                          etiketAlt: r.label_min_m ?? k.zone[0],
+                          etiketUst: r.label_max_m ?? k.zone[1],
+                        })
+                      }
+                    >
+                      Yükseklikler
+                    </Button>
+                    {ustune && (
+                      <Button size="sm" onClick={() => ustune(r)}>
+                        Üstüne raf ekle
+                      </Button>
+                    )}
+                  </div>
+                )
+              )}
+            </li>
+          );
+        })}
+      </ul>
+    </div>
   );
 }

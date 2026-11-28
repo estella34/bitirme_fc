@@ -152,6 +152,9 @@ class RobotSettings(_Section):
     encoder_invert_right: bool = True
     # Batarya uyarı eşiği (V). 0: gerilim ölçümü yok.
     battery_low_v: float = Field(0.0, ge=0, le=60)
+    # Kamera direğinin kaldırabildiği boy (m). 0: direk sabit (kameralar ayardaki yükseklikte).
+    # Kapsama planı bununla her rafın hangi direk yüksekliklerinde okunacağını hesaplar.
+    mast_travel_m: float = Field(0.0, ge=0, le=6.0)
 
 
 class SafetySettings(_Section):
@@ -240,6 +243,9 @@ class CameraNode(_Section):
     # Robotun hangi yanına bakıyor.
     side: Literal["left", "right", "front"] = "left"
     rotation: Literal[0, 90, 180, 270] = 0
+    # Görüntünün dikey açısı (derece, döndürme uygulandıktan sonra yukarı-aşağı). Kapsama planı
+    # bununla kameranın rafın hangi yükseklik aralığını gördüğünü hesaplar. Ölçülüp girilmeli.
+    vfov_deg: float = Field(50.0, ge=5, le=170)
 
 
 def _default_cameras() -> list[CameraNode]:
@@ -296,6 +302,16 @@ class ScanSettings(_Section):
     detect_max_travel_m: float = Field(0.12, ge=0.02, le=1.0)
     max_gap_m: float = Field(2.0, ge=0.3, le=20.0)
     max_aisle_length_m: float = Field(40.0, gt=1, le=500)
+    # Tam tur (kayıtlı haritayla):
+    # sweep:   rafın başına bir kez gider, sonra rafın önünden düz akar; her gözde (ve önizlemede
+    #          yeni kod görünce) çeker. Hız `read_speed_mps` 0 ise kısa durur, değilse durmaz.
+    # precise: her göze ayrı ayrı hassas yaklaşır (2 cm), durup çeker (yavaş, eski kip).
+    tour_mode: Literal["sweep", "precise"] = "sweep"
+    # Hareket halinde kodların hâlâ okunduğu en yüksek hız (m/s). 0: her gözde durup çeker.
+    # Hız ölçümü görevi bulur; robotta ölçülmeden elle büyütülmemeli.
+    read_speed_mps: float = Field(0.0, ge=0, le=0.6)
+    # Akarak taramada gözün ortasına bu kadar yakınken çekilir (m).
+    bay_tol_m: float = Field(0.05, ge=0.01, le=0.3)
     # Simülasyonda görünen koli sayısı sanal dünyadan alınır (ileride koli tespit modeli verecek).
     sim_box_count: bool = True
 

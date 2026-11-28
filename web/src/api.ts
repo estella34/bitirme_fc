@@ -4,6 +4,7 @@ import type {
   AuthStatus,
   CameraInfo,
   CameraRead,
+  Coverage,
   DataFormat,
   DecodeResult,
   DevicesInfo,
@@ -132,8 +133,11 @@ export const api = {
   deleteWarehouse: (id: number) => request<{ ok: boolean }>(`/api/warehouses/${id}`, send("DELETE")),
   createRack: (body: Omit<RackBase, "id" | "aisle"> & { warehouse_id: number; aisle?: string | null }) =>
     request<RackBase>("/api/racks", post(body)),
-  updateRack: (id: number, body: Partial<Pick<RackBase, "x" | "y" | "yaw_deg" | "aisle">>) =>
-    request<RackBase>(`/api/racks/${id}`, send("PATCH", body)),
+  updateRack: (
+    id: number,
+    body: Partial<Pick<RackBase, "x" | "y" | "yaw_deg" | "aisle" | "level_height_m" | "base_height_m">> & { label_min_m?: number; label_max_m?: number },
+  ) => request<RackBase>(`/api/racks/${id}`, send("PATCH", body)),
+  coverage: (id: number) => request<Coverage>(`/api/warehouses/${id}/coverage`),
   deleteRack: (id: number) => request<{ ok: boolean }>(`/api/racks/${id}`, send("DELETE")),
   twin: (id: number) => request<Twin>(`/api/warehouses/${id}/twin`),
   map: (id: number) => request<{ resolution: number; cells: number[] }>(`/api/warehouses/${id}/map`),

@@ -98,6 +98,11 @@ class Rack(Base):
     bay_width_m: Mapped[float] = mapped_column(Float, default=1.2)
     depth_m: Mapped[float] = mapped_column(Float, default=0.8)
     level_height_m: Mapped[float] = mapped_column(Float, default=0.5)
+    # Rafın alt katının yerden yüksekliği: üst üste konan raflarda alttakinin tepesi.
+    base_height_m: Mapped[float | None] = mapped_column(Float, default=0.0)
+    # Etiketlerin (adres + koli) bulunabileceği yükseklik aralığı (yerden, m). Boş: rafın tamamı.
+    label_min_m: Mapped[float | None] = mapped_column(Float)
+    label_max_m: Mapped[float | None] = mapped_column(Float)
 
     warehouse: Mapped[Warehouse] = relationship(back_populates="racks")
     locations: Mapped[list[Location]] = relationship(
@@ -245,6 +250,7 @@ class MissionKind(str, Enum):
     MANUAL = "manual"  # operatör sürer (ya da robot durur); kameralar aralıklarla çekip okur
     AISLE = "aisle"  # LiDAR ile rafı takip ederek koridoru kendi tarar
     TOUR = "tour"  # depodaki bütün rafları konuma göre dolaşır (güvenilir konumlama ister)
+    SPEED = "speed"  # hız ölçümü: aynı etiketleri artan hızlarla geçip okunabilen en yüksek hızı bulur
 
 
 class MissionStatus(str, Enum):

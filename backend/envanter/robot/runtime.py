@@ -227,6 +227,7 @@ class RobotRuntime:
         self.gezgin = Gezgin(
             self.haritaci,
             lambda: (store.safety.robot_length_m / 2, store.safety.robot_width_m / 2),
+            self._rack_keepout,
         )
         self._drive_log = DriveLog(get_settings().data_dir / "surus_kaydi.csv")
         self._holder: tuple[str, str, float] | None = None  # (istemci, kullanıcı, son komut)
@@ -502,10 +503,45 @@ class RobotRuntime:
             return None
         return frame.points
 
-    def camera_side(self) -> str:
-        """Kameraların çoğunun baktığı yan (koridor taramasında raf o yanda tutulur)."""
+    def camera_sides(self) -> dict[str, int]:
+        """Etkin kameralardan sola ve sağa bakanların sayısı."""
         sides = [d.node.side for d in self.hub.devices.values()] if self.hub else []
-        return "right" if sides.count("right") > sides.count("left") else "left"
+        return {"left": sides.count("left"), "right": sides.count("right")}
+
+    def camera_side(self) -> str:
+        """Kameraların çoğunun baktığı yan (taramada raf o yanda tutulur; eşitlikte sol)."""
+        n = self.camera_sides()
+        return "right" if n["right"] > n["left"] else "left"
+
+    def side_warning(self) -> str | None:
+        """Kameralar iki yana bölünmüşse operatöre uyarı (robot yalnız çoğunluğun yanını döner)."""
+        n = self.camera_sides()
+        if not (n["left"] and n["right"]):
+            return None
+        side = "sağ" if self.camera_side() == "right" else "sol"
+        return (
+            f"Etkin kameralar iki yana bölünmüş (sol {n['left']}, sağ {n['right']}): robot rafa "
+            f"{side} yanını dönecek. Bağlı olmayan kameraları Ayarlar → Kameralar'da devre dışı "
+            "bırakın."
+        )
+
+    def _rack_keepout(self, snap: dict) -> list[tuple[float, float, float, float, float]]:
+        """Haritaya yerleştirilmiş rafların harita eksenindeki kutuları (gezgin için yasak alan)."""
+        t = parse_depo({"depo": snap.get("depo")}, self.warehouse_id)
+        if t is None or self.warehouse_id is None:
+            return []
+        from ..models import Rack
+        from .hizalama import to_map
+
+        with SessionLocal() as session:
+            racks = session.scalars(select(Rack).where(Rack.warehouse_id == self.warehouse_id)).all()
+            boxes = []
+            for r in racks:
+                ox, oy = to_map(t, r.x, r.y)
+                boxes.append(
+                    (ox, oy, math.radians(r.yaw_deg) + t[2], r.positions * r.bay_width_m, r.depth_m)
+                )
+        return boxes
 
     def sim_box_counts(self) -> dict[str, int] | None:
         """Simülasyonda her kameranın baktığı gözdeki gerçek koli sayısı (ileride koli tespit
@@ -1119,6 +1155,8 @@ class RobotRuntime:
             "pose_source": self.pose_source,
             "pose_ref": self.pose_ref,
             "map_tour": self.map_depo() is not None,
+            "scan_side": self.camera_side(),
+            "side_warning": self.side_warning(),
             "pose_reliable": self.pose_reliable,
             "localization_mode": store.localization.mode,
             "localization": self.localizer.status() if self.localizer is not None else None,

@@ -24,7 +24,7 @@ window.DEPOGOZ = {
     ekip: ["Emre Erçin", "Ömerhan Sancak"],
     // GitHub deposu "kullanici/depo" biçiminde. Boş bırakılırsa bağlantılar gizlenir.
     github: "estella34/bitirme_fc",
-    sonGuncelleme: "2026-11-26"
+    sonGuncelleme: "2026-11-28"
   },
 
   asamalar: [
@@ -71,6 +71,10 @@ window.DEPOGOZ = {
   ],
 
   gunluk: [
+    { tarih: "2026-11-28", tur: "ilerleme", kisi: "Emre", asama: "I",
+      baslik: "Tam tur rafın önünden akarak tarıyor; kapsama planı ve okuma hızı ölçümü",
+      metin: "Robotta tam tur her göze ayrı ayrı 2 cm'ye kadar yaklaştığı için göz başına ~1 dk sürüyordu ve robot rafa sol yanını dönüyordu (bağlı olmayan 3 kamera ayarda soldaydı). Artık robot rafın başına bir kez gidip rafın önünden düz geçerek her gözde çekiyor (simülasyonda hareket süresi 168 → 47 sn, göz hatası 0,8 cm); okuma hızı ölçülmüşse durmadan çekiyor, hareketteyken kaçırdığı kod için durup yeniden çekiyor. Yeni Hız ölçümü görevi aynı etiketleri artan hızlarla geçip hepsini okuduğu en yüksek hızı buluyor. Haritalama → Raflar kartı her katı hangi kameranın gördüğünü gösteriyor (kamera dikey açısı, kat yüksekliği, etiket bölgesi, direk durakları); üst üste raf yeniden çizmeden ekleniyor. Haritadaki raflar gezgin için 10 cm paylı yasak alan. Robotta denenmedi (K-020).",
+      etiketler: ["otonom", "tam tur", "kamera", "raf", "hız"] },
     { tarih: "2026-11-28", tur: "ilerleme", kisi: "Emre", asama: "I",
       baslik: "Robot haritada yerini 6–7 kat hızlı ve daha güvenli buluyor",
       metin: "Laboratuvar değiştiği için robot kayıtlı haritada yerini bulamıyor, arama Jetson'ı kilitliyordu. Araştırma raporundaki yöntemle bütün haritada arama dal-ve-sınıra çevrildi (oda 152 → 22 ms, 30×40 m depo 990 → 163 ms); kabul artık ışın ışın: yeni eşyaya çarpan kısa ışınlar hoş görülüyor, duvarın içinden geçen ışınlar yanlış yer sayılıyor. Robot son yerini kaydediyor, \"hangi haritada?\" önce oraya bakıyor. Robotta henüz denenmedi.",

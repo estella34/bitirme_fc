@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from typing import Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 
 
 class ScanCreate(BaseModel):
@@ -55,8 +55,21 @@ class RackCreate(BaseModel):
     positions: int = Field(default=4, ge=1, le=50)
     bay_width_m: float = Field(default=1.2, gt=0)
     depth_m: float = Field(default=0.8, gt=0)
-    level_height_m: float = Field(default=0.5, gt=0)
+    level_height_m: float = Field(default=0.5, gt=0, le=5)
+    base_height_m: float = Field(default=0.0, ge=0, le=20)
+    label_min_m: float | None = Field(default=None, ge=0, le=25)
+    label_max_m: float | None = Field(default=None, ge=0, le=25)
     aisle: str | None = None
+
+    @model_validator(mode="after")
+    def _label_zone(self):
+        if (
+            self.label_min_m is not None
+            and self.label_max_m is not None
+            and self.label_max_m <= self.label_min_m
+        ):
+            raise ValueError("Etiket bölgesinin üstü altından yüksek olmalı")
+        return self
 
 
 class WarehouseCreate(BaseModel):
