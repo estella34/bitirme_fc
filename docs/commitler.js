@@ -1,6 +1,22 @@
 // Bu dosya araclar/commitleri_guncelle.py tarafından üretilir; elle düzenlemeyin.
 window.DEPOGOZ_COMMITLER = [
   {
+    "kisa": "c00d479",
+    "hash": "c00d4792fcfb88516a71169210f595ef63f89ea8",
+    "yazar": "estella34",
+    "tarih": "2026-11-28T19:37:57+03:00",
+    "mesaj": "robot: teknik analiz raporundan odak/pozlama ayarı, hıza bağlı koruma alanı, izlemede Cauchy",
+    "dosya": 16
+  },
+  {
+    "kisa": "1396adb",
+    "hash": "1396adb47a0e8c3f0b74e37de9464c3242dd862c",
+    "yazar": "estella34",
+    "tarih": "2026-11-28T18:52:56+03:00",
+    "mesaj": "docs: commit listesi güncellendi",
+    "dosya": 1
+  },
+  {
     "kisa": "3113f3c",
     "hash": "3113f3cf273f0e901a95469fdda43521c29811dc",
     "yazar": "estella34",
@@ -1583,21 +1599,5 @@ window.DEPOGOZ_COMMITLER = [
     "tarih": "2026-11-19T21:04:26+03:00",
     "mesaj": "arayüz: Kol testi kol bağlıyken canlı (150 ms) güncellenir",
     "dosya": 1
-  },
-  {
-    "kisa": "f7f6e5d",
-    "hash": "f7f6e5d99e3c2db5dfb61f2cd6bcd0b181f851f8",
-    "yazar": "estella34",
-    "tarih": "2026-11-19T21:02:14+03:00",
-    "mesaj": "kol: tuş düzeni otomatik seçilir (Jetson'da PS4 kolu genel HID sürücüsüyle gelir)",
-    "dosya": 4
-  },
-  {
-    "kisa": "47c5a51",
-    "hash": "47c5a51e80d62c9e68927640271af5f25c276aa8",
-    "yazar": "estella34",
-    "tarih": "2026-11-19T20:59:15+03:00",
-    "mesaj": "derinlik: RealSense takılı değilken süreç 15 sn donuyordu",
-    "dosya": 2
   }
 ];
