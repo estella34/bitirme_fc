@@ -1,6 +1,22 @@
 // Bu dosya araclar/commitleri_guncelle.py tarafından üretilir; elle düzenlemeyin.
 window.DEPOGOZ_COMMITLER = [
   {
+    "kisa": "ef415cf",
+    "hash": "ef415cf00287f26cc161e33b3ad6422dd3a484ae",
+    "yazar": "estella34",
+    "tarih": "2026-11-29T11:31:17+03:00",
+    "mesaj": "mekanik: kamera kutusu kolun ortasında semerle, ısıyla gömülen burçlar, sıra numaralı tek tablalar",
+    "dosya": 31
+  },
+  {
+    "kisa": "315a966",
+    "hash": "315a96663d31e93f2bb5eb6d9ab86128acedcd1b",
+    "yazar": "estella34",
+    "tarih": "2026-11-29T11:15:58+03:00",
+    "mesaj": "docs: commit listesi güncellendi",
+    "dosya": 1
+  },
+  {
     "kisa": "545916d",
     "hash": "545916dfb7ea7e7aa4859f72e9e89d1030ac758d",
     "yazar": "estella34",
@@ -1583,21 +1599,5 @@ window.DEPOGOZ_COMMITLER = [
     "tarih": "2026-11-16T18:21:32+03:00",
     "mesaj": "docs: commit listesi güncellendi",
     "dosya": 1
-  },
-  {
-    "kisa": "5898daf",
-    "hash": "5898daf71f24dea2f68d1f9d6ff1f00830054ff6",
-    "yazar": "Ömerhan Sancak",
-    "tarih": "2026-11-16T18:21:31+03:00",
-    "mesaj": "ros2: UTM-30LX için ROS 2 köprüsü, AMCL + Nav2 başlatıcıları (K-013: katmanlı)",
-    "dosya": 29
-  },
-  {
-    "kisa": "5327ddc",
-    "hash": "5327ddcb5107e56a8040ae99dd81eaa9e1e7c4f8",
-    "yazar": "Ömerhan Sancak",
-    "tarih": "2026-11-16T18:01:29+03:00",
-    "mesaj": "lidar: Hokuyo UTM-30LX'e göre varsayılanlar, sanal LiDAR ve sürücü testi",
-    "dosya": 4
   }
 ];
