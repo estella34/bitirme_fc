@@ -95,16 +95,14 @@ UT_R = 20;             // orta çiftin dibindeki dönüş yarıçapı
 CAB_UP2 = CAB_DN + 2*UT_R; // dönüşten sonra orta çift boyunca yukarı çıkan kol (x)
 UB_Y = [-74, -66];     // 35'liklerin tepesini soldan bağlayan çubuk (y aralığı)
 
-// Kamera kutuları (sağda); x: şeridin ortası
-CAM_X = [-78, 75, 0];  // kamera 1 (35'lik, önde), 2 (20 çifti, arkada), 3 (orta çift)
-ARM_X = [-(F40 + 17.5), 50, -25];   // kolların x'i: kendi profillerinin ortası
-// Kol (20x20 sigma) boyu: profil yüzünden kutunun sırtına. Mercekler aynı düzlemde olsun diye
-// 35'likteki kol 7,5 mm kısa (35'liğin yüzü 7,5 mm daha sağda).
-ARM_L = [192.5, 200, 200];
-SOCK_Z = 58;           // kutudaki yuvanın merkezi (kutunun iç tabanından); Pi delikleri arası
-SOCK_D = 30;           // yuvanın derinliği (kolun ucunu bu kadar sarar)
-SOCK_W = 3.5;          // yuva duvarı
-SOCK_CL = 0.2;         // kol ile yuva arası boşluk (her yanda)
+// Kamera kolları ve kutuları (sağda). Kutu kolun TAM ORTASINDA, kolun üstüne oturur: altındaki
+// semer kolun iki yan kanalına girer, iki yandan ikişer M4 + çekiç somunla sıkılır; kol boyunca
+// istenen yere kaydırılır. Kutu 33 mm dar (Pi kutunun yan duvarında dik): üç kutu kendi
+// kollarının ortasında dururken birbirine değmez.
+ARM_X = [-(F40 + 17.5), 50, -25];   // kolların x'i: kendi profillerinin ortası (kamera 1, 2, 3)
+// Kol (20x20 sigma) boyu: profil yüzünden kolun ucuna; kutunun önü kolun ucunda. Mercekler aynı
+// düzlemde olsun diye 35'likteki kol 7,5 mm kısa (35'liğin yüzü 7,5 mm daha sağda).
+ARM_L = [232.5, 240, 240];
 
 // 2. kameranın kablo zinciri (sağda, arkada; U biçiminde, döngü aşağıda)
 CH_T = 18;             // zincirin dış kalınlığı (x; bükülme düzleminde)
@@ -412,8 +410,8 @@ module taban() {
         for (dx = [-SW_HOLE/2, SW_HOLE/2]) hull() for (z = [12, 20])
             translate([dx, -46, z]) rotate([-90, 0, 0]) cylinder(d=2.9, h=8);
         translate([-SW_L/2 - 1, -41 + SW_W + 1.4 - 0.01, 6]) cube([SW_L + 2, 2.6, 22]);  // somun boşluğu
-        // gevşek ip tutucusunun iki M3'ü (plastiğe kendi diş açar)
-        for (s = [-1, 1], dx = [4, 12]) translate([s*(PA_X + P_R + 5 + dx), -39, 10]) cylinder(d=2.6, h=16);
+        // gevşek ip tutucusunun iki M3'ü: ısıyla gömülen burç
+        for (s = [-1, 1], dx = [4, 12]) translate([s*(PA_X + P_R + 5 + dx), -39, 25 - 7]) cylinder(d=INS_D, h=8);
         // B ipi gergisi: ip tabandaki kızağa bağlı; üstten M4 çevrilince kızak iner (ip gerilir)
         // ya da çıkar. Kızak soldan cebe sokulur.
         for (s = [-1, 1]) {
@@ -578,90 +576,79 @@ module zincir_sabit() {
 }
 
 // ---------------------------------------------------------------------------
-// Kamera kutusu: Raspberry Pi 4 (dik), IMX519 kamera (mercek rafa, +y), regülatör (~40x30x20).
-// Gövde (ön, yanlar, alt, üst) + arka kapak (Pi ve regülatör buna takılır, kola vidalanır).
-// Hava alttan girer, üstten çıkar; üstte 30 mm fan yeri. Kablolar alttaki yuvadan girer.
-BOX_IN = [62, 34, 150];   // iç ölçü (x, y, z)
-BOX_W  = 2.4;             // duvar
-BACK_T = 3;               // arka kapak
-PI_Z0  = 26;              // Pi'nin alt kenarı (altında kablo kıvrımı için yer)
-CAM_Z  = 136;             // kameranın merkezi (iç)
+// Kamera kutusu (dar): Raspberry Pi 4 sol yan duvarın iç yüzünde dik, portları aşağıda (dört
+// M2,5 x 5 mm dişi-dişi ara parça, vidalar dışarıdan); IMX519 kamera ön duvarda (mercek rafa,
+// +y); regülatör sol duvarda Pi'nin üstünde (Pi'yi GPIO'nun 5 V bacaklarından besler, USB-C
+// fişine yer yok). Üstü açık gövde (altındaki semerle tek parça) ağzı tablada ters basılır; üstte
+// kapak (fan yeri) dört havşa M3 ile gövdenin köşelerindeki ısıyla gömülen M3 burçlara. Kablolar
+// arka duvarın altındaki yarıktan çıkar, kolun alt kanalından klipslerle direğe gider. Hava sağ
+// yandan girer, üstten çıkar.
+BOX_IN = [28, 62, 144];   // iç ölçü (x, y, z)
+BOX_W  = 1.6;             // duvar (0,4 nozulla 4 çizgi: hafif ama sağlam)
+LID_T  = 2.5;             // kapak
+SAD_B  = 2;               // semer tabanı (alt duvarın altında)
+PI_Z0  = 32;              // Pi'nin port tarafındaki kenarı (altında fiş ve kablo kıvrımı)
+PI_Y0  = 3;               // Pi'nin arka kenarı
+CAM_Z  = 128;             // kameranın merkezi (iç)
+INS_D  = 4.0;             // M3 ısıyla gömülen burç deliği (ör. M3 x 5,7, dış 4,6)
+
+function box_arm_z() = -BOX_W - SAD_B - 10;    // kutu ekseninde kolun ekseni
 
 module kutu_govde() {
-    ix = BOX_IN[0]; iy = BOX_IN[1]; iz = BOX_IN[2];
-    difference() {
-        translate([-ix/2 - BOX_W, 0, -BOX_W]) cube([ix + 2*BOX_W, iy + BOX_W, iz + 2*BOX_W]);
-        translate([-ix/2, -0.01, 0]) cube([ix, iy, iz]);
-        // mercek deliği ve kamera vidaları (Arducam kartı 25x24, delikler 21 x 12,5)
-        translate([0, iy - 1, CAM_Z]) rotate([-90, 0, 0]) cylinder(d=14, h=BOX_W + 2);
-        for (dx = [-10.5, 10.5], dz = [-12.5 + 2, 2]) translate([dx, iy - 1, CAM_Z + dz - 1.25 + 6.25 - 6.25]) rotate([-90, 0, 0]) cylinder(d=M2, h=BOX_W + 2);
-        // alttan kablo girişi (RJ45 fişi + güç)
-        translate([-14, 6, -BOX_W - 1]) cube([28, 16, BOX_W + 2]);
-        // alt ve üst havalandırma yarıkları
-        for (x = [-26:6:26]) if (abs(x) > 17) translate([x - 1.5, 4, -BOX_W - 1]) cube([3, iy - 8, BOX_W + 2]);
-        for (x = [-24:6:24]) translate([x - 1.5, 4, iz - 1]) cube([3, iy - 8, BOX_W + 2]);
-        // yanlarda alt ve üst yarıklar
-        for (s = [-1, 1], z = [8, 18, iz - 28, iz - 18]) translate([s > 0 ? ix/2 - 1 : -ix/2 - BOX_W - 1, 6, z]) cube([BOX_W + 2, iy - 12, 3]);
-        // üstte 30 mm fan delikleri (24 mm aralık)
-        for (dx = [-12, 12], dy = [-12, 12]) translate([dx, iy/2 + dy, iz - 1]) cylinder(d=M3, h=BOX_W + 2);
-    }
-    // arka kapak vidaları için köşe sütunları
-    for (sx = [-1, 1], z = [8, iz - 8]) difference() {
-        translate([sx*(ix/2 - 4) - 4, 0, z - 4]) cube([8, 10, 8]);
-        translate([sx*(ix/2 - 4), -1, z]) rotate([-90, 0, 0]) cylinder(d=2.8, h=9);
-    }
-    // kamera kartı için dayanak çıkıntıları
-    for (dx = [-10.5, 10.5], dz = [-6.25, 6.25]) difference() {
-        translate([dx, iy - 4, CAM_Z + dz]) rotate([-90, 0, 0]) cylinder(d=5, h=4);
-        translate([dx, iy - 5, CAM_Z + dz]) rotate([-90, 0, 0]) cylinder(d=1.8, h=6);
-    }
-}
-// Arka kapak: Pi 4 dört M2,5 ara parçayla (5 mm) içeriden; regülatör kelepçeyle (yarıklar).
-// Dışında 20x20 sigma kolun ucuna geçen yuva: içinde orta deliğe 4,8 pim, üst ve yan duvarda
-// havşa M4 (kolun kanalına önceden sokulmuş çekiç somuna). dx: yuvanın kutu ortasına göre yeri
-// (kutular şeritlerinde dursun diye kola göre kaydırılmış). Baskıda kapak tablada, yuva yukarı.
-module kutu_kapak(dx = -25) {
-    ix = BOX_IN[0]; iz = BOX_IN[2];
-    so = 20 + 2*SOCK_CL + 2*SOCK_W;       // yuvanın dış ölçüsü
-    side = dx < 0 ? 1 : -1;               // yan vida kutunun ortasına bakan duvarda
+    ix = BOX_IN[0]; iy = BOX_IN[1]; iz = BOX_IN[2]; w = BOX_W;
+    az = box_arm_z();
     difference() {
         union() {
-            translate([-ix/2 - BOX_W, -BACK_T, -BOX_W]) cube([ix + 2*BOX_W, BACK_T, iz + 2*BOX_W]);
-            // yuva kutunun kenarından taşabilir (kutular şeritlerinde dursun diye); altında plakadan
-            // dil var, baskıda havada kalmaz
-            translate([dx - so/2, -BACK_T - SOCK_D, SOCK_Z - so/2]) cube([so, SOCK_D, so]);
-            translate([dx - so/2, -BACK_T, SOCK_Z - so/2]) cube([so, BACK_T, so]);
-            // yuvanın çevresinde kalın taban ve destek kanatları (kutunun dışına taşmaz)
-            intersection() {
-                union() {
-                    translate([dx - so/2 - 8, -BACK_T - 4, SOCK_Z - so/2 - 8]) cube([so + 16, 4, so + 16]);
-                    for (r = [0, 90, 180, 270])   // dört destek kanadı
-                        translate([dx, -BACK_T, SOCK_Z]) rotate([0, r, 0])
-                            translate([so/2, 0, -1.5]) rotate([90, 0, 0])
-                                linear_extrude(SOCK_D - 4) polygon([[0, 0], [10, 0], [0, 1]]);
-                }
-                translate([-ix/2 - BOX_W, -BACK_T - SOCK_D - 1, -BOX_W]) cube([ix + 2*BOX_W, SOCK_D + 1, iz + 2*BOX_W]);
-            }
-            // orta deliğe pim
-            translate([dx, -BACK_T + 0.01, SOCK_Z]) rotate([90, 0, 0]) cylinder(d=PIN20, h=10, $fn=40);
+            translate([-ix/2 - w, -w, -w]) cube([ix + 2*w, iy + 2*w, iz + w]);    // üstü açık
+            // semer: taban ve iki yan duvar, kolun iki yan kanalına giren diller
+            translate([-ix/2 - w, -w, -w - SAD_B]) cube([ix + 2*w, iy + 2*w, SAD_B]);
+            for (sx = [-1, 1]) translate([sx > 0 ? 10 + 0.2 : -14.2, -w, az - 8]) cube([4, iy + 2*w, 8 + 10 + 0.01]);
+            for (sx = [-1, 1]) translate([sx*(10 + 0.2), -w, az]) rotate([-90, 0, 0])
+                linear_extrude(iy + 2*w) scale([sx, 1]) polygon([       // dil (bir yüzü 45°: ters basılır)
+                    [0.01, -(P20[1]/2 - NECK_CL)], [0.01, P20[1]/2 - NECK_CL],
+                    [-2.0, P20[1]/2 - NECK_CL], [-2.0, -(P20[1]/2 - NECK_CL) + 2.0]]);
+            // kapak vidalarının sütunları (üst köşelerde, burç için)
+            for (sx = [-1, 1], y = [0, iy - 7]) translate([sx > 0 ? ix/2 - 7 : -ix/2, y, iz - 10]) cube([7, 7, 10]);
+            // kamera kartının dayanakları
+            for (dx = [-10.5, 10.5]) translate([dx - 2.5, iy - 3, CAM_Z - 13]) cube([5, 3, 17]);
         }
-        // kolun girdiği boşluk
-        translate([dx - 10 - SOCK_CL, -BACK_T - SOCK_D - 1, SOCK_Z - 10 - SOCK_CL]) cube([20 + 2*SOCK_CL, SOCK_D + 1, 20 + 2*SOCK_CL]);
-        // üst ve yan havşa M4 (yuvanın ortası)
-        translate([dx, -BACK_T - SOCK_D/2, SOCK_Z + 9]) cylinder(d=M4, h=so);
-        translate([dx, -BACK_T - SOCK_D/2, SOCK_Z + so/2 - 2.2]) cylinder(d1=4.4, d2=8.6, h=2.21);
-        translate([dx + side*9, -BACK_T - SOCK_D/2, SOCK_Z]) rotate([0, side*90, 0]) cylinder(d=M4, h=so);
-        translate([dx + side*(so/2 - 2.2), -BACK_T - SOCK_D/2, SOCK_Z]) rotate([0, side*90, 0]) cylinder(d1=4.4, d2=8.6, h=2.21);
-        // kapak vidaları, Pi delikleri, regülatör kelepçe yarıkları
-        for (sx = [-1, 1], z = [8, iz - 8]) translate([sx*(ix/2 - 4), -BACK_T - 1, z]) rotate([-90, 0, 0]) cylinder(d=M3, h=BACK_T + 2);
-        for (sx = [-1, 1], z = [8, iz - 8]) translate([sx*(ix/2 - 4), -BACK_T - 5, z]) rotate([-90, 0, 0]) cylinder(d=6, h=4.5);
-        for (px = [-24.5, 24.5], dz = [3.5, 61.5]) translate([px, -BACK_T - 5, PI_Z0 + dz]) rotate([-90, 0, 0]) cylinder(d=M25, h=BACK_T + 7);
-        for (z = [PI_Z0 + 92, PI_Z0 + 112], sx = [-1, 1]) translate([sx*16 - 2, -BACK_T - 1, z - 0.5]) cube([4, BACK_T + 5, 5]);
-        // kapağın içine numara (hangi kamera)
-        translate([20, -0.6, iz - 30]) rotate([90, 0, 180]) linear_extrude(1) text(dx < -10 ? "2-3" : "1", size=8, halign="center");
+        translate([-ix/2, 0, 0]) cube([ix, iy, iz + 1]);
+        for (sx = [-1, 1], y = [0, iy - 7]) translate([sx*(ix/2 - 3.5), y + 3.5, iz - 7]) cylinder(d=INS_D, h=8);
+        // mercek ve kamera vidaları (M2; oluklar kart ölçüsündeki farkı karşılar)
+        translate([0, iy - 4, CAM_Z]) rotate([-90, 0, 0]) cylinder(d=14, h=w + 5);
+        for (dx = [-10.5, 10.5]) hull() for (dz = [-11, 2])
+            translate([dx, iy - 4, CAM_Z + dz]) rotate([-90, 0, 0]) cylinder(d=2.4, h=w + 5);
+        // Pi 4 delikleri (58 x 49; port tarafı aşağıda, delikler üst uçtan 3,5 ve 61,5 mm)
+        for (y = [PI_Y0 + 3.5, PI_Y0 + 52.5], z = [PI_Z0 + 85 - 3.5, PI_Z0 + 85 - 61.5])
+            translate([-ix/2 - w - 1, y, z]) rotate([0, 90, 0]) cylinder(d=M25, h=w + 2);
+        // regülatör kelepçesi (Pi'nin üstünde, sol duvarda)
+        for (z = [PI_Z0 + 92, PI_Z0 + 104], y = [12, iy - 16]) translate([-ix/2 - w - 1, y, z]) cube([w + 2, 4, 5]);
+        // kablolar: arka duvarın altında yarık
+        translate([-11, -w - 1, 3]) cube([22, w + 2, 16]);
+        // hava: sağ yanda altta ve üstte yarıklar
+        for (y = [7:6:iy - 9]) for (z = [6, iz - 50]) translate([ix/2 - 1, y, z]) cube([w + 2, 3, 40]);
+        // semer vidaları: iki yandan ikişer M4 (kolun yan kanalındaki çekiç somuna), havşa dışta
+        for (sx = [-1, 1], y = [iy/2 - 20, iy/2 + 20]) {
+            translate([sx*9, y, az]) rotate([0, sx*90, 0]) cylinder(d=M4, h=8);
+            translate([sx*(14.2 - 2.2), y, az]) rotate([0, sx*90, 0]) cylinder(d1=4.4, d2=8.6, h=2.21);
+        }
     }
 }
-module kamera_kutusu(dx = -25) { kutu_govde(); kutu_kapak(dx); }
+// Kapak (üstte): 30 mm fan yeri ve yarıklar; dört havşa M3 gövdedeki burçlara.
+module kutu_kapak() {
+    ix = BOX_IN[0]; iy = BOX_IN[1]; iz = BOX_IN[2]; w = BOX_W;
+    difference() {
+        translate([-ix/2 - w, -w, iz]) cube([ix + 2*w, iy + 2*w, LID_T]);
+        for (sx = [-1, 1], y = [0, iy - 7]) {
+            translate([sx*(ix/2 - 3.5), y + 3.5, iz - 1]) cylinder(d=M3, h=LID_T + 2);
+            translate([sx*(ix/2 - 3.5), y + 3.5, iz + LID_T - 1.6]) cylinder(d1=3.4, d2=6.6, h=1.61);
+        }
+        translate([0, iy/2, iz - 1]) cylinder(d=26, h=LID_T + 2);
+        for (dx = [-12, 12], dy = [-12, 12]) translate([dx, iy/2 + dy, iz - 1]) cylinder(d=3.2, h=LID_T + 2);
+        for (y = [6, iy - 12]) translate([-8, y, iz - 1]) cube([16, 3.5, LID_T + 2]);
+    }
+}
+module kamera_kutusu() { kutu_govde(); kutu_kapak(); }
 
 // ---------------------------------------------------------------------------
 // Deneme dilleri: kanala uçtan sokulup kaydırılır. Boyun genişliği farklı üç tane;
@@ -707,13 +694,14 @@ Z2 = Z2C + 2*e;        // orta çiftin dibi
 STOP40 = L - OVL + FIN_H;
 STOP20 = Z2C - Z1C + STROKE + FIN_H;    // 20 çiftine göre
 
-// Kameraların durduğu yükseklik (kutunun alt kenarı): kendi kademesinin üst yarısında
+// Kameraların durduğu yükseklik (kutunun iç tabanı): kendi kademesinin üst yarısında
 CAM_Z0 = [L - 180, L - 180, L - 180];   // kademenin dibinden
 
 module ip(x, z0, z1, y=ROPE_Y, d=1.2) if (ipler && z1 > z0) color("orange") translate([x, y, z0]) cylinder(d=d, h=z1 - z0, $fn=8);
 
-// i: kamera (0, 1, 2); zb: kutunun alt kenarı. Kol kendi profilinin sağ yüzünden (y0) çıkar.
-function arm_z(zb) = zb + BOX_W + SOCK_Z;   // kolun ekseni
+// i: kamera (0, 1, 2); zb: kutunun iç tabanı. Kol kendi profilinin sağ yüzünden (y0) çıkar,
+// kutu kolun ucunda, kolun üstünde.
+function arm_z(zb) = zb + box_arm_z();   // kolun ekseni
 module kamera_kol(i, zb) {
     y0 = i == 0 ? HW : 10;
     ax = ARM_X[i]; az = arm_z(zb);
@@ -723,7 +711,7 @@ module kamera_kol(i, zb) {
 }
 module kamera_kutu(i, zb) {
     y0 = i == 0 ? HW : 10;
-    color("coral") translate([CAM_X[i], y0 + ARM_L[i] + BACK_T, zb + BOX_W]) kamera_kutusu(ARM_X[i] - CAM_X[i]);
+    color("coral") translate([ARM_X[i], y0 + ARM_L[i] - BOX_IN[1] - BOX_W, zb]) kamera_kutusu();
 }
 module kamera(i, zb) if (kameralar) { kamera_kol(i, zb); kamera_kutu(i, zb); }
 
@@ -834,9 +822,8 @@ module baski(p) {
     if (p == "gevsek_ip_tutucu_on") mirror([1, 0, 0]) translate([0, 0, -25]) gevsek_ip_tutucu();   // öndeki (ayna)
     if (p == "zincir_hareketli") rotate([180, 0, 0]) translate([0, -CH_YC, 0]) zincir_hareketli();
     if (p == "zincir_sabit") rotate([90, 0, 0]) translate([0, -HW, 0]) zincir_sabit();
-    if (p == "kutu_govde")   rotate([-90, 0, 0]) translate([0, -BOX_IN[1] - BOX_W, 0]) kutu_govde();
-    if (p == "kutu_kapak")   rotate([-90, 0, 0]) kutu_kapak(ARM_X[1] - CAM_X[1]);   // kamera 2 ve 3 (dx = -25)
-    if (p == "kutu_kapak1")  rotate([-90, 0, 0]) kutu_kapak(ARM_X[0] - CAM_X[0]);   // kamera 1
+    if (p == "kutu_govde")   translate([0, 0, BOX_IN[2]]) rotate([180, 0, 0]) kutu_govde();   // ters: ağzı tablada
+    if (p == "kutu_kapak")   translate([0, 0, BOX_IN[2] + LID_T]) rotate([180, 0, 0]) kutu_kapak();   // dış yüzü tablada
     if (p == "deneme20")     deneme(P20, [nw(P20) - 0.2, nw(P20), nw(P20) + 0.2]);
     if (p == "deneme40")     deneme(P40, [nw(P40) - 0.2, nw(P40), nw(P40) + 0.2]);
     if (p == "baslik_deneme20") baslik_deneme(P20, [4.6, 4.8, 5.0], 4);

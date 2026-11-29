@@ -129,7 +129,7 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); ou
         <li>Düzen önden arkaya: 35 · 20 · 20 · (boş) · 20 · 20 · 35, toplam 20 cm. Orta çiftin arasındaki boşluk ileride 4. kademe için.</li>
         <li>Sağ taraf (raf) boş: her kademenin kamerası kendi profilinin sağ kanalında kayar. Bağlar, ipler, motor ve kablo solda.</li>
         <li>"40'lık" denen profiller 35 mm; 35'liğin kanal ölçüsü henüz bilinmiyor.</li>
-        <li>Kamera kolu: 20x20 sigma (20'liklerde 200 mm, 35'likte 192,5 mm), profilin sağ kanalına biri üstte biri altta iki metal 90° köşe. Kutu arkasındaki yuvayla kolun ucuna geçer (pim + iki havşa M4). Kutular çarpışmasın diye 2. ve 3. kamerada yuva kutunun ortasından 25 mm yana kayık; kamera 1'in kapağı ayrı (4,5 mm).</li>
+        <li>Kamera kolu: 20x20 sigma (20'liklerde 240 mm, 35'likte 232,5 mm), profilin sağ kanalına biri üstte biri altta iki metal 90° köşe. Kutu kolun üstüne semerle oturur (diller kolun iki yan kanalına, iki yandan ikişer M4 + çekiç somun); kolun tam ortasında, üç kutu aynı.</li>
         <li>Kablolar (Ethernet + güç yan yana, 30 cm'de bir kelepçe): kamera 1 kanalda klipsle; kamera 3 soldaki sabit boylu makara yolundan; kamera 2 sağdaki kablo zincirinden (15×20 mm iç, ~1,5 m, bükülme yarıçapı 28 mm).</li>
         <li>Aracın ölçüleri tahmini. Sarımsı yan destekler öneri.</li>
       </ul>
@@ -154,7 +154,7 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); ou
   // Araç (tahmini, mm). Robot ekseni: x ileri, y sol, z yukarı; yer z = 0.
   const DECK = 220, POST_H = 300;
   // 2. kameranın kablo zinciri (sağda, arkada): hareketli ucu kolun altında, sabit ucu arkadaki 35'likte
-  const CH_XM = 50, CH_XF = 106, CH_YC = 48, CH_T = 18, CH_B = 24, CH_R = 28, CH_ZF = 1600, CH_LC0 = 880, CH_ZM0 = 1546.4;
+  const CH_XM = 50, CH_XF = 106, CH_YC = 48, CH_T = 18, CH_B = 24, CH_R = 28, CH_ZF = 1600, CH_LC0 = 880, CH_ZM0 = 1472.4;
   const BASE = DECK + POST_H;   // 40'ların oturduğu iki çubuğun üstü
   const POSTS = [[100, 170], [-100, 170], [100, -170], [-100, -170], [-220, 0]];
 
@@ -256,8 +256,8 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); ou
     ['anahtarlar', 'sabit', 'cam', 'Limit ve gevşek ip anahtarları', 'Satın alınır: KW11-3Z makaralı ×3', "Ortadaki alt limit anahtarı tabanın cebinde: 20 çiftinin ayağı oturmadan 1,5 mm önce basılır, motor durur. Yandaki iki anahtar A iplerinin gerginliğini izler: biri bırakılırsa ip gevşemiştir (kademe takıldı ya da dibe oturdu), motor durur. Yukarıda limit anahtarı yerine tur sayacı (yazılımda sınır) ve motor akımı kullanılır; en sonda takozlar var."],
     ['makara_a', 'sabit', 'brass', 'A makaraları', 'Baskı + 623 rulman', "A ipi motordan yukarı çıkar, burada döner ve 20 çiftinin ayağına iner."],
     ['makara_yon', 'sabit', 'brass', 'Yönlendirme makaraları', 'Baskı + 623 rulman', "Dik inen A ipini tambura çevirir."],
-    ['kol1', 'sabit', 'metal', "Kamera 1'in kolu", '20x20 sigma 192,5 mm + 2 köşe', "20x20 sigma (satın alınır), profilin sağ kanalına biri üstte biri altta iki metal 90° köşe bağlantısıyla (çekiç somunlu). Gevşetip kanalda kaydırınca kameranın yüksekliği değişir. Kablo kolun alt kanalından klipslerle geçer."],
-    ['kamera1', 'sabit', 'cam', 'Kamera 1 (35\'likte)', 'Kutu: baskı · kol: 20x20 sigma + 2 metal köşe', "Pi 4, IMX519 ve regülatör kutunun içinde, mercek rafa bakar. Kol 192,5 mm'lik 20x20 sigma; 35'liğin sağ kanalına biri üstte biri altta iki metal 90° köşe bağlantısıyla bağlı, gevşetip kaydırınca yükseklik değişir. Kutu arkasındaki yuvayla kolun ucuna geçer: içinde 4,8 mm pim orta deliğe, üstten ve yandan iki havşa M4 kanala (çekiç somunu önce kanala sok). Kablosu kolun ve 35'liğin kanalından klipslerle iner, boyu değişmez. Önde, kendi şeridinde."],
+    ['kol1', 'sabit', 'metal', "Kamera 1'in kolu", '20x20 sigma 232,5 mm + 2 köşe', "20x20 sigma (satın alınır), profilin sağ kanalına biri üstte biri altta iki metal 90° köşe bağlantısıyla (çekiç somunlu). Gevşetip kanalda kaydırınca kameranın yüksekliği değişir. Kablo kolun alt kanalından klipslerle geçer."],
+    ['kamera1', 'sabit', 'cam', 'Kamera 1 (35\'likte)', 'Kutu: baskı · kol: 20x20 sigma 232,5 mm + 2 metal köşe', "Kol 35'liğin sağ kanalına biri üstte biri altta iki metal 90° köşeyle bağlı, gevşetip kaydırınca yükseklik değişir. Kutu kolun üstüne semerle oturur: semerin dilleri kolun iki yan kanalına girer, iki yandan ikişer M4 çekiç somuna sıkılır; kol boyunca kaydırılır, kolun tam ortasında. Pi 4 kutunun sol duvarında dik, kamera ön duvarda, üstte fan yerli kapak. Kablosu kolun ve 35'liğin kanalından klipslerle iner. Önde, kendi şeridinde."],
     ['zincir_sabit', 'sabit', 'fixed', 'Kablo zincirinin sabit ucu', '3B baskı (ABS)', "Arkadaki 35'liğin sağ yüzüne iki M6 ile (35'liğin kanal ölçüsü bekleniyor). Kamera 2'nin zinciri buradan aşağı iner; kablo buradan 35'lik boyunca tabana klipslerle gider."],
     ['p20_on', 'k1', 'metal', "20 çifti: öndeki", METAL, "35'liğin yanında kayar. Arkadaki ile ayak ve yaka üzerinden bağlı, birlikte hareket eder."],
     ['p20_arka', 'k1', 'metal', "20 çifti: arkadaki", METAL, "35'liğin yanında kayar. Sağ kanalında kamera 2 kayar."],
@@ -266,15 +266,15 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); ou
     ['durdurucu20', 'k1', 'pair', 'Durdurucu takozlar (20)', BASKI, "20 çiftinin iç kanalına vidalı. Tam açıkken orta çiftin ayağı buna dayanır."],
     ['makara_b', 'k1', 'brass', 'B makaraları', 'Baskı + 623 rulman', "B ipinin bir ucu tabana bağlı; buradan dönüp orta çiftin ayağına iner. 20 çifti x çıkınca orta çift 2x çıkar."],
     ['kablo_makara', 'k1', 'brass', 'Kablo makarası', 'Baskı + 2 × 625 rulman', "Tepedeki kameranın Ethernet ve güç kablosu buradan döner. Kablonun boyu açılınca da kapanınca da değişmez: sarkmaz, gergin kalır."],
-    ['kol2', 'k1', 'metal', "Kamera 2'nin kolu", '20x20 sigma 200 mm + 2 köşe', "20x20 sigma (satın alınır), profilin sağ kanalına biri üstte biri altta iki metal 90° köşe bağlantısıyla (çekiç somunlu). Gevşetip kanalda kaydırınca kameranın yüksekliği değişir. Kablo kolun alt kanalından klipslerle geçer."],
-    ['kamera2', 'k1', 'cam', 'Kamera 2 (20 çiftinde)', 'Kutu: baskı · kol: 20x20 sigma + 2 metal köşe', "Kol 200 mm'lik 20x20 sigma, 20 çiftinin arkadakinin sağ kanalına iki metal köşeyle bağlı. Kutu kolun ucuna yuvayla geçer. Arkada, kendi şeridinde. Kablosu kolun kanalından kablo zincirine girer: direk açılınca zincir açılır, kapanınca kıvrılır; kablo savrulmaz."],
+    ['kol2', 'k1', 'metal', "Kamera 2'nin kolu", '20x20 sigma 240 mm + 2 köşe', "20x20 sigma (satın alınır), profilin sağ kanalına biri üstte biri altta iki metal 90° köşe bağlantısıyla (çekiç somunlu). Gevşetip kanalda kaydırınca kameranın yüksekliği değişir. Kablo kolun alt kanalından klipslerle geçer."],
+    ['kamera2', 'k1', 'cam', 'Kamera 2 (20 çiftinde)', 'Kutu: baskı · kol: 20x20 sigma 240 mm + 2 metal köşe', "Kol 20 çiftinin arkadakinin sağ kanalına iki metal köşeyle bağlı. Kutu kolun üstüne semerle oturur: semerin dilleri kolun iki yan kanalına girer, iki yandan ikişer M4 çekiç somuna sıkılır; kol boyunca kaydırılır, kolun tam ortasında. Pi 4 kutunun sol duvarında dik, kamera ön duvarda, üstte fan yerli kapak. Arkada, kendi şeridinde. Kablosu kolun alt kanalından kablo zincirine girer."],
     ['zincir_hareketli', 'k1', 'pair', 'Kablo zincirinin hareketli ucu', '3B baskı (ABS)', "Kamera 2'nin kolunun altına iki havşa M4 + çekiç somunla. Zincirin uç parçası alttan iki M3 ile; oluklar 10–20 mm delik aralığına uyar."],
     ['p_orta_on', 'k2', 'metal', "Orta çift: öndeki", METAL, "20 çiftinin arasında kayar, en yükseğe çıkar. Sağ kanalında kamera 3 kayar."],
     ['p_orta_arka', 'k2', 'metal', "Orta çift: arkadaki", METAL, "20 çiftinin arasında kayar. İki orta 20'liğin arasındaki boşluk ileride eklenecek 4. kademe için."],
     ['ayak_orta', 'k2', 'mid', "Orta çiftin ayağı", BASKI, "İki orta 20'liğin dibine sabit. Dilleri 20 çiftinin iç kanallarına girer. B ipleri buraya bağlı; kablo burada yarım daire çizip yukarı döner."],
     ['yaka_orta', 'k2', 'mid', "Orta çiftin yakası", BASKI, "İki orta 20'liğin tepesine sabit, soldan birbirine bağlar. Kablo burada kelepçelenir."],
-    ['kol3', 'k2', 'metal', "Kamera 3'ün kolu", '20x20 sigma 200 mm + 2 köşe', "20x20 sigma (satın alınır), profilin sağ kanalına biri üstte biri altta iki metal 90° köşe bağlantısıyla (çekiç somunlu). Gevşetip kanalda kaydırınca kameranın yüksekliği değişir. Kablo kolun alt kanalından klipslerle geçer."],
-    ['kamera3', 'k2', 'cam', 'Kamera 3 (orta çiftte)', 'Kutu: baskı · kol: 20x20 sigma + 2 metal köşe', "Kol 200 mm'lik 20x20 sigma, öndeki orta 20'liğin sağ kanalına iki metal köşeyle bağlı. Kutu kolun ucuna yuvayla geçer. Ortada, kendi şeridinde. Kablosu kolun kanalından orta çiftin tepesine, oradan soldaki sabit boylu makara yoluna gider: hep gergin."],
+    ['kol3', 'k2', 'metal', "Kamera 3'ün kolu", '20x20 sigma 240 mm + 2 köşe', "20x20 sigma (satın alınır), profilin sağ kanalına biri üstte biri altta iki metal 90° köşe bağlantısıyla (çekiç somunlu). Gevşetip kanalda kaydırınca kameranın yüksekliği değişir. Kablo kolun alt kanalından klipslerle geçer."],
+    ['kamera3', 'k2', 'cam', 'Kamera 3 (orta çiftte)', 'Kutu: baskı · kol: 20x20 sigma 240 mm + 2 metal köşe', "Kol öndeki orta 20'liğin sağ kanalına iki metal köşeyle bağlı. Kutu kolun üstüne semerle oturur: semerin dilleri kolun iki yan kanalına girer, iki yandan ikişer M4 çekiç somuna sıkılır; kol boyunca kaydırılır, kolun tam ortasında. Pi 4 kutunun sol duvarında dik, kamera ön duvarda, üstte fan yerli kapak. Ortada, kendi şeridinde. Kablosu sabit boylu makara yolundan gelir."],
   ];
 
   function parseSTL(buf) {

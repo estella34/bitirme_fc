@@ -4,6 +4,8 @@ Kare boru yerine eldeki sigma (T kanallı) profillerle yapılan direk. Profiller
 
 **3B görüntüleyici:** [goruntuleyici/index.html](goruntuleyici/index.html) (yayımlanmış hâli: https://claude.ai/artifact/DEKniUvUidhYVMycQh3LRb). Araç üstünde direk, açıp kapatma, parçaya tıklayınca açıklama. Yerelde `python3 -m http.server -d goruntuleyici`; tasarım değişince `goruntuleyici/disa_aktar.sh`.
 
+> **29 Kasım (4):** kamera kutusu yeniden: **kolun tam ortasında**, altındaki semer kolun iki yan kanalına girer ve iki yandan ikişer M4 + çekiç somunla sıkılır, kol boyunca kaydırılır. Kutu 31 mm dar (Pi yan duvarda dik), üstü kapaklı, üç kutu aynı; 52 g / 2 sa 33 dk (önce ~83 g / ~3 sa). Plastiğe vida giren her yer **ısıyla gömülen M3 burç**. Baskılar **sıra numaralı, her dosya tek tabla** (`tablalar/1_…` → `6_…`).
+>
 > **29 Kasım (3):** baskı yönü düzeltmeleri: `yaka20` iki yüzlüydü (makara kulakları yukarı, diller aşağı) ve tablaya yalnız kulak uçlarıyla oturuyordu (destek kapalı → basılamazdı); kulaklar ayrı parça oldu (`kablo_kulagi`, iki havşa M3). Kablo makarası iki eş yarım (`kablo_makara_yarim` ×2; oluğun üst kenarı sarkıyordu). Takozlar V oluk yukarı basılıyor. Tablalar 35'e göre ayrıldı (aşağıdaki tablo). **Eski `tabla_hepsi` / `tabla_35siz` dosyalarını açtıysan kapatıp yeniden aç.**
 >
 > **29 Kasım (2):** direğin denetimi çizildi: alt takoz (en alt nokta), alt limit anahtarı, iki gevşek ip anahtarı, tamburda 8 mıknatıslı tur sayacı (Hall sensörü tabanda), B ipi gergisi. Bağlantı şeması aşağıda. **Yarın basılabilir: `tabla_35siz` (tambur değişti, yeniden dilimlendi) ve `tabla_kamera`.**
@@ -29,7 +31,7 @@ Kare boru yerine eldeki sigma (T kanallı) profillerle yapılan direk. Profiller
 - **Havada tutma ve iniş:** motor sonsuz vidalı: yük tamburu geri çeviremez (kendini kilitler), motor durunca direk olduğu yerde kalır. İnerken motor ters döner, ip ancak motor saldıkça uzar; iniş hızı motorun hızıdır, ağırlık ipi gergin tutar. **Kendini kilitlemeyi masada dene:** tambura ~6 kg as, gücü kes, birkaç dakika kayıyor mu bak.
 - **Sabitleme:** başlıklar profilin orta deliğine pimle oturur, **sol** kanala havşa başlı M4 + çekiç başlı somunla vidalanır. Profillere diş açmak gerekmez.
 - **Sağ taraf (raf) boş.** Her kademenin kamerası bir **kamera kolunun** ucunda: kol 20x20 sigma (20'liklerde 200 mm, 35'likte 192,5 mm; mercekler aynı düzlemde), kendi profilinin **sağ** kanalına **iki metal 90° köşe bağlantısıyla** (biri kolun üstünde, biri altında; çekiç somunlu) bağlı. Gevşetip kanalda kaydırınca kameranın yüksekliği değişir. İki köşe üçgen gibi çalışır, kol menteşe gibi oynamaz; 20 cm'lik 20x20 alüminyum 300 g'lık kutuyla ~0,02 mm eğilir, sallanmanın asıl kaynağı direğin kendisidir.
-- **Kutu kolun ucuna yuvayla geçer:** arka kapağın dışında kolun son 30 mm'sini saran yuva; içinde 4,8 mm pim profilin orta deliğine, üstten ve yandan iki havşa M4 kolun kanalındaki çekiç somuna (somunları kutuyu geçirmeden önce kanala sok, uçtan ~15 mm). 20'lik denemesinde iyi oturan bağlantının aynısı. Kameralar önden arkaya ayrı şeritlerde (kamera 1 önde, 3 ortada, 2 arkada); kademeler kayarken kutular birbirine çarpmasın diye yuva 2. ve 3. kamerada kutunun ortasından 25 mm, 1.'de 4,5 mm yana kayık: **iki çeşit kapak** (`kutu_kapak` ×2, `kutu_kapak1` ×1; içlerinde "2-3" / "1" yazar). Pi kapağa dört M2,5 × 5 mm ara parçayla (sütunlar kalktı, kapak yuva yukarı desteksiz basılır).
+- **Kutu kolun üstüne semerle oturur:** kutunun altındaki semerin iki yan duvarı kolun iki yan yüzünü sarar; duvarlardaki diller kolun yan kanallarının ağzına girer (hizalar), iki yandan ikişer havşa M4 kanaldaki çekiç somuna sıkılır. Kutu kolun **tam ortasında**, kol boyunca istenen yere kaydırılır (önü kolun ucunda olunca mercekler aynı düzlemde). Kutu 31 mm dar: Pi 4 sol yan duvarın iç yüzünde dik (dört M2,5 × 5 mm dişi-dişi ara parça, vidalar dışarıdan), portları aşağıda; regülatör Pi'nin üstünde aynı duvarda, Pi'yi GPIO'nun 5 V bacaklarından besler (USB-C fişine yer yok); kamera ön duvarda. Üstü açık gövde ağzı tablada ters basılır, üstteki kapakta fan yeri; kapak dört havşa M3 ile gövdedeki ısıyla gömülen burçlara. Kablolar arka duvarın altındaki yarıktan çıkıp kolun alt kanalından gider. Üç kutu aynı; kameralar önden arkaya ayrı şeritlerde olduğundan (kamera 1 önde, 3 ortada, 2 arkada) dar kutular kayarken birbirine değmez.
 - Bu yüzden kademeleri bağlayan köprüler, ipler, makaralar, motor ve 3. kameranın kablosu **solda**. 35'likler sağdan yalnız en altta bağlı (kameralar oraya inmez), tepeden soldan bir çubukla bağlı.
 - **Kablolar:** her kamerada Ethernet + güç yan yana tek demet (30 cm'de bir ince kelepçe). Kutuya alttaki yuvadan girer, kolun alt kanalından `kablo_klips`lerle profile gelir.
   - **Kamera 1** (35'likte, sabit): boyu değişmez, 35'liğin kanalından tabana iner (35 klipsi ölçü gelince; o zamana kadar kelepçe).
@@ -101,8 +103,8 @@ Değiştirip `./build.sh` çalıştırın: STL'ler, önizlemeler ve Bambu tablal
 | `makara` | 6 | 623ZZ preslenir (2 yaka40, 2 yaka20, 2 taban) |
 | `kablo_makara_yarim` | 2 | Ø66 makaranın iki eş yarısı: her birine bir 625ZZ; sırt sırta M5 milde, üç M3 ile sıkılır |
 | `kablo_kulagi` | 1 | Kablo makarasının iki kulağı; 20 çiftinin yakasına iki havşa M3 (somunlar yakanın altında) |
-| `kutu_govde` | 3 | Kamera kutusu: Pi 4 dik, IMX519 önde (mercek rafa), regülatör üstte; alttan hava girişi ve kablo yuvası, üstte yarıklar ve 30 mm fan yeri |
-| `kutu_kapak` / `kutu_kapak1` | 2 / 1 | Arka kapak + kolun ucuna geçen yuva (pim, iki havşa M4). `kutu_kapak` kamera 2 ve 3, `kutu_kapak1` kamera 1 |
+| `kutu_govde` | 3 | Kamera kutusu + altındaki semer (kolun iki yan kanalına, 4 × havşa M4 + çekiç somun); 4 köşede M3 burç yeri |
+| `kutu_kapak` | 3 | Üst kapak: 30 mm fan yeri, 4 × havşa M3 |
 | `kablo_klips` | ~12 | Kablo demetini 20'liğin kanalına tutar; başı kanala boyuna sokulup çeyrek tur çevrilir |
 | `zincir_hareketli` | 1 | Kablo zincirinin kamera 2 kolunun altındaki ucu (2 × havşa M4 + çekiç somun; zincir 2 × M3) |
 | `zincir_sabit` | 1 | Kablo zincirinin arkadaki 35'likteki ucu (2 × M6, **35 ölçüsü bekleniyor**) |
@@ -116,18 +118,28 @@ Kızaklar ve demir kollar kalktı.
 
 `tablalar/` içindekiler dilimlenmiş Bambu Studio projeleri: aç, filamenti seç, yazdır. Ayarlar gömülü (A1 0.4, `DepoGoz ABS direk @BBL A1`, `DepoGoz ABS @BBL A1`, dokulu PEI); `python3 bambu/tablalar.py` yeniden üretir.
 
-| Dosya | İçinde | Süre (tahmin) | ABS |
-|---|---|---|---|
-| `tabla1_deneme.3mf` | Dil ve başlık denemeleri (hızlı ayar) | ~1 sa 30 dk | 25 g |
-| `tabla_35siz.3mf` | **35'liğe bağlı olmayanlar** (yaka20 + kablo kulağı, ayak_orta, yaka_orta, 2 durdurucu20, tambur, 6 makara, 2 kablo makarası yarısı, zincirin hareketli ucu, 12 klips) | ~9 sa 10 dk | 203 g |
-| `tabla_35_vidali.3mf` | **35'liğe yalnız vida ve pimle bağlananlar** (taban, iki yaka40, üst bağ, alt bağlantı, zincirin sabit ucu, 2 gergi kızağı, 2 gevşek ip tutucusu): kanal ölçüsü bilinmese de basılabilir; vida delikleri M6, pim (6,6) sıkı gelirse zımparala | ~7 sa 45 dk | 212 g |
-| `tabla_35_kanal.3mf` | **35'liğin kanalına dil ile girenler** (ayak20, 2 durdurucu40, 2 alt takoz): **kanal ölçülmeden basma** | ~1 sa 49 dk | 35 g |
-| `tabla_hepsi.3mf` | Üçünün toplamı (bütün direk), **2 tabla**. Ya bunu ya üçünü bas, ikisini birden değil | ~12 sa 29 dk + ~6 sa 10 dk | 303 + 149 g |
-| `tabla_kamera.3mf` | 3 kamera kutusu (2 + 1 kapak çeşidi), **2 tabla** | ~5 sa 54 dk + ~2 sa 58 dk | 165 + 83 g |
+**Sırayla bas** (her dosya tek tabla; kamera kutuları en sonda):
+
+| Sıra | Dosya | İçinde | Süre (tahmin) | ABS |
+|---|---|---|---|---|
+| 1 | `1_direk_yakalar_makaralar.3mf` | 35'liğe bağlı olmayanlar: yaka20 + kablo kulağı, ayak_orta, yaka_orta, 2 durdurucu20, tambur, 6 makara, 2 kablo makarası yarısı, zincirin hareketli ucu, 12 klips | ~9 sa 9 dk | 203 g |
+| 2 | `2_direk_taban_ve_35_yakalari.3mf` | 35'liğe vida ve pimle bağlananlar: taban, iki yaka40, üst bağ, alt bağlantı, zincirin sabit ucu, 2 gergi kızağı, 2 gevşek ip tutucusu (M6 delikler; pim 6,6 sıkıysa zımparala) | ~7 sa 45 dk | 212 g |
+| 3 | `3_direk_35_kanal_parcalari.3mf` | 35'liğin kanalına dil ile girenler: ayak20, 2 üst takoz, 2 alt takoz. **35'in kanalı standart 8'lik (ağız 8,2) varsayıldı**; girmezse ölçüp yeniden basılır (35 g) | ~1 sa 49 dk | 35 g |
+| 4–6 | `4_…`, `5_…`, `6_kamera_kutusu_3.3mf` | Birer kutu + kapak (3 duvar, %10 dolgu) | ~2 sa 33 dk ×3 | 52 g ×3 |
+| ek | `ek_deneme_dilleri.3mf` | Dil ve başlık denemeleri (gerekirse) | ~1 sa 29 dk | 25 g |
+
+Toplam ~26 saat, ~610 g ABS.
 
 Ayarlar: nozul 260 °C, tabla 100 °C, ilk 3 katman fan kapalı, fan en çok %15; 0,2 mm, 3 duvar, %25 dolgu, dış duvar 120 mm/s; 5 mm kenar; delikler +0,15 mm.
 
 **A1 kapalı kasalı değil; Bambu ABS'yi A1 için önermiyor.** Üstüne karton kutu kapat, cereyanı kes, tablayı yıka, odayı havalandır (stiren), parçayı tabla soğumadan sökme. Uzun düz parçalar (`taban`, `ust_bag`, `baglanti40`) çarpılırsa PETG daha güvenli.
+
+## Vida yerleri
+
+Plastiğe doğrudan vida açtırılmıyor (ABS'de diş birkaç sökmede bozulur):
+- **Isıyla gömülen M3 burç** (pirinç): havya ~220 °C, burcu deliğe koy, havyayla bastırarak göm. Kutu kapakları ve gevşek ip tutucuları için. Delik 4,0 mm.
+- **Somun yuvası**: kablo kulağı, makara yarımları, B gergisi, Pi ara parçaları; somun yuvaya oturur, vida dışarıdan.
+- **Sigma kanalına çekiç somun**: yakalar, ayaklar, takozlar, kollar, kutu semeri, zincir uçları; bütün yük profile biner, plastiğe değil.
 
 ## Hırdavat
 
@@ -151,11 +163,15 @@ Ayarlar: nozul 260 °C, tabla 100 °C, ilk 3 katman fan kapalı, fan en çok %15
 | M3 × 10 (gevşek ip tutucuları, plastiğe) | 4 |
 | M3 × 12 havşa + somun (kablo kulağı) / M3 × 20 + somun (makara yarımları) | 2 / 3 |
 | Yassı Ethernet + güç kablosu (tepedeki kamera), kelepçeler | ~6 m |
-| 20x20 sigma, kamera kolu: 2 × 200 mm + 1 × 192,5 mm | 3 |
+| 20x20 sigma, kamera kolu: 2 × 240 mm + 1 × 232,5 mm | 3 |
 | Metal 90° köşe bağlantısı: 20'lik (kamera 2, 3) / 35'liğe uyan (kamera 1, ölçü gelince) | 4 / 2 |
 | Kablo zinciri (enerji zinciri), iç ~15×20 mm, bükülme yarıçapı ~28 mm | ~1,5 m |
-| Havşa M4 × 10 + çekiç somun (kutu yuvası 2, zincir ucu 2 / kamera) | 8 |
-| M2,5 × 5 mm ara parça + vida (Pi'yi kapağa) | 12 |
+| Havşa M4 × 10 + çekiç somun (kutu semeri 4 / kamera, zincir ucu 2) | 14 |
+| Isıyla gömülen M3 burç (ör. M3 × 5,7, dış 4,6; delik 4,0): kutu kapakları 12, taban 4 | 16 |
+| Havşa M3 × 8 (kutu kapakları) | 12 |
+| M2 × 10 + somun (kameralar) | 6 |
+| 30 mm 5 V fan (isteğe bağlı) | 3 |
+| M2,5 × 5 mm dişi-dişi ara parça + 24 × M2,5 × 6 vida (Pi'yi yan duvara) | 12 |
 
 ## Bilinen eksikler / doğrulanmadı
 

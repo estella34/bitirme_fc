@@ -43,13 +43,16 @@ SIMDI = [
     ("tambur", 1), ("makara", 6), ("kablo_makara_yarim", 2), ("zincir_hareketli", 1), ("kablo_klips", 12),
 ]
 TEK = SIMDI + VIDALI_35 + KANAL_35   # direğin bütün parçaları
+# Sıra numaralı baskılar: her dosya tek tabla, sırayla basılır; kamera kutuları en sonda.
+KUTU = [("kutu_govde", 1), ("kutu_kapak", 1)]
 PLATES = {
-    "tabla_hepsi": TEK,
-    "tabla1_deneme": [("deneme20", 1), ("deneme40", 1), ("baslik_deneme20", 1), ("baslik_deneme40", 1)],
-    "tabla_35siz": SIMDI,
-    "tabla_35_vidali": VIDALI_35,
-    "tabla_35_kanal": KANAL_35,
-    "tabla_kamera": [("kutu_govde", 3), ("kutu_kapak", 2), ("kutu_kapak1", 1)],
+    "1_direk_yakalar_makaralar": SIMDI,
+    "2_direk_taban_ve_35_yakalari": VIDALI_35,
+    "3_direk_35_kanal_parcalari": KANAL_35,
+    "4_kamera_kutusu_1": KUTU,
+    "5_kamera_kutusu_2": KUTU,
+    "6_kamera_kutusu_3": KUTU,
+    "ek_deneme_dilleri": [("deneme20", 1), ("deneme40", 1), ("baslik_deneme20", 1), ("baslik_deneme40", 1)],
 }
 
 
@@ -85,7 +88,11 @@ def flatten(src: Path | str, kind: str, out: Path) -> Path:
 
 
 # Tablaya özel işlem ayarı: deneme parçaları yalnız ölçü içindir, hızlı basılsın.
-PLATE_PROCESS = {"tabla1_deneme": {"wall_loops": "2", "sparse_infill_density": "15%", "top_shell_layers": "3"}}
+KUTU_AYAR = {"wall_loops": "3", "sparse_infill_density": "10%", "sparse_infill_pattern": "gyroid", "top_shell_layers": "4", "bottom_shell_layers": "3"}
+PLATE_PROCESS = {
+    "ek_deneme_dilleri": {"wall_loops": "2", "sparse_infill_density": "15%", "top_shell_layers": "3"},
+    "4_kamera_kutusu_1": KUTU_AYAR, "5_kamera_kutusu_2": KUTU_AYAR, "6_kamera_kutusu_3": KUTU_AYAR,
+}
 
 META = {"type", "name", "inherits", "from", "print_settings_id", "filament_settings_id",
         "compatible_printers", "version", "instantiation", "setting_id"}

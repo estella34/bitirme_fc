@@ -71,6 +71,10 @@ window.DEPOGOZ = {
   ],
 
   gunluk: [
+    { tarih: "2026-11-29", tur: "ilerleme", kisi: "Emre", asama: "D",
+      baslik: "Kamera kutusu kolun ortasında, kanala semerle; baskılar sıra numaralı",
+      metin: "Kutu kolun üstüne semerle oturuyor: semerin dilleri 20x20 kolun iki yan kanalına giriyor, iki yandan ikişer M4 + çekiç somunla sıkılıyor ve kol boyunca kayıyor; kutu kolun tam ortasında, üç kutu aynı. Pi kutunun yan duvarında dik olduğu için kutu 31 mm dar: 52 g ve 2,5 saat (önce ~83 g, ~3 saat). Plastiğe vida giren yerler ısıyla gömülen M3 burç. yaka20'nin baskıda havada kalan yüzeyi (kulaklar ayrı parça), kablo makarası (iki yarım) ve takozlar (ters) düzeltildi. Baskılar 1'den 6'ya sıra numaralı tek tablalar: ~26 saat, ~610 g ABS.",
+      etiketler: ["direk", "kamera", "baskı"] },
     { tarih: "2026-11-29", tur: "ilerleme", kisi: "Emre", asama: "E",
       baslik: "Direk denetimi çizildi: alt takoz, limit ve gevşek ip anahtarları, tur sayacı, B ipi gergisi",
       metin: "Direğin nerede duracağı: tamburun ucundaki 8 mıknatısı tabandaki Hall sensörü sayıyor (bir atım ~8 mm), açılışta direk alt limit anahtarında sıfırlanıyor. En altta 35'liklerin kanalında ayarlanabilir alt takoz, en üstte yazılımda sınır + motor akımı + takozlar. İki A ipinin yanındaki anahtarlar ip gevşeyince motoru durduruyor (kademe takılırsa ya da dibe oturursa). B ipi tabandaki vidalı kızakla ayarlanıyor. Motor sonsuz vidalı olduğu için direği havada kendisi tutuyor; masada denenecek. Pico bağlantı şeması README'de; kart yazılımı motorun etiketi gelince.",
