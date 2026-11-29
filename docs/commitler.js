@@ -1,6 +1,22 @@
 // Bu dosya araclar/commitleri_guncelle.py tarafından üretilir; elle düzenlemeyin.
 window.DEPOGOZ_COMMITLER = [
   {
+    "kisa": "7930157",
+    "hash": "79301579b945a0869b1ecf801379701a9a689e63",
+    "yazar": "estella34",
+    "tarih": "2026-11-30T00:45:17+03:00",
+    "mesaj": "gezinme: dönerken takılma kararı mutlak açıyla (yavaş dönüş yanlış alarm vermez)",
+    "dosya": 3
+  },
+  {
+    "kisa": "f6ee4d0",
+    "hash": "f6ee4d0380d56045af1ad8d5d2d145e1a9103f73",
+    "yazar": "estella34",
+    "tarih": "2026-11-30T00:36:45+03:00",
+    "mesaj": "docs: commit listesi güncellendi",
+    "dosya": 1
+  },
+  {
     "kisa": "793b888",
     "hash": "793b8887e21be86720b9e3e225f58a2b52129dbc",
     "yazar": "estella34",
@@ -1583,21 +1599,5 @@ window.DEPOGOZ_COMMITLER = [
     "tarih": "2026-11-20T14:17:21+03:00",
     "mesaj": "docs: modem OpenWrt'ye geçirildi, mavi port LAN'da; ağ düzeni",
     "dosya": 4
-  },
-  {
-    "kisa": "f6ab0a8",
-    "hash": "f6ab0a888a3b61d2e475ccb1ef150584f604af13",
-    "yazar": "estella34",
-    "tarih": "2026-11-20T04:01:41+03:00",
-    "mesaj": "docs: commit listesi güncellendi",
-    "dosya": 1
-  },
-  {
-    "kisa": "13db978",
-    "hash": "13db978315ec88a37f453ebd337dcd8ba5c2c249",
-    "yazar": "estella34",
-    "tarih": "2026-11-20T04:01:41+03:00",
-    "mesaj": "arayüz: tam ekran sürüş kipi ve kat planı gibi LiDAR görünümü",
-    "dosya": 9
   }
 ];
