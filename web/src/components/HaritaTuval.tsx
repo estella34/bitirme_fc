@@ -25,7 +25,17 @@ export interface HaritaVeri {
   isaretler?: { p: [number, number]; renk: string; etiket?: string }[];
   /** Robotun yola kattığı (haritada olmayan) engeller: kırmızı kareler. */
   engeller?: [number, number][];
+  /** Dolaşırken öğrenilen harita değişiklikleri (hücre ortaları [x, y, x, y…]). */
+  degisim?: { res: number; eklenen: number[]; alcak: number[]; kalkan: number[]; acilan: number[] } | null;
 }
+
+/** Harita değişikliklerinin renkleri (lejant da bunları kullanır). */
+export const DEGISIM_RENK = {
+  eklenen: "rgba(249,115,22,0.85)",
+  alcak: "rgba(234,179,8,0.85)",
+  kalkan: "rgba(16,185,129,0.75)",
+  acilan: "rgba(16,185,129,0.30)",
+} as const;
 
 /**
  * Harita görünümü: doluluk ızgarası, geçilen iz, son tarama ve robot.
@@ -200,6 +210,16 @@ export function HaritaTuval({
         c.fillStyle = P.warn;
         const s = 2.6 / ppm;
         for (let i = 0; i + 1 < v.tarama.length; i += 2) c.fillRect(v.tarama[i] - s / 2, v.tarama[i + 1] - s / 2, s, s);
+      }
+      // dolaşırken öğrenilen değişiklikler: açılan, kalkan, eklenen, alçak (üstteki baskın)
+      if (v.degisim) {
+        const r = v.degisim.res;
+        for (const k of ["acilan", "kalkan", "eklenen", "alcak"] as const) {
+          const xy = v.degisim[k];
+          if (!xy.length) continue;
+          c.fillStyle = DEGISIM_RENK[k];
+          for (let i = 0; i + 1 < xy.length; i += 2) c.fillRect(xy[i] - r / 2, xy[i + 1] - r / 2, r, r);
+        }
       }
       // robotun gördüğü, haritada olmayan engeller
       if (v.engeller?.length) {

@@ -1,4 +1,4 @@
-# Devir notu (son güncelleme 29 Kasım 2026)
+# Devir notu (son güncelleme 30 Kasım 2026)
 
 > Bu not, işi devralacak kişi ya da yapay zekâ içindir. **Önce bunu okuyun.**
 > Bu çalışma `ozellik/profesyonel-arayuz-robot` dalında yapıldı ve 16 Kasım'da kullanıcının isteğiyle **`main`'e alındı** (önce `main`'deki 15 Kasım belge güncellemeleri dala birleştirildi, sonra `main` ileri sarıldı). Yeni iş yine ayrı bir dalda yapılır; `main`'e almadan önce kullanıcıya sorun.
@@ -24,6 +24,21 @@
 **30 Kasım, robotta:** boş görünen yolda "Yol kapalı, açılması bekleniyor" deyip 58 sn sonra bıraktı (Harita 25.11, uyum %69). Kayıtlı haritada aynı hedefe yol var (Jetson'da çevrimdışı 1,9 m); engel koruması önü boş görüyordu; kapatan, robotun yola kattığı haritada olmayan engellerdi (laboratuvar değişmiş; derinlik kamerası 8 sn hatırlıyor). Yapılan: (1) bu engeller Haritalama sayfasında kırmızı kare (`nav.obstacles`); (2) mesaj sebebi söyler (haritada yol yok / hedefin yanında engel / haritada olmayan engeller); (3) yol 3 sn kapalı kalınca son 0,6 sn'de görülmeyen geçici engeller silinip yeniden plan (en çok 2 kez; gerçek engel kalır). Yol kapalıyken robotun başka yönden gitmemesinin sebebi: A* zaten bütün yolları dener, "yol kapalı" hiçbir yol yok demek. **Robotta denenmedi.** Kalıcı çözüm: harita güncelleme katmanı (araştırma istemi `docs/ARASTIRMA_PROMPTU_HARITA_GUNCELLEME.md`) ya da haritayı yeniden çıkarmak.
 **30 Kasım (2), robotta:** başlangıca dönerken yerinde dönüşte solundaki bir şeye çarptı ve fark etmedi. Sebep: dönüş kontrolü yalnız o anki sensörlere bakıyordu; alçak nesne LiDAR'ın (57 cm) altında, derinlik kamerası yalnız önde. Yapılan: (1) dönüş kontrolü robotun 1,2 m çevresinde daha önce görülmüş geçici engelleri de sayar (`Gezgin._remembered`); LiDAR düzleminin altındaki (z < 0,5 m) kamera engelleri 60 sn hatırlanır; (2) yerinde dönmesi istenip 1,5 sn'de istenenin %30'undan az döndüyse durur: "Dönerken takıldı: görülmeyen bir engele değmiş olabilir" (`_watch_turn`); (3) derinlik kamerasında tek başına kalan tek nokta engel sayılmaz. Denenip geri alınan: hedefin üstü engelliyse en yakın boş noktaya gitme (kutunun yüzleri kısa süre görülüp unutulunca robot kutunun çevresinde dolaşıyordu; harita güncelleme katmanıyla yeniden ele alınacak). **Robotta denenmedi.** Arka kör dilim için kalıcı çözüm arka ToF sensörleri (2× VL53L5CX, ilk araştırma raporu).
 **30 Kasım (3), robotta:** açık alanda düz bir hedefte "Dönerken takıldı" yanlış alarmı. Takılma, gezginin istediği dönüş hızına göre ölçülüyordu; sürüş katmanı hızı kısıp yavaş artırdığı ve kızaklı teker yavaş döndüğü için gerçek dönüş istenenin %30'unun altında kaldı. Artık mutlak açı: 2 sn yerinde dönmesi istenip 6°'den az döndüyse takıldı sayılır (`STALL_S`, `STALL_MIN`).
+**30 Kasım (4), harita güncelleme raporu uygulandı (K-023).** Robot kayıtlı haritada dolaşırken öğrenir:
+- kalkan eşyayı (en az iki yönden 5 sn boyunca içinden ışın geçince);
+- sonradan konan engeli (3 sn sabit görülünce);
+- yalnız RealSense'in gördüğü alçak koliyi.
+
+Bunları kendi katmanında tutar (`<harita>/harita_delta.npz`); yol bunlara göre bulunur. Konum güvenilir değilken, dönerken ya da konum yeni bulunmuşken yazmaz; nedeni Haritalama → **Harita değişiklikleri** kartında yazar. Kartta renkli alanlar ve **Haritaya işle** (eski harita `harita_v{N}.pgm` olarak saklanır) / **Sil** var. Konumlama her zaman kayıtlı haritayı kullanır.
+
+Ulaşılamayan hedefte (duvar, raf içi, engelli ya da bilinmeyen yer) önizleme "Hedefe yol yok: …" der ve mavi **bakış** noktasını gösterir. "Git" denince robot oraya gider, hedefe döner, 6 sn bakar. Yol açıldıysa devam eder; açılmadıysa nedeniyle durur. Hedef duvarın / rafın içindeyse beklemeden söyler.
+
+Simülasyonda doğrulandı (15 yeni test, canlı simülasyonda raf içi hedef); **robotta denenmedi.** Robotta denenecekler:
+1. Bir sandalyeyi haritalayıp kaldırın, robotu çevresinde iki yönden gezdirin: kartta yeşil alan çıkmalı.
+2. Yeni bir koli koyun: 3 sn'de turuncu olmalı.
+3. Koli koyduğunuz yere hedef verin: bakış noktasına gidip "Hedefte engel var" demeli. Koliyi kaldırıp yeniden verin: gitmeli.
+4. Jetson'da işlemci yükü (`top`): konum izleme iş parçacığı.
+
 Sonra sıradaki yazılım işi: deney kaydı ve ölçütler; ardından arayüzde "bu göze git", direk hız zarfı, RPP, YOLO ile insan algılama.
 
 Dallar: yazılım ve donanım doğrudan **`main`**'de ilerler; mekanik (direk) **`ozellik/direk-sigma`**'da, ayrı sohbette, `main`'e katılmaz. Jetson'a gönderme (Mac robot ağındayken, depo kökünden):

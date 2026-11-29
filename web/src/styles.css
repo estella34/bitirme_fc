@@ -4638,6 +4638,29 @@ button.loctag:hover {
 .harita-git .harita-son.is-durdu {
   color: var(--st-unreadable);
 }
+.degisim-lejant {
+  list-style: none;
+  margin: 10px 0 12px;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+}
+.degisim-lejant li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+}
+.degisim-lejant i {
+  width: 12px;
+  height: 12px;
+  border-radius: 2px;
+  flex: none;
+}
+.degisim-lejant b {
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+}
 .harita-oto {
   margin: 0 0 12px;
 }

@@ -136,10 +136,16 @@ def untrack(who: Principal = Depends(require_operator)) -> dict:
 async def plan(body: PointIn, who: Principal = Depends(require_operator)) -> dict:
     """Yolu hesaplar, robotu yürütmez."""
     try:
-        p = await run_in_threadpool(runtime().gezgin.preview, (body.x, body.y))
+        p = await run_in_threadpool(runtime().gezgin.preview, (body.x, body.y), True)
     except GezginError as e:
         raise HTTPException(409, str(e)) from None
-    return {"length_m": round(p.length, 2), "path": [[round(x, 2), round(y, 2)] for x, y in p.path]}
+    return {
+        "length_m": round(p.length, 2),
+        "path": [[round(x, 2), round(y, 2)] for x, y in p.path],
+        # hedefe yol yok: robot bu bakış noktasına gidip hedefe bakacak
+        "near": None if p.near is None else [round(p.near[0], 3), round(p.near[1], 3)],
+        "why": p.why,
+    }
 
 
 @router.post("/goto", status_code=201)
@@ -157,7 +163,7 @@ async def goto(body: PointIn, request: Request, who: Principal = Depends(require
         raise HTTPException(409, "Engel koruması kapalıyken otonom gidilmez")
     try:
         p = await run_in_threadpool(
-            rt.gezgin.start, (body.x, body.y), who.username, body.yaw
+            lambda: rt.gezgin.start((body.x, body.y), who.username, body.yaw, near=True)
         )
     except GezginError as e:
         raise HTTPException(409, str(e)) from None
@@ -243,6 +249,43 @@ def map_clear_depo(
 ) -> dict:
     out = _found(haritaci().clear_depo, map_id)
     audit(who.username, "map.depo_cleared", map_id, ip=client_ip(request))
+    return out
+
+
+@router.get("/maps/{map_id}/changes")
+def map_changes(map_id: str) -> dict:
+    """Açık haritada robotun dolaşırken öğrendiği değişiklikler (hücre ortaları)."""
+    try:
+        return _found(haritaci().changes, map_id)
+    except HaritaError as e:
+        raise HTTPException(409, str(e)) from None
+
+
+@router.post("/maps/{map_id}/changes/apply")
+def map_changes_apply(
+    map_id: str, request: Request, who: Principal = Depends(require_operator)
+) -> dict:
+    """Biriken değişiklikleri haritaya işler (eskisi harita_v{N}.pgm olarak saklanır)."""
+    rt = runtime()
+    if rt.gezgin.active:
+        raise HTTPException(409, "Robot bir hedefe gidiyor")
+    try:
+        out = _found(rt.haritaci.apply_changes, map_id)
+    except HaritaError as e:
+        raise HTTPException(409, str(e)) from None
+    audit(who.username, "map.changes_applied", map_id, out["applied"], ip=client_ip(request))
+    return out
+
+
+@router.delete("/maps/{map_id}/changes")
+def map_changes_discard(
+    map_id: str, request: Request, who: Principal = Depends(require_operator)
+) -> dict:
+    try:
+        out = _found(haritaci().discard_changes, map_id)
+    except HaritaError as e:
+        raise HTTPException(409, str(e)) from None
+    audit(who.username, "map.changes_discarded", map_id, ip=client_ip(request))
     return out
 
 

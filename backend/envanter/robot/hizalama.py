@@ -14,6 +14,8 @@ from __future__ import annotations
 
 import math
 
+import numpy as np
+
 from .kinematics import wrap_angle
 
 Transform = tuple[float, float, float]  # (x, y, yaw): depo → harita
@@ -63,3 +65,29 @@ def parse(info: dict, warehouse_id: int | None) -> Transform | None:
     if not d or warehouse_id is None or d.get("warehouse_id") != warehouse_id:
         return None
     return (float(d["x"]), float(d["y"]), float(d["yaw"]))
+
+
+def box_mask(shape, origin, cell: float, boxes, margin: float) -> np.ndarray:
+    """Raf kutularını ızgaraya işler (satır 0 en küçük y). Her kutu (ön sol köşe x, y, yön, boy,
+    derinlik): ön yüz yerel y = 0, gövde +y tarafında. Kutu her yönden `margin` büyütülür."""
+    h, w = shape
+    out = np.zeros((h, w), dtype=bool)
+    m = margin
+    for ox, oy, yaw, length, depth in boxes:
+        c, s = math.cos(yaw), math.sin(yaw)
+        corners = np.array([(lx, ly) for lx in (-m, length + m) for ly in (-m, depth + m)])
+        wx = ox + c * corners[:, 0] - s * corners[:, 1]
+        wy = oy + s * corners[:, 0] + c * corners[:, 1]
+        c0 = max(0, int((wx.min() - origin[0]) // cell))
+        c1 = min(w, int((wx.max() - origin[0]) // cell) + 1)
+        r0 = max(0, int((wy.min() - origin[1]) // cell))
+        r1 = min(h, int((wy.max() - origin[1]) // cell) + 1)
+        if c0 >= c1 or r0 >= r1:
+            continue
+        xs = origin[0] + (np.arange(c0, c1) + 0.5) * cell - ox
+        ys = origin[1] + (np.arange(r0, r1) + 0.5) * cell - oy
+        dx, dy = np.meshgrid(xs, ys)
+        lx, ly = c * dx + s * dy, -s * dx + c * dy
+        inside = (lx >= -m) & (lx <= length + m) & (ly >= -m) & (ly <= depth + m)
+        out[r0:r1, c0:c1] |= inside
+    return out

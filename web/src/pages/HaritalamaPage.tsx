@@ -4,12 +4,12 @@
  */
 import { useEffect, useState } from "react";
 import { api } from "../api";
-import { HaritaTuval } from "../components/HaritaTuval";
+import { DEGISIM_RENK, HaritaTuval, type HaritaVeri } from "../components/HaritaTuval";
 import { fmtNum } from "../format";
 import { KAYNAK, gidiyor, haritaBoya, haritaTazele, sureYaz, useHaritalama } from "../haritalama";
 import { cizimKoseleri, depoya, haritaya, rafKoseleri, useRafYerlesim } from "../rafYerlesim";
 import { useStore } from "../store";
-import type { Coverage, MappingSource, RackBase, SavedMap } from "../types";
+import type { Coverage, MapChangeCells, MappingSource, RackBase, SavedMap } from "../types";
 import { Badge, Button, Card, Confirm, Empty, Field, Icon, NumberInput, PageHead, Switch, TextInput, useLoad } from "../ui";
 
 export function HaritalamaPage() {
@@ -31,7 +31,12 @@ export function HaritalamaPage() {
   const izliyor = durum?.state === "izliyor";
   const nav = durum?.nav;
   const yolda = gidiyor(durum);
-  const [taslak, setTaslak] = useState<{ hedef: [number, number]; yol: [number, number][]; boy: number; yaw?: number } | null>(null);
+  const [taslak, setTaslak] = useState<{ hedef: [number, number]; yol: [number, number][]; boy: number; yaw?: number; near?: [number, number]; why?: string } | null>(null);
+  // Robotun dolaşırken öğrendiği değişiklikler: hücreler, sürümü değişince yeniden alınır.
+  const degisimDurum = izliyor ? (durum?.changes ?? null) : null;
+  const [degisim, setDegisim] = useState<MapChangeCells | null>(null);
+  const [degisimGoster, setDegisimGoster] = useState(true);
+  const [degisimSor, setDegisimSor] = useState<"isle" | "sil" | null>(null);
   const [yerSec, setYerSec] = useState(false);
   const operator = can("operator");
   const twin = useStore((s) => s.twin);
@@ -176,6 +181,25 @@ export function HaritalamaPage() {
     if (yolda) setTaslak(null);
   }, [yolda]);
 
+  const izlenenId = izliyor ? durum?.map?.id : undefined;
+  const degisimSurum = degisimDurum?.version;
+  useEffect(() => {
+    if (!izlenenId || degisimSurum == null) {
+      setDegisim(null);
+      return;
+    }
+    let iptal = false;
+    api
+      .mapChanges(izlenenId)
+      .then((r) => !iptal && setDegisim(r.cells))
+      .catch(() => undefined);
+    return () => {
+      iptal = true;
+    };
+  }, [izlenenId, degisimSurum]);
+  const degisimVar = !!degisimDurum && degisimDurum.added + degisimDurum.removed + degisimDurum.opened > 0;
+  const alan = (n: number) => `${fmtNum(n * 0.0025, 2)} m²`;
+
   const yap = async (is: () => Promise<unknown>, tamam?: string) => {
     setMesgul(true);
     try {
@@ -190,7 +214,7 @@ export function HaritalamaPage() {
   };
   const goster = async (m: SavedMap) => {
     try {
-      const [info, res] = await Promise.all([api.mapInfo(m.id), fetch(api.mapPngUrl(m.id), { credentials: "same-origin" })]);
+      const [info, res] = await Promise.all([api.mapInfo(m.id), fetch(api.mapPngUrl(m.id, m.revision ?? 0), { credentials: "same-origin" })]);
       setSecili({ info, resim: await haritaBoya(await res.blob()) });
     } catch (e) {
       toast("error", (e as Error).message);
@@ -200,7 +224,7 @@ export function HaritalamaPage() {
   const hedefSec = async (x: number, y: number, yaw?: number) => {
     try {
       const p = await api.mappingPlan(x, y);
-      setTaslak({ hedef: [x, y], yol: p.path, boy: p.length_m, yaw });
+      setTaslak({ hedef: [x, y], yol: p.path, boy: p.length_m, yaw, near: p.near ?? undefined, why: p.why });
     } catch (e) {
       setTaslak(null);
       toast("error", (e as Error).message);
@@ -223,6 +247,10 @@ export function HaritalamaPage() {
           yol: yolda ? nav?.path : taslak?.yol,
           hedef: yolda ? (nav?.goal ?? null) : (taslak?.hedef ?? null),
           engeller: yolda ? nav?.obstacles : undefined,
+          degisim:
+            degisimGoster && degisim
+              ? { res: degisim.res, eklenen: degisim.added, alcak: degisim.low, kalkan: degisim.removed, acilan: degisim.opened }
+              : null,
           taslak: !yolda,
           baslangic: true,
         }
@@ -236,7 +264,12 @@ export function HaritalamaPage() {
           isaretler: cizIsaret,
         }
       : rafCizimTemel;
-  const veri = rafCizim ? { ...veriTemel, raflar: rafCizim.raflar, isaretler: rafCizim.isaretler, rafSoluk: !ry.acik && ciz === null } : veriTemel;
+  const veriRaf: HaritaVeri = rafCizim ? { ...veriTemel, raflar: rafCizim.raflar, isaretler: rafCizim.isaretler, rafSoluk: !ry.acik && ciz === null } : veriTemel;
+  // Hedefe yol yoksa robotun gidip bakacağı nokta
+  const bakis = izliyor ? (yolda ? nav?.near?.point : taslak?.near) : undefined;
+  const veri = bakis
+    ? { ...veriRaf, isaretler: [...(veriRaf.isaretler ?? []), { p: bakis, renk: "#38bdf8", etiket: "bakış" }] }
+    : veriRaf;
 
   return (
     <main className="page page-wide harita-page">
@@ -358,8 +391,19 @@ export function HaritalamaPage() {
                 </div>
               ) : taslak ? (
                 <div className="harita-git">
-                  <b>{fmtNum(taslak.boy, 1)} m yol bulundu</b>
-                  <span>Robot hedefe kendi gidecek. Yanında durun, acil duruş elinizin altında olsun.</span>
+                  {taslak.near ? (
+                    <>
+                      <b>Hedefe yol yok: {taslak.why}</b>
+                      <span>
+                        Robot en yakın noktaya ({fmtNum(taslak.boy, 1)} m, mavi) gidip hedefe bakacak. Yol açıldıysa (eşya kalkmışsa) hedefe devam eder, açılmadıysa nedenini söyleyip durur.
+                      </span>
+                    </>
+                  ) : (
+                    <>
+                      <b>{fmtNum(taslak.boy, 1)} m yol bulundu</b>
+                      <span>Robot hedefe kendi gidecek. Yanında durun, acil duruş elinizin altında olsun.</span>
+                    </>
+                  )}
                   <div className="harita-dugme">
                     <Button variant="primary" icon="play" busy={mesgul} onClick={() => yap(() => api.mappingGoto(...taslak.hedef, taslak.yaw), "Robot hedefe gidiyor")}>
                       Git
@@ -388,6 +432,39 @@ export function HaritalamaPage() {
                   </Button>
                   <Button variant="ghost" onClick={() => yap(() => api.mappingUntrack())}>
                     Haritayı kapat
+                  </Button>
+                </div>
+              )}
+            </Card>
+          )}
+          {degisimDurum && (
+            <Card title="Harita değişiklikleri" aside={<Badge tone={degisimDurum.writing ? "ok" : "warn"}>{degisimDurum.writing ? "Öğreniyor" : "Duraklatıldı"}</Badge>}>
+              <p className="muted">
+                Robot dolaştıkça kalkan eşyayı ve sonradan konan engeli öğrenir; yol bunlara göre bulunur. Konum güvenilir değilken ya da dönerken yazmaz.
+                {!degisimDurum.writing && <> Şu an: {degisimDurum.message}.</>}
+              </p>
+              <ul className="degisim-lejant">
+                <li>
+                  <i style={{ background: DEGISIM_RENK.eklenen }} /> Yeni engel <b>{alan(degisimDurum.added)}</b>
+                </li>
+                <li>
+                  <i style={{ background: DEGISIM_RENK.kalkan }} /> Kalkan engel <b>{alan(degisimDurum.removed)}</b>
+                </li>
+                <li>
+                  <i style={{ background: DEGISIM_RENK.acilan }} /> Yeni görülen boş alan <b>{alan(degisimDurum.opened)}</b>
+                </li>
+                <li>
+                  <i style={{ background: DEGISIM_RENK.alcak }} /> Alçak engel (yalnız kamera) <b>{alan(degisimDurum.low)}</b>
+                </li>
+              </ul>
+              <Switch label="Haritada göster" checked={degisimGoster} onChange={setDegisimGoster} />
+              {operator && (
+                <div className="harita-dugme">
+                  <Button variant="primary" icon="check" busy={mesgul} disabled={!degisimVar || yolda} onClick={() => setDegisimSor("isle")}>
+                    Haritaya işle
+                  </Button>
+                  <Button variant="ghost" disabled={!degisimVar && !degisimDurum.low} onClick={() => setDegisimSor("sil")}>
+                    Sil
                   </Button>
                 </div>
               )}
@@ -666,6 +743,27 @@ export function HaritalamaPage() {
       {iptalSor && (
         <Confirm title="Çizilen harita silinsin mi?" confirmLabel="Sil" danger onClose={() => setIptalSor(false)} onConfirm={() => yap(() => api.mappingCancel(), "Harita silindi")}>
           <p>{fmtNum(durum?.distance_m ?? 0, 1)} m'lik çizim kaydedilmeden silinir.</p>
+        </Confirm>
+      )}
+      {degisimSor && izlenenId && (
+        <Confirm
+          title={degisimSor === "isle" ? "Değişiklikler haritaya işlensin mi?" : "Öğrenilen değişiklikler silinsin mi?"}
+          confirmLabel={degisimSor === "isle" ? "Haritaya işle" : "Sil"}
+          danger={degisimSor === "sil"}
+          onClose={() => setDegisimSor(null)}
+          onConfirm={() =>
+            degisimSor === "isle"
+              ? yap(() => api.mapChangesApply(izlenenId), "Değişiklikler haritaya işlendi")
+              : yap(() => api.mapChangesDiscard(izlenenId), "Değişiklikler silindi")
+          }
+        >
+          {degisimSor === "isle" ? (
+            <p>
+              Yeni engeller haritaya duvar olarak, kalkan engellerin yeri boş olarak yazılır. Eski harita yedeklenir. Alçak engeller (sarı) haritaya yazılmaz: LiDAR onları göremediği için konumlamayı şaşırtır, değişiklik katmanında kalırlar.
+            </p>
+          ) : (
+            <p>Robotun öğrendiği değişiklikler unutulur; harita olduğu gibi kalır.</p>
+          )}
         </Confirm>
       )}
       {rafSil && (

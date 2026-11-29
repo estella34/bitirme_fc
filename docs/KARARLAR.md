@@ -6,6 +6,7 @@ Yeni kararı en üste ekleyin. Durum: `açık` (henüz verilmedi), `kabul`, `de�
 
 | No | Tarih | Konu | Durum |
 |---|---|---|---|
+| K-023 | 2026-11-30 | Harita değişiklik katmanı; ulaşılamayan hedefte en yakın bakış noktası | kabul |
 | K-022 | 2026-11-29 | Okunacak kod türleri ayardan seçilir; koli etiketi Code 128 | kabul |
 | K-021 | 2026-11-28 | Teknik analiz raporu: odak kilidi ve pozlama, hıza bağlı koruma alanı, 0,30 m/s, izlemede Cauchy | kabul |
 | K-020 | 2026-11-28 | Tam tur rafın önünden akarak; kapsama planı, okuma hızı ölçümü, raf yasak alanı | kabul |
@@ -26,6 +27,78 @@ Yeni kararı en üste ekleyin. Durum: `açık` (henüz verilmedi), `kabul`, `de�
 | K-003 | 2026-10-12 | Jetson depolama düzeni | kabul |
 | K-002 | 2026-10-03 | Jetson JetPack sürümü | kabul |
 | K-001 | 2026-10-03 | Depo yapısı ve dokümantasyon düzeni | kabul |
+
+---
+
+## K-023 — Harita değişiklik katmanı; ulaşılamayan hedefte en yakın bakış noktası
+
+**Durum:** kabul (30 Kasım 2026; birim testleri, kapalı çevrim benzetim ve canlı simülasyonda doğrulandı, **robotta denenmedi**). İlgili: K-018, K-019, K-021. Dayanak: üçüncü araştırma raporu "DepoGöz Harita Güncelleme ve Gezinme" (istem: [ARASTIRMA_PROMPTU_HARITA_GUNCELLEME.md](ARASTIRMA_PROMPTU_HARITA_GUNCELLEME.md)).
+
+**Sorun:**
+1. *Harita donuk.* Haritalarken orada duran sandalye kayıtlı haritada sonsuza kadar duvar kalıyordu. Sonradan konan koli yalnız birkaç saniyelik geçici engeldi.
+2. *Ulaşılamayan hedef.* Hedef dolu ya da bilinmeyen yerdeyse robot "yol yok" deyip hiç yola çıkmıyordu.
+3. *Önceki deneme geri alınmıştı.* 30 Kasım'daki "en yakın boş noktaya git" denemesinde robot kutunun çevresinde dolaştı. Kutunun görülen yüzleri kısa sürede unutuluyordu.
+
+**Karar:** katmanlı harita. Kod: `robot/degisim.py`, bağlantı `Haritaci` ve `Gezgin`. Hepsi haritanın 5 cm'lik ızgarasında.
+
+- **L0 çapa: kayıtlı harita, burada değişmez.**
+  - Konumlama yalnız bunu kullanır; harita kendini zehirleyemez.
+  - Raporun "doğrulanmış L1'i 0,25 ağırlıkla konumlamaya kat" önerisi şimdilik yapılmadı.
+  - 1,5 m'den uzun bitişik dolu bölgeler (duvar, uzun raf) kilitlidir. Haritaya yerleştirilmiş raf gövdeleri de kilitlidir. Bunlar hiçbir kanıtla boşaltılmaz.
+- **L1 LiDAR değişikliği: 0,5 sn'lik pencerelerde kanıt.**
+  - Pencerede tek vuruş "dolu" sayılır, boş geçişin önüne geçer.
+  - *Ekleme:* tek yönlü CUSUM (+1,253 / −0,981, tavan 8, eşik 5). En az 6 dolu pencere (3 sn) ve dolu bir komşu gerekir. Haritadaki yüzeye 10 cm'den yakın vuruş sayılmaz.
+  - *Boşaltma:* art arda temiz pencereler. Haritadaki eşya için ≥ 10 pencere (5 sn) ve ≥ 2 farklı 45°'lik bakış yönü. Katmanın kendi eklediği engel için 6 pencere.
+  - *Kazıma kalkanları:* 15 cm uç kırpma, 7 m kazıma tavanı, 8 m'den uzun dönüş yok. Sıyıran ışın kalkanı (> 65°) yalnız 60 cm'den uzun eşyalarda; küçük eşyada köşeler baskın, yüzey yönü belirsiz. Robotun gövdesine düşen noktalar atılır.
+- **L2 alçak engel: RealSense, yer düzleminden 6–52 cm.**
+  - Yer düzlemi her karede 25 adımlı RANSAC ile bulunur.
+  - Yalnız iç görüş konisinde (0,55–2,2 m, ±35°) yer görülür ve engel görülmezse silinir.
+  - Haritaya işlenmez: LiDAR görmediği için ışınlar "duvardan geçiyor" görünür, konumlama şaşırır.
+- **Yazma kapısı: hepsi birden sağlanmalı.**
+  - Pencerenin son taramasında haritaya oturan ışın ≥ %55.
+  - Kilitli yapının içinden geçen ışın ≤ %5.
+  - Düz koridor değil (raporun Hessian ölçütünün karşılığı, `SlamState.degenerate`).
+  - Dönmüyor: istenen ve gerçek ≤ 0,15 rad/sn.
+  - Konum bulunalı ya da kayıptan dönülelı ≥ 2 sn.
+  - Kapı kapalıyken ekranda nedeni yazar.
+- **Kayıt.**
+  - `harita_delta.npz` (geçici dosya + `fsync` + `os.replace`) ve `harita_delta_meta.json`. Meta, `harita.pgm`'nin SHA-256'sını tutar; başka haritaya yüklenmez.
+  - 60 sn'de bir ve harita kapanınca yazılır.
+  - **Haritaya işle** (operatör onayı): eski harita `harita_v{N}.pgm` olarak saklanır. `bilgi.json`'da `revision` artar, konum izleme yeni haritada sürer.
+- **Yol planlama.** `Haritaci.snapshot()` birleşik haritayı verir (L0 − kalkan + eklenen + alçak). Katman değişince gezgin yol ızgarasını yeniler (`Costmap.set_map`); algılanan geçici engeller korunur.
+- **Ulaşılamayan hedef** (operatörün seçtiği hedef; görev / tam tur eskisi gibi atlar).
+  - A* yol bulamazsa robotun ulaşabildiği hücreler 4-komşu dalgayla çıkarılır.
+  - Bakış noktası: hedefe 0,55–1,8 m uzaktakiler arasında ~0,9 m'ye en yakın ve az yol isteyen. Hedefle arasından kilitli duvar ya da raf geçen nokta +5 cezalıdır: rafın öbür koridoruna gitmesin.
+  - Robot oraya gider (engel koruması 50 cm önünde durdurursa da varılmış sayılır), hedefe döner ve 6 sn bakar. Bu şeritte boşaltma tek bakış yönünden ve 3 sn'de olur; sıyıran ışın kalkanı yok (robot durgun).
+  - Yol açılırsa asıl hedefe devam eder: bakarken bir yeniden planda doğrulanınca, giderken 3 sn açık kalınca.
+  - Hareketli engel varsa 20 sn bekler. Aksi hâlde neden koduyla durur: `HEDEF_DUVARDA` (beklemeden), `HEDEF_BILINMIYOR`, `HEDEF_DOLU`, `HEDEF_DAR`, `YOL_KAPALI`, `HAREKETLI_ENGEL`.
+  - Önizleme (`/plan`) bakış noktasını ve nedeni döndürür; arayüz mavi "bakış" işareti ve açıklamayla gösterir.
+
+**Elenen:**
+- *Hücre başına log-odds + unutma:* görülmeyen duvarı zamanla eritir.
+- *D\* Lite:* 10 cm ızgarada her saniye çok hücre değişiyor, artımlı kazanç erir. Rapor da A* + bakış noktası öneriyor.
+- *Bilinmeyeni iyimser saymak:* güvensiz.
+- *Değişikliği doğrudan haritaya yazmak:* onaysız harita zehirlenmesi.
+- *Kameranın alçak engelini haritaya işlemek:* konumlamayı bozar.
+
+**Doğrulama:** `tests/test_harita_degisim.py`, 15 test.
+- Sandalye tek yönden bakılınca silinmez, ikinci yönden bakılınca silinir; duvara dokunulmaz.
+- Yeni koli 2 sn'de eklenmez, 4,5 sn'de eklenir; kaldırılınca silinir. Yürüyen insan eklenmez.
+- Kaymış konum, dönme ve yeni bulunmuş konumla hiçbir şey yazılmaz.
+- Yer düzlemi 2° eğikken bulunur. Alçak koli hatırlanır ve silinir, haritaya yazılmaz.
+- Kayıt SHA'yla, onay ve yedekle işleme çalışır. API yetkisi denetlenir.
+- Dolap içindeki hedefte en yakın noktaya gidip `HEDEF_DUVARDA` der. Bakış noktası dolabın arkasından seçilmez. Koruma önünde durdurunca bakış noktasına varılmış sayılır.
+- Hedefteki sandalye kalkmışken robot bakış noktasına gider (15 sn), bakar (2,6 sn'de yol açılır) ve hedefe varır (kapalı çevrim, gerçek katmanla).
+- Canlı simülasyonda raf içine verilen hedefte robot rafın önüne gidip 23 sn'de nedenini söyledi.
+- 332 arka uç testi geçti.
+
+**Ölçülmedi:** Jetson'da katmanın işlemci yükü. Beklenen: penceresi başına ~3 tarama × 540 ışın kazıma + görünürlük denetimi; raporda x86'da tarama başına ~8 ms.
+
+**Sonraya:**
+- Doğrulanmış L1'i düşük ağırlıkla konumlamaya katmak.
+- Cam için kilit: Hokuyo USB'de yoğunluk / çoklu yankı yok.
+- Durunca D435 görüntüsünü bildirime eklemek.
+- Değişiklikleri kümeler hâlinde tek tek onaylamak.
 
 ---
 

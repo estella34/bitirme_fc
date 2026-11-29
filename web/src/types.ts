@@ -604,11 +604,43 @@ export interface MappingStatus {
   warnings?: { kod: string; ton: "warn" | "bad"; metin: string }[];
   progress?: number;
   // kayıtlı haritada konum izleme
-  map?: { id: string; name: string; frame: MapFrame; depo?: MapDepo | null };
+  map?: { id: string; name: string; frame: MapFrame; depo?: MapDepo | null; revision?: number };
   located?: boolean;
   message?: string;
   no_scan?: boolean;
+  /** Robotun dolaşırken öğrendiği harita değişiklikleri (açık haritada). */
+  changes?: MapChanges | null;
   nav?: NavStatus;
+}
+/** Harita değişiklik katmanının durumu: yazılıyor mu, neden yazılmıyor, kaç hücre. */
+export interface MapChanges {
+  writing: boolean;
+  message: string;
+  version: number;
+  /** LiDAR'ın gördüğü yeni sabit engel (5 cm hücre sayısı). */
+  added: number;
+  /** Yalnız RealSense'in gördüğü alçak engel; haritaya işlenmez. */
+  low: number;
+  /** Haritada dolu, artık kalkmış. */
+  removed: number;
+  /** Haritada bilinmeyen, artık boş görülmüş. */
+  opened: number;
+}
+/** Değişikliklerin hücre ortaları [x, y, x, y…] (harita ekseni). */
+export interface MapChangeCells {
+  version: number;
+  res: number;
+  added: number[];
+  low: number[];
+  removed: number[];
+  opened: number[];
+}
+/** Yol önizlemesi. `near`: hedefe yol yok, robot bu bakış noktasına gidip hedefe bakacak. */
+export interface NavPlan {
+  length_m: number;
+  path: [number, number][];
+  near?: [number, number] | null;
+  why?: string;
 }
 /** Haritada hedefe gidiş. */
 export interface NavStatus {
@@ -619,6 +651,10 @@ export interface NavStatus {
   path?: [number, number][];
   /** Robotun yola kattığı, haritada olmayan engeller (10 cm hücre ortaları). */
   obstacles?: [number, number][];
+  /** Hedefe yol yoktu: robotun gittiği / baktığı bakış noktası. */
+  near?: { point: [number, number]; phase: "yol" | "don" | "incele"; why: string };
+  /** Durunca neden kodu (HEDEF_DUVARDA, HEDEF_DOLU, YOL_KAPALI…). */
+  code?: string;
 }
 /** Depo düzeninin haritadaki yeri: harita = R(yaw) · depo + (x, y). */
 export interface MapDepo {
@@ -630,6 +666,8 @@ export interface MapDepo {
 export interface SavedMap {
   id: string;
   name: string;
+  /** Değişiklikler kaç kez haritaya işlendi (eskileri harita_v{N}.pgm). */
+  revision?: number;
   depo?: MapDepo;
   created_at: string;
   source: MappingSource;

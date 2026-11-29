@@ -19,6 +19,19 @@ Raflar: depo düzenindeki raflar haritaya yerleştirilmişse rafın gövdesi (+ 
 duvar gibi sayılır. LiDAR yalnız tek yükseklikte görür; rafın üst katlarından taşan koli ya da
 kiriş görülmese de robot rafa bu paydan fazla yaklaşmaz.
 
+Harita değişiklikleri (`degisim`): yol, kayıtlı harita ile robotun dolaşırken öğrendiklerinin
+birleşiminde aranır (kaldırılmış sandalyenin yerinden geçilir, sonradan konan koli dolanılır). Bu
+katman değiştikçe yol ızgarası yenilenir.
+
+Ulaşılamayan hedef (operatörün seçtiği, `near`): hedefe yol yoksa robot ulaşabildiği en uygun
+bakış noktasına gider. Bu nokta hedefe 0,55–1,8 m uzaklıktadır (en iyisi ~0,9 m: RealSense'in
+net gördüğü yer). Hedefle arasından kilitli duvar ya da raf geçen nokta seçilmez: rafın öbür
+koridoruna gidip bakmasın. Orada hedefe döner ve 6 sn bakar. Bu sürede değişiklik katmanı o
+şeritte daha kolay boşaltır (3 sn temiz görülmesi yeter). Yol açılırsa asıl hedefe devam edilir.
+Önünde hareketli engel varsa 20 sn beklenir. Aksi hâlde nedeni söylenerek durulur (`code`).
+Hedef duvarın ya da rafın içindeyse beklenmez, hedefe dönülüp hemen söylenir. Yolda giderken
+asıl hedefe yol 3 sn açık kalırsa beklemeden ona geçilir.
+
 Durur ve bırakır: operatör sürüşü devralınca, acil duruşta, konum kaybolunca, LiDAR ya da derinlik
 kamerası verisi kesilince, yol uzun süre kapalı kalınca.
 """
@@ -35,6 +48,7 @@ from itertools import pairwise
 
 import numpy as np
 
+from .hizalama import box_mask
 from .kinematics import wrap_angle
 from .slam import RES, rot
 
@@ -85,6 +99,18 @@ FINE_SETTLE_S = 0.6  # ölçmeden önce bekleme; konum bu sürede ortalanır
 FINE_RETRIES = 1
 FINE_PHASE_S = 25.0  # bir hassas adım bundan uzun sürerse bırakılır (ölçülür)
 RACK_MARGIN = 0.10  # haritaya yerleştirilen rafın gövdesine eklenen yasak pay (m)
+NEAR_MIN, NEAR_MAX, NEAR_BEST = 0.55, 1.80, 0.90  # bakış noktasının hedefe uzaklığı (m)
+NEAR_YAW = math.radians(10)
+NEAR_LOS_PENALTY = 5.0  # hedefle arasından duvar / raf geçen bakış noktası
+# Bakış noktası yalnız bakmak için: engel koruması daha yaklaştırmıyorsa bu kadar yakını yeter
+# (30 Kasım sim: raf içindeki hedefte koruma robotu noktanın 30 cm önünde durdurdu).
+NEAR_CLOSE = 0.50
+# Bakış noktasında hedefe bu kadar bakılır: 3 sn temiz görülen yer değişiklik katmanında boşalır,
+# yol ızgarası en geç 1 sn'de yenilenir (rapordaki 4 sn + yolun yeniden hesaplanması).
+INSPECT_S = 6.0
+OPEN_S = 3.0  # yolda giderken asıl hedefe yol bu kadar açık kalınca ona geçilir
+OPEN_INSPECT_S = 1.5  # bakarken: bir sonraki yeniden planda da açıksa
+MOVING_WAIT_S = 20.0  # önde hareketli engel varsa en çok bu kadar beklenir
 
 
 class GezginError(RuntimeError):
@@ -95,56 +121,51 @@ class GezginError(RuntimeError):
 class Plan:
     path: list[tuple[float, float]]
     length: float
+    near: tuple[float, float] | None = None  # hedefe yol yok: gidilecek bakış noktası
+    why: str = ""  # neden yol yok
 
 
 class Costmap:
     """Yol ızgarası: haritadan sabit engeller + algılanan geçici engeller."""
 
     def __init__(
-        self, occ: np.ndarray, free: np.ndarray, origin, half_width: float, keepout=()
+        self,
+        occ: np.ndarray,
+        free: np.ndarray,
+        origin,
+        half_width: float,
+        keepout=(),
+        locked: np.ndarray | None = None,
     ) -> None:
         self.origin = np.asarray(origin, dtype=float)
-        k = round(CELL / RES)
-        h, w = (occ.shape[0] + k - 1) // k, (occ.shape[1] + k - 1) // k
-        pad = ((0, h * k - occ.shape[0]), (0, w * k - occ.shape[1]))
-        o = np.pad(occ, pad).reshape(h, k, w, k).any(axis=(1, 3))
-        f = np.pad(free, pad).reshape(h, k, w, k).any(axis=(1, 3))
-        self.h, self.w = h, w
+        self._k = k = round(CELL / RES)
+        self.h, self.w = h, w = (occ.shape[0] + k - 1) // k, (occ.shape[1] + k - 1) // k
         self.racks = self._boxes(keepout)
-        o = o | self.racks  # raf gövdesi duvar sayılır (yanındaki nokta "yeni engel" değil)
-        self.static = o | ~f  # bilinmeyen yere girilmez
-        self.walls = o
         self.hard = half_width + PAD
-        self.near_wall = self._distance(o, 0.6)  # yeni engel ayıklamak için
+        self.set_map(occ, free, locked)
         self.first = np.full((h, w), -1e9)  # engelin ilk / son görüldüğü an
         self.last = np.full((h, w), -1e9)
         self.keep = np.zeros((h, w))
 
+    def _down(self, a: np.ndarray) -> np.ndarray:
+        k, h, w = self._k, self.h, self.w
+        pad = ((0, h * k - a.shape[0]), (0, w * k - a.shape[1]))
+        return np.pad(a, pad).reshape(h, k, w, k).any(axis=(1, 3))
+
+    def set_map(self, occ: np.ndarray, free: np.ndarray, locked: np.ndarray | None = None) -> None:
+        """Sabit katman (5 cm'lik harita → 10 cm). Harita değişiklik katmanı değişince yenilenir;
+        algılanan geçici engeller korunur. `locked`: değişmez yapılar (duvar), bakış noktasını
+        seçerken arada duvar var mı diye bakılır."""
+        o, f = self._down(occ), self._down(free)
+        o = o | self.racks  # raf gövdesi duvar sayılır (yanındaki nokta "yeni engel" değil)
+        self.near_wall = self._distance(o, 0.6)  # yeni engel ayıklamak için
+        self.walls = o
+        self.unknown = ~f & ~o
+        self.anchor = (self._down(locked) if locked is not None else o) | self.racks
+        self.static = o | ~f  # bilinmeyen yere girilmez
+
     def _boxes(self, keepout) -> np.ndarray:
-        """Raf kutularını ızgaraya işler. Her kutu (ön sol köşe x, y, yön, boy, derinlik): ön yüz
-        yerel y = 0, gövde +y tarafında. Kutu her yönden `RACK_MARGIN` büyütülür."""
-        out = np.zeros((self.h, self.w), dtype=bool)
-        m = RACK_MARGIN
-        for ox, oy, yaw, length, depth in keepout:
-            c, s = math.cos(yaw), math.sin(yaw)
-            corners = np.array(
-                [(lx, ly) for lx in (-m, length + m) for ly in (-m, depth + m)], dtype=float
-            )
-            wx = ox + c * corners[:, 0] - s * corners[:, 1]
-            wy = oy + s * corners[:, 0] + c * corners[:, 1]
-            c0 = max(0, int((wx.min() - self.origin[0]) // CELL))
-            c1 = min(self.w, int((wx.max() - self.origin[0]) // CELL) + 1)
-            r0 = max(0, int((wy.min() - self.origin[1]) // CELL))
-            r1 = min(self.h, int((wy.max() - self.origin[1]) // CELL) + 1)
-            if c0 >= c1 or r0 >= r1:
-                continue
-            xs = self.origin[0] + (np.arange(c0, c1) + 0.5) * CELL - ox
-            ys = self.origin[1] + (np.arange(r0, r1) + 0.5) * CELL - oy
-            dx, dy = np.meshgrid(xs, ys)
-            lx, ly = c * dx + s * dy, -s * dx + c * dy
-            inside = (lx >= -m) & (lx <= length + m) & (ly >= -m) & (ly <= depth + m)
-            out[r0:r1, c0:c1] |= inside
-        return out
+        return box_mask((self.h, self.w), self.origin, CELL, keepout, RACK_MARGIN)
 
     def _distance(self, mask: np.ndarray, reach: float) -> np.ndarray:
         n = math.ceil(reach / CELL)
@@ -276,19 +297,28 @@ def astar(blocked: np.ndarray, extra: np.ndarray, start, goal) -> list[tuple[int
     return None
 
 
-def make_plan(cm: Costmap, start, goal, now: float, dynamic: bool = True) -> Plan | None:
+def _inside(cm: Costmap, p) -> bool:
+    return 0 <= p[0] < cm.h and 0 <= p[1] < cm.w
+
+
+def _blocked(cm: Costmap, s, now: float, dynamic: bool = True):
+    """(girilemez, ek maliyet) robotun `s` hücresinden çıkabileceği biçimde: robot duvara yakın
+    duruyorsa çevresinde yalnız gerçek engel sayılır."""
     blocked, extra = cm.costs(now, dynamic)
-    s, t = cm.cell(start), cm.cell(goal)
-    for p in (s, t):
-        if not (0 <= p[0] < cm.h and 0 <= p[1] < cm.w):
-            return None
-    # Robot duvara yakın duruyorsa çıkabilsin: çevresinde yalnız gerçek engel sayılır.
     n = math.ceil(0.45 / CELL)
     rr, cc = np.ogrid[: cm.h, : cm.w]
     around = (rr - s[0]) ** 2 + (cc - s[1]) ** 2 <= n * n
     real = cm.static | cm.dynamic(now) if dynamic else cm.static
     blocked = np.where(around, real, blocked)
     blocked[s] = False
+    return blocked, extra
+
+
+def make_plan(cm: Costmap, start, goal, now: float, dynamic: bool = True) -> Plan | None:
+    s, t = cm.cell(start), cm.cell(goal)
+    if not (_inside(cm, s) and _inside(cm, t)):
+        return None
+    blocked, extra = _blocked(cm, s, now, dynamic)
     if blocked[t]:
         return None
     cells = astar(blocked, extra, s, t)
@@ -333,6 +363,100 @@ def blocked_reason(cm: Costmap, start, goal, now: float) -> str:
     if near:
         return "Hedefin yanında engel görülüyor (kırmızı)"
     return "Haritada olmayan engeller yolu kapatıyor (kırmızı)"
+
+
+def reachable(blocked: np.ndarray, start) -> np.ndarray:
+    """Robotun gidebileceği hücreler (4-komşu dalga): her hücreye adım sayısı, gidilemeyene −1."""
+    steps = np.full(blocked.shape, -1, dtype=np.int32)
+    if blocked[start]:
+        return steps
+    steps[start] = 0
+    front = np.zeros(blocked.shape, dtype=bool)
+    front[start] = True
+    free, k = ~blocked, 0
+    while front.any():
+        k += 1
+        nxt = np.zeros_like(front)
+        nxt[1:] |= front[:-1]
+        nxt[:-1] |= front[1:]
+        nxt[:, 1:] |= front[:, :-1]
+        nxt[:, :-1] |= front[:, 1:]
+        nxt &= free & (steps < 0)
+        steps[nxt] = k
+        front = nxt
+    return steps
+
+
+def near_point(cm: Costmap, start, goal, now: float) -> tuple[float, float] | None:
+    """Hedefe yol yokken gidilecek bakış noktası. Robotun ulaşabildiği hücrelerden hedefe
+    0,55–1,8 m uzaktakiler arasında ~0,9 m'ye en yakın ve az yol isteyen. Hedefle arasından
+    kilitli duvar ya da raf gövdesi geçen nokta cezalıdır (rafın öbür yüzüne gitmesin). Bu
+    uzaklıkta gidilecek yer yoksa hedefe en yakın ulaşılabilir yer (bilinmeyen alanın kıyısı)."""
+    s = cm.cell(start)
+    if not _inside(cm, s):
+        return None
+    blocked, _ = _blocked(cm, s, now)
+    steps = reachable(blocked, s)
+    r, c = np.nonzero(steps >= 0)
+    if not len(r):
+        return None
+    x = cm.origin[0] + (c + 0.5) * CELL
+    y = cm.origin[1] + (r + 0.5) * CELL
+    d = np.hypot(x - goal[0], y - goal[1])
+    travel = steps[r, c] * CELL
+    band = (d >= NEAR_MIN) & (d <= NEAR_MAX)
+    if band.any():
+        x, y, d, travel = x[band], y[band], d[band], travel[band]
+        score = np.abs(d - NEAR_BEST) + 0.03 * travel
+        t = cm.cell(goal)
+        inside_wall = _inside(cm, t) and (cm.anchor[t] or (cm.static[t] and _enclosed(cm, t)))
+        if not inside_wall:  # hedef duvarın / rafın içindeyse her yan aynı
+            # arada duvar var mı: hedefe 10 cm kalana kadar 24 nokta
+            q = np.linspace(0.0, 1.0, 24)[None, :] * np.clip(1 - 0.10 / d, 0, 1)[:, None]
+            px = x[:, None] + q * (goal[0] - x[:, None])
+            py = y[:, None] + q * (goal[1] - y[:, None])
+            cr = np.clip(np.floor((py - cm.origin[1]) / CELL).astype(int), 0, cm.h - 1)
+            cc = np.clip(np.floor((px - cm.origin[0]) / CELL).astype(int), 0, cm.w - 1)
+            score = score + NEAR_LOS_PENALTY * cm.anchor[cr, cc].any(axis=1)
+    else:
+        score = d + 0.03 * travel
+    i = int(np.argmin(score))
+    return float(x[i]), float(y[i])
+
+
+def _enclosed(cm: Costmap, t, reach: float = 3.0) -> bool:
+    """Hedef her yönden değişmez yapıyla çevrili mi (dolabın, rafın içi: haritada "bilinmeyen"
+    görünür ama oraya yol hiç açılmaz)? Sekiz yönde boş yerden önce duvara varılıyorsa evet."""
+    for a in np.arange(8) * math.pi / 4:
+        for d in np.arange(CELL, reach, CELL / 2):
+            r = int(t[0] + round(d * math.sin(a) / CELL))
+            c = int(t[1] + round(d * math.cos(a) / CELL))
+            if not _inside(cm, (r, c)):
+                return False
+            if cm.anchor[r, c]:
+                break
+            if not cm.static[r, c]:
+                return False
+        else:
+            return False
+    return True
+
+
+def near_reason(cm: Costmap, start, goal, now: float) -> tuple[str, str]:
+    """(kod, açıklama): bakış noktasından bakıldı, asıl hedefe yol neden yok."""
+    t = cm.cell(goal)
+    if not _inside(cm, t):
+        return "HEDEF_HARITA_DISI", "Hedef haritanın dışında"
+    if cm.anchor[t] or (cm.static[t] and _enclosed(cm, t)):
+        return "HEDEF_DUVARDA", "Hedef duvarın ya da rafın içinde"
+    if cm.unknown[t]:
+        return "HEDEF_BILINMIYOR", "Hedef haritada bilinmeyen alanda; ilerisi boş görülmedi"
+    if cm.walls[t] or cm.dynamic(now)[t]:
+        return "HEDEF_DOLU", "Hedefte engel var"
+    blocked, _ = cm.costs(now)
+    if blocked[t]:
+        return "HEDEF_DAR", "Hedef engele çok yakın: robot oraya sığmıyor"
+    return "YOL_KAPALI", "Hedefe giden yol kapalı"
 
 
 @dataclass
@@ -386,20 +510,39 @@ class Gezgin:
         except Exception:
             log.exception("Raf yasak alanları alınamadı")
             boxes = []
-        return Costmap(snap["occ"], snap["free"], snap["origin"], self.dims()[1], boxes)
+        return Costmap(
+            snap["occ"], snap["free"], snap["origin"], self.dims()[1], boxes, snap.get("locked")
+        )
 
-    def preview(self, goal) -> Plan:
-        """Yolu hesaplar, robotu yürütmez."""
+    def _snap(self) -> dict:
         snap = self.h.snapshot()
         if snap is None:
             raise GezginError("Önce bir haritada konumlanın")
         if snap["lost"] or snap["age"] > POSE_STALE_S * 2:
             raise GezginError("Robotun konumu bilinmiyor")
+        return snap
+
+    def preview(self, goal, near: bool = False) -> Plan:
+        """Yolu hesaplar, robotu yürütmez. `near`: hedefe yol yoksa bakış noktasına giden yol
+        (`Plan.near`, `Plan.why`)."""
+        snap = self._snap()
         run = self._run
         cm = run.cm if run is not None else self._costmap(snap)
-        plan = make_plan(cm, snap["pose"][:2], goal, time.monotonic())
-        if plan is None:
+        return self._plan_for(cm, snap["pose"][:2], (float(goal[0]), float(goal[1])), near)
+
+    def _plan_for(self, cm: Costmap, start, goal, near: bool) -> Plan:
+        now = time.monotonic()
+        plan = make_plan(cm, start, goal, now)
+        if plan is not None:
+            return plan
+        if not near:
             raise GezginError("Bu noktaya yol yok (duvara çok yakın ya da haritada boş değil)")
+        _, why = near_reason(cm, start, goal, now)
+        point = near_point(cm, start, goal, now)
+        plan = None if point is None else make_plan(cm, start, point, now)
+        if plan is None:
+            raise GezginError(f"{why}; yakınında gidilebilecek bir yer de yok")
+        plan.near, plan.why = point, why
         return plan
 
     def start(
@@ -409,39 +552,73 @@ class Gezgin:
         yaw: float | None = None,
         mission: bool = False,
         fine: bool = True,
+        near: bool = False,
     ) -> Plan:
         """Hedefe gidişi başlatır. `yaw` verilirse varınca o yöne dönülür; `fine` ise (varsayılan)
-        hassas yaklaşmayla (2 cm), değilse olağan payla (12 cm, 4°)."""
+        hassas yaklaşmayla (2 cm), değilse olağan payla (12 cm, 4°). `near`: hedefe yol yoksa en
+        yakın bakış noktasına gidip bakılır (operatörün seçtiği hedef; görevde kullanılmaz)."""
         with self._lock:
             if self._run is not None:
                 raise GezginError("Robot zaten bir hedefe gidiyor")
-        snap = self.h.snapshot()
-        if snap is None:
-            raise GezginError("Önce bir haritada konumlanın")
+        snap = self._snap()
         goal = (float(goal[0]), float(goal[1]))
-        plan = self.preview(goal)
-        found = None if yaw is None or not fine else self._staging(snap, goal, yaw)
-        stage, head = found if found else (None, None)
-        if stage is not None:
-            try:
-                plan = self.preview(stage)
-            except GezginError:
-                stage = None  # yaklaşma noktasına yol yok: doğrudan gidilir
+        cm = self._costmap(snap)
+        pose = snap["pose"]
+        plan = self._plan_for(cm, pose[:2], goal, near)
         now = time.monotonic()
         run = _Run(
-            stage or goal,
+            goal,
             actor,
-            self._costmap(snap),
+            cm,
             snap["map_id"],
             plan,
-            yaw=head if stage is not None else yaw,
             moved_at=now,
-            moved_from=tuple(snap["pose"][:2]),
+            moved_from=tuple(pose[:2]),
             next_plan=now + REPLAN_S,
             remaining=plan.length,
         )
         run.mission = mission
-        if stage is not None:
+        run.extra["cv"] = snap.get("changes_version")
+        if plan.near is not None:
+            p = plan.near
+            run.goal = p
+            run.yaw = math.atan2(goal[1] - p[1], goal[0] - p[0])
+            run.extra["near"] = {
+                "goal": goal,
+                "yaw": yaw,
+                "fine": fine,
+                "point": p,
+                "why": plan.why,
+                "phase": "yol",
+                "open_since": None,
+            }
+            run.message = f"{plan.why}; en yakın noktaya gidilip bakılacak"
+        else:
+            self._set_goal(run, goal, yaw, fine, now)
+        with self._lock:
+            self._run = run
+        how = (
+            f" (yol yok, bakış noktası {plan.near[0]:.2f}, {plan.near[1]:.2f})"
+            if plan.near is not None
+            else " (hassas yaklaşma)"
+            if "fine" in run.extra
+            else ""
+        )
+        log.info("Hedefe gidiş başladı: (%.2f, %.2f) %s%s", *goal, actor, how)
+        return run.plan or plan
+
+    def _set_goal(self, run: _Run, goal, yaw, fine: bool, now: float) -> None:
+        """Yolu açık hedefe gidiş: varışta yön istenmişse hassas yaklaşma noktası seçilir."""
+        found = None if yaw is None or not fine else self._staging(run.cm, goal, yaw)
+        stage, head = found if found else (None, None)
+        pose = run.extra.get("pose")
+        start = pose[:2] if pose else run.moved_from
+        staged = None if stage is None else make_plan(run.cm, start, stage, now)
+        if staged is None:
+            stage = None  # yaklaşma noktasına yol yok: doğrudan gidilir
+        run.goal = stage or goal
+        run.yaw = head if stage is not None else yaw
+        if staged is not None:
             run.extra["fine"] = {
                 "goal": goal,
                 "yaw": float(yaw),
@@ -449,21 +626,23 @@ class Gezgin:
                 "stage": stage,
                 "phase": "yol",
             }
-            run.remaining += math.hypot(goal[0] - stage[0], goal[1] - stage[1])
-        with self._lock:
-            self._run = run
-        log.info(
-            "Hedefe gidiş başladı: (%.2f, %.2f) %s%s",
-            *goal,
-            actor,
-            "" if stage is None else " (hassas yaklaşma)",
-        )
-        return plan
+            run.plan, run.idx = staged, 0
+            run.remaining = staged.length + math.hypot(goal[0] - stage[0], goal[1] - stage[1])
 
-    def _staging(self, snap, goal, yaw) -> tuple[tuple[float, float], float] | None:
+    def _retarget(self, run: _Run, now: float) -> None:
+        """Bakış noktasındayken (ya da yolda) asıl hedefe yol açıldı: ona geçilir."""
+        near = run.extra.pop("near")
+        for k in ("arrived", "turn_at", "turning", "turn_sign", "shuffle"):
+            run.extra.pop(k, None)
+        run.plan, run.idx, run.next_plan = None, 0, now
+        run.blocked_since, run.moved_at = None, now
+        self._set_goal(run, near["goal"], near["yaw"], near["fine"], now)
+        run.state, run.message = "gidiyor", "Yol açıldı, hedefe gidiliyor"
+        log.info("Asıl hedefe yol açıldı: (%.2f, %.2f)", *near["goal"])
+
+    def _staging(self, cm: Costmap, goal, yaw) -> tuple[tuple[float, float], float] | None:
         """(yaklaşma noktası, yaklaşma yönü): oradan hedefe düz yol açık. Önce hedefin gerisi
         (hedef yönünde varılır); kapalıysa yandan ya da önden (hedefte yerinde dönülür)."""
-        cm = self._costmap(snap)
         blocked, _ = cm.costs(time.monotonic())
         for head in (yaw, yaw + math.pi / 2, yaw - math.pi / 2, yaw + math.pi):
             c, s = math.cos(head), math.sin(head)
@@ -478,17 +657,14 @@ class Gezgin:
                     return (goal[0] - d * c, goal[1] - d * s), wrap_angle(head)
         return None
 
-    def stop(self, reason: str, state: str = "durdu") -> None:
+    def stop(self, reason: str, state: str = "durdu", code: str | None = None) -> None:
         with self._lock:
             run, self._run = self._run, None
             if run is None:
                 return
-            fine = run.extra.get("fine")
-            self._last = {
-                "state": state,
-                "message": reason,
-                "goal": list(fine["goal"] if fine else run.goal),
-            }
+            self._last = {"state": state, "message": reason, "goal": list(_real_goal(run))}
+            if code:
+                self._last["code"] = code
             if "arrival" in run.extra:
                 self._last["arrival"] = run.extra["arrival"]
         log.info("Hedefe gidiş bitti (%s): %s", state, reason)
@@ -499,6 +675,7 @@ class Gezgin:
             if run is None:
                 return dict(self._last)
             fine = run.extra.get("fine")
+            near = run.extra.get("near")
             path = [
                 [round(x, 2), round(y, 2)]
                 for x, y in (run.plan.path[run.idx :: 2] if run.plan else [])
@@ -506,15 +683,22 @@ class Gezgin:
             if fine:  # yaklaşma noktasından hedefe düz parça
                 path.append([round(fine["goal"][0], 2), round(fine["goal"][1], 2)])
             pose = run.extra.get("pose") or run.goal
-            return {
+            out = {
                 "state": run.state,
                 "message": run.message,
-                "goal": list(fine["goal"] if fine else run.goal),
+                "goal": [round(v, 3) for v in _real_goal(run)],
                 "remaining_m": round(run.remaining, 2),
                 "path": path,
                 # robotun yola kattığı (haritada olmayan) engeller
                 "obstacles": run.cm.seen(time.monotonic(), pose[:2]),
             }
+            if near:
+                out["near"] = {
+                    "point": [round(v, 3) for v in near["point"]],
+                    "phase": near["phase"],
+                    "why": near["why"],
+                }
+            return out
 
     # --- denetim döngüsünden ---------------------------------------------------------------------
 
@@ -622,6 +806,19 @@ class Gezgin:
 
         gx, gy = run.goal
         dist = math.hypot(gx - pose[0], gy - pose[1])
+        near = run.extra.get("near")
+        if near is not None:
+            opened = near["open_since"]
+            need = OPEN_S if near["phase"] == "yol" else OPEN_INSPECT_S
+            if opened is not None and now - opened >= need:
+                self._retarget(run, now)
+                return 0.0, 0.0
+            close = dist < NEAR_CLOSE and level == "stop"
+            if near["phase"] == "yol" and (dist < GOAL_TOL or close):
+                near.update(phase="don", t0=now)
+                run.remaining = 0.0
+            if near["phase"] != "yol":
+                return self._inspect(run, near, pose, obst, w_limit, now)
         if dist < GOAL_TOL or run.extra.get("arrived"):
             # Bir kez varılınca dönüş sırasındaki küçük kaymada yeniden yürümesin.
             turn = None if run.yaw is None else wrap_angle(run.yaw - pose[2])
@@ -675,6 +872,8 @@ class Gezgin:
             return 0.0, 0.0
         if level == "stop":
             run.state, run.message = "bekliyor", "Önde engel var, bekleniyor"
+        elif near is not None:
+            run.state, run.message = "gidiyor", f"{near['why']}; en yakın noktadan bakılacak"
         else:
             run.state, run.message = "gidiyor", "Hedefe gidiliyor"
         if now - run.moved_at > STUCK_S:
@@ -701,6 +900,19 @@ class Gezgin:
 
     def _replan(self, run: _Run, start) -> None:
         try:
+            snap = self.h.snapshot()
+            cv = None if snap is None else snap.get("changes_version")
+            if cv is not None and cv != run.extra.get("cv") and snap["map_id"] == run.map_id:
+                # harita değişiklik katmanı değişti (eşya kalktı / kondu): sabit katman yenilenir
+                run.cm.set_map(snap["occ"], snap["free"], snap.get("locked"))
+                run.extra["cv"] = cv
+            near = run.extra.get("near")
+            if near is not None:
+                now = time.monotonic()
+                if make_plan(run.cm, start, near["goal"], now) is None:
+                    near["open_since"] = None
+                elif near["open_since"] is None:
+                    near["open_since"] = now
             plan = make_plan(run.cm, start, run.goal, time.monotonic())
             with self._lock:
                 if plan is None:
@@ -756,6 +968,65 @@ class Gezgin:
         v = min(v, 0.06 + 0.5 * dist)
         w = 2.0 * v * math.sin(alpha) / reach
         return v, max(-w_max, min(w_max, w))
+
+    # --- ulaşılamayan hedef: bakış noktasında inceleme ------------------------------------------
+
+    def _inspect(self, run: _Run, near: dict, pose, obst, w_limit, now):
+        """don → incele. Komut (v, w) ya da None (durdu)."""
+        goal = near["goal"]
+        if near["phase"] == "don":
+            head = math.atan2(goal[1] - pose[1], goal[0] - pose[0])
+            turn = wrap_angle(head - pose[2])
+            way = None if abs(turn) < NEAR_YAW else self._pick_turn(obst, turn)
+            if way is not None and now - near["t0"] < STUCK_S:
+                run.state, run.message = "gidiyor", "Hedefe dönülüyor"
+                return 0.0, math.copysign(min(w_limit, max(0.3, 1.2 * abs(way))), way)
+            # yöne gelindi (ya da dönülemiyor: LiDAR 270° görür, olduğu yerden bakılır)
+            code, why = near_reason(run.cm, pose[:2], goal, now)
+            if code == "HEDEF_DUVARDA":  # duvarın / rafın içi hiç açılmaz: beklemeye gerek yok
+                self.stop(f"{why}; en yakın noktaya gelindi", "durdu", code)
+                return None
+            near.update(phase="incele", t0=now)
+            gone = run.cm.clear(now)  # görülmeyen eski geçici engeller unutulur
+            focus = getattr(self.h, "focus", None)
+            if focus is not None:
+                focus(pose[:2], goal, now + INSPECT_S + MOVING_WAIT_S)
+            run.next_plan = now
+            log.info("Bakış noktasında hedefe bakılıyor (%d eski engel hücresi unutuldu)", gone)
+            return 0.0, 0.0
+        if near["phase"] != "incele":
+            return 0.0, 0.0
+        waited = now - near["t0"]
+        run.state, run.message = "bekliyor", "Hedefe bakılıyor: yol açık mı?"
+        if waited < INSPECT_S or near["open_since"] is not None:
+            return 0.0, 0.0  # açıldıysa bir yeniden planda daha doğrulanıp gidilir
+        if waited < MOVING_WAIT_S and self._moving_between(run, pose, goal, now):
+            run.message = "Önde hareketli engel var, çekilmesi bekleniyor"
+            return 0.0, 0.0
+        code, why = near_reason(run.cm, pose[:2], goal, now)
+        if waited >= MOVING_WAIT_S and self._moving_between(run, pose, goal, now):
+            code, why = "HAREKETLI_ENGEL", "Önündeki hareketli engel çekilmedi"
+        self.stop(
+            f"{why}; en yakın noktaya gelindi ({_cm(math.dist(pose[:2], goal))} uzakta)",
+            "durdu",
+            code,
+        )
+        return None
+
+    def _moving_between(self, run: _Run, pose, goal, now: float) -> bool:
+        """Robotla hedef arasında (ve hedefin çevresinde) yeni beliren, henüz oturmamış geçici
+        engel var mı (yürüyen insan, açılan kapı)?"""
+        fresh = run.cm.dynamic(now, settled=False) & ~run.cm.dynamic(now)
+        r, c = np.nonzero(fresh)
+        if not len(r):
+            return False
+        x = run.cm.origin[0] + (c + 0.5) * CELL
+        y = run.cm.origin[1] + (r + 0.5) * CELL
+        a, b = np.asarray(pose[:2], float), np.asarray(goal, float)
+        ab = b - a
+        t = np.clip(((x - a[0]) * ab[0] + (y - a[1]) * ab[1]) / max(float(ab @ ab), 1e-9), 0, 1)
+        d = np.hypot(x - (a[0] + t * ab[0]), y - (a[1] + t * ab[1]))
+        return bool((d < 0.6).any())
 
     # --- hassas yaklaşma --------------------------------------------------------------------------
 
@@ -910,6 +1181,14 @@ class Gezgin:
             return None
         run.state, run.message = "gidiyor", "Dönebilmek için kıpırdanıyor"
         return math.copysign(SHUFFLE_V, shift), 0.0
+
+
+def _real_goal(run: _Run) -> tuple[float, float]:
+    """Operatörün istediği hedef (yaklaşma ya da bakış noktası değil)."""
+    for k in ("near", "fine"):
+        if k in run.extra:
+            return tuple(run.extra[k]["goal"])  # type: ignore[return-value]
+    return run.goal
 
 
 def _cm(m: float) -> str:

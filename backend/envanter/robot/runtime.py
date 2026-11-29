@@ -224,11 +224,10 @@ class RobotRuntime:
         self._r1_seen = -10.0  # R1'in en son basılı görüldüğü an (R2 titremesine karşı)
         self._combo_lock = False  # R1+R2 görüldü; iki tetik bırakılana kadar R2 acil dur değil
         self.haritaci = Haritaci(get_settings().data_dir / "haritalar")
-        self.gezgin = Gezgin(
-            self.haritaci,
-            lambda: (store.safety.robot_length_m / 2, store.safety.robot_width_m / 2),
-            self._rack_keepout,
-        )
+        dims = lambda: (store.safety.robot_length_m / 2, store.safety.robot_width_m / 2)  # noqa: E731
+        self.haritaci.shelves = self._rack_keepout
+        self.haritaci.dims = dims
+        self.gezgin = Gezgin(self.haritaci, dims, self._rack_keepout)
         self._drive_log = DriveLog(get_settings().data_dir / "surus_kaydi.csv")
         self._holder: tuple[str, str, float] | None = None  # (istemci, kullanıcı, son komut)
         self._enc: tuple[int, int, int] | None = None
@@ -961,6 +960,8 @@ class RobotRuntime:
             self.haritaci.offer(
                 scan.stamp, lidar_xy, self.odom, self.pose_source, self.v, self.w
             )
+            if store.depth.enabled:  # harita değişiklik katmanı alçak engeli bundan öğrenir
+                self.haritaci.offer_depth(self.depth_xyz())
         self._watch(ds, rc)
         if not self.simulated and ds.connected:  # gerçek robotta teşhis kaydı
             self._drive_log.write(

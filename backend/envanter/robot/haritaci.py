@@ -4,11 +4,14 @@ Hesap ayrı bir iş parçacığındadır; robot denetim döngüsü yalnız son t
 hiç beklemez. Haritalama robotu hareket ettirmez, yalnız dinler.
 
 Kayıt: `<veri>/haritalar/<kimlik>/` içinde ROS map_server ile aynı biçim (`harita.pgm`,
-`harita.yaml`), arayüz için `harita.png` ve `bilgi.json`.
+`harita.yaml`), arayüz için `harita.png` ve `bilgi.json`. Kayıtlı haritada dolaşırken biriken
+değişiklikler (`degisim`) ayrı dosyadadır; operatör onaylarsa haritaya işlenir, eskisi
+`harita_v{N}.pgm` olarak saklanır.
 """
 
 from __future__ import annotations
 
+import hashlib
 import io
 import json
 import logging
@@ -24,6 +27,7 @@ from pathlib import Path
 
 import numpy as np
 
+from .degisim import GATE_COOLDOWN, Degisim
 from .slam import RES, ScanSlam, SlamState, Tracker, rot
 
 log = logging.getLogger("depogoz.harita")
@@ -35,6 +39,7 @@ FAST_V, FAST_W = 0.35, 0.9  # bundan hızlısı haritayı bulandırır
 NO_SCAN_S = 1.0
 MIN_PERIOD_S = 0.07  # tarama işleme aralığı: robot denetim döngüsü işlemcisiz kalmasın
 ID_RE = re.compile(r"^[0-9]{8}-[0-9]{6}(-[0-9]+)?$")
+DELTA_SAVE_S = 60.0  # değişiklikler en geç bu aralıkla diske yazılır
 
 
 class HaritaError(RuntimeError):
@@ -83,6 +88,10 @@ class _Track:
     last_scan: float = 0.0
     stamp: float = 0.0  # son konum anı (monotonic)
     stop: bool = False
+    delta: Degisim | None = None  # harita değişiklik katmanı
+    sha: str = ""  # harita.pgm'nin özeti (değişiklik dosyası bu haritanın mı?)
+    located_at: float = 0.0  # konumun son bulunduğu / kayıptan döndüğü an
+    saved_at: float = 0.0
 
 
 class Haritaci:
@@ -101,6 +110,11 @@ class Haritaci:
         self._error: str | None = None
         self._last_saved: str | None = None
         self._last_pose_at = 0.0
+        self._depth: np.ndarray | None = None
+        # Çalışma zamanı bağlar: haritaya yerleştirilmiş raf kutuları ({"depo": …} → kutular) ve
+        # gövdenin yarı boyu / yarı genişliği.
+        self.shelves = lambda info: []
+        self.dims = lambda: (0.33, 0.26)
 
     # --- robot denetim döngüsünden -----------------------------------------------------------
 
@@ -121,6 +135,12 @@ class Haritaci:
         if tr is not None:  # konum aranırken (uzun sürer) "LiDAR gelmiyor" sanılmasın
             tr.last_scan = time.monotonic()
         self._wake.set()
+
+    def offer_depth(self, pts: np.ndarray | None) -> None:
+        """Son RealSense noktaları (robot ekseni); harita değişiklik katmanı alçak engeli bundan
+        öğrenir. Beklemez."""
+        if self._track is not None and pts is not None:
+            self._depth = pts
 
     # --- komutlar ------------------------------------------------------------------------------
 
@@ -253,9 +273,12 @@ class Haritaci:
                 raise HaritaError("Haritalama sürüyor")
         self.untrack()
         img, frame = self._image(map_id), info["frame"]
-        tr = _Track(map_id, info, Tracker(img == 0, img == 254, (frame["x"], frame["y"])))
+        origin = (frame["x"], frame["y"])
+        tr = _Track(map_id, info, Tracker(img == 0, img == 254, origin))
         tr.guess = None if guess is None else (float(guess[0]), float(guess[1]), float(guess[2]))
         tr.last_scan = time.monotonic()
+        tr.delta, tr.sha = self._delta(map_id, img, origin, info)
+        tr.saved_at = time.monotonic()
         with self._lock:
             self._track = tr
             self._inbox = None
@@ -358,6 +381,7 @@ class Haritaci:
                     tr.tries += 1
                     tr.message = text
                     tr.located = ok
+                    tr.located_at = now
                     if not ok:
                         time.sleep(0.5)
                         continue
@@ -370,11 +394,56 @@ class Haritaci:
             tr.stamp = now
             if st.lost:
                 tr.message = "Konum kayboldu"
+                tr.located_at = now  # dönünce bir süre haritaya yazılmaz
             elif now - self._last_pose_at > 2.0:
                 self._save_last(tr.map_id, st.pose)
+            if not st.lost:
+                self._learn(tr, pts, st, now, _w)
             x, y, yaw = st.pose
             near = pts[:: max(1, len(pts) // 160)]
             tr.scan = np.round(near @ rot(yaw).T + np.array([x, y]), 2).reshape(-1).tolist()
+        self._save_delta(tr)
+
+    def _learn(self, tr: _Track, pts, st: SlamState, now: float, w: float) -> None:
+        """Harita değişiklik katmanını besler (hata konum izlemeyi durdurmaz)."""
+        d = tr.delta
+        if d is None:
+            return
+        try:
+            settled = now - tr.located_at >= GATE_COOLDOWN
+            d.feed_scan(pts, st.pose, now, settled, st.degenerate, w, tr.tracker.field, self.dims())
+            depth, self._depth = self._depth, None
+            if depth is not None:
+                d.feed_depth(depth, st.pose, now)
+            if d.dirty and now - tr.saved_at > DELTA_SAVE_S:
+                self._save_delta(tr)
+        except Exception:
+            log.exception("Harita değişiklik katmanı güncellenemedi")
+            tr.delta = None
+
+    def _delta(self, map_id: str, img: np.ndarray, origin, info: dict) -> tuple[Degisim, str]:
+        d = Degisim(img == 0, img == 254, origin)
+        sha = hashlib.sha256((self._dir(map_id) / "harita.pgm").read_bytes()).hexdigest()
+        if d.load(self._dir(map_id), sha):
+            log.info("Harita değişiklikleri yüklendi: %s %s", map_id, d.counts())
+        self._lock_shelves(d, info)
+        return d, sha
+
+    def _lock_shelves(self, d: Degisim, info: dict) -> None:
+        try:
+            d.lock_shelves(self.shelves({"depo": info.get("depo")}))
+        except Exception:
+            log.exception("Raf gövdeleri değişiklik katmanında kilitlenemedi")
+
+    def _save_delta(self, tr: _Track) -> None:
+        d = tr.delta
+        tr.saved_at = time.monotonic()
+        if d is None or not d.dirty:
+            return
+        try:
+            d.save(self._dir(tr.map_id), tr.sha)
+        except (OSError, KeyError):
+            log.warning("Harita değişiklikleri yazılamadı", exc_info=True)
 
     def snapshot(self) -> dict | None:
         """Gezinme için: harita ve robotun yeri. Konum bulunmadıysa None."""
@@ -382,16 +451,27 @@ class Haritaci:
         if tr is None or not tr.located:
             return None
         st = tr.tracker.state
+        d = tr.delta
+        # Yol planlama değişiklik katmanıyla birleşik haritayı görür; konumlama kayıtlı haritayı.
+        occ, free = d.effective() if d is not None else (tr.tracker.occ, tr.tracker.free)
         return {
             "map_id": tr.map_id,
             "depo": tr.info.get("depo"),
-            "occ": tr.tracker.occ,
-            "free": tr.tracker.free,
+            "occ": occ,
+            "free": free,
+            "locked": d.locked if d is not None else tr.tracker.occ,
+            "changes_version": d.version if d is not None else 0,
             "origin": tr.tracker.origin,
             "pose": st.pose,
             "lost": st.lost,
             "age": time.monotonic() - tr.stamp,
         }
+
+    def focus(self, a, b, until: float) -> None:
+        """Gezgin hedefe bakarken (etkin inceleme) o şeritte boşaltma kolaylaşır."""
+        tr = self._track
+        if tr is not None and tr.delta is not None:
+            tr.delta.focus(a, b, 0.45, until)
 
     def _track_status(self, tr: _Track) -> dict:
         st = tr.tracker.state
@@ -399,6 +479,7 @@ class Haritaci:
             "map": {
                 **{k: tr.info[k] for k in ("id", "name", "frame")},
                 "depo": tr.info.get("depo"),
+                "revision": tr.info.get("revision", 0),  # değişiklik işlenince artar
             },
             "located": tr.located,
             "message": tr.message,
@@ -408,6 +489,7 @@ class Haritaci:
             "odom": tr.odom_kind,
             "scan": tr.scan if tr.located else [],
             "no_scan": time.monotonic() - tr.last_scan > NO_SCAN_S,
+            "changes": tr.delta.status() if tr.delta is not None else None,
         }
 
     # --- durum -----------------------------------------------------------------------------------
@@ -593,7 +675,71 @@ class Haritaci:
         tr = self._track
         if tr is not None and tr.map_id == map_id:
             tr.info = info  # izlenen haritada hemen geçerli olsun
+            if tr.delta is not None and "depo" in fields:
+                self._lock_shelves(tr.delta, info)
         return info
+
+    # --- harita değişiklikleri ---------------------------------------------------------------
+
+    def _tracked_delta(self, map_id: str) -> _Track:
+        self._dir(map_id)
+        tr = self._track
+        if tr is None or tr.map_id != map_id or tr.delta is None:
+            raise HaritaError("Değişiklikler yalnız açık (konumlanılan) haritada görülür")
+        return tr
+
+    def changes(self, map_id: str) -> dict:
+        """Açık haritada biriken değişikliklerin hücreleri (arayüzde çizmek için)."""
+        tr = self._tracked_delta(map_id)
+        return {**tr.delta.status(), "cells": tr.delta.cells()}
+
+    def discard_changes(self, map_id: str) -> dict:
+        tr = self._tracked_delta(map_id)
+        tr.delta.reset()
+        tr.delta.dirty = False
+        Degisim.remove_files(self._dir(map_id))
+        log.info("Harita değişiklikleri silindi: %s", map_id)
+        return tr.delta.status()
+
+    def apply_changes(self, map_id: str) -> dict:
+        """Eklenen ve kalkan engelleri (LiDAR katmanı) kayıtlı haritaya işler; eski harita
+        `harita_v{N}.pgm` olarak saklanır. Alçak engeller (yalnız RealSense görür) haritaya
+        yazılmaz, değişiklik katmanında kalır: LiDAR göremediği için konumlamayı şaşırtırdı.
+        Konum izleme yeni haritada kaldığı yerden sürer."""
+        tr = self._tracked_delta(map_id)
+        d = tr.delta
+        c = d.counts()
+        if not (c["added"] or c["removed"] or c["opened"]):
+            raise HaritaError("Haritaya işlenecek değişiklik yok")
+        pose = tr.tracker.state.pose
+        self.untrack()
+        folder = self._dir(map_id)
+        img = self._image(map_id).copy()
+        img[d.state == 1] = 0  # ADDED
+        img[d.state == 2] = 254  # REMOVED
+        n = 1
+        while (folder / f"harita_v{n}.pgm").exists():
+            n += 1
+        shutil.copy2(folder / "harita.pgm", folder / f"harita_v{n}.pgm")
+        out = img[::-1]
+        pgm = f"P5\n{out.shape[1]} {out.shape[0]}\n255\n".encode() + out.tobytes()
+        for name, data in (("harita.pgm", pgm), ("harita.png", png_bytes(out))):
+            tmp = folder / f".{name}"
+            tmp.write_bytes(data)
+            tmp.replace(folder / name)
+        info = self._edit(
+            map_id,
+            revision=n,
+            updated_at=datetime.now(timezone.utc).isoformat(timespec="seconds"),
+        )
+        d.reset(lidar=True, low=False)
+        try:
+            d.save(folder, hashlib.sha256(pgm).hexdigest())
+        except OSError:
+            log.warning("Alçak engel katmanı yazılamadı", exc_info=True)
+        log.info("Harita değişiklikleri işlendi: %s v%d %s", map_id, n, c)
+        self.track(map_id, pose)
+        return {**info, "applied": c}
 
     def png(self, map_id: str) -> bytes:
         return (self._dir(map_id) / "harita.png").read_bytes()

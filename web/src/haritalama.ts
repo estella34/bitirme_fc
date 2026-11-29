@@ -73,9 +73,11 @@ async function yokla(): Promise<void> {
       iz = [];
       surum = 0;
       oturum = -1;
-      if (izlenen !== d.map.id) {
-        izlenen = d.map.id;
-        const res = await fetch(api.mapPngUrl(d.map.id), { credentials: "same-origin" });
+      // Değişiklikler haritaya işlenince aynı haritanın yeni sürümü gelir (revision).
+      const anahtar = `${d.map.id}:${d.map.revision ?? 0}`;
+      if (izlenen !== anahtar) {
+        izlenen = anahtar;
+        const res = await fetch(api.mapPngUrl(d.map.id, d.map.revision ?? 0), { credentials: "same-origin" });
         if (res.ok) useHarita.setState({ resim: await haritaBoya(await res.blob()), kare: d.map.frame });
         else izlenen = null;
       }

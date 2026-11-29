@@ -434,7 +434,7 @@ export function Kabin({
   const nav = hDurum?.nav;
   const yolda = gidiyor(hDurum);
   const [hedefArmed, setHedefArmed] = useState(false);
-  const [hedefTaslak, setHedefTaslak] = useState<{ hedef: [number, number]; yol: [number, number][]; boy: number; yaw?: number } | null>(null);
+  const [hedefTaslak, setHedefTaslak] = useState<{ hedef: [number, number]; yol: [number, number][]; boy: number; yaw?: number; near?: [number, number]; why?: string } | null>(null);
   const hedefModu = hedefArmed && hIzliyor && !!hDurum?.located && !yolda;
   useEffect(() => {
     if (yolda || !hIzliyor) {
@@ -459,7 +459,7 @@ export function Kabin({
   const hedefSec = async (x: number, y: number, yaw?: number) => {
     try {
       const p = await api.mappingPlan(x, y);
-      setHedefTaslak({ hedef: [x, y], yol: p.path, boy: p.length_m, yaw });
+      setHedefTaslak({ hedef: [x, y], yol: p.path, boy: p.length_m, yaw, near: p.near ?? undefined, why: p.why });
     } catch (e) {
       setHedefTaslak(null);
       goster((e as Error).message);
@@ -509,7 +509,9 @@ export function Kabin({
             : hBitirSor
               ? { metin: `${fmtNum(hDurum?.distance_m ?? 0, 1)} m harita kaydedilsin mi?`, ton: "warn" }
               : hedefTaslak
-                ? { metin: `${fmtNum(hedefTaslak.boy, 1)} m yol · GİT ile başlar`, ton: "warn" }
+                ? hedefTaslak.near
+                  ? { metin: `Yol yok: ${hedefTaslak.why} · en yakın noktadan bakar · GİT`, ton: "warn" }
+                  : { metin: `${fmtNum(hedefTaslak.boy, 1)} m yol · GİT ile başlar`, ton: "warn" }
                 : hedefModu
                   ? { metin: "Haritada hedefe dokunun ya da BAŞA DÖN", ton: "warn" }
                   : null;
