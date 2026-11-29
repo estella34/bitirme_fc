@@ -1,6 +1,22 @@
 // Bu dosya araclar/commitleri_guncelle.py tarafından üretilir; elle düzenlemeyin.
 window.DEPOGOZ_COMMITLER = [
   {
+    "kisa": "ff40da7",
+    "hash": "ff40da7d1f5acf89ee58a7c7248f3f03f17fba1e",
+    "yazar": "estella34",
+    "tarih": "2026-11-30T00:17:09+03:00",
+    "mesaj": "gezinme: yol kapalıysa sebebi söylenir, engeller haritada kırmızı, görülmeyen geçici engeller silinip yeniden denenir",
+    "dosya": 6
+  },
+  {
+    "kisa": "e08f8a5",
+    "hash": "e08f8a59143e73372148ba834f0cc4ffae706008",
+    "yazar": "estella34",
+    "tarih": "2026-11-30T00:02:56+03:00",
+    "mesaj": "docs: commit listesi güncellendi",
+    "dosya": 1
+  },
+  {
     "kisa": "b0612e6",
     "hash": "b0612e60196047557a373ef6e2044784755c2d88",
     "yazar": "estella34",
@@ -1583,21 +1599,5 @@ window.DEPOGOZ_COMMITLER = [
     "tarih": "2026-11-20T02:33:41+03:00",
     "mesaj": "docs: ön görüş düzeltmesi robotta doğrulandı",
     "dosya": 1
-  },
-  {
-    "kisa": "231654d",
-    "hash": "231654df86de8c795a3012c9d2d331dcb4f70cc7",
-    "yazar": "estella34",
-    "tarih": "2026-11-20T02:32:29+03:00",
-    "mesaj": "docs: commit listesi güncellendi",
-    "dosya": 1
-  },
-  {
-    "kisa": "f0a043c",
-    "hash": "f0a043c3b16512f34f2f8b5c32605a6a0a3de7e8",
-    "yazar": "estella34",
-    "tarih": "2026-11-20T02:32:29+03:00",
-    "mesaj": "arayüz: ön görüş kare kare çekiliyor, akış kopunca kendiliğinden toparlanıyor",
-    "dosya": 3
   }
 ];
