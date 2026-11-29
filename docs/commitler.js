@@ -1,6 +1,22 @@
 // Bu dosya araclar/commitleri_guncelle.py tarafından üretilir; elle düzenlemeyin.
 window.DEPOGOZ_COMMITLER = [
   {
+    "kisa": "b0612e6",
+    "hash": "b0612e60196047557a373ef6e2044784755c2d88",
+    "yazar": "estella34",
+    "tarih": "2026-11-30T00:02:56+03:00",
+    "mesaj": "docs: değişen ortamda harita güncelleme ve ulaşılamayan hedef için araştırma istemi",
+    "dosya": 1
+  },
+  {
+    "kisa": "391e8d9",
+    "hash": "391e8d9b5b9175238662b65550256a6d701a70f0",
+    "yazar": "estella34",
+    "tarih": "2026-11-29T23:18:20+03:00",
+    "mesaj": "docs: commit listesi güncellendi",
+    "dosya": 1
+  },
+  {
     "kisa": "6197db0",
     "hash": "6197db04702ecadb7c374a1442c765b5290bc657",
     "yazar": "estella34",
@@ -1583,21 +1599,5 @@ window.DEPOGOZ_COMMITLER = [
     "tarih": "2026-11-20T02:32:29+03:00",
     "mesaj": "arayüz: ön görüş kare kare çekiliyor, akış kopunca kendiliğinden toparlanıyor",
     "dosya": 3
-  },
-  {
-    "kisa": "4a2dc9b",
-    "hash": "4a2dc9be580c59a94a1db27083abbcc762ab31d5",
-    "yazar": "estella34",
-    "tarih": "2026-11-19T23:46:56+03:00",
-    "mesaj": "docs: commit listesi güncellendi",
-    "dosya": 1
-  },
-  {
-    "kisa": "b6da160",
-    "hash": "b6da16006ba3af21153c5e1693e0e43d59a31bb1",
-    "yazar": "estella34",
-    "tarih": "2026-11-19T23:46:56+03:00",
-    "mesaj": "docs: motor hattında güç kesmesi (%58), kolun hız ayarı, geçici sınır",
-    "dosya": 2
   }
 ];
