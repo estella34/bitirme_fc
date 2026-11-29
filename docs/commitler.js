@@ -1,6 +1,22 @@
 // Bu dosya araclar/commitleri_guncelle.py tarafından üretilir; elle düzenlemeyin.
 window.DEPOGOZ_COMMITLER = [
   {
+    "kisa": "94fbb67",
+    "hash": "94fbb67144908cac9e810790babee5a37082cfff",
+    "yazar": "Ömerhan Sancak",
+    "tarih": "2026-11-29T22:23:05+03:00",
+    "mesaj": "tarama: okunacak kod türleri ayardan seçilir (K-022)",
+    "dosya": 15
+  },
+  {
+    "kisa": "5d6d96e",
+    "hash": "5d6d96e25ff85a4cef3ebb179c71c261661d0c65",
+    "yazar": "estella34",
+    "tarih": "2026-11-28T19:37:58+03:00",
+    "mesaj": "docs: commit listesi güncellendi",
+    "dosya": 1
+  },
+  {
     "kisa": "c00d479",
     "hash": "c00d4792fcfb88516a71169210f595ef63f89ea8",
     "yazar": "estella34",
@@ -1583,21 +1599,5 @@ window.DEPOGOZ_COMMITLER = [
     "tarih": "2026-11-19T21:16:39+03:00",
     "mesaj": "firmware: VNH5019'da 20 kHz PWM (Pololu kütüphanesiyle aynı)",
     "dosya": 2
-  },
-  {
-    "kisa": "28efbcb",
-    "hash": "28efbcb4c75327aaa3d443f5322ad0a8559fe48f",
-    "yazar": "estella34",
-    "tarih": "2026-11-19T21:05:47+03:00",
-    "mesaj": "arayüz: Kol testi'nde çubukların yukarısı artı gösterilir",
-    "dosya": 1
-  },
-  {
-    "kisa": "6a7d300",
-    "hash": "6a7d300022eb899e6fdb4a2f554371a2bb628f7f",
-    "yazar": "estella34",
-    "tarih": "2026-11-19T21:04:26+03:00",
-    "mesaj": "arayüz: Kol testi kol bağlıyken canlı (150 ms) güncellenir",
-    "dosya": 1
   }
 ];
