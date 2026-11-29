@@ -100,6 +100,7 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); ou
         <button type="button" data-view="ust">Üstten</button>
         <button type="button" data-view="yan">Yandan</button>
         <button type="button" data-view="kamera">Kamera kolları</button>
+        <button type="button" id="b-ucus" aria-pressed="false" title="F tuşu">Uçuş kipi (F)</button>
       </div>
     </section>
 
@@ -138,7 +139,7 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); ou
   <main class="stage" id="stage">
     <canvas id="c" aria-label="Direğin 3B görünümü"></canvas>
     <div class="load" id="load">Parçalar yükleniyor…</div>
-    <div class="hint">Sürükle: döndür · Sağ tık: kaydır · Tekerlek: yaklaş · <b>W A S D</b>: uç · <b>E / Q</b>: yukarı / aşağı · <b>Shift</b>: hızlı</div>
+    <div class="hint" id="hint"></div>
   </main>
 </div>
 
@@ -172,35 +173,88 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); ou
   controls.enableDamping = true;
   controls.listenToKeyEvents && controls.stopListenToKeyEvents && controls.stopListenToKeyEvents();
 
-  // Uçarak gezme: W/S ileri-geri (bakılan yöne, yatayda), A/D sola-sağa, E/Q yukarı-aşağı,
-  // Shift hızlı. Kamera ile döndürme merkezi birlikte kayar; fareyle döndürme aynen çalışır.
+  // Gezinme. İki kip:
+  //  Döndürme (varsayılan): sol sürükle döndür, sağ sürükle kaydır, tekerlek imlecin altındaki
+  //    noktaya yaklaşır, çift tık tıklanan yeri merkez yapar. W A S D / E Q kamerayı ve merkezi
+  //    birlikte kaydırır; hız merkeze uzaklıkla orantılı (yakında yavaş, uzakta hızlı).
+  //  Uçuş (F): sol sürükle etrafa bak, W baktığın yöne gider (yukarı-aşağı da), A D yana,
+  //    E Q dikey; tekerlek hızı değiştirir. F ya da Esc ile döndürmeye dönülür.
+  controls.enableZoom = false;   // tekerlek aşağıda: imlece doğru
   const keys = new Set();
-  const FLY = { KeyW: 1, KeyA: 1, KeyS: 1, KeyD: 1, KeyQ: 1, KeyE: 1, ShiftLeft: 1, ShiftRight: 1 };
+  const NAV = { KeyW: 1, KeyA: 1, KeyS: 1, KeyD: 1, KeyQ: 1, KeyE: 1, ShiftLeft: 1, ShiftRight: 1, ArrowUp: 1, ArrowDown: 1, ArrowLeft: 1, ArrowRight: 1 };
+  const released = new Set();   // kısa basış da en az bir kare işlensin
+  let flyMode = false, flySpeed = 1200, yaw = 0, pitch = 0, look = null;
+  const hintEl = document.getElementById('hint');
+  function setHint() {
+    hintEl.innerHTML = flyMode
+      ? '<b>Uçuş</b> · Sol sürükle: etrafa bak · <b>W S</b>: ileri / geri · <b>A D</b>: yana · <b>E Q</b>: yukarı / aşağı · Tekerlek: hız (' + Math.round(flySpeed / 100) / 10 + ' m/sn) · <b>Shift</b>: hızlı · <b>R</b>: başa dön · <b>F</b> ya da <b>Esc</b>: çık'
+      : 'Sol sürükle: döndür · Sağ sürükle: kaydır · Tekerlek: imlece yaklaş · Çift tık: oraya odaklan · <b>W A S D E Q</b>: kay · <b>R</b>: başa dön · <b>F</b>: uçuş kipi';
+  }
+  function setFly(on) {
+    if (on === flyMode) return;
+    flyMode = on; camTween = null;
+    document.getElementById('b-ucus').setAttribute('aria-pressed', String(on));
+    controls.enabled = !on;
+    camera.fov = on ? 60 : 35; camera.updateProjectionMatrix();   // uçuşta geniş açı
+    if (on) {
+      const d = new THREE.Vector3(); camera.getWorldDirection(d);
+      yaw = Math.atan2(d.y, d.x); pitch = Math.asin(Math.max(-1, Math.min(1, d.z)));
+    } else {
+      const d = new THREE.Vector3(); camera.getWorldDirection(d);
+      controls.target.copy(camera.position).addScaledVector(d, 800);   // döndürme merkezi önünde
+      controls.update();
+    }
+    setHint();
+  }
+  function lookDir() {
+    return new THREE.Vector3(Math.cos(pitch) * Math.cos(yaw), Math.cos(pitch) * Math.sin(yaw), Math.sin(pitch));
+  }
   addEventListener('keydown', ev => {
     if (ev.target.closest && ev.target.closest('input, textarea, select')) return;
-    if (FLY[ev.code]) { keys.add(ev.code); if (ev.code !== 'ShiftLeft' && ev.code !== 'ShiftRight') ev.preventDefault(); }
+    if (ev.code === 'KeyF' && !ev.metaKey && !ev.ctrlKey) { setFly(!flyMode); ev.preventDefault(); return; }
+    if (ev.code === 'Escape' && flyMode) { setFly(false); return; }
+    if (ev.code === 'KeyR' && !ev.metaKey && !ev.ctrlKey) { setFly(false); goView('genel'); return; }   // kaybolunca başa
+    if (NAV[ev.code]) { keys.add(ev.code); if (!ev.code.startsWith('Shift')) ev.preventDefault(); }
   });
-  const released = new Set();   // kısa basış da en az bir kare işlensin
   addEventListener('keyup', ev => released.add(ev.code));
   addEventListener('blur', () => { keys.clear(); released.clear(); });
+  document.getElementById('b-ucus').addEventListener('click', () => setFly(!flyMode));
+  // Uçuşta sol sürükle: bak
+  canvas.addEventListener('pointerdown', ev => { if (flyMode && ev.button === 0) { look = [ev.clientX, ev.clientY]; canvas.setPointerCapture(ev.pointerId); } });
+  canvas.addEventListener('pointermove', ev => {
+    if (!flyMode || !look) return;
+    yaw -= (ev.clientX - look[0]) * 0.0025; pitch -= (ev.clientY - look[1]) * 0.0025;
+    pitch = Math.max(-1.5, Math.min(1.5, pitch)); look = [ev.clientX, ev.clientY];
+    camera.lookAt(camera.position.clone().add(lookDir()));
+  });
+  canvas.addEventListener('pointerup', () => { look = null; });
   let lastFly = performance.now();
   function fly(now) {
     const dt = Math.min(0.05, (now - lastFly) / 1000); lastFly = now;
     if (!keys.size) return;
-    const fwd = new THREE.Vector3(); camera.getWorldDirection(fwd); fwd.z = 0;
-    if (fwd.lengthSq() < 1e-6) fwd.set(0, 1, 0);
-    fwd.normalize();
-    const right = new THREE.Vector3(fwd.y, -fwd.x, 0);
+    const has = k => keys.has(k);
+    const fast = has('ShiftLeft') || has('ShiftRight');
+    let fwd, right;
+    if (flyMode) {
+      fwd = lookDir();                                         // baktığın yöne (eğimiyle)
+      right = new THREE.Vector3(Math.sin(yaw), -Math.cos(yaw), 0);
+    } else {
+      fwd = new THREE.Vector3(); camera.getWorldDirection(fwd); fwd.z = 0;
+      if (fwd.lengthSq() < 1e-6) fwd.set(0, 1, 0);
+      fwd.normalize();
+      right = new THREE.Vector3(fwd.y, -fwd.x, 0);
+    }
     const d = new THREE.Vector3();
-    if (keys.has('KeyW')) d.add(fwd); if (keys.has('KeyS')) d.sub(fwd);
-    if (keys.has('KeyD')) d.add(right); if (keys.has('KeyA')) d.sub(right);
-    if (keys.has('KeyE')) d.z += 1; if (keys.has('KeyQ')) d.z -= 1;
-    const fast = keys.has('ShiftLeft') || keys.has('ShiftRight');
-    for (const k of released) keys.delete(k);   // bırakılan tuş bu karede bir kez işlendi
+    if (has('KeyW') || has('ArrowUp')) d.add(fwd); if (has('KeyS') || has('ArrowDown')) d.sub(fwd);
+    if (has('KeyD') || has('ArrowRight')) d.add(right); if (has('KeyA') || has('ArrowLeft')) d.sub(right);
+    if (has('KeyE')) d.z += 1; if (has('KeyQ')) d.z -= 1;
+    for (const k of released) keys.delete(k);
     released.clear();
     if (!d.lengthSq()) return;
-    d.normalize().multiplyScalar((fast ? 3000 : 900) * Math.max(dt, 1 / 60));   // mm/sn
-    camera.position.add(d); controls.target.add(d); camTween = null;
+    const base = flyMode ? flySpeed : Math.max(250, Math.min(4000, camera.position.distanceTo(controls.target) * 0.8));
+    d.normalize().multiplyScalar(base * (fast ? 3 : 1) * Math.max(dt, 1 / 60));   // mm/sn
+    camera.position.add(d); camTween = null;
+    if (!flyMode) controls.target.add(d);
   }
 
 
@@ -422,7 +476,7 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); ou
     if (reduce) { camera.position.set(...p); controls.target.set(...t); return; }
     camTween = { p0: camera.position.clone(), t0: controls.target.clone(), p1: new THREE.Vector3(...p), t1: new THREE.Vector3(...t), s: performance.now() };
   }
-  document.querySelectorAll('[data-view]').forEach(b => b.addEventListener('click', () => goView(b.dataset.view)));
+  document.querySelectorAll('[data-view]').forEach(b => b.addEventListener('click', () => { setFly(false); goView(b.dataset.view); }));
   { const [p, t] = views.genel(); camera.position.set(...p); controls.target.set(...t); }
 
   // Seçim
@@ -437,6 +491,43 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); ou
     ray.setFromCamera(ptr, camera);
     const hit = ray.intersectObjects(pickables.filter(m => m.parent.visible), false)[0];
     select(hit ? hit.object : null);
+  });
+  // İmlecin altındaki nokta: parçaya değiyorsa orası, değmiyorsa merkezden geçen düzlemde
+  function pointUnder(ev) {
+    const r = canvas.getBoundingClientRect();
+    ptr.set(((ev.clientX - r.left) / r.width) * 2 - 1, -((ev.clientY - r.top) / r.height) * 2 + 1);
+    ray.setFromCamera(ptr, camera);
+    const hit = ray.intersectObjects(pickables.filter(m => m.parent.visible), false)[0];
+    if (hit) return hit.point.clone();
+    const n = new THREE.Vector3(); camera.getWorldDirection(n);
+    const plane = new THREE.Plane().setFromNormalAndCoplanarPoint(n, controls.target);
+    const out = new THREE.Vector3();
+    return ray.ray.intersectPlane(plane, out) ? out : controls.target.clone();
+  }
+  canvas.addEventListener('wheel', ev => {
+    ev.preventDefault();
+    if (flyMode) {   // uçuşta tekerlek hızı değiştirir
+      flySpeed = Math.max(100, Math.min(8000, flySpeed * (ev.deltaY > 0 ? 0.85 : 1.18)));
+      setHint(); return;
+    }
+    camTween = null;
+    const p = pointUnder(ev);
+    const f = Math.pow(1.0018, Math.max(-120, Math.min(120, ev.deltaY)));   // >1 uzaklaş, <1 yaklaş
+    const cam = camera.position.clone().sub(p).multiplyScalar(f).add(p);
+    if (f < 1 && cam.distanceTo(p) < 60) return;                             // içine girme
+    camera.position.copy(cam);
+    controls.target.sub(p).multiplyScalar(f).add(p);
+  }, { passive: false });
+  canvas.addEventListener('dblclick', ev => {
+    const r = canvas.getBoundingClientRect();
+    ptr.set(((ev.clientX - r.left) / r.width) * 2 - 1, -((ev.clientY - r.top) / r.height) * 2 + 1);
+    ray.setFromCamera(ptr, camera);
+    const hit = ray.intersectObjects(pickables.filter(m => m.parent.visible), false)[0];
+    if (!hit) return;
+    setFly(false);
+    const p = hit.point, dir = camera.position.clone().sub(controls.target).normalize();
+    const dist = Math.min(camera.position.distanceTo(p), 900);
+    camTween = { p0: camera.position.clone(), t0: controls.target.clone(), p1: p.clone().addScaledVector(dir, dist), t1: p.clone(), s: performance.now() };
   });
   function select(m) {
     if (selected && selected.userData.baseMat) selected.material = selected.userData.baseMat;
@@ -463,6 +554,7 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); ou
     .catch(err => { el('load').textContent = 'Parça yüklenemedi: ' + err.message; });
 
   setExt(0);
+  setHint();
 
   function resize() {
     const w = stage.clientWidth, h = stage.clientHeight;
@@ -479,7 +571,7 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); ou
       camera.position.lerpVectors(camTween.p0, camTween.p1, k); controls.target.lerpVectors(camTween.t0, camTween.t1, k);
       if (t >= 1) camTween = null;
     }
-    fly(now); controls.update(); renderer.render(scene, camera); requestAnimationFrame(frame);
+    fly(now); if (!flyMode) controls.update(); renderer.render(scene, camera); requestAnimationFrame(frame);
   }
   requestAnimationFrame(frame);
 })();

@@ -2,7 +2,7 @@
 
 Kare boru yerine eldeki sigma (T kanallı) profillerle yapılan direk. Profiller iç içe değil **yan yana** kayar; aracın ortasında ve simetrik (forklift direği gibi). Her kademenin kendi kamerası var.
 
-**3B görüntüleyici:** [goruntuleyici/index.html](goruntuleyici/index.html) (yayımlanmış hâli: https://claude.ai/artifact/DEKniUvUidhYVMycQh3LRb). Araç üstünde direk, açıp kapatma, parçaya tıklayınca açıklama. Yerelde `python3 -m http.server -d goruntuleyici`; tasarım değişince `goruntuleyici/disa_aktar.sh`.
+**3B görüntüleyici:** [goruntuleyici/index.html](goruntuleyici/index.html) (yayımlanmış hâli: https://claude.ai/artifact/DEKniUvUidhYVMycQh3LRb). Araç üstünde direk, açıp kapatma, parçaya tıklayınca açıklama. Gezinme: tekerlek imlecin altına yaklaşır, çift tık oraya odaklanır, W A S D E Q kaydırır; **F** uçuş kipi (sol sürükle bak, W baktığın yöne), **R** başa döner. Yerelde `python3 -m http.server -d goruntuleyici`; tasarım değişince `goruntuleyici/disa_aktar.sh`.
 
 > **29 Kasım (4):** kamera kutusu yeniden: **kolun tam ortasında**, altındaki semer kolun iki yan kanalına girer ve iki yandan ikişer M4 + çekiç somunla sıkılır, kol boyunca kaydırılır. Kutu 31 mm dar (Pi yan duvarda dik), üstü kapaklı, üç kutu aynı; 52 g / 2 sa 33 dk (önce ~83 g / ~3 sa). Plastiğe vida giren her yer **ısıyla gömülen M3 burç**. Baskılar **sıra numaralı, her dosya tek tabla** (`tablalar/1_…` → `6_…`).
 >
