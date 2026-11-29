@@ -42,7 +42,7 @@ export function HaritalamaPage() {
   const robotDepo = useStore((s) => s.robot?.warehouse_id);
   // Haritada raf çizme: ön kenarın iki köşesi (harita ekseni) ve rafın bilgileri.
   const [ciz, setCiz] = useState<{ p1?: [number, number]; p2?: [number, number] } | null>(null);
-  const bosForm = { kod: "", kat: 1, goz: 2, derinlik: 0.5, katYuk: 0.5, taban: 0, etiketHepsi: true, etiketAlt: 0, etiketUst: 0.5 };
+  const bosForm = { kod: "", kat: 1, goz: 1, derinlik: 0.5, katYuk: 0.5, taban: 0, etiketHepsi: true, etiketAlt: 0, etiketUst: 0.5 };
   const [rafForm, setRafForm] = useState(bosForm);
   // "Üstüne ekle": yeni raf bu rafın ön kenarını aynen alır, tabanı onun tepesidir.
   const [ustune, setUstune] = useState<RackBase | null>(null);
@@ -56,6 +56,7 @@ export function HaritalamaPage() {
     while (raflar.some((r) => r.code === `R${n}`)) n++;
     return `R${n}`;
   };
+  const [rafSil, setRafSil] = useState<RackBase | null>(null);
   const cizBaslat = () => {
     setUstune(null);
     setRafForm({ ...bosForm, kod: yeniKod() });
@@ -411,7 +412,7 @@ export function HaritalamaPage() {
                       </p>
                       <div className="raf-form">
                         <Field label="Raf kodu">{(id) => <TextInput id={id} value={rafForm.kod} maxLength={12} onChange={(e) => setRafForm({ ...rafForm, kod: e.target.value })} />}</Field>
-                        <Field label="Göz sayısı">{(id) => <NumberInput id={id} value={rafForm.goz} onChange={(v) => setRafForm({ ...rafForm, goz: v })} />}</Field>
+                        <Field label="Göz sayısı" hint="Robotun durup çektiği bölme sayısı; tek karede görünüyorsa 1">{(id) => <NumberInput id={id} value={rafForm.goz} onChange={(v) => setRafForm({ ...rafForm, goz: v })} />}</Field>
                         <Field label="Kat sayısı">{(id) => <NumberInput id={id} value={rafForm.kat} onChange={(v) => setRafForm({ ...rafForm, kat: v })} />}</Field>
                         <Field label="Kat yüksekliği">{(id) => <NumberInput id={id} value={rafForm.katYuk} unit="m" onChange={(v) => setRafForm({ ...rafForm, katYuk: v })} />}</Field>
                         {!ustune && <Field label="Derinlik">{(id) => <NumberInput id={id} value={rafForm.derinlik} unit="m" onChange={(v) => setRafForm({ ...rafForm, derinlik: v })} />}</Field>}
@@ -510,6 +511,7 @@ export function HaritalamaPage() {
                       raflar={raflar}
                       operator={operator}
                       ustune={yerlesim ? ustuneBaslat : undefined}
+                      sil={operator ? setRafSil : undefined}
                       duzenle={duzenle}
                       setDuzenle={setDuzenle}
                       kaydet={() => void duzenleKaydet()}
@@ -528,8 +530,8 @@ export function HaritalamaPage() {
                         </Button>
                       )}
                       {yerlesim && (
-                        <Button variant="ghost" onClick={() => void yerlesimKaldir()}>
-                          Kaldır
+                        <Button variant="ghost" title="Rafların bu haritadaki yeri unutulur; raflar silinmez" onClick={() => void yerlesimKaldir()}>
+                          Yerleşimi kaldır
                         </Button>
                       )}
                     </div>
@@ -665,6 +667,24 @@ export function HaritalamaPage() {
           <p>{fmtNum(durum?.distance_m ?? 0, 1)} m'lik çizim kaydedilmeden silinir.</p>
         </Confirm>
       )}
+      {rafSil && (
+        <Confirm
+          title={`${rafSil.code} rafı silinsin mi?`}
+          confirmLabel="Rafı sil"
+          danger
+          onClose={() => setRafSil(null)}
+          onConfirm={async () => {
+            const r = rafSil;
+            await yap(async () => {
+              await api.deleteRack(r.id);
+              if (warehouseId != null) await loadWarehouse(warehouseId);
+            }, `${r.code} rafı silindi`);
+            setRafSil(null);
+          }}
+        >
+          <p>Rafın {rafSil.levels * rafSil.positions} gözü ve bu gözlere bağlı beklenen koliler de silinir.</p>
+        </Confirm>
+      )}
       {sil && (
         <Confirm
           title="Harita silinsin mi?"
@@ -726,6 +746,7 @@ function RafKapsama({
   raflar,
   operator,
   ustune,
+  sil,
   duzenle,
   setDuzenle,
   kaydet,
@@ -735,6 +756,7 @@ function RafKapsama({
   raflar: RackBase[];
   operator: boolean;
   ustune?: (r: RackBase) => void;
+  sil?: (r: RackBase) => void;
   duzenle: { id: number; katYuk: number; etiketHepsi: boolean; etiketAlt: number; etiketUst: number } | null;
   setDuzenle: (d: { id: number; katYuk: number; etiketHepsi: boolean; etiketAlt: number; etiketUst: number } | null) => void;
   kaydet: () => void;
@@ -745,7 +767,7 @@ function RafKapsama({
   return (
     <div className="raf-kapsama">
       <p className="muted">
-        Robot rafa {yan} yanını döner, rafın {fmtNum(kapsama.distance_m, 2)} m önünden geçer.{" "}
+        Robot rafa {yan} yanını döner; robotun ortası rafın ön yüzünden {fmtNum(kapsama.distance_m, 2)} m uzaktan geçer (Ayarlar → Tarama → rafa uzaklık).{" "}
         {kapsama.cameras.length
           ? kapsama.cameras.map((c) => `${c.name} ${fmtNum(c.band[0], 2)}–${fmtNum(c.band[1], 2)} m arasını görür`).join(", ") + "."
           : "Bu yana bakan etkin kamera yok (Ayarlar → Kameralar)."}
@@ -827,6 +849,11 @@ function RafKapsama({
                     {ustune && (
                       <Button size="sm" onClick={() => ustune(r)}>
                         Üstüne raf ekle
+                      </Button>
+                    )}
+                    {sil && (
+                      <Button size="sm" variant="ghost" icon="trash" onClick={() => sil(r)}>
+                        Sil
                       </Button>
                     )}
                   </div>
