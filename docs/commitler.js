@@ -1,6 +1,22 @@
 // Bu dosya araclar/commitleri_guncelle.py tarafından üretilir; elle düzenlemeyin.
 window.DEPOGOZ_COMMITLER = [
   {
+    "kisa": "793b888",
+    "hash": "793b8887e21be86720b9e3e225f58a2b52129dbc",
+    "yazar": "estella34",
+    "tarih": "2026-11-30T00:36:45+03:00",
+    "mesaj": "gezinme: yerinde dönüşte daha önce görülen (alçak) engeller de sayılır, dönemeyince takıldığı anlaşılıp durulur",
+    "dosya": 3
+  },
+  {
+    "kisa": "827d91a",
+    "hash": "827d91abedca446426f82bb160939291681a173d",
+    "yazar": "estella34",
+    "tarih": "2026-11-30T00:17:09+03:00",
+    "mesaj": "docs: commit listesi güncellendi",
+    "dosya": 1
+  },
+  {
     "kisa": "ff40da7",
     "hash": "ff40da7d1f5acf89ee58a7c7248f3f03f17fba1e",
     "yazar": "estella34",
@@ -1583,21 +1599,5 @@ window.DEPOGOZ_COMMITLER = [
     "tarih": "2026-11-20T04:01:41+03:00",
     "mesaj": "arayüz: tam ekran sürüş kipi ve kat planı gibi LiDAR görünümü",
     "dosya": 9
-  },
-  {
-    "kisa": "ffa8d8a",
-    "hash": "ffa8d8af808a0d0c482f45bb5300ee01e5099426",
-    "yazar": "estella34",
-    "tarih": "2026-11-20T02:33:41+03:00",
-    "mesaj": "docs: commit listesi güncellendi",
-    "dosya": 1
-  },
-  {
-    "kisa": "ff4dc1f",
-    "hash": "ff4dc1f27a752340c250b5b3c96fb3c79662d3ff",
-    "yazar": "estella34",
-    "tarih": "2026-11-20T02:33:41+03:00",
-    "mesaj": "docs: ön görüş düzeltmesi robotta doğrulandı",
-    "dosya": 1
   }
 ];
