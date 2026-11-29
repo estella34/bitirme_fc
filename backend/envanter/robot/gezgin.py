@@ -51,6 +51,12 @@ TURN_IN_PLACE = math.radians(38)
 REPLAN_S = 1.0
 SETTLE_S = 2.0  # engel bu kadar aynı yerde durursa yola katılır
 LIDAR_KEEP_S, DEPTH_KEEP_S = 2.5, 8.0
+LOW_Z, LOW_KEEP_S = (
+    0.50,
+    60.0,
+)  # LiDAR düzleminin altındaki engel: yalnız kamera görür, uzun hatırla
+STALL_S = 1.5  # bu kadar dönmesi istenip dönmediyse takılmış (görülmeyen engele değmiş) sayılır
+STALL_RATIO = 0.3  # istenen dönüşün bu oranından azı
 WAIT_S = 30.0  # yol kapalıysa bu kadar beklenir
 CLEAR_AFTER_S = 3.0  # yol bu kadar kapalı kalınca geçici engeller silinip yeniden denenir
 CLEAR_MAX = 2  # bir hedefte en çok bu kadar (gerçek engel sensörlerle hemen yeniden görülür)
@@ -166,13 +172,27 @@ class Costmap:
             float(self.origin[1] + (r + 0.5) * CELL),
         )
 
-    def observe(self, world: np.ndarray, now: float, keep: float) -> None:
-        """Dünya eksenindeki noktalardan haritada olmayanları engel olarak işaretler."""
+    def observe(self, world: np.ndarray, now: float, keep: float, min_hits: int = 1) -> None:
+        """Dünya eksenindeki noktalardan haritada olmayanları engel olarak işaretler. Bir hücreye
+        bu taramada `min_hits`'ten az nokta düşmüş ve yanında başka dolu hücre yoksa sayılmaz
+        (tek noktalık yansıma, toz)."""
         if not len(world):
             return
         c = np.floor((world - self.origin) / CELL).astype(int)
         ok = (c[:, 0] >= 0) & (c[:, 1] >= 0) & (c[:, 0] < self.w) & (c[:, 1] < self.h)
-        c = np.unique(c[ok], axis=0)
+        c, hits = np.unique(c[ok], axis=0, return_counts=True)
+        if min_hits > 1 and len(c):
+            have = {(int(x), int(y)) for x, y in c}
+            lone = np.array(
+                [
+                    not any(
+                        (x + i, y + j) in have for i in (-1, 0, 1) for j in (-1, 0, 1) if i or j
+                    )
+                    for x, y in c
+                ],
+                dtype=bool,
+            )
+            c = c[(hits >= min_hits) | ~lone]
         if not len(c):
             return
         r, k = c[:, 1], c[:, 0]
@@ -197,9 +217,12 @@ class Costmap:
         self.keep[stale] = 0.0
         return int(stale.sum())
 
-    def seen(self, now: float, center, reach: float = 6.0, limit: int = 400) -> list:
-        """Yola katılmış geçici engel hücrelerinin ortaları (arayüzde göstermek için)."""
-        r, c = np.nonzero(self.dynamic(now))
+    def seen(
+        self, now: float, center, reach: float = 6.0, limit: int = 400, settled: bool = True
+    ) -> list:
+        """Yola katılmış geçici engel hücrelerinin ortaları (arayüzde göstermek, dönüş
+        kontrolü). `settled` False: yeni görülenler de."""
+        r, c = np.nonzero(self.dynamic(now, settled))
         if not len(r):
             return []
         xy = np.column_stack([self.origin[0] + (c + 0.5) * CELL, self.origin[1] + (r + 0.5) * CELL])
@@ -491,7 +514,50 @@ class Gezgin:
 
     # --- denetim döngüsünden ---------------------------------------------------------------------
 
-    def tick(
+    def tick(self, *args, **kwargs) -> tuple[float, float] | None:
+        """(v, w) ya da None. Yerinde dönerken dönmediyse (görülmeyen bir şeye değdi) durur."""
+        cmd = self._tick(*args, **kwargs)
+        run = self._run
+        if cmd is not None and run is not None:
+            self._watch_turn(run, cmd, time.monotonic())
+            if self._run is None:
+                return None
+        return cmd
+
+    def _watch_turn(self, run: _Run, cmd, now: float) -> None:
+        pose = run.extra.get("pose")
+        hist = run.extra.setdefault("turn_hist", [])
+        if pose is None or abs(cmd[0]) > 0.03 or abs(cmd[1]) < 0.2:
+            hist.clear()
+            return
+        hist.append((now, pose[2], cmd[1]))
+        while hist and now - hist[0][0] > STALL_S + 0.5:
+            hist.pop(0)
+        if now - hist[0][0] < STALL_S:
+            return
+        wanted = sum(w * (b[0] - a[0]) for a, b, w in ((a, b, a[2]) for a, b in pairwise(hist)))
+        turned = sum(wrap_angle(b[1] - a[1]) for a, b in pairwise(hist))
+        if abs(wanted) > 0.35 and turned * math.copysign(1, wanted) < STALL_RATIO * abs(wanted):
+            log.warning("Yerinde dönüş takıldı: istenen %.2f rad, dönülen %.2f rad", wanted, turned)
+            self.stop(
+                "Dönerken takıldı: görülmeyen bir engele değmiş olabilir; robotu kontrol edin"
+            )
+
+    def _remembered(self, run: _Run, pose, now: float) -> np.ndarray:
+        """Robotun çevresinde daha önce görülmüş geçici engeller (robot ekseninde). Dönerken
+        sensörün o an görmediği (alçak, yanda, arkada) engel de hesaba katılır. Her hücre üç
+        nokta sayılır (dönüş kontrolü en az üç nokta ister)."""
+        cells = run.cm.seen(now, pose[:2], reach=1.2, settled=False)
+        if not cells:
+            return np.zeros((0, 2))
+        xy = np.asarray(cells, dtype=float) - np.asarray(pose[:2])
+        local = xy @ rot(pose[2])
+        hl, hw = self.dims()
+        # robotun şu an üstünde durduğu hücreler engel değil (oradan geçildi)
+        inside = (np.abs(local[:, 0]) < hl + OWN_M) & (np.abs(local[:, 1]) < hw + OWN_M)
+        return np.repeat(local[~inside], 3, axis=0)
+
+    def _tick(
         self,
         lidar_xy: np.ndarray | None,
         depth_xyz: np.ndarray | None,
@@ -531,6 +597,9 @@ class Gezgin:
         run.extra["pose"] = tuple(pose)
         self._observe(run, pose, lidar_xy, depth_xyz, now)
         obst = self._obstacles(lidar_xy, depth_xyz)
+        remembered = self._remembered(run, pose, now)
+        if len(remembered):
+            obst = np.vstack([obst, remembered])
         fine = run.extra.get("fine")
         if fine is not None and fine["phase"] != "yol":
             return self._fine(run, fine, pose, obst, w_limit, level, now)
@@ -615,7 +684,10 @@ class Gezgin:
         if depth_xyz is not None and len(depth_xyz):
             d = depth_xyz
             ok = (d[:, 2] > 0.08) & (d[:, 2] < 1.2) & (d[:, 0] > hl + 0.05) & (d[:, 0] < 2.5)
-            run.cm.observe(d[ok, :2] @ r + t, now, DEPTH_KEEP_S)
+            low = ok & (d[:, 2] < LOW_Z)
+            run.cm.observe(d[ok & ~low, :2] @ r + t, now, DEPTH_KEEP_S, min_hits=3)
+            # LiDAR'ın üstünden geçtiği alçak engel: robot dönünce kameranın dışında kalır, hatırla.
+            run.cm.observe(d[low, :2] @ r + t, now, LOW_KEEP_S, min_hits=3)
 
     def _replan(self, run: _Run, start) -> None:
         try:

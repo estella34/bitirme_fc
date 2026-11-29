@@ -692,6 +692,55 @@ def test_ghost_obstacle_is_forgotten_and_the_robot_goes(room):
     assert "kırmızı" in seen["msg"] and seen["obstacles"] > 0
 
 
+def test_remembered_low_obstacle_blocks_turning_in_place(room):
+    """Daha önce kameranın gördüğü alçak bir engel (LiDAR üstünden geçer) robotun yanında: o an
+    hiçbir sensör görmese de robot onu süpürecek biçimde yerinde dönmez (27–30 Kasım: robot
+    dönerken solundaki alçak şeye çarptı)."""
+    import envanter.robot.gezgin as mod
+    from envanter.robot.gezgin import Gezgin
+
+    fm = FakeMap(room, pose=(4.0, 1.1, 0.0))
+    g = Gezgin(fm, lambda: (0.30, 0.26))
+    g.start((1.2, 1.1), "test")  # tam arkası: yerinde dönmesi gerekir
+    now = mod.time.monotonic()
+    low = np.array([[4.30, 1.42], [4.32, 1.45], [4.36, 1.42], [4.33, 1.40]])
+    g._run.cm.observe(low, now, mod.LOW_KEEP_S)
+    pts = scan(ROOM, fm.pose, np.random.default_rng(1), 181)  # LiDAR onu görmüyor
+    cmd = g.tick(pts, np.zeros((0, 3)), True, 0.3, 0.8, "clear")
+    assert g._run.message in ("Dönüş alanında engel var", "Dönebilmek için kıpırdanıyor"), (
+        g._run.message,
+        cmd,
+    )
+    g.stop("test")
+
+
+def test_turn_that_does_not_happen_is_noticed(room):
+    """Robot dönmesi istendiği hâlde dönmüyorsa (bir şeye değdi, sıkıştı) bunu fark edip durur."""
+    import envanter.robot.gezgin as mod
+    from envanter.robot.gezgin import Gezgin
+
+    fm = FakeMap(room, pose=(4.0, 1.1, 0.0))
+    g = Gezgin(fm, lambda: (0.30, 0.26))
+    clock = [1000.0]
+    mod.time = type("T", (), {"monotonic": staticmethod(lambda: clock[0])})
+    try:
+        g.start((1.2, 1.1), "test")
+        rng = np.random.default_rng(2)
+        for _ in range(200):
+            clock[0] += 0.05
+            cmd = g.tick(scan(ROOM, fm.pose, rng, 181), np.zeros((0, 3)), True, 0.3, 0.8, "clear")
+            if cmd is None:
+                break
+            while g._run is not None and g._run.planning:
+                time.sleep(0.001)
+            fm.pose = compose(fm.pose, (cmd[0] * 0.05, 0.0, 0.0))  # dönemiyor
+        st = g.status()
+        assert st["state"] == "durdu" and "takıldı" in st["message"], st
+        assert clock[0] - 1000.0 < 6.0
+    finally:
+        mod.time = time
+
+
 def test_goto_stops_without_depth_camera_or_lidar(room):
     from envanter.robot.gezgin import Gezgin
 
