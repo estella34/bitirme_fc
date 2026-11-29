@@ -48,7 +48,7 @@ export function CamerasSection({
       ...d,
       nodes: [
         ...d.nodes,
-        { id: nodeId, name: `Kamera ${d.nodes.length + 1}`, kind: "pi", address, enabled: true, height_mm: 500, side: "left", rotation: 0, vfov_deg: 49.5, focus_m: 0, exposure_us: 0, gain: 0 },
+        { id: nodeId, name: `Kamera ${d.nodes.length + 1}`, kind: "pi", address, enabled: true, height_mm: 500, side: "left", rotation: 0, vfov_deg: 49.5, focus_m: 0, focus_auto: true, edge_inset_m: 0, exposure_us: 0, gain: 0 },
       ],
     }));
   };
@@ -129,9 +129,17 @@ export function CamerasSection({
               <Field label="Dikey görüş açısı" hint="Görüntünün yukarıdan aşağıya açısı. Kapsama planı bununla kameranın rafın hangi yüksekliklerini gördüğünü hesaplar; ölçüp girin.">
                 {(id) => <NumberInput id={id} value={n.vfov_deg ?? 49.5} unit="°" onChange={(v) => setNode(i, { vfov_deg: v })} />}
               </Field>
-              <Field label="Odak uzaklığı" hint="Odak bu uzaklığa kilitlenir; rafa mesafenin biraz altı (ör. 0,9 m). 0: Pi açılışta kendi odaklar.">
-                {(id) => <NumberInput id={id} value={n.focus_m ?? 0} unit="m" onChange={(v) => setNode(i, { focus_m: v })} />}
+              <Field label="Gövde kenarından içeride" hint="Merceğin, kameranın baktığı yandaki gövde kenarından ne kadar içeride olduğu. Kenardaysa 0. Odak bununla hesaplanır.">
+                {(id) => <NumberInput id={id} value={n.edge_inset_m ?? 0} unit="m" onChange={(v) => setNode(i, { edge_inset_m: v })} />}
               </Field>
+              <Field label="Odak" hint="Açıksa sistem hesaplar: rafa uzaklık − (gövde yarı genişliği − kenardan içeride) + etiket derinliği (Ayarlar → Tarama). Kapalıysa aşağıdaki uzaklık kullanılır.">
+                {() => <Switch checked={n.focus_auto ?? true} onChange={(v) => setNode(i, { focus_auto: v })} label="Odağı otomatik hesapla" />}
+              </Field>
+              {!(n.focus_auto ?? true) && (
+                <Field label="Odak uzaklığı" hint="Odak bu uzaklığa kilitlenir. 0: Pi açılışta kendi odaklar.">
+                  {(id) => <NumberInput id={id} value={n.focus_m ?? 0} unit="m" onChange={(v) => setNode(i, { focus_m: v })} />}
+                </Field>
+              )}
               <Field label="Pozlama süresi" hint="0: otomatik. Hareket hâlinde okumak için 1000–2000 µs; görüntü kararırsa kazancı artırın ya da ışık ekleyin.">
                 {(id) => <NumberInput id={id} value={n.exposure_us ?? 0} unit="µs" onChange={(v) => setNode(i, { exposure_us: Math.round(v) })} />}
               </Field>

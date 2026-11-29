@@ -151,10 +151,23 @@ class PiCamera(CameraDevice):
         self._applied: str | None = None  # ayarların gönderildiği ajan (yeniden başlarsa tekrar)
         self._apply_error: str | None = None
 
+    def focus_distance(self) -> float | None:
+        """Kilitlenecek odak uzaklığı (m): yana bakan kamerada hesaplanır (rafa uzaklık − merceğin
+        robot ortasından yana uzaklığı + etiket derinliği), yoksa elle verilen; None: dokunma."""
+        n = self.node
+        if n.focus_auto and n.side in ("left", "right"):
+            half = store.safety.robot_width_m / 2
+            lateral = max(0.0, half - n.edge_inset_m)
+            return round(
+                max(0.2, store.scan.rack_distance_m - lateral + store.scan.label_depth_m), 3
+            )
+        return n.focus_m if n.focus_m > 0 else None
+
     def wanted_controls(self) -> tuple[float | None, dict]:
         """Pi'ye gönderilecek (mercek konumu diyoptri, kamera denetimleri)."""
         n = self.node
-        lens = round(1.0 / n.focus_m, 3) if n.focus_m > 0 else None
+        d = self.focus_distance()
+        lens = round(1.0 / d, 3) if d else None
         ctrl: dict = {}
         if n.exposure_us > 0:
             ctrl = {"AeEnable": False, "ExposureTime": int(n.exposure_us)}
@@ -167,10 +180,11 @@ class PiCamera(CameraDevice):
         # Ajanın açılış anı (yaklaşık): yeniden başlayınca değişir, ayarlar yine gönderilir.
         # (Sınırda bir kez fazladan gönderilebilir; zararsız.)
         started = round((time.time() - float(data.get("uptime_s") or 0)) / 60)
-        key = f"{data.get('id')}/{started}"
+        lens, ctrl = self.wanted_controls()
+        # Ayar ya da hesaplanan odak değişince de yeniden gönderilir.
+        key = f"{data.get('id')}/{started}/{lens}/{sorted(ctrl.items())}"
         if self._applied == key:
             return
-        lens, ctrl = self.wanted_controls()
         problems = []
         try:
             if lens is not None:
@@ -252,9 +266,15 @@ class PiCamera(CameraDevice):
         self._status = None
         return (await self._call("POST", "/api/focus", json={"position": position})).json()
 
-    async def autofocus(self) -> dict:
+    async def autofocus(self, timeout: float = 15.0) -> dict:
         self._status = None
-        return (await self._call("POST", "/api/autofocus", timeout=15.0)).json()
+        return (await self._call("POST", "/api/autofocus", timeout=timeout)).json()
+
+    async def restore_focus(self) -> None:
+        """Bir kerelik otomatik odaktan sonra hesaplanan sabit odağa döner."""
+        lens, _ = self.wanted_controls()
+        if lens is not None:
+            await self.set_focus(lens)
 
 
 class CsiCamera(CameraDevice):

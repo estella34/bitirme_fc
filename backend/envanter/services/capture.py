@@ -162,6 +162,34 @@ def _commit(
     return used_scan, out
 
 
+async def _refocus_missed(hub, readings: list, cameras: dict) -> None:
+    """Hiç kod okunamayan kamera bir kez otomatik odaklanıp yeniden çeker (koli rafın içinde ya
+    da dışarı taşmış: sabit odağın net aralığı dışında), sonra sabit odağa döner."""
+    for k, (cam_id, _data, outcome) in enumerate(readings):
+        dev = hub.get(cam_id)
+        if outcome.codes or not hasattr(dev, "restore_focus"):
+            continue
+        try:
+            await dev.autofocus(timeout=6.0)
+            frame = (await hub.capture_all([cam_id], full=True))[cam_id]
+            data, again = await _read_one(dev, frame)
+            if again.codes:
+                readings[k] = (cam_id, data, again)
+                cameras[cam_id].update(
+                    width=again.width,
+                    height=again.height,
+                    sharpness=round(again.sharpness, 1),
+                    refocused=True,
+                )
+        except Exception as e:  # odaklanamadıysa ilk kare geçerli
+            log.info("%s: yeniden odaklanıp okunamadı: %s", cam_id, e)
+        finally:
+            try:
+                await dev.restore_focus()
+            except Exception as e:
+                log.warning("%s: sabit odağa dönülemedi: %s", cam_id, e)
+
+
 async def capture_and_read(
     hub,
     *,
@@ -212,6 +240,8 @@ async def capture_and_read(
             "elapsed_ms": round(outcome.elapsed_ms, 1),
             "methods_tried": outcome.methods_tried,
         }
+    if store.scan.refocus_on_miss:
+        await _refocus_missed(hub, readings, cameras)
     used_scan, extra = await run_in_threadpool(
         _commit,
         readings,

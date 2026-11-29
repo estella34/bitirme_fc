@@ -305,7 +305,9 @@ export const SECTIONS: SectionDef[] = [
       { type: "heading", label: "Elle tarama" },
       { type: "number", key: "manual_interval_s", label: "Çekim aralığı", unit: "sn" },
       { type: "heading", label: "Koridor taraması" },
-      { type: "number", key: "rack_distance_m", label: "Rafa mesafe", unit: "m", hint: "Kamera ile rafın ön yüzü arası." },
+      { type: "number", key: "rack_distance_m", label: "Rafa mesafe", unit: "m", hint: "Robotun ortası ile rafın ön yüzü arası; tam tur rafın önünden bu uzaklıkta geçer." },
+      { type: "number", key: "label_depth_m", label: "Etiket derinliği", unit: "m", hint: "Etiketlerin raf ön kenarından ortalama ne kadar içeride olduğu; kamera odağı buna göre hesaplanır." },
+      { type: "bool", key: "refocus_on_miss", label: "Okuyamazsa yeniden odaklan", hint: "Bir gözde hiç kod okunamazsa kamera bir kez otomatik odaklanıp yeniden çeker (içeride ya da taşmış koli); boş gözde 1–2 sn kaybettirir." },
       {
         type: "select",
         key: "aisle_mode",

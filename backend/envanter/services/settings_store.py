@@ -97,8 +97,12 @@ class RobotSettings(_Section):
     wheel_width_m: float = Field(0.09, ge=0.01, le=0.5)
     deck_height_m: float = Field(0.22, ge=0.02, le=2.0)  # gövde üst plakasının yerden yüksekliği
     # Kule iki dik profildir: öndeki LiDAR'ın arkasında, öteki onun biraz gerisinde.
-    mast_x_m: float = Field(-0.05, ge=-2.0, le=2.0)  # öndeki profilin ortası, dönme merkezinden ileri +
-    mast_gap_m: float = Field(0.1125, ge=0.0, le=1.0)  # arkadaki profil bunun kadar geride (ortadan ortaya)
+    mast_x_m: float = Field(
+        -0.05, ge=-2.0, le=2.0
+    )  # öndeki profilin ortası, dönme merkezinden ileri +
+    mast_gap_m: float = Field(
+        0.1125, ge=0.0, le=1.0
+    )  # arkadaki profil bunun kadar geride (ortadan ortaya)
     mast_size_m: float = Field(0.02, ge=0.005, le=0.2)  # profillerin kesit kenarı
     # Gövde üstündeki dik profiller. LiDAR'ın tarama düzlemini kesenlerin noktaları atılır.
     posts: list[PostSettings] = Field(default_factory=_default_posts, max_length=12)
@@ -256,6 +260,12 @@ class CameraNode(_Section):
     # bir kez otomatik odak ya da DEPOGOZ_FOCUS). Taramada sürekli otomatik odak hiç açılmaz:
     # hareket hâlinde odak arayan kamera kareyi bulandırır. Rafa uzaklığın biraz altı önerilir.
     focus_m: float = Field(0.0, ge=0, le=20)
+    # Odağı sistem hesaplasın (yana bakan kamerada): rafa uzaklık (robotun ortasından) − (gövde
+    # yarı genişliği − `edge_inset_m`) + etiketlerin ortalama derinliği (Tarama). Kapalıysa
+    # `focus_m` kullanılır.
+    focus_auto: bool = True
+    # Merceğin, baktığı yandaki gövde kenarından içeride olduğu uzaklık (m). Kenardaysa 0.
+    edge_inset_m: float = Field(0.0, ge=0, le=1.0)
     # Pozlama süresi (µs). 0: otomatik. Hareket hâlinde okumak için kısa tutulur (~1000–2000);
     # ışık yetmezse kazanç artırılır ya da LED aydınlatma eklenir.
     exposure_us: int = Field(0, ge=0, le=200_000)
@@ -308,6 +318,12 @@ BARCODE_FORMATS = (
 
 class ScanSettings(_Section):
     """Tarama: görüntü alma, kod çözme ve okunan kodun raf gözüne bağlanması."""
+
+    # Etiketlerin raf ön kenarından ortalama ne kadar içeride olduğu (m): otomatik odak hesabı.
+    label_depth_m: float = Field(0.10, ge=0, le=1.5)
+    # Bir gözde hiç kod okunamazsa kamera bir kez otomatik odaklanıp yeniden çeker (içeride ya da
+    # taşmış koli), sonra hesaplanan sabit odağa döner. Boş gözde ~1–2 sn kaybettirir.
+    refocus_on_miss: bool = True
 
     # Okunacak kod türleri (K-022). Boş liste: bütün türler (zxing-cpp'nin varsayılanı). Yalnız
     # kendi etiketlerimizin türü açılırsa kolideki üretici barkodları (EAN-13, ITF-14) koli kodu

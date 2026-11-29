@@ -492,6 +492,10 @@ export interface CameraNode {
   vfov_deg?: number;
   /** Odak kilidi uzaklığı (m); 0: Pi kendi odaklar. */
   focus_m?: number;
+  /** Odağı sistem hesaplasın (rafa uzaklık, gövde genişliği, kenardan içeride, etiket derinliği). */
+  focus_auto?: boolean;
+  /** Merceğin baktığı yandaki gövde kenarından içeride olduğu uzaklık (m). */
+  edge_inset_m?: number;
   /** Pozlama (µs); 0: otomatik. */
   exposure_us?: number;
   gain?: number;

@@ -408,7 +408,13 @@ def test_focus_and_exposure_settings_are_pushed_to_the_agent(agent):
         hub = CameraHub()
         hub.http = httpx.AsyncClient()
         node = CameraNode(
-            id="cam1", name="Kamera 1", address=url, focus_m=0.9, exposure_us=1200, gain=6.0
+            id="cam1",
+            name="Kamera 1",
+            address=url,
+            focus_auto=False,
+            focus_m=0.9,
+            exposure_us=1200,
+            gain=6.0,
         )
         dev = PiCamera(node, hub)
         hub.devices = {"cam1": dev}
@@ -418,8 +424,9 @@ def test_focus_and_exposure_settings_are_pushed_to_the_agent(agent):
         st = await dev.status()  # ikinci yoklamada yeniden gönderilmez
         assert st["focus"]["position"] == pytest.approx(1 / 0.9, abs=0.01)
         assert sent == [{"AeEnable": False, "ExposureTime": 1200, "AnalogueGain": 6.0}]
-        # varsayılan ayarlarda hiçbir şey gönderilmez
-        plain = PiCamera(CameraNode(id="cam1", name="K", address=url), hub)
+        # öne bakan kamerada elle odak verilmediyse hiçbir şey gönderilmez; yana bakanda odak
+        # hesaplanır (test_odak)
+        plain = PiCamera(CameraNode(id="cam1", name="K", address=url, side="front"), hub)
         assert plain.wanted_controls() == (None, {})
         await hub.stop()
 
