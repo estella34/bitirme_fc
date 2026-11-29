@@ -1,6 +1,22 @@
 // Bu dosya araclar/commitleri_guncelle.py tarafından üretilir; elle düzenlemeyin.
 window.DEPOGOZ_COMMITLER = [
   {
+    "kisa": "9a2be24",
+    "hash": "9a2be2476fc76aa29721b4949f8faf8ba0cdf916",
+    "yazar": "estella34",
+    "tarih": "2026-11-29T22:53:25+03:00",
+    "mesaj": "arayüz: Raflar kartında raf silme, \"Yerleşimi kaldır\" adı, yeni rafta 1 göz, rafa uzaklık açıklaması",
+    "dosya": 1
+  },
+  {
+    "kisa": "2fb54be",
+    "hash": "2fb54bec844b7f9c45a83bc6b31c58f4c8e07f4d",
+    "yazar": "Ömerhan Sancak",
+    "tarih": "2026-11-29T22:23:05+03:00",
+    "mesaj": "docs: commit listesi güncellendi",
+    "dosya": 1
+  },
+  {
     "kisa": "94fbb67",
     "hash": "94fbb67144908cac9e810790babee5a37082cfff",
     "yazar": "Ömerhan Sancak",
@@ -1583,21 +1599,5 @@ window.DEPOGOZ_COMMITLER = [
     "tarih": "2026-11-19T21:49:01+03:00",
     "mesaj": "docs: commit listesi güncellendi",
     "dosya": 1
-  },
-  {
-    "kisa": "9610e7f",
-    "hash": "9610e7ff978bda1a3d3aff9702c63fcdc5358250",
-    "yazar": "estella34",
-    "tarih": "2026-11-19T21:49:01+03:00",
-    "mesaj": "kol: sol çubuğun sağ-solu da dönüş; docs: 19 Kasım saha denemesi",
-    "dosya": 8
-  },
-  {
-    "kisa": "17a42b7",
-    "hash": "17a42b752b20a49ceb9de01fb71ac28a67e239b4",
-    "yazar": "estella34",
-    "tarih": "2026-11-19T21:16:39+03:00",
-    "mesaj": "firmware: VNH5019'da 20 kHz PWM (Pololu kütüphanesiyle aynı)",
-    "dosya": 2
   }
 ];
