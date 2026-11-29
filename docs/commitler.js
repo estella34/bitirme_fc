@@ -1,6 +1,22 @@
 // Bu dosya araclar/commitleri_guncelle.py tarafından üretilir; elle düzenlemeyin.
 window.DEPOGOZ_COMMITLER = [
   {
+    "kisa": "6197db0",
+    "hash": "6197db04702ecadb7c374a1442c765b5290bc657",
+    "yazar": "estella34",
+    "tarih": "2026-11-29T23:18:20+03:00",
+    "mesaj": "kamera: odak rafa uzaklık ve kameranın gövdedeki yerinden hesaplanır; okuyamazsa bir kez otomatik odaklanır",
+    "dosya": 9
+  },
+  {
+    "kisa": "c484066",
+    "hash": "c48406672596b4e2b9ef492c8d977a7cf186975a",
+    "yazar": "estella34",
+    "tarih": "2026-11-29T22:53:44+03:00",
+    "mesaj": "docs: commit listesi güncellendi",
+    "dosya": 1
+  },
+  {
     "kisa": "9a2be24",
     "hash": "9a2be2476fc76aa29721b4949f8faf8ba0cdf916",
     "yazar": "estella34",
@@ -1583,21 +1599,5 @@ window.DEPOGOZ_COMMITLER = [
     "tarih": "2026-11-19T23:46:56+03:00",
     "mesaj": "docs: motor hattında güç kesmesi (%58), kolun hız ayarı, geçici sınır",
     "dosya": 2
-  },
-  {
-    "kisa": "eb20ffe",
-    "hash": "eb20ffe1513036eb96c0248e99b92f7a2add8ce4",
-    "yazar": "estella34",
-    "tarih": "2026-11-19T23:36:35+03:00",
-    "mesaj": "sürüş: kart kendiliğinden yeniden başlarsa yeniden etkinleştirilir; arıza ve bekçi kayda geçer",
-    "dosya": 3
-  },
-  {
-    "kisa": "0ca925b",
-    "hash": "0ca925b78f20f4d8bd09d09fddbedc7836a14a86",
-    "yazar": "estella34",
-    "tarih": "2026-11-19T21:49:01+03:00",
-    "mesaj": "docs: commit listesi güncellendi",
-    "dosya": 1
   }
 ];
