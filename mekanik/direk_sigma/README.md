@@ -91,7 +91,7 @@ Değiştirip `./build.sh` çalıştırın: STL'ler, önizlemeler ve Bambu tablal
 | `deneme20`, `deneme40`, `baslik_deneme20`, `baslik_deneme40` | 1'er | Deneme tablası (20'lik denendi; 35'lik için yenisi çizilecek) |
 | `yaka40_on`, `yaka40_arka` | 1'er | 35'liklerin tepesi: 20'liğin kanalına dil, A makarası, sol uzantı (üst bağ ve kablo deliği) |
 | `ust_bag` | 1 | 35'likleri tepeden soldan bağlar (baskı ya da alüminyum lama) |
-| `baglanti40` | 1 | 35'likleri en altta sağdan bağlar |
+| ~~`baglanti40`~~ | — | 35'likleri en altta sağdan bağlar: **demirden yapılıyor, basılmıyor** (araç tablasından 70–110 mm yukarıda; kameralar ve zincir oraya inmez) |
 | `ayak20` | 1 | 20 çiftinin dibi: 35'liğe dil (**35 ölçüsü bekleniyor**), A ip bağlantısı, sol köprü |
 | `yaka20` | 1 | 20 çiftinin tepesi: orta çifte dil, B makaraları, kablo makarasının kulakları |
 | `ayak_orta` | 1 | Orta çiftin dibi: 20 çiftine dil, B ip bağlantısı, kablonun döndüğü oluk |
@@ -118,17 +118,17 @@ Kızaklar ve demir kollar kalktı.
 
 `tablalar/` içindekiler dilimlenmiş Bambu Studio projeleri: aç, filamenti seç, yazdır. Ayarlar gömülü (A1 0.4, `DepoGoz ABS direk @BBL A1`, `DepoGoz ABS @BBL A1`, dokulu PEI); `python3 bambu/tablalar.py` yeniden üretir.
 
-**Sırayla bas** (her dosya tek tabla; kamera kutuları en sonda):
+**Sırayla bas.** Her dosya tek tabla, dilimlenmiş. SD karta `sd_kart/` içindeki `.gcode.3mf` dosyalarını at, A1'in ekranından seç (aynı dosyalar `tablalar/` içinde `.3mf` olarak Bambu Studio'da açılır).
 
-| Sıra | Dosya | İçinde | Süre (tahmin) | ABS |
-|---|---|---|---|---|
-| 1 | `1_direk_yakalar_makaralar.3mf` | 35'liğe bağlı olmayanlar: yaka20 + kablo kulağı, ayak_orta, yaka_orta, 2 durdurucu20, tambur, 6 makara, 2 kablo makarası yarısı, zincirin hareketli ucu, 12 klips | ~9 sa 9 dk | 203 g |
-| 2 | `2_direk_taban_ve_35_yakalari.3mf` | 35'liğe vida ve pimle bağlananlar: taban, iki yaka40, üst bağ, alt bağlantı, zincirin sabit ucu, 2 gergi kızağı, 2 gevşek ip tutucusu (M6 delikler; pim 6,6 sıkıysa zımparala) | ~7 sa 45 dk | 212 g |
-| 3 | `3_direk_35_kanal_parcalari.3mf` | 35'liğin kanalına dil ile girenler: ayak20, 2 üst takoz, 2 alt takoz. **35'in kanalı standart 8'lik (ağız 8,2) varsayıldı**; girmezse ölçüp yeniden basılır (35 g) | ~1 sa 49 dk | 35 g |
-| 4–6 | `4_…`, `5_…`, `6_kamera_kutusu_3.3mf` | Birer kutu + kapak (3 duvar, %10 dolgu) | ~2 sa 33 dk ×3 | 52 g ×3 |
-| ek | `ek_deneme_dilleri.3mf` | Dil ve başlık denemeleri (gerekirse) | ~1 sa 29 dk | 25 g |
+| Sıra | Dosya (`sd_kart/`) | İçinde | Malzeme | Süre | Ağırlık |
+|---|---|---|---|---|---|
+| 1 | `1_direk_yakalar_makaralar.gcode.3mf` | 35'liğe bağlı olmayanlar: yaka20 + kablo kulağı, ayak_orta, yaka_orta, 2 durdurucu20, tambur, 6 makara, 2 kablo makarası yarısı, zincirin hareketli ucu, 12 klips | ABS 260/100 °C | ~9 sa 40 dk | 203 g |
+| 2 | `2_direk_taban_ve_35_yakalari.gcode.3mf` | Taban, iki yaka40, üst bağ, zincirin sabit ucu, 2 gergi kızağı, 2 gevşek ip tutucusu (alt sağ bağ demirden) | ABS | ~7 sa 23 dk | 191 g |
+| 3 | `3_direk_35_kanal_parcalari.gcode.3mf` | ayak20, 2 üst takoz, 2 alt takoz: **35'in kanalı standart 8'lik (ağız 8,2) varsayıldı**; girmezse ölçülüp yeniden basılır | ABS | ~2 sa 3 dk | 35 g |
+| 4 | `4_kamera_kutulari_PLA.gcode.3mf` | 3 kamera kutusu + 3 kapak (3 duvar, %10 gyroid, 5 mm kenar) | **PLA 220/65 °C** | ~6 sa 48 dk | 192 g |
+| ek | `ek_deneme_dilleri.gcode.3mf` | Dil ve başlık denemeleri (gerekirse) | ABS | ~1 sa 39 dk | 25 g |
 
-Toplam ~26 saat, ~610 g ABS.
+Toplam ~26 saat: ~430 g ABS + ~190 g PLA. Başlangıç kodu A1'in kendi kodu (yatak ölçme, nozul temizleme); `bambu/tablalar.py` makinenin "template" dosyalarını da okur (okumayınca genel şablon kalıyor ve nozul 205 °C'de kalıyordu).
 
 Ayarlar: nozul 260 °C, tabla 100 °C, ilk 3 katman fan kapalı, fan en çok %15; 0,2 mm, 3 duvar, %25 dolgu, dış duvar 120 mm/s; 5 mm kenar; delikler +0,15 mm.
 
