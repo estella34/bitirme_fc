@@ -29,22 +29,26 @@ BED_TYPE = "Textured PEI Plate"
 
 # tabla adı: [(stl, adet)]
 # Direğin bütün parçaları tek tablada (sığmazsa Bambu ikinci tabla açar).
-TEK = [
-    ("taban", 1), ("tambur", 1), ("yaka40_on", 1), ("yaka40_arka", 1), ("ust_bag", 1),
-    ("ayak20", 1), ("yaka20", 1), ("ayak_orta", 1), ("yaka_orta", 1), ("baglanti40", 1),
-    ("durdurucu40", 2), ("durdurucu20", 2), ("makara", 6), ("kablo_makara", 1),
-    ("zincir_hareketli", 1), ("zincir_sabit", 1), ("kablo_klips", 12),
-    ("durdurucu_alt", 2), ("gergi_kizagi", 2), ("gevsek_ip_tutucu", 1), ("gevsek_ip_tutucu_on", 1),
+# 35'liğe yalnız vida ve pimle bağlananlar: kanal ölçüsü bilinmese de basılabilir (vida delikleri
+# geniş; pim sıkıysa zımparalanır).
+VIDALI_35 = [
+    ("taban", 1), ("yaka40_on", 1), ("yaka40_arka", 1), ("ust_bag", 1), ("baglanti40", 1),
+    ("zincir_sabit", 1), ("gergi_kizagi", 2), ("gevsek_ip_tutucu", 1), ("gevsek_ip_tutucu_on", 1),
 ]
-# 35'liğin kanal ölçüsünü beklemeyen parçalar: ölçü gelmeden basılabilir.
+# 35'liğin kanalına dil ile giren parçalar: KANAL ÖLÇÜSÜ GELMEDEN BASMAYIN.
+KANAL_35 = [("ayak20", 1), ("durdurucu40", 2), ("durdurucu_alt", 2)]
+# 35'liğe hiç bağlı olmayanlar.
 SIMDI = [
-    ("yaka20", 1), ("ayak_orta", 1), ("yaka_orta", 1), ("durdurucu20", 2), ("tambur", 1),
-    ("makara", 6), ("kablo_makara", 1), ("zincir_hareketli", 1), ("kablo_klips", 12),
+    ("yaka20", 1), ("kablo_kulagi", 1), ("ayak_orta", 1), ("yaka_orta", 1), ("durdurucu20", 2),
+    ("tambur", 1), ("makara", 6), ("kablo_makara_yarim", 2), ("zincir_hareketli", 1), ("kablo_klips", 12),
 ]
+TEK = SIMDI + VIDALI_35 + KANAL_35   # direğin bütün parçaları
 PLATES = {
     "tabla_hepsi": TEK,
     "tabla1_deneme": [("deneme20", 1), ("deneme40", 1), ("baslik_deneme20", 1), ("baslik_deneme40", 1)],
     "tabla_35siz": SIMDI,
+    "tabla_35_vidali": VIDALI_35,
+    "tabla_35_kanal": KANAL_35,
     "tabla_kamera": [("kutu_govde", 3), ("kutu_kapak", 2), ("kutu_kapak1", 1)],
 }
 

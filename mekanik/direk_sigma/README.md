@@ -4,6 +4,8 @@ Kare boru yerine eldeki sigma (T kanallı) profillerle yapılan direk. Profiller
 
 **3B görüntüleyici:** [goruntuleyici/index.html](goruntuleyici/index.html) (yayımlanmış hâli: https://claude.ai/artifact/DEKniUvUidhYVMycQh3LRb). Araç üstünde direk, açıp kapatma, parçaya tıklayınca açıklama. Yerelde `python3 -m http.server -d goruntuleyici`; tasarım değişince `goruntuleyici/disa_aktar.sh`.
 
+> **29 Kasım (3):** baskı yönü düzeltmeleri: `yaka20` iki yüzlüydü (makara kulakları yukarı, diller aşağı) ve tablaya yalnız kulak uçlarıyla oturuyordu (destek kapalı → basılamazdı); kulaklar ayrı parça oldu (`kablo_kulagi`, iki havşa M3). Kablo makarası iki eş yarım (`kablo_makara_yarim` ×2; oluğun üst kenarı sarkıyordu). Takozlar V oluk yukarı basılıyor. Tablalar 35'e göre ayrıldı (aşağıdaki tablo). **Eski `tabla_hepsi` / `tabla_35siz` dosyalarını açtıysan kapatıp yeniden aç.**
+>
 > **29 Kasım (2):** direğin denetimi çizildi: alt takoz (en alt nokta), alt limit anahtarı, iki gevşek ip anahtarı, tamburda 8 mıknatıslı tur sayacı (Hall sensörü tabanda), B ipi gergisi. Bağlantı şeması aşağıda. **Yarın basılabilir: `tabla_35siz` (tambur değişti, yeniden dilimlendi) ve `tabla_kamera`.**
 >
 > **29 Kasım:** kamera kolları demirden 20x20 sigmaya geçti (kutu kolun ucuna arkadaki yuvayla geçer), kablolar Ethernet + güç olarak çözüldü (kamera 2 için kablo zinciri), kablo yolları iki kabloya göre genişletildi, 35'liği beklemeyen parçalar için `tabla_35siz`. Ayrıntı aşağıda; hiçbiri basılmadı.
@@ -97,7 +99,8 @@ Değiştirip `./build.sh` çalıştırın: STL'ler, önizlemeler ve Bambu tablal
 | `taban` | 1 | 35'liklerin sol yüzüne: A yönlendirme makaraları, B ip uçları, kablo kelepçesi, tambur ve motor yatağı |
 | `tambur` | 1 | Çift oluk (168 mm), D kesitli 8 mm mil yuvası; sol ucunda 8 mıknatıs yuvası (tur sayacı) |
 | `makara` | 6 | 623ZZ preslenir (2 yaka40, 2 yaka20, 2 taban) |
-| `kablo_makara` | 1 | Ø66, iki 625ZZ, M5 mil |
+| `kablo_makara_yarim` | 2 | Ø66 makaranın iki eş yarısı: her birine bir 625ZZ; sırt sırta M5 milde, üç M3 ile sıkılır |
+| `kablo_kulagi` | 1 | Kablo makarasının iki kulağı; 20 çiftinin yakasına iki havşa M3 (somunlar yakanın altında) |
 | `kutu_govde` | 3 | Kamera kutusu: Pi 4 dik, IMX519 önde (mercek rafa), regülatör üstte; alttan hava girişi ve kablo yuvası, üstte yarıklar ve 30 mm fan yeri |
 | `kutu_kapak` / `kutu_kapak1` | 2 / 1 | Arka kapak + kolun ucuna geçen yuva (pim, iki havşa M4). `kutu_kapak` kamera 2 ve 3, `kutu_kapak1` kamera 1 |
 | `kablo_klips` | ~12 | Kablo demetini 20'liğin kanalına tutar; başı kanala boyuna sokulup çeyrek tur çevrilir |
@@ -116,8 +119,10 @@ Kızaklar ve demir kollar kalktı.
 | Dosya | İçinde | Süre (tahmin) | ABS |
 |---|---|---|---|
 | `tabla1_deneme.3mf` | Dil ve başlık denemeleri (hızlı ayar) | ~1 sa 30 dk | 25 g |
-| `tabla_35siz.3mf` | **35'liği beklemeyen parçalar** (yaka20, ayak_orta, yaka_orta, 2 durdurucu20, tambur, 6 makara, kablo makarası, zincirin hareketli ucu, 12 klips): ölçü gelmeden basılabilir | ~8 sa 42 dk | 193 g |
-| `tabla_hepsi.3mf` | Direğin bütün parçaları (35'e bağlı olanlar ve denetim parçaları dahil), **2 tabla** | ~11 sa 20 dk + ~6 sa 51 dk | 285 + 157 g |
+| `tabla_35siz.3mf` | **35'liğe bağlı olmayanlar** (yaka20 + kablo kulağı, ayak_orta, yaka_orta, 2 durdurucu20, tambur, 6 makara, 2 kablo makarası yarısı, zincirin hareketli ucu, 12 klips) | ~9 sa 10 dk | 203 g |
+| `tabla_35_vidali.3mf` | **35'liğe yalnız vida ve pimle bağlananlar** (taban, iki yaka40, üst bağ, alt bağlantı, zincirin sabit ucu, 2 gergi kızağı, 2 gevşek ip tutucusu): kanal ölçüsü bilinmese de basılabilir; vida delikleri M6, pim (6,6) sıkı gelirse zımparala | ~7 sa 45 dk | 212 g |
+| `tabla_35_kanal.3mf` | **35'liğin kanalına dil ile girenler** (ayak20, 2 durdurucu40, 2 alt takoz): **kanal ölçülmeden basma** | ~1 sa 49 dk | 35 g |
+| `tabla_hepsi.3mf` | Üçünün toplamı (bütün direk), **2 tabla**. Ya bunu ya üçünü bas, ikisini birden değil | ~12 sa 29 dk + ~6 sa 10 dk | 303 + 149 g |
 | `tabla_kamera.3mf` | 3 kamera kutusu (2 + 1 kapak çeşidi), **2 tabla** | ~5 sa 54 dk + ~2 sa 58 dk | 165 + 83 g |
 
 Ayarlar: nozul 260 °C, tabla 100 °C, ilk 3 katman fan kapalı, fan en çok %15; 0,2 mm, 3 duvar, %25 dolgu, dış duvar 120 mm/s; 5 mm kenar; delikler +0,15 mm.
@@ -144,6 +149,7 @@ Ayarlar: nozul 260 °C, tabla 100 °C, ilk 3 katman fan kapalı, fan en çok %15
 | Raspberry Pi Pico (direk kartı; enkoder için alınan boştaki Pico olabilir) | 1 |
 | M4 × 20 (B gergisi) + M4 somun | 2 |
 | M3 × 10 (gevşek ip tutucuları, plastiğe) | 4 |
+| M3 × 12 havşa + somun (kablo kulağı) / M3 × 20 + somun (makara yarımları) | 2 / 3 |
 | Yassı Ethernet + güç kablosu (tepedeki kamera), kelepçeler | ~6 m |
 | 20x20 sigma, kamera kolu: 2 × 200 mm + 1 × 192,5 mm | 3 |
 | Metal 90° köşe bağlantısı: 20'lik (kamera 2, 3) / 35'liğe uyan (kamera 1, ölçü gelince) | 4 / 2 |

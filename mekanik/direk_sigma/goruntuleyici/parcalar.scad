@@ -19,7 +19,7 @@ if (c == "zincir_sabit")  translate([F40 + 17.5, 0, CH_ZF]) zincir_sabit();
 if (c == "p20_on")        translate([-X20, 0, Z1C]) prof(P20, L);
 if (c == "p20_arka")      translate([X20, 0, Z1C]) prof(P20, L);
 if (c == "ayak20")        translate([0, 0, Z1C]) ayak20();
-if (c == "yaka20")        translate([0, 0, Z1C + L]) yaka20();
+if (c == "yaka20")        translate([0, 0, Z1C + L]) { yaka20(); kablo_kulagi(); }
 if (c == "durdurucu20")   { translate([0, 0, Z1C + STOP20]) durdurucu20(); translate([0, 0, Z1C + STOP20]) mirror([1, 0, 0]) durdurucu20(); }
 if (c == "makara_b")      for (s = [-1, 1]) translate([s*PB_X, ROPE_Y + 3, Z1C + L - 15]) rotate([90, 0, 0]) makara();
 if (c == "kablo_makara")  translate([SHV_X, CAB_Y + SHV_T/2, Z1C + L + SHV_Z]) rotate([90, 0, 0]) kablo_makara();

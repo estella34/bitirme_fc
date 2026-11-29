@@ -88,7 +88,7 @@ TIE_Y = [-40, -35];    // ayakların sol bağı (y aralığı)
 CAB_Y = -56;           // kablo düzlemi (iki kablo yan yana; ust_bag ile 1 mm)
 SHV_R = 27;            // kablo makarasının oluk yarıçapı (kablonun bükülme yarıçapı)
 SHV_X = -30;           // makara merkezi (20 çiftinin tepesinde)
-SHV_Z = CAP_T + 36;    // makara merkezi, 20 çiftinin tepesinden yukarı
+SHV_Z = CAP_T + 40;    // makara merkezi, 20 çiftinin tepesinden yukarı (altında kulak tabanı)
 CAB_UP = SHV_X - SHV_R;   // kablonun tabandan çıkan kolu (x)
 CAB_DN = SHV_X + SHV_R;   // orta çifte inen kolu (x)
 UT_R = 20;             // orta çiftin dibindeki dönüş yarıçapı
@@ -245,16 +245,19 @@ module yaka20() {
                 translate([s*PB_X - 11.5, -37, -27]) cube([23, 3.5, 27]);
                 translate([s*PB_X - 11.5, -26.5, -27]) cube([23, 12.5, 27]);
             }
-            // kablo makarası kulakları
-            translate([SHV_X - 15, CAB_Y - SHV_T/2 - 2.5, 0]) cube([30, -37 - (CAB_Y - SHV_T/2 - 2.5), CAP_T]);
-            for (y = [CAB_Y - SHV_T/2 - 2.5, CAB_Y + SHV_T/2 + 0.5]) translate([SHV_X - 12, y, 0]) cube([24, 2, SHV_Z + 10]);
+            // kablo makarası kulağının oturduğu uzantı (kulak ayrı parça: yaka iki yüzlü olmasın,
+            // desteksiz basılsın)
+            translate([SHV_X - 15, KUL_Y0 - 6, 0]) cube([30, -37 - KUL_Y0 + 6, CAP_T]);
         }
         for (s = [-1, 1]) {
             vida_sol(s*X20, -10, -13);
             translate([s*PB_X - 12, -33.5, -28]) cube([24, 7, 26]);
             translate([s*PB_X, -40, -15]) rotate([-90, 0, 0]) cylinder(d=M3, h=25);
         }
-        translate([SHV_X, CAB_Y - SHV_T/2 - 4, SHV_Z]) rotate([-90, 0, 0]) cylinder(d=M5, h=SHV_T + 8);
+        for (dx = [-11, 11]) {                                   // kulağın iki M3'ü ve somunları
+            translate([SHV_X + dx, CAB_Y, -1]) cylinder(d=M3, h=CAP_T + 2);
+            translate([SHV_X + dx, CAB_Y, -1]) cylinder(d=6.4, h=3.5, $fn=6);
+        }
     }
 }
 
@@ -453,11 +456,47 @@ module makara() {
 
 // Kablo makarası: M5 mil, iki 625ZZ (5x16x5). Oluk yarıçapı SHV_R; oluğun dibi 13 mm: Ethernet
 // ve güç kablosu yan yana (ikisi tek demet, 30 cm'de bir kelepçeli).
-SHV_T = 19;            // makaranın kalınlığı
-module kablo_makara() {
-    rotate_extrude($fn=96) polygon([[8, 0], [SHV_R + 6, 0], [SHV_R + 6, 1.5], [SHV_R, 3],
-                                    [SHV_R, SHV_T - 3], [SHV_R + 6, SHV_T - 1.5], [SHV_R + 6, SHV_T],
-                                    [8, SHV_T], [8, SHV_T - 5], [2.75, SHV_T - 5], [2.75, 5], [8, 5]]);
+// Desteksiz basılsın diye iki eş yarım: her biri flanşı tablada basılır, içinde bir 625ZZ;
+// sırt sırta M5 milde birleşir, üç M3 ile birbirine sıkılır.
+SHV_T = 19;            // makaranın kalınlığı (iki yarım)
+module kablo_makara_yarim() {
+    h = SHV_T/2;
+    difference() {
+        rotate_extrude($fn=96) polygon([[8, 0], [SHV_R + 6, 0], [SHV_R + 6, 1.5], [SHV_R, 3],
+                                        [SHV_R, h], [2.75, h], [2.75, 5], [8, 5]]);
+        for (a = [0, 120, 240]) rotate(a) translate([17, 0, -1]) cylinder(d=M3, h=h + 2);
+        for (a = [0, 120, 240]) rotate(a + 60) translate([17, 0, -1]) cylinder(d=6.4, h=3.5, $fn=6);
+    }
+}
+module kablo_makara() {   // montaj: iki yarım sırt sırta (z = 0 … SHV_T)
+    kablo_makara_yarim();
+    translate([0, 0, SHV_T]) mirror([0, 0, 1]) rotate(60) kablo_makara_yarim();
+}
+
+// Kablo makarasının kulağı: 20 çiftinin yakasına iki havşa M3 ile; makara iki kulağın arasında
+// M5 milde döner. Yerel: yakanın tepesi z = 0 (kulak tabanı yakanın üstünde).
+KUL_Y0 = CAB_Y - SHV_T/2 - 0.5 - 3;          // dış kulağın dış yüzü
+module kablo_kulagi() {
+    t = 3;                                   // kulak kalınlığı
+    y1 = CAB_Y + SHV_T/2 + 0.5;              // iç kulağın iç yüzü
+    difference() {
+        union() {
+            translate([SHV_X - 15, KUL_Y0 - 6, CAP_T]) cube([30, y1 + t - KUL_Y0 + 12, 4]);
+            for (y = [KUL_Y0, y1]) translate([SHV_X - 12, y, CAP_T]) cube([24, t, SHV_Z - CAP_T + 12]);
+            // dış yanlarda destek üçgenleri (kulak sallanmasın)
+            for (dx = [-10, 7]) {
+                translate([SHV_X + dx, KUL_Y0, CAP_T + 4]) rotate([90, 0, 90])
+                    linear_extrude(3) polygon([[0, 0], [-6, 0], [0, 14]]);
+                translate([SHV_X + dx, y1 + t, CAP_T + 4]) rotate([90, 0, 90])
+                    linear_extrude(3) polygon([[0, 0], [6, 0], [0, 14]]);
+            }
+        }
+        translate([SHV_X, KUL_Y0 - 1, SHV_Z]) rotate([-90, 0, 0]) cylinder(d=M5, h=y1 + t - KUL_Y0 + 2);
+        for (dx = [-11, 11]) {
+            translate([SHV_X + dx, CAB_Y, CAP_T - 1]) cylinder(d=M3, h=6);
+            translate([SHV_X + dx, CAB_Y, CAP_T + 4 - 1.7]) cylinder(d1=3.4, d2=6.6, h=1.71);   // havşa
+        }
+    }
 }
 
 // Metal 90° köşe bağlantısı (satın alınır; yalnız görünüm). Yerel: köşe orijinde, bir kol +y
@@ -738,6 +777,7 @@ module kademe1() {
     color("mediumseagreen") {
         translate([0, 0, Z0]) ayak20();
         translate([0, 0, Z0 + L]) yaka20();
+        translate([0, 0, Z0 + L]) kablo_kulagi();
         translate([0, 0, Z0 + STOP20]) durdurucu20();
         translate([0, 0, Z0 + STOP20]) mirror([1, 0, 0]) durdurucu20();
     }
@@ -779,13 +819,14 @@ module baski(p) {
     if (p == "yaka20")       translate([0, 0, CAP_T]) rotate([180, 0, 0]) yaka20();
     if (p == "ayak_orta")    translate([0, 0, CAP_T]) ayak_orta();
     if (p == "yaka_orta")    translate([0, 0, CAP_T]) rotate([180, 0, 0]) yaka_orta();
-    if (p == "durdurucu40")  durdurucu40();
-    if (p == "durdurucu20")  durdurucu20();
+    if (p == "durdurucu40")  translate([0, 0, 25]) rotate([180, 0, 0]) durdurucu40();   // V oluk yukarı
+    if (p == "durdurucu20")  translate([0, 0, 25]) rotate([180, 0, 0]) durdurucu20();
     if (p == "baglanti40")   rotate([-90, 0, 0]) translate([0, -(HW + 6), 0]) baglanti40();
     if (p == "taban")        taban();
     if (p == "tambur")       tambur();
     if (p == "makara")       makara();
-    if (p == "kablo_makara") kablo_makara();
+    if (p == "kablo_makara_yarim") kablo_makara_yarim();
+    if (p == "kablo_kulagi") translate([0, 0, -CAP_T]) kablo_kulagi();
     if (p == "kablo_klips")  kablo_klips();
     if (p == "durdurucu_alt") durdurucu_alt();
     if (p == "gergi_kizagi")  gergi_kizagi();

@@ -6,7 +6,7 @@ cd "$(dirname "$0")"
 mkdir -p stl onizleme
 OS=(openscad --backend=manifold)
 PARTS=(deneme20 deneme40 baslik_deneme20 baslik_deneme40 yaka40_on yaka40_arka ust_bag ayak20 yaka20
-       ayak_orta yaka_orta durdurucu40 durdurucu20 baglanti40 taban tambur makara kablo_makara kablo_klips
+       ayak_orta yaka_orta durdurucu40 durdurucu20 baglanti40 taban tambur makara kablo_makara_yarim kablo_kulagi kablo_klips
        zincir_hareketli zincir_sabit kutu_govde kutu_kapak kutu_kapak1 durdurucu_alt gergi_kizagi gevsek_ip_tutucu gevsek_ip_tutucu_on)
 for p in "${PARTS[@]}"; do
     echo "STL: $p"
