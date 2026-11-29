@@ -141,7 +141,7 @@ Okunan kodlar beklenen stokla (WMS'ten CSV) ve görünen koli sayısıyla karş�
 
 "Görünen koli sayısı" (`box_count`), eksik koliyle okunamayan koliyi birbirinden ayırır. Simülasyonda sanal dünyadan gelir; gerçek robotta ileride koli tespit modeli verecek (yol haritası H). Değer yokken sistem temkinli davranır ve "okunamadı" der.
 
-Kod okuma (`services/decoder.py`) karşılaştırma yöntemlerine göre işaretlenir: **B0** tam görüntü, **B1** klasik ön işleme yedeği, **A1** AI tespit modelinin kırptığı bölge (ileride). Her okuma hangi yöntemle bulunduğunu kaydeder.
+Kod okuma (`services/decoder.py`) karşılaştırma yöntemlerine göre işaretlenir: **B0** tam görüntü, **B1** klasik ön işleme yedeği, **A1** AI tespit modelinin kırptığı bölge (ileride). Her okuma hangi yöntemle bulunduğunu kaydeder. Okunacak kod türleri **Ayarlar → Tarama → Okunacak kod türleri** ile sınırlanır (K-022); boşsa bütün türler okunur.
 
 ## Çalıştırma (geliştirme)
 

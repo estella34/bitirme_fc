@@ -67,7 +67,10 @@ def _decode(data: bytes, rotation: int) -> tuple[bytes, DecodeOutcome]:
         img.convert("RGB").save(buf, format="JPEG", quality=92)
         data = buf.getvalue()
     outcome = decode_image(
-        img, fallback=get_settings().decode_fallback, robust_fallback=store.scan.robust_decode
+        img,
+        fallback=get_settings().decode_fallback,
+        robust_fallback=store.scan.robust_decode,
+        formats=store.scan.barcode_formats,
     )
     return data, outcome
 

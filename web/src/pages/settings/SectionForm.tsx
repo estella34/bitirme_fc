@@ -5,6 +5,9 @@ import type { SettingsBundle } from "../../types";
 import { Button, Confirm, Field, NumberInput, Select, Switch, TextInput } from "../../ui";
 import type { FieldDef, SectionDef } from "./sections";
 
+/** Dizi gibi değerler içerikle karşılaştırılır (her seçimde yeni dizi oluşur). */
+const same = (a: unknown, b: unknown) => a === b || JSON.stringify(a) === JSON.stringify(b);
+
 /** Tanımdan üretilen ayar formu: taslak tutar, kaydeder, varsayılana döndürür. */
 export function SectionForm({
   def,
@@ -30,7 +33,7 @@ export function SectionForm({
     setError(null);
   }, [saved, def.section]);
 
-  const dirty = useMemo(() => Object.keys(draft).some((k) => draft[k] !== saved[k]), [draft, saved]);
+  const dirty = useMemo(() => Object.keys(draft).some((k) => !same(draft[k], saved[k])), [draft, saved]);
   const isDefault = useMemo(
     () => JSON.stringify(saved) === JSON.stringify(bundle.defaults[def.section]),
     [saved, bundle.defaults, def.section],
@@ -42,7 +45,7 @@ export function SectionForm({
     setError(null);
     try {
       const patch: Record<string, unknown> = {};
-      for (const k of Object.keys(draft)) if (draft[k] !== saved[k]) patch[k] = draft[k];
+      for (const k of Object.keys(draft)) if (!same(draft[k], saved[k])) patch[k] = draft[k];
       const res = await api.saveSettings(def.section, patch);
       toast("ok", res.changed.length ? "Ayarlar kaydedildi" : "Değişiklik yok");
       onChanged();
@@ -63,6 +66,33 @@ export function SectionForm({
       );
     }
     const locked = readOnly || (def.section === "robot" && f.key === "simulation" && bundle.simulation_locked);
+    if (f.type === "checks") {
+      const chosen = Array.isArray(draft[f.key]) ? (draft[f.key] as string[]) : [];
+      const toggle = (value: string, on: boolean) =>
+        // Seçenek sırası korunur: kayıt her seferinde aynı biçimde olsun.
+        set(
+          f.key,
+          f.options.map((o) => o.value).filter((v) => (v === value ? on : chosen.includes(v))),
+        );
+      return (
+        <div key={f.key} className="fld fld-wide">
+          <span className="fld-label">{f.label}</span>
+          <div className="checks-grid">
+            {f.options.map((o) => (
+              <Switch
+                key={o.value}
+                checked={chosen.includes(o.value)}
+                onChange={(v) => toggle(o.value, v)}
+                label={o.label}
+                disabled={locked}
+              />
+            ))}
+          </div>
+          {chosen.length === 0 && f.emptyNote && <p className="fld-hint">{f.emptyNote}</p>}
+          {f.hint && <p className="fld-hint">{f.hint}</p>}
+        </div>
+      );
+    }
     if (f.type === "bool") {
       return (
         <div key={f.key} className="fld fld-wide">

@@ -6,6 +6,7 @@ Yeni kararı en üste ekleyin. Durum: `açık` (henüz verilmedi), `kabul`, `de�
 
 | No | Tarih | Konu | Durum |
 |---|---|---|---|
+| K-022 | 2026-11-29 | Okunacak kod türleri ayardan seçilir; koli etiketi Code 128 | kabul |
 | K-021 | 2026-11-28 | Teknik analiz raporu: odak kilidi ve pozlama, hıza bağlı koruma alanı, 0,30 m/s, izlemede Cauchy | kabul |
 | K-020 | 2026-11-28 | Tam tur rafın önünden akarak; kapsama planı, okuma hızı ölçümü, raf yasak alanı | kabul |
 | K-019 | 2026-11-28 | Haritada konum bulma: dal-ve-sınır araması ve ışın ışın kabul | kabul |
@@ -27,6 +28,25 @@ Yeni kararı en üste ekleyin. Durum: `açık` (henüz verilmedi), `kabul`, `de�
 | K-001 | 2026-10-03 | Depo yapısı ve dokümantasyon düzeni | kabul |
 
 ---
+
+## K-022 — Okunacak kod türleri ayardan seçilir; koli etiketi Code 128
+
+**Durum:** kabul (29 Kasım 2026; birim testleri ve simülasyon arayüzünde doğrulandı, robotta denenmedi). İlgili: K-007, [OKUMA_ZAYIFLIKLARI.md](OKUMA_ZAYIFLIKLARI.md).
+
+**Bağlam:** Kolilerde QR yerine barkod kullanılacak; her koliye kendi etiketimiz yapıştırılır. Aynı üründe kod aynıdır, aynı karede aynı kod iki yerde görülürse iki koli sayılacaktır (adet sayımı ayrıca yapılacak). Etiket türü olarak **Code 128** seçildi: aynı içeriği Code 39'dan çok daha kısa yazar (14 haneli kod X = 1,0 mm'de kenar boşluklarıyla ~132 mm; Code 39 ~214 mm, 200 mm'lik etikete sığmaz) ve zorunlu sağlama karakteri taşır. Hesaba göre X ≈ 1,0 mm ile 0,9 m'den çizgi başına ~4 piksel düşer, yani raf mesafesi 0,9 m kalabilir (standart 0,33 mm'lik EAN-13 bu mesafede ~1,3 piksele düşer, okunmaz). Etiket ölçüsü bir test sayfasıyla robot kamerasında doğrulanacak.
+
+**Sorun:** Çözücü (`services/decoder.py`) zxing-cpp'yi tür belirtmeden çağırıyordu. zxing-cpp'de boş tür listesi "bütün türler" demektir (`ReaderOptions::hasAnyFormat`) ve her tür için ayrı bir okuyucu bütün kareyi baştan tarar: QR, DataMatrix, Aztec, PDF417, MaxiCode okuyucuları kendi bulucu desenlerini arar; 1B okuyucu kareyi satır satır tarayıp her satırdaki çizgi dizisini açık olan ~12 1B çözücünün hepsine verir, sonra kareyi 90° döndürüp yineler (kaynak: `MultiFormatReader.cpp`, `oned/ODReader.cpp`). Bunun üç sonucu vardı:
+1. **Yanlış sayım:** Kolinin üstündeki üretici barkodu (EAN-13, ITF-14) da okunur ve koli kodu sanılır; adet sayımında fazladan koli ya da "stokta olmayan kod" çıkar.
+2. **Rastgele okuma riski:** Codabar'ın standart sağlaması yok, Code 39'unki isteğe bağlı; kolinin üstündeki yazı ve desenler bu türlerde yanlış okunabilir. Code 128'in 103'e göre sağlaması zorunludur ve 1B kodlar en az iki satırda aynı sonucu vermezse atılır.
+3. **Boşa süre:** Kod olmayan karede de bütün okuyucular 16 MP kareyi tarar.
+
+**Karar:** Ayarlar → Tarama → **Okunacak kod türleri** (`scan.barcode_formats`, zxing-cpp tür adları; boş liste = bütün türler, eski davranış). Liste çözücünün bütün aşamalarına (B0–B3), robot çekimine, eski Jetson CSI yoluna, API ile yüklemeye, okuma testine ve önizlemedeki hızlı aramaya aynen geçer. Bilinmeyen tür adı ayar kaydında reddedilir. Sahada **Code 128** seçilecek; raf adres etiketleri başka türdeyse (ör. QR) o da açık kalmalı.
+
+**Doğrulama:** Testler (`tests/test_barkod_turleri.py`): Code 128 + EAN-13 + QR içeren bir koli yüzünde boş liste üçünü, `["Code128"]` yalnız Code 128'i, `["Code128", "QRCode"]` ikisini okur; tür listesi B1–B3'te de geçerli; önizleme araması ve okuma testi ucu ayara uyar; ayar bilinmeyen türü reddeder. Ayar simülasyon arayüzünde seçilip kaydedildi. **Ölçülmedi:** 16 MP karede süre kazancı; robotta okuma.
+
+**Sonraya:** İçerik kuralı (ör. "14 hane, şu önekle başlar"): kolide başka bir Code 128 (kargo etiketi) olacaksa gerekir; raf adres etiketlerini dışarıda bırakmamak için göz eşleme aşamasında uygulanmalı. zxing-cpp 3.2'de tür birleştirmede `|` kullanımdan kalkıyor; kod önce liste kurucusunu, olmazsa `|`'yi kullanır (Jetson'daki sürüm denenmedi).
+
+**Tez için:** Tür sınırlaması bir başarım ayarı değil, doğruluk kararıdır: sistem yalnız kendi etiketini "koli" sayar, kolideki diğer barkodlar ölçümü bozmaz.
 
 ## K-021 — Teknik analiz raporu: odak kilidi ve pozlama, hıza bağlı koruma alanı, 0,30 m/s, izlemede Cauchy
 
@@ -225,6 +245,8 @@ Karar öncesi durum:
 **Gerekçe:** 1080p sentetik testte zxing-cpp 7–9 ms/kare ile en hızlı ve en dayanıklıydı, 0,8 m / 2,7 piksel/modülde tüm kodları okudu. WeChat yedeği en bulanık koşulda okumayı %0'dan %40'a çıkardı.
 
 **Elenen:** Google ML Kit (yalnız Android/iOS), OpenCV QRCodeDetector (~8 kat yavaş), Dynamsoft (lisans ücreti).
+
+**Not (29 Kasım):** WeChat yedeği, A1 ve A2 henüz kodda yok. Okunacak kod türleri K-022 ile ayardan seçilir.
 
 ## K-006 — Kamera dizisi ve dikey mekanizma
 

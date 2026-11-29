@@ -30,6 +30,7 @@ from ..models import (
 from .decoder import DecodedCode, DecodeOutcome, decode_image
 from .live import broker
 from .reconcile import reconcile
+from .settings_store import store
 
 STATUS_TR = {
     ObservationStatus.VERIFIED: "doğrulandı",
@@ -317,7 +318,9 @@ def ingest_capture(
     çağrılabilir (kendi oturumunu açar). Robot dışı istemciler (API yüklemesi) bunu kullanır."""
     img = Image.open(io.BytesIO(image_bytes))
     img.load()
-    outcome = decode_image(img, fallback=get_settings().decode_fallback)
+    outcome = decode_image(
+        img, fallback=get_settings().decode_fallback, formats=store.scan.barcode_formats
+    )
     return ingest_frame(
         scan_id,
         image_bytes,

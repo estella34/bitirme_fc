@@ -5,12 +5,19 @@ Yol haritasındaki karşılaştırma yöntemleri:
   B1  tam görüntü → klasik ön işleme (kontrast, keskinleştirme, büyütme) → çözücü
 A1 (AI ile bölge tespiti + kırpma) ileride `crop` parametresiyle aynı fonksiyonu kullanacak;
 böylece bütün yöntemler aynı çözücüyü paylaşır ve adil karşılaştırılır.
+
+Kod türleri (K-022): `formats` boşsa zxing-cpp bütün türleri dener. Her tür için ayrı bir okuyucu
+bütün kareyi tarar (2B okuyucular kendi bulucu desenlerini arar; 1B okuyucu her satırdaki çizgi
+dizisini açık olan her 1B çözücüye verir, sonra kareyi döndürüp yineler). Tür listesi verilirse
+yalnız o okuyucular kurulur: öteki türler hiç taranmaz, kolideki başka barkodlar okunmaz.
 """
 
 from __future__ import annotations
 
 import time
+from collections.abc import Sequence
 from dataclasses import dataclass, field
+from functools import lru_cache
 
 import numpy as np
 import zxingcpp
@@ -46,9 +53,38 @@ def _polygon(
     return [[p.x / scale + dx, p.y / scale + dy] for p in pts]
 
 
-def _read(img: Image.Image, method: str, scale: float = 1.0, dx: float = 0, dy: float = 0):
+@lru_cache(maxsize=32)
+def _zx_formats(names: tuple[str, ...]):
+    """Tür adlarını zxing-cpp'nin biçim değerine çevirir. Boş: None (bütün türler)."""
+    fmts = []
+    for name in names:
+        fmt = getattr(zxingcpp.BarcodeFormat, name, None)
+        if fmt is None:
+            raise ValueError(f"zxing-cpp bu kod türünü tanımıyor: {name}")
+        fmts.append(fmt)
+    if not fmts:
+        return None
+    try:  # zxing-cpp 3.2+: liste kurucusu (`|` artık kullanımdan kalkıyor)
+        return zxingcpp.BarcodeFormats(fmts)
+    except (AttributeError, TypeError):  # eski sürümler
+        combined = fmts[0]
+        for fmt in fmts[1:]:
+            combined = combined | fmt
+        return combined
+
+
+def _read(
+    img: Image.Image,
+    method: str,
+    scale: float = 1.0,
+    dx: float = 0,
+    dy: float = 0,
+    formats: tuple[str, ...] = (),
+):
     out: list[DecodedCode] = []
-    for r in zxingcpp.read_barcodes(img):
+    zx = _zx_formats(formats)
+    results = zxingcpp.read_barcodes(img) if zx is None else zxingcpp.read_barcodes(img, formats=zx)
+    for r in results:
         if not r.valid or not r.text:
             continue
         out.append(
@@ -125,6 +161,7 @@ def decode_image(
     robust_fallback: bool = False,
     crop: tuple[int, int, int, int] | None = None,
     method: str = "B0",
+    formats: Sequence[str] | None = None,
 ) -> DecodeOutcome:
     """Görüntüdeki tüm kodları çözer.
 
@@ -132,7 +169,10 @@ def decode_image(
     robust_fallback: B1 de bulamazsa B2_GLARE (bant/parlama) ve B3_REPAIR (çizik) dener.
     crop:            (x0, y0, x1, y1) verilirse yalnız o bölge çözülür; koordinatlar yine
                      orijinal görüntüye göre döner (A1 için).
+    formats:         okunacak kod türleri (ör. ["Code128"]); boş ya da None: bütün türler.
+                     Bütün aşamalarda (B0–B3) aynı liste kullanılır.
     """
+    fmts = tuple(formats or ())
     t0 = time.perf_counter()
     gray = ImageOps.exif_transpose(image).convert("L")
     outcome = DecodeOutcome(width=gray.width, height=gray.height)
@@ -145,41 +185,41 @@ def decode_image(
         region = gray.crop(crop)
 
     outcome.methods_tried.append(method)
-    codes = _read(region, method, dx=dx, dy=dy)
+    codes = _read(region, method, dx=dx, dy=dy, formats=fmts)
 
     if not codes and fallback:
         # Aşama 1: Standart netleştirme ve büyütme (B1)
         b1_method = "B1" if method == "B0" else f"{method}+"
         outcome.methods_tried.append(b1_method)
         pre1, scale1 = preprocess_b1(region)
-        codes = _read(pre1, b1_method, scale=scale1, dx=dx, dy=dy)
+        codes = _read(pre1, b1_method, scale=scale1, dx=dx, dy=dy, formats=fmts)
 
         # Aşama 2 & 3: Zorlu depo hasarları (koli bandı parlaması ve çizikler)
         if not codes and robust_fallback:
             b2_method = "B2_GLARE"
             outcome.methods_tried.append(b2_method)
             pre2, scale2 = preprocess_b2_glare(region)
-            codes = _read(pre2, b2_method, scale=scale2, dx=dx, dy=dy)
+            codes = _read(pre2, b2_method, scale=scale2, dx=dx, dy=dy, formats=fmts)
 
             if not codes:
                 b3_method = "B3_REPAIR"
                 outcome.methods_tried.append(b3_method)
                 pre3, scale3 = preprocess_b3_repair(region)
-                codes = _read(pre3, b3_method, scale=scale3, dx=dx, dy=dy)
+                codes = _read(pre3, b3_method, scale=scale3, dx=dx, dy=dy, formats=fmts)
 
     outcome.codes = _dedupe(codes)
     outcome.elapsed_ms = (time.perf_counter() - t0) * 1000
     return outcome
 
 
-def quick_texts(jpeg: bytes) -> set[str]:
+def quick_texts(jpeg: bytes, formats: Sequence[str] | None = None) -> set[str]:
     """Önizleme karesindeki kod metinleri, yalnız ilk yöntemle (hızlı; hedefli tarama için).
     Okunamayan kare boş küme döner."""
     import io
 
     try:
         image = Image.open(io.BytesIO(jpeg))
-        outcome = decode_image(image, fallback=False)
+        outcome = decode_image(image, fallback=False, formats=formats)
     except Exception:  # bozuk kare: o turda kod yok say
         return set()
     return {c.text for c in outcome.codes}

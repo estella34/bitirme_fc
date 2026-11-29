@@ -71,6 +71,10 @@ window.DEPOGOZ = {
   ],
 
   gunluk: [
+    { tarih: "2026-11-29", tur: "karar", kisi: "Ömerhan", asama: "I",
+      baslik: "Koli etiketi Code 128; okunacak kod türleri ayardan seçiliyor (K-022)",
+      metin: "Kolilerde QR yerine kendi Code 128 etiketlerimiz kullanılacak; X ≈ 1,0 mm ile 0,9 m mesafe korunuyor (hesap; test sayfasıyla doğrulanacak). Çözücü artık yalnız seçilen türleri okuyor: tür belirtilmeyince zxing-cpp bütün türleri tek tek tarıyor ve kolinin üstündeki üretici barkodlarını da koli kodu sanıyordu. Ayarlar → Tarama → Okunacak kod türleri; testler geçti, simülasyon arayüzünde denendi, robotta denenmedi.",
+      etiketler: ["barkod", "kod okuma", "karar"] },
     { tarih: "2026-11-28", tur: "ilerleme", kisi: "Emre", asama: "I",
       baslik: "Teknik analiz raporundan: odak kilidi, kısa pozlama, hıza bağlı koruma alanı",
       metin: "İkinci araştırma raporu (43 sayfa) koda göre ayıklandı (docs/ARASTIRMA_TEKNIK_ANALIZ.md). Yapılanlar: kameraya odak uzaklığı, pozlama süresi ve kazanç ayarı (Pi görülünce gönderiliyor); durma mesafesi ISO 3691-4 formülüyle hıza bağlı (0,30 m/s'de 0,34 m); otonom en çok 0,30 m/s; kayıtlı haritada izlemede Cauchy ağırlığı (yeni kolilerle en kötü hata 6 → 4 cm, simülasyon). Raporun önemli bulguları: 0,9 m'den 0,3 mm çizgili barkod okunmaz (≥0,5 mm basılmalı), hareket hâlinde okumak için PWM'siz LED aydınlatma gerekiyor, küresel perdeli kamera bu projede zarar. Robotta denenmedi (K-021).",

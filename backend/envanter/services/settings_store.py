@@ -287,9 +287,33 @@ class CameraSettings(_Section):
         return nodes
 
 
+# Okunabilecek barkod/kod türleri (zxing-cpp `BarcodeFormat` adları). Arayüzdeki seçenekler bunlar.
+BARCODE_FORMATS = (
+    "Code128",
+    "QRCode",
+    "EAN13",
+    "EAN8",
+    "UPCA",
+    "UPCE",
+    "ITF",
+    "Code39",
+    "Code93",
+    "Codabar",
+    "DataMatrix",
+    "Aztec",
+    "PDF417",
+    "DataBar",
+)
+
+
 class ScanSettings(_Section):
     """Tarama: görüntü alma, kod çözme ve okunan kodun raf gözüne bağlanması."""
 
+    # Okunacak kod türleri (K-022). Boş liste: bütün türler (zxing-cpp'nin varsayılanı). Yalnız
+    # kendi etiketlerimizin türü açılırsa kolideki üretici barkodları (EAN-13, ITF-14) koli kodu
+    # sanılmaz ve çözücü öteki türler için kareyi baştan taramaz. Raf adres etiketlerinin türü
+    # de listede olmalı.
+    barcode_formats: list[str] = Field(default_factory=list, max_length=len(BARCODE_FORMATS))
     # Kodun hangi göze ait olduğu nasıl bulunur:
     #   labels: aynı karede görülen raf adres etiketi (ör. A01-2-3 yazan QR)
     #   stock:  kodun stok listesinde kayıtlı olduğu göz
@@ -329,6 +353,16 @@ class ScanSettings(_Section):
     bay_tol_m: float = Field(0.05, ge=0.01, le=0.3)
     # Simülasyonda görünen koli sayısı sanal dünyadan alınır (ileride koli tespit modeli verecek).
     sim_box_count: bool = True
+
+    @field_validator("barcode_formats")
+    @classmethod
+    def _known_formats(cls, value: list[str]) -> list[str]:
+        unknown = [f for f in value if f not in BARCODE_FORMATS]
+        if unknown:
+            raise ValueError(
+                f"Bilinmeyen kod türü: {', '.join(unknown)} (geçerli: {', '.join(BARCODE_FORMATS)})"
+            )
+        return list(dict.fromkeys(value))  # tekrarları at, sırayı koru
 
 
 # Robottaki kolun atanabilir tuşları (çubukların basılması L3/R3; çubuk hareketi ayrıdır) ve

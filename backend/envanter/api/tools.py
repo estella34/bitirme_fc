@@ -35,7 +35,9 @@ async def decode(image: UploadFile = File(...), robust: bool = True) -> dict:
         img.load()
     except (UnidentifiedImageError, OSError) as e:
         raise HTTPException(400, "Görüntü okunamadı") from e
-    out = await run_in_threadpool(decode_image, img, robust_fallback=robust)
+    out = await run_in_threadpool(
+        decode_image, img, robust_fallback=robust, formats=store.scan.barcode_formats
+    )
     return {
         "width": out.width,
         "height": out.height,

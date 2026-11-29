@@ -593,7 +593,7 @@ class RobotRuntime:
         for data in frames.values():
             if isinstance(data, Exception):
                 continue
-            texts |= await asyncio.to_thread(quick_texts, data)
+            texts |= await asyncio.to_thread(quick_texts, data, store.scan.barcode_formats)
         return texts
 
     # --- dış komutlar --------------------------------------------------------------------

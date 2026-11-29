@@ -9,7 +9,9 @@ export type FieldDef =
   | { type: "text"; key: string; label: string; hint?: string; placeholder?: string; secret?: boolean }
   | { type: "bool"; key: string; label: string; hint?: string }
   | { type: "warehouse"; key: string; label: string; hint?: string }
-  | { type: "select"; key: string; label: string; hint?: string; options: { value: string; label: string }[] };
+  | { type: "select"; key: string; label: string; hint?: string; options: { value: string; label: string }[] }
+  /** Çoklu seçim (liste değer). Hiçbiri seçili değilse `emptyNote` gösterilir. */
+  | { type: "checks"; key: string; label: string; hint?: string; emptyNote?: string; options: { value: string; label: string }[] };
 
 export interface SectionDef {
   id: string; // adres çubuğundaki ad
@@ -270,6 +272,30 @@ export const SECTIONS: SectionDef[] = [
           { value: "auto", label: "Önce adres etiketi, yoksa stok listesi" },
           { value: "labels", label: "Yalnız raf adres etiketi" },
           { value: "stock", label: "Yalnız stok listesi" },
+        ],
+      },
+      {
+        type: "checks",
+        key: "barcode_formats",
+        label: "Okunacak kod türleri",
+        hint:
+          "Yalnız kendi etiketlerinizin türünü açın (ör. Code 128); raf adres etiketleri başka türdeyse onu da. Kolideki üretici barkodları (EAN-13, ITF-14) böylece koli kodu sanılmaz ve çözücü öteki türler için kareyi taramaz (K-022).",
+        emptyNote: "Hiçbiri seçili değil: bütün türler okunur.",
+        options: [
+          { value: "Code128", label: "Code 128" },
+          { value: "QRCode", label: "QR" },
+          { value: "EAN13", label: "EAN-13" },
+          { value: "EAN8", label: "EAN-8" },
+          { value: "UPCA", label: "UPC-A" },
+          { value: "UPCE", label: "UPC-E" },
+          { value: "ITF", label: "ITF (ITF-14)" },
+          { value: "Code39", label: "Code 39" },
+          { value: "Code93", label: "Code 93" },
+          { value: "Codabar", label: "Codabar" },
+          { value: "DataMatrix", label: "Data Matrix" },
+          { value: "Aztec", label: "Aztec" },
+          { value: "PDF417", label: "PDF417" },
+          { value: "DataBar", label: "GS1 DataBar" },
         ],
       },
       { type: "text", key: "location_label_prefix", label: "Adres etiketi öneki", placeholder: "ör. LOC:", hint: "Boş: etiket doğrudan göz kodudur (A01-2-3)." },

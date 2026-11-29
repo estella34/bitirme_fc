@@ -19,6 +19,7 @@ from ..models import ExpectedItem, Location, Rack, Scan, ScanMode, ScanStatus, W
 from .camera import split_views
 from .decoder import decode_image
 from .inventory import ingest_capture, start_scan
+from .settings_store import store
 
 
 def _to_pil(bgr: np.ndarray) -> Image.Image:
@@ -96,7 +97,10 @@ def read_codes(
     for i, tile in tiles:
         img = _to_pil(tile)
         out = decode_image(
-            img, fallback=settings.decode_fallback, robust_fallback=True
+            img,
+            fallback=settings.decode_fallback,
+            robust_fallback=True,
+            formats=store.scan.barcode_formats,
         )
         views.append(
             {
