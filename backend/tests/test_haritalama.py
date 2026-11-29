@@ -714,6 +714,33 @@ def test_remembered_low_obstacle_blocks_turning_in_place(room):
     g.stop("test")
 
 
+def test_slow_turn_is_not_mistaken_for_a_stall(room):
+    """Robot istenenden çok yavaş dönse de (kızaklı teker, hız sınırı) takıldı sayılmaz
+    (30 Kasım: açık alanda yanlış alarm)."""
+    import envanter.robot.gezgin as mod
+    from envanter.robot.gezgin import Gezgin
+
+    fm = FakeMap(room, pose=(4.0, 1.1, 0.0))
+    g = Gezgin(fm, lambda: (0.30, 0.26))
+    clock = [1000.0]
+    mod.time = type("T", (), {"monotonic": staticmethod(lambda: clock[0])})
+    try:
+        g.start((1.2, 1.1), "test")
+        rng = np.random.default_rng(2)
+        for _ in range(300):
+            clock[0] += 0.05
+            cmd = g.tick(scan(ROOM, fm.pose, rng, 181), np.zeros((0, 3)), True, 0.3, 0.8, "clear")
+            if cmd is None:
+                break
+            while g._run is not None and g._run.planning:
+                time.sleep(0.001)
+            fm.pose = compose(fm.pose, (cmd[0] * 0.05, 0.0, cmd[1] * 0.05 * 0.25))  # %25 hız
+        assert "takıldı" not in g.status()["message"]
+    finally:
+        mod.time = time
+        g.stop("test")
+
+
 def test_turn_that_does_not_happen_is_noticed(room):
     """Robot dönmesi istendiği hâlde dönmüyorsa (bir şeye değdi, sıkıştı) bunu fark edip durur."""
     import envanter.robot.gezgin as mod

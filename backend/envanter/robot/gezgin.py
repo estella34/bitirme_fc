@@ -55,8 +55,12 @@ LOW_Z, LOW_KEEP_S = (
     0.50,
     60.0,
 )  # LiDAR düzleminin altındaki engel: yalnız kamera görür, uzun hatırla
-STALL_S = 1.5  # bu kadar dönmesi istenip dönmediyse takılmış (görülmeyen engele değmiş) sayılır
-STALL_RATIO = 0.3  # istenen dönüşün bu oranından azı
+# Yerinde dönmesi bu kadar süre istenip neredeyse hiç dönmediyse takılmış (görülmeyen engele
+# değmiş) sayılır. İstenen hıza göre değil mutlak açıya göre: sürüş katmanı dönüşü ayardaki
+# en yüksek hıza kısar ve yavaş artırır, kızaklı teker de istenenden yavaş döner (30 Kasım: açık
+# alanda "takıldı" yanlış alarmı).
+STALL_S = 2.0
+STALL_MIN = math.radians(6)
 WAIT_S = 30.0  # yol kapalıysa bu kadar beklenir
 CLEAR_AFTER_S = 3.0  # yol bu kadar kapalı kalınca geçici engeller silinip yeniden denenir
 CLEAR_MAX = 2  # bir hedefte en çok bu kadar (gerçek engel sensörlerle hemen yeniden görülür)
@@ -535,10 +539,16 @@ class Gezgin:
             hist.pop(0)
         if now - hist[0][0] < STALL_S:
             return
-        wanted = sum(w * (b[0] - a[0]) for a, b, w in ((a, b, a[2]) for a, b in pairwise(hist)))
+        if len({math.copysign(1, h[2]) for h in hist}) > 1:
+            del hist[:-1]  # yön değişti: yeniden say
+            return
         turned = sum(wrap_angle(b[1] - a[1]) for a, b in pairwise(hist))
-        if abs(wanted) > 0.35 and turned * math.copysign(1, wanted) < STALL_RATIO * abs(wanted):
-            log.warning("Yerinde dönüş takıldı: istenen %.2f rad, dönülen %.2f rad", wanted, turned)
+        if turned * math.copysign(1, hist[-1][2]) < STALL_MIN:
+            log.warning(
+                "Yerinde dönüş takıldı: %.1f sn'de %.1f° döndü",
+                now - hist[0][0],
+                math.degrees(turned),
+            )
             self.stop(
                 "Dönerken takıldı: görülmeyen bir engele değmiş olabilir; robotu kontrol edin"
             )
