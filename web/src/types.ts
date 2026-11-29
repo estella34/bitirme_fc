@@ -617,6 +617,8 @@ export interface NavStatus {
   goal?: [number, number];
   remaining_m?: number;
   path?: [number, number][];
+  /** Robotun yola kattığı, haritada olmayan engeller (10 cm hücre ortaları). */
+  obstacles?: [number, number][];
 }
 /** Depo düzeninin haritadaki yeri: harita = R(yaw) · depo + (x, y). */
 export interface MapDepo {

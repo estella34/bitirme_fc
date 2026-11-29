@@ -654,6 +654,44 @@ def test_narrow_corridor_gives_up_without_touching(room):
     assert min(body_gap(world, p, (0.30, 0.26)) for _, p in log) > 0.1
 
 
+def test_ghost_obstacle_is_forgotten_and_the_robot_goes(room):
+    """Yolu kapatan ama artık görülmeyen engel (kaldırılan eşya, derinlik kamerasının eski
+    hafızası): robot sebebini söyler, birkaç saniye sonra onu unutup gider. Gerçek kapalı yol
+    ayrıca sınanıyor (test_goto_waits_then_gives_up_when_the_way_is_closed)."""
+    import envanter.robot.gezgin as mod
+    from envanter.robot.gezgin import Gezgin
+
+    fm = FakeMap(room)
+    g = Gezgin(fm, lambda: (0.30, 0.26))
+    real = g.start
+    seen = {}
+
+    def start(goal, actor, yaw=None, mission=False):
+        plan = real(goal, actor, yaw, mission)
+        cm, now = g._run.cm, mod.time.monotonic()
+        wall = np.column_stack([np.full(120, 2.65), np.linspace(0.05, 5.95, 120)])
+        for k in range(6):  # 2,5 sn boyunca görülmüş, oturmuş, uzun hafızalı eski engel
+            cm.observe(wall, now - 2.5 + 0.5 * k, 30.0)
+        g._run.next_plan = now
+        return plan
+
+    g.start = start
+    real_tick = g.tick
+
+    def tick(*a, **k):
+        out = real_tick(*a, **k)
+        run = g._run
+        if run is not None and run.state == "bekliyor" and "msg" not in seen:
+            seen["msg"] = run.message
+            seen["obstacles"] = len(g.status().get("obstacles", []))
+        return out
+
+    g.tick = tick
+    st, _ = drive_to(g, fm, (7.6, 1.1), limit=1600)
+    assert st["state"] == "vardi", st
+    assert "kırmızı" in seen["msg"] and seen["obstacles"] > 0
+
+
 def test_goto_stops_without_depth_camera_or_lidar(room):
     from envanter.robot.gezgin import Gezgin
 

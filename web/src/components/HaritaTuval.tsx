@@ -23,6 +23,8 @@ export interface HaritaVeri {
   /** Raflar yalnız bilgi için (soluk) mı, yoksa yerleştiriliyor mu (belirgin). */
   rafSoluk?: boolean;
   isaretler?: { p: [number, number]; renk: string; etiket?: string }[];
+  /** Robotun yola kattığı (haritada olmayan) engeller: kırmızı kareler. */
+  engeller?: [number, number][];
 }
 
 /**
@@ -198,6 +200,11 @@ export function HaritaTuval({
         c.fillStyle = P.warn;
         const s = 2.6 / ppm;
         for (let i = 0; i + 1 < v.tarama.length; i += 2) c.fillRect(v.tarama[i] - s / 2, v.tarama[i + 1] - s / 2, s, s);
+      }
+      // robotun gördüğü, haritada olmayan engeller
+      if (v.engeller?.length) {
+        c.fillStyle = "rgba(239,68,68,0.55)";
+        for (const [x, y] of v.engeller) c.fillRect(x - 0.05, y - 0.05, 0.1, 0.1);
       }
       // gidilecek yol ve hedef
       if (v.yol && v.yol.length > 1) {

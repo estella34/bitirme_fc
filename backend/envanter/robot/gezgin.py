@@ -52,6 +52,8 @@ REPLAN_S = 1.0
 SETTLE_S = 2.0  # engel bu kadar aynı yerde durursa yola katılır
 LIDAR_KEEP_S, DEPTH_KEEP_S = 2.5, 8.0
 WAIT_S = 30.0  # yol kapalıysa bu kadar beklenir
+CLEAR_AFTER_S = 3.0  # yol bu kadar kapalı kalınca geçici engeller silinip yeniden denenir
+CLEAR_MAX = 2  # bir hedefte en çok bu kadar (gerçek engel sensörlerle hemen yeniden görülür)
 STUCK_S = 20.0
 LOST_S = 8.0
 POSE_STALE_S = 0.8
@@ -185,9 +187,28 @@ class Costmap:
         alive = now - self.last < self.keep
         return alive & (self.last - self.first >= SETTLE_S) if settled else alive
 
-    def costs(self, now: float) -> tuple[np.ndarray, np.ndarray]:
-        """(girilemez, ek maliyet)."""
-        block = self.static | self.dynamic(now)
+    def clear(self, now: float, recent: float = 0.6) -> int:
+        """Şu an görülmeyen geçici engelleri unutur (Nav2'nin "maliyet haritasını temizle"
+        kurtarmasının güvenli hâli): son `recent` saniyede yeniden görülen engel kalır, haritadaki
+        duvarlar kalır. Kaldırılan eşya ya da derinlik kamerasının eski hafızası silinir.
+        Silinen hücre sayısı."""
+        stale = (now - self.last > recent) & (now - self.last < self.keep)
+        self.first[stale] = self.last[stale] = -1e9
+        self.keep[stale] = 0.0
+        return int(stale.sum())
+
+    def seen(self, now: float, center, reach: float = 6.0, limit: int = 400) -> list:
+        """Yola katılmış geçici engel hücrelerinin ortaları (arayüzde göstermek için)."""
+        r, c = np.nonzero(self.dynamic(now))
+        if not len(r):
+            return []
+        xy = np.column_stack([self.origin[0] + (c + 0.5) * CELL, self.origin[1] + (r + 0.5) * CELL])
+        xy = xy[np.hypot(xy[:, 0] - center[0], xy[:, 1] - center[1]) < reach][:limit]
+        return np.round(xy, 2).tolist()
+
+    def costs(self, now: float, dynamic: bool = True) -> tuple[np.ndarray, np.ndarray]:
+        """(girilemez, ek maliyet). `dynamic` False: yalnız haritadaki duvarlar."""
+        block = self.static | self.dynamic(now) if dynamic else self.static
         d = self._distance(block, self.hard + SOFT)
         soft = np.clip((self.hard + SOFT - d) / SOFT, 0.0, 1.0)
         return d < self.hard, soft * soft * 6.0
@@ -228,8 +249,8 @@ def astar(blocked: np.ndarray, extra: np.ndarray, start, goal) -> list[tuple[int
     return None
 
 
-def make_plan(cm: Costmap, start, goal, now: float) -> Plan | None:
-    blocked, extra = cm.costs(now)
+def make_plan(cm: Costmap, start, goal, now: float, dynamic: bool = True) -> Plan | None:
+    blocked, extra = cm.costs(now, dynamic)
     s, t = cm.cell(start), cm.cell(goal)
     for p in (s, t):
         if not (0 <= p[0] < cm.h and 0 <= p[1] < cm.w):
@@ -238,7 +259,7 @@ def make_plan(cm: Costmap, start, goal, now: float) -> Plan | None:
     n = math.ceil(0.45 / CELL)
     rr, cc = np.ogrid[: cm.h, : cm.w]
     around = (rr - s[0]) ** 2 + (cc - s[1]) ** 2 <= n * n
-    real = cm.static | cm.dynamic(now)
+    real = cm.static | cm.dynamic(now) if dynamic else cm.static
     blocked = np.where(around, real, blocked)
     blocked[s] = False
     if blocked[t]:
@@ -274,6 +295,17 @@ def make_plan(cm: Costmap, start, goal, now: float) -> Plan | None:
             (a[0] + (b[0] - a[0]) * q / k, a[1] + (b[1] - a[1]) * q / k) for q in range(1, k + 1)
         ]
     return Plan(path, total)
+
+
+def blocked_reason(cm: Costmap, start, goal, now: float) -> str:
+    """Yol neden kapalı? Operatöre gösterilen açıklama."""
+    if make_plan(cm, start, goal, now, dynamic=False) is None:
+        return "Haritada bu hedefe yol yok"
+    t = cm.cell(goal)
+    near = cm.dynamic(now)[max(0, t[0] - 4) : t[0] + 5, max(0, t[1] - 4) : t[1] + 5].any()
+    if near:
+        return "Hedefin yanında engel görülüyor (kırmızı)"
+    return "Haritada olmayan engeller yolu kapatıyor (kırmızı)"
 
 
 @dataclass
@@ -446,12 +478,15 @@ class Gezgin:
             ]
             if fine:  # yaklaşma noktasından hedefe düz parça
                 path.append([round(fine["goal"][0], 2), round(fine["goal"][1], 2)])
+            pose = run.extra.get("pose") or run.goal
             return {
                 "state": run.state,
                 "message": run.message,
                 "goal": list(fine["goal"] if fine else run.goal),
                 "remaining_m": round(run.remaining, 2),
                 "path": path,
+                # robotun yola kattığı (haritada olmayan) engeller
+                "obstacles": run.cm.seen(time.monotonic(), pose[:2]),
             }
 
     # --- denetim döngüsünden ---------------------------------------------------------------------
@@ -493,6 +528,7 @@ class Gezgin:
             return 0.0, 0.0
         run.lost_since = None
         pose = snap["pose"]
+        run.extra["pose"] = tuple(pose)
         self._observe(run, pose, lidar_xy, depth_xyz, now)
         obst = self._obstacles(lidar_xy, depth_xyz)
         fine = run.extra.get("fine")
@@ -544,8 +580,16 @@ class Gezgin:
             run.extra["yaw"] = pose[2]
         if run.blocked_since is not None:
             run.state = "bekliyor"
-            run.message = "Yol kapalı, açılması bekleniyor"
+            run.message = f"Yol kapalı: {run.extra.get('why', 'açılması bekleniyor')}"
             run.moved_at = now
+            clears = run.extra.get("clears", 0)
+            if now - run.blocked_since > CLEAR_AFTER_S * (clears + 1) and clears < CLEAR_MAX:
+                # Hayalet engel (eşya kaldırıldı, sensör yansıması) yolu kapatıyor olabilir:
+                # geçici engelleri unut, hemen yeniden dene. Gerçek engel yeniden görülür.
+                gone = run.cm.clear(now)
+                run.extra["clears"] = clears + 1
+                run.next_plan = now
+                log.info("Yol kapalı: görülmeyen %d engel hücresi silindi, yeniden deneniyor", gone)
             if now - run.blocked_since > WAIT_S:
                 self.stop("Yol kapalı kaldı, hedef bırakıldı")
                 return None
@@ -579,6 +623,7 @@ class Gezgin:
             with self._lock:
                 if plan is None:
                     run.blocked_since = run.blocked_since or time.monotonic()
+                    run.extra["why"] = blocked_reason(run.cm, start, run.goal, time.monotonic())
                 else:
                     run.blocked_since = None
                     run.plan, run.idx = plan, 0

@@ -222,6 +222,7 @@ export function HaritalamaPage() {
           poz: durum?.pose,
           yol: yolda ? nav?.path : taslak?.yol,
           hedef: yolda ? (nav?.goal ?? null) : (taslak?.hedef ?? null),
+          engeller: yolda ? nav?.obstacles : undefined,
           taslak: !yolda,
           baslangic: true,
         }
