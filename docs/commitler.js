@@ -1,6 +1,22 @@
 // Bu dosya araclar/commitleri_guncelle.py tarafından üretilir; elle düzenlemeyin.
 window.DEPOGOZ_COMMITLER = [
   {
+    "kisa": "a9c6ca0",
+    "hash": "a9c6ca0100dcdb9e7df3972819e8161beccbbc54",
+    "yazar": "estella34",
+    "tarih": "2026-11-30T01:26:11+03:00",
+    "mesaj": "gezinme: harita değişiklik katmanı ve ulaşılamayan hedefte en yakın bakış noktası (K-023)",
+    "dosya": 16
+  },
+  {
+    "kisa": "c31e545",
+    "hash": "c31e545cafbc33f58d07934ddb4cc364bb7e2969",
+    "yazar": "estella34",
+    "tarih": "2026-11-30T00:45:17+03:00",
+    "mesaj": "docs: commit listesi güncellendi",
+    "dosya": 1
+  },
+  {
     "kisa": "7930157",
     "hash": "79301579b945a0869b1ecf801379701a9a689e63",
     "yazar": "estella34",
@@ -1583,21 +1599,5 @@ window.DEPOGOZ_COMMITLER = [
     "tarih": "2026-11-20T14:27:42+03:00",
     "mesaj": "docs: modemin 2.4 GHz Wi-Fi'ı açıldı",
     "dosya": 2
-  },
-  {
-    "kisa": "c80d58d",
-    "hash": "c80d58d61f5052831016c8df084322466775e921",
-    "yazar": "estella34",
-    "tarih": "2026-11-20T14:17:21+03:00",
-    "mesaj": "docs: commit listesi güncellendi",
-    "dosya": 1
-  },
-  {
-    "kisa": "cc7d76e",
-    "hash": "cc7d76e4441bb5c604cc24a81aba514d66cb4104",
-    "yazar": "estella34",
-    "tarih": "2026-11-20T14:17:21+03:00",
-    "mesaj": "docs: modem OpenWrt'ye geçirildi, mavi port LAN'da; ağ düzeni",
-    "dosya": 4
   }
 ];
