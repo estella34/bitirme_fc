@@ -1,6 +1,22 @@
 // Bu dosya araclar/commitleri_guncelle.py tarafından üretilir; elle düzenlemeyin.
 window.DEPOGOZ_COMMITLER = [
   {
+    "kisa": "545916d",
+    "hash": "545916dfb7ea7e7aa4859f72e9e89d1030ac758d",
+    "yazar": "estella34",
+    "tarih": "2026-11-29T11:15:58+03:00",
+    "mesaj": "mekanik: baskı yönü düzeltmeleri — yaka20 kulakları ayrı, kablo makarası iki yarım, takozlar ters; tablalar 35'e göre ayrıldı",
+    "dosya": 27
+  },
+  {
+    "kisa": "18dec77",
+    "hash": "18dec773e99996c62709775afa50c3fe4730b43f",
+    "yazar": "estella34",
+    "tarih": "2026-11-29T00:39:27+03:00",
+    "mesaj": "docs: commit listesi güncellendi",
+    "dosya": 1
+  },
+  {
     "kisa": "35d0b95",
     "hash": "35d0b9522711056121920ca5b1824d9d78170c4e",
     "yazar": "estella34",
@@ -1583,21 +1599,5 @@ window.DEPOGOZ_COMMITLER = [
     "tarih": "2026-11-16T18:01:29+03:00",
     "mesaj": "lidar: Hokuyo UTM-30LX'e göre varsayılanlar, sanal LiDAR ve sürücü testi",
     "dosya": 4
-  },
-  {
-    "kisa": "76bc13e",
-    "hash": "76bc13e8bbfecb0953a31b2cb31694dcf9a87e6d",
-    "yazar": "Ömerhan Sancak",
-    "tarih": "2026-11-16T17:18:54+03:00",
-    "mesaj": "docs: commit listesi güncellendi",
-    "dosya": 1
-  },
-  {
-    "kisa": "f33ffd5",
-    "hash": "f33ffd5195e5e3c25db344f71dbdc9b725a85b7f",
-    "yazar": "Ömerhan Sancak",
-    "tarih": "2026-11-16T17:18:54+03:00",
-    "mesaj": "docs: konumlama dalı için devir notu eki, K-013 önerisi ve günlük kaydı",
-    "dosya": 3
   }
 ];
