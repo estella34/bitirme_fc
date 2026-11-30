@@ -1,6 +1,22 @@
 // Bu dosya araclar/commitleri_guncelle.py tarafından üretilir; elle düzenlemeyin.
 window.DEPOGOZ_COMMITLER = [
   {
+    "kisa": "8ff61b4",
+    "hash": "8ff61b43f5570ef543b64a130ff09e3e87ca7a87",
+    "yazar": "Ömerhan Sancak",
+    "tarih": "2026-11-30T17:41:45+03:00",
+    "mesaj": "eşleştirme: stok listesinden göz bulmada tahmin yok, sonuç \"okundu\" (K-024)",
+    "dosya": 11
+  },
+  {
+    "kisa": "bb0ac33",
+    "hash": "bb0ac3364f3b7fb23cb4dd3f09ad84cafe3eb015",
+    "yazar": "estella34",
+    "tarih": "2026-11-30T17:41:14+03:00",
+    "mesaj": "docs: commit listesi güncellendi",
+    "dosya": 1
+  },
+  {
     "kisa": "de87a52",
     "hash": "de87a5209cbaf0c4d17a13a1b80ff7b39423361d",
     "yazar": "estella34",
@@ -1581,22 +1597,6 @@ window.DEPOGOZ_COMMITLER = [
     "hash": "1c02b0ecae328dbd2edffde5e530a3177a96867f",
     "yazar": "estella34",
     "tarih": "2026-11-20T15:06:57+03:00",
-    "mesaj": "docs: commit listesi güncellendi",
-    "dosya": 1
-  },
-  {
-    "kisa": "8508023",
-    "hash": "85080234923a3f20a09874c4bbe08e972c07c8a0",
-    "yazar": "estella34",
-    "tarih": "2026-11-20T15:06:57+03:00",
-    "mesaj": "sürüş: motor gücüne üst sınır ayarı (yay korunur); telefonda Sürüşe başla düğmesi",
-    "dosya": 9
-  },
-  {
-    "kisa": "c9f85a4",
-    "hash": "c9f85a42ddf2781ce55e83c5d601886e9cf9023a",
-    "yazar": "estella34",
-    "tarih": "2026-11-20T14:54:57+03:00",
     "mesaj": "docs: commit listesi güncellendi",
     "dosya": 1
   }
