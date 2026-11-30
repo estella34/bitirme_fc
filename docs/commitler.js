@@ -1,6 +1,22 @@
 // Bu dosya araclar/commitleri_guncelle.py tarafından üretilir; elle düzenlemeyin.
 window.DEPOGOZ_COMMITLER = [
   {
+    "kisa": "de87a52",
+    "hash": "de87a5209cbaf0c4d17a13a1b80ff7b39423361d",
+    "yazar": "estella34",
+    "tarih": "2026-11-30T17:41:14+03:00",
+    "mesaj": "konumlama: enkodersiz izlemede sürüş hızı tahmine katılır (düz koridorda konum kaybolmaz); tek kötü tarama yeri dondurmaz",
+    "dosya": 4
+  },
+  {
+    "kisa": "58a746b",
+    "hash": "58a746b5ec5a7cf3f41a8c405a1dda46dfd3c2c5",
+    "yazar": "estella34",
+    "tarih": "2026-11-30T17:20:14+03:00",
+    "mesaj": "docs: commit listesi güncellendi",
+    "dosya": 1
+  },
+  {
     "kisa": "08130a4",
     "hash": "08130a41717facc88bb6f0d828f6351f11683e50",
     "yazar": "estella34",
@@ -1581,22 +1597,6 @@ window.DEPOGOZ_COMMITLER = [
     "hash": "c9f85a42ddf2781ce55e83c5d601886e9cf9023a",
     "yazar": "estella34",
     "tarih": "2026-11-20T14:54:57+03:00",
-    "mesaj": "docs: commit listesi güncellendi",
-    "dosya": 1
-  },
-  {
-    "kisa": "10973d6",
-    "hash": "10973d6126b21f24b26989dff39e4e9cb5aa5a35",
-    "yazar": "estella34",
-    "tarih": "2026-11-20T14:54:57+03:00",
-    "mesaj": "arayüz: tam ekran sürüş endüstriyel kumanda paneli; kol hızı ekrandaki kipe uyar",
-    "dosya": 14
-  },
-  {
-    "kisa": "bd0ad35",
-    "hash": "bd0ad3538c7307d370837ba27ab3c19ee4db3c63",
-    "yazar": "estella34",
-    "tarih": "2026-11-20T14:42:41+03:00",
     "mesaj": "docs: commit listesi güncellendi",
     "dosya": 1
   }
