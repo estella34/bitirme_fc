@@ -45,6 +45,34 @@ Simülasyonda doğrulandı (17 test, canlı simülasyonda raf içi hedef); **rob
 **30 Kasım (5), robotta: "Lab Koridor -1"de sürerken konum sık kayboluyordu.** Sebep enkoder yokluğu + uzun düz koridor: LiDAR koridor boyunca ilerlemeyi ayırt edemez; izleyici yalnız önceki eşleşmelerden hız tahmin ediyordu, koridorda bu sıfıra iniyor, konum geride kalıp kayboluyordu (sim: 24 m koridorda 22 m hata). Yapılan: sürüş katmanının ileri hızı tahmine katılır, tahmine 8 cm güvenle (`Tracker.feed(cmd=)`, `CMD_SIGMA`; dönüş hızı kullanılmaz, kızaklı teker yavaş döner) → aynı koridorda 2 cm; odada gerçek hız ±%30 farklıyken ≤ 4 cm. Ayrıca tek kötü tarama yeri dondurmuyor (son hızla ilerletiliyor), kayıp için noktaların %35'inden azının duvara oturması da gerekiyor, gösterilen yerde ışınların %65'i oturuyorsa kabul. Kayıpta günlüğe puan ve oturan nokta oranı yazılır (`journalctl -u depogoz | grep "Konum kayboldu"`). **Robotta denenmedi.** Not: aynı gün robotta iki kez Haritaya işle yapıldı (171 + 8 hücre yeni engel); konum kayarken öğrenildiyse harita bozulmuş olabilir, yedekler `harita_v1.pgm`, `harita_v2.pgm`.
 
 **30 Kasım (6) (Ömerhan), stok listesinden göz bulma (K-024):** Görev göz bildirmiyor ve raf etiketi okunmuyorsa kod stok listesindeki gözüne yazılıyordu; aynı ürün birden çok gözde kayıtlıysa göz veritabanı sırasına göre seçiliyordu. Artık tahmin yok: karedeki öteki kodlar tek bir aday gözü gösteriyorsa ona, yoksa okuma konumsuz. Stoktan bağlanan okuma "doğrulandı" değil **"okundu"** ("yeri stok listesinden alındı, doğrulanmadı"); bir göz ancak her kodu görev/operatör ya da raf etiketiyle de görüldüyse doğrulanır. Çekimlere `captures.location_source` sütunu eklendi (eski veritabanına açılışta kendiliğinden eklenir). Haritalı tam tur etkilenmez. Testler: `tests/test_stok_eslestirme.py` (9). **Doğrulanmadı:** robotta.
+**30 Kasım (6), robotta ilk başarılı tam tur, KALINAN YER.** Lab'da yeni küçük haritalar çıkarıldı. Raflar üst üste: R1 0–1,48 m (kameranın altında, "görülmüyor"), R2/R3 1,48–2,23 m (Kamera 1'in bandı, 1,86 m'de). QR telefon ekranında.
+- **Çalışan:**
+  - Tur rafa gitti, göze 2,4–6 cm ile vardı, çekip kodu okudu ("Kutu-1"; görev kaydında 1 çekim, 1 kod).
+  - Okuma testinde aynı QR %100; odak hesabı (0,74 m) ölçülen kamera–raf mesafesiyle (~0,75 m) uyuşuyor.
+  - Pi kamera ajanı 1.2.1 kuruldu (`/opt/depogoz-cam`).
+- **Bugün yapılanlar (hepsi Jetson'da, 271467e):**
+  - Enkodersiz izlemede sürüş komutunun ileri hızı tahmine katılıyor (koridorda konum kaybı).
+  - Yerinde dönüşte en az motor gücü (`spin_min_duty`, 0,45).
+  - Tur gözlerinde 5 cm kabul (gereksiz yeniden yaklaşma yok).
+  - Pi ajanında otomatik odakta 4 sn sınırı: kamera donuyordu; `AF_TRIGGER ... not Auto` sonrası `autofocus_cycle()` sonsuza dek bekliyordu.
+  - Tur bitişte haritanın başlangıç noktasına (0, 0, 0) dönüyor; yol yoksa turun başladığı yere.
+  - Görevin konum sorunu mesajı haritaya göre (eskiden yanıltıcı "ROS 2 köprüsü").
+- **Açık sorunlar, önem sırasıyla:**
+  1. **Motor rölesi kendi kendine kapanıyor (S-012), en önemlisi.**
+     - Yerinde dönüş başlarken motor akımı 5,6 A'ya fırlıyor, sonra 0'a düşüyor; normal 1,8–3,7 A.
+     - Röle (uzaktan kumandalı modül, S-011) düşüyor ve butona basılana kadar motorlara güç gitmiyor. Sürüş kaydında komut %45, akım 0 A. Yazılım bunu "Dönerken takıldı: görülmeyen engel" diye bildiriyor.
+     - Aynı anlarda **sürüş kartı ve LiDAR'ın USB bağlantısı da koptu** (18:55:42–53): gerilim düşüşü mantık tarafını da etkiliyor.
+     - Yapılacak: röle modülünü ve USB hub'ı motor hattından ayrı, kararlı bir hattan besleyin ya da modülün beslemesine 1000–2200 µF kondansatör ekleyin. Dönüş başında bobin / modül gerilimini multimetreyle ölçün. Topraklamayı kontrol edin. Modülde "güç kesilince durumu hatırla" ayarı varsa açın.
+     - Yazılımda önerilen: komut verildiği hâlde akım 0 ise "Motor gücü kesildi (röle)" deyip görevi duraklatmak (bitirmemek). Henüz yapılmadı.
+     - Geçici: Ayarlar → Robot → "Yerinde dönüşte en az güç" 0,35, "Dönüş ivmesi" 1,0.
+  2. **Tur kendi kendine bitti:** başlangıca dönerken iki kez "Dönerken takıldı" (2 sn'de 4,3° / 7,4°). Hem harita başlangıcına hem turun başladığı yere dönüş başarısız oldu, görev "Tamamlandı" ile kapandı. Sebep 1. madde; ayrıca sarı hissedilebilir zemin şeritleri dönüşü zorlaştırıyor olabilir.
+  3. **Okuma yavaş:** rafa varıştan çekimin bitmesine ~24–30 sn (18:57:10 → 18:57:34).
+     - Olası sebepler: 16 MP çekimin Pi'de alınması ve 2,4 GHz Wi‑Fi'dan aktarılması (LINK 143 ms görüldü); Jetson'da çözücünün bütün aşamaları; okunamazsa otomatik odak + yeniden çekim.
+     - Yapılacak: çekim, aktarım ve çözme sürelerini ayrı ayrı ölçüp günlüğe yazmak; kod önizlemede zaten görüldüyse çözücüyü o bölgeye sınırlamak; gerekirse 8 MP ya da kırpılmış çekim.
+  4. **Ekranda okuma anı belli değil:** çekim sürerken sayaç 0 kalıyor, operatör takıldı sanıyor. Turda "çekiliyor (x sn)", "çözülüyor", "okundu: Kutu-1" gibi canlı adım ve son okunan kod gösterilmeli.
+  5. **Konum arada kötüleşiyor gibi** (operatör gözlemi, ölçülmedi). Konumlama araştırması sürüyor: `docs/ARASTIRMA_PROMPTU_KONUMLAMA_2.md`.
+  6. R1 kameranın altında kalıyor: direk ya da kamerayı alçaltmak gerekiyor.
+
 Sonra sıradaki yazılım işi: deney kaydı ve ölçütler; ardından arayüzde "bu göze git", direk hız zarfı, RPP, YOLO ile insan algılama.
 
 Dallar: yazılım ve donanım doğrudan **`main`**'de ilerler; mekanik (direk) **`ozellik/direk-sigma`**'da, ayrı sohbette, `main`'e katılmaz. Jetson'a gönderme (Mac robot ağındayken, depo kökünden):

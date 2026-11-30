@@ -71,6 +71,10 @@ window.DEPOGOZ = {
   ],
 
   gunluk: [
+    { tarih: "2026-11-30", tur: "ilerleme", kisi: "Emre", asama: "I",
+      baslik: "Robotta ilk başarılı tam tur: rafa gitti, QR'ı okudu; motor rölesi dönüşte düşüyor",
+      metin: "Kayıtlı haritada tam tur rafa 2–6 cm ile vardı, Kamera 1 ile çekip kodu okudu. Gün içinde yapılanlar: harita değişiklik katmanı ve genişletme (K-023), ulaşılamayan hedefte en yakın bakış noktası, enkodersiz izlemede sürüş hızının tahmine katılması (koridorda konum kaybı), yerinde dönüşte en az motor gücü, Pi kamera ajanında otomatik odak zaman sınırı (kamera donuyordu), tur bitişinde haritanın başlangıç noktasına dönüş. Açık kalan en önemli sorun: yerinde dönüş başında motor akımı 5,6 A'ya fırlıyor, uzaktan kumandalı motor rölesi düşüyor ve aynı anda sürüş kartı ile LiDAR'ın USB bağlantısı kopuyor (S-012). Okuma rafa varıştan sonra ~24–30 sn sürüyor; ölçülüp hızlandırılacak.",
+      etiketler: ["tam tur", "kod okuma", "güç", "robotta deneme"] },
     { tarih: "2026-11-30", tur: "karar", kisi: "Ömerhan", asama: "I",
       baslik: "Stok listesinden göz bulmada tahmin yok; sonuç \"okundu\" (K-024)",
       metin: "Raf etiketi okunmayan karede kod stok listesindeki gözüne yazılıyordu; aynı ürün birden çok gözde kayıtlıysa göz rastgele seçiliyor, stoktan bağlanan okuma da \"doğrulandı\" sayılıyordu. Artık birden çok gözde kayıtlı ürün yalnız karedeki öteki kodlar tek bir gözü gösteriyorsa yazılıyor, yoksa konumsuz kalıyor; stoktan bağlanan okuma \"okundu, yeri doğrulanmadı\" oluyor. Haritalı tam tur etkilenmiyor. Testler geçti, robotta denenmedi.",
@@ -414,6 +418,9 @@ window.DEPOGOZ = {
   ],
 
   sorunlar: [
+    { no: "S-012", baslik: "Yerinde dönüşte motor rölesi düşüyor, USB aygıtları kopuyor", durum: "açık", asama: "I", acildi: "2026-11-30",
+      aciklama: "Yerinde dönüş başlarken motor akımı 5,6 A'ya fırlıyor; uzaktan kumandalı motor rölesi kapanıyor ve butona basılana kadar motorlara güç gitmiyor (sürüş kaydı: komut %45, akım 0 A). Aynı anlarda sürüş kartı ve LiDAR'ın USB bağlantısı da kopuyor. Yazılım bunu \"Dönerken takıldı\" diye bildiriyor, tur başlangıca dönemeden bitiyor.",
+      cozum: "Röle modülünü ve USB hub'ı motor hattından ayrı, kararlı bir hattan besle ya da beslemeye 1000–2200 µF kondansatör ekle; dönüş başında modül gerilimini ölç; topraklamayı denetle. Yazılımda: akım 0 iken \"motor gücü kesildi\" deyip görevi duraklat (yapılacak). Geçici: yerinde dönüşte en az güç 0,35, dönüş ivmesi 1,0." },
     { no: "S-011", baslik: "Acil stop rölesi yazılımdan görülmüyor", durum: "açık", asama: "I", acildi: "2026-11-15",
       aciklama: "Uzaktan kumandalı röle ve üstteki anahtar yalnız motor gücünü kesiyor. Yazılım bunu algılayamadığı için ekranda robot sürüyor görünebilir, görev durmaz ve konum tahmini kayar.",
       cozum: "Rölenin boş yardımcı kontağını Arduino'ya bağla (firmware/surus/config.h → ESTOP_PIN). Firmware ve arayüz bu girişi zaten destekliyor." },
