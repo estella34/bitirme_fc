@@ -1,6 +1,22 @@
 // Bu dosya araclar/commitleri_guncelle.py tarafından üretilir; elle düzenlemeyin.
 window.DEPOGOZ_COMMITLER = [
   {
+    "kisa": "c6682b7",
+    "hash": "c6682b710b5e933c9d7aac9f16a5786a1d819a97",
+    "yazar": "estella34",
+    "tarih": "2026-11-30T18:29:55+03:00",
+    "mesaj": "tur: gözde 5 cm kabul (yeniden yaklaşma yok); kamera ajanı otomatik odakta 4 sn sınırı (donuyordu, 1.2.1)",
+    "dosya": 4
+  },
+  {
+    "kisa": "2902bf2",
+    "hash": "2902bf2e943485f5df8a6909a52f370ad8ff1b49",
+    "yazar": "estella34",
+    "tarih": "2026-11-30T18:06:44+03:00",
+    "mesaj": "docs: commit listesi güncellendi",
+    "dosya": 1
+  },
+  {
     "kisa": "32c876e",
     "hash": "32c876e077d39ceac2b99c454369240b1a2292aa",
     "yazar": "estella34",
@@ -1581,22 +1597,6 @@ window.DEPOGOZ_COMMITLER = [
     "hash": "da073f1c266d8a9c2e604755d8dd37b6447cd676",
     "yazar": "estella34",
     "tarih": "2026-11-20T15:50:47+03:00",
-    "mesaj": "docs: commit listesi güncellendi",
-    "dosya": 1
-  },
-  {
-    "kisa": "5d4ead9",
-    "hash": "5d4ead92676460e3f63da0dc4b49d230f7e11f0d",
-    "yazar": "estella34",
-    "tarih": "2026-11-20T15:50:46+03:00",
-    "mesaj": "firmware: 20 kHz PWM hesabındaki 16 bit taşma düzeltildi (%58'de güç kesmesinin sebebi)",
-    "dosya": 9
-  },
-  {
-    "kisa": "2f7b1fd",
-    "hash": "2f7b1fd2a3204ab5898fc603ab30c74c3d68e7ad",
-    "yazar": "estella34",
-    "tarih": "2026-11-20T15:44:22+03:00",
     "mesaj": "docs: commit listesi güncellendi",
     "dosya": 1
   }
