@@ -1,6 +1,22 @@
 // Bu dosya araclar/commitleri_guncelle.py tarafından üretilir; elle düzenlemeyin.
 window.DEPOGOZ_COMMITLER = [
   {
+    "kisa": "f8f0944",
+    "hash": "f8f0944b11ff3fccfd377eb7ee28c901ddd63c9d",
+    "yazar": "estella34",
+    "tarih": "2026-11-30T19:00:11+03:00",
+    "mesaj": "docs: robotta ilk başarılı tam tur, açık sorunlar (röle düşmesi S-012, yavaş okuma) devir notunda",
+    "dosya": 2
+  },
+  {
+    "kisa": "271467e",
+    "hash": "271467e737ea137a1428b99618c20283a4b8ad20",
+    "yazar": "estella34",
+    "tarih": "2026-11-30T18:54:30+03:00",
+    "mesaj": "docs: commit listesi güncellendi",
+    "dosya": 1
+  },
+  {
     "kisa": "9d992a6",
     "hash": "9d992a62917e674398811de849c7ea1082bf7c44",
     "yazar": "estella34",
@@ -1581,22 +1597,6 @@ window.DEPOGOZ_COMMITLER = [
     "hash": "749a1243a935e41a2105c93c682d69d0bbc7decf",
     "yazar": "estella34",
     "tarih": "2026-11-20T16:05:55+03:00",
-    "mesaj": "docs: commit listesi güncellendi",
-    "dosya": 1
-  },
-  {
-    "kisa": "e6f6a3c",
-    "hash": "e6f6a3c81d66975975932a6143332469d3f4bc12",
-    "yazar": "estella34",
-    "tarih": "2026-11-20T16:05:55+03:00",
-    "mesaj": "sürüş: virajda yavaşla tam dön; bırakınca çabuk dur (firmware 1.2.0)",
-    "dosya": 9
-  },
-  {
-    "kisa": "94a504e",
-    "hash": "94a504e7a14568845ac0b2e95e6abcb8f2489da0",
-    "yazar": "estella34",
-    "tarih": "2026-11-20T15:55:29+03:00",
     "mesaj": "docs: commit listesi güncellendi",
     "dosya": 1
   }
