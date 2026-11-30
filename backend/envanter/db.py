@@ -40,6 +40,7 @@ SessionLocal = sessionmaker(bind=engine, expire_on_commit=False)
 # eksik sütunlar burada eklenir. (Yeni sütun eklerken buraya da yazın; hepsi NULL olabilmeli.)
 _ADDED_COLUMNS: dict[str, list[tuple[str, str]]] = {
     "observations": [("reviewed_by", "VARCHAR(64)")],
+    "captures": [("location_source", "VARCHAR(16)")],
     "racks": [("base_height_m", "FLOAT"), ("label_min_m", "FLOAT"), ("label_max_m", "FLOAT")],
 }
 

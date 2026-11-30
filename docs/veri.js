@@ -71,6 +71,10 @@ window.DEPOGOZ = {
   ],
 
   gunluk: [
+    { tarih: "2026-11-30", tur: "karar", kisi: "Ömerhan", asama: "I",
+      baslik: "Stok listesinden göz bulmada tahmin yok; sonuç \"okundu\" (K-024)",
+      metin: "Raf etiketi okunmayan karede kod stok listesindeki gözüne yazılıyordu; aynı ürün birden çok gözde kayıtlıysa göz rastgele seçiliyor, stoktan bağlanan okuma da \"doğrulandı\" sayılıyordu. Artık birden çok gözde kayıtlı ürün yalnız karedeki öteki kodlar tek bir gözü gösteriyorsa yazılıyor, yoksa konumsuz kalıyor; stoktan bağlanan okuma \"okundu, yeri doğrulanmadı\" oluyor. Haritalı tam tur etkilenmiyor. Testler geçti, robotta denenmedi.",
+      etiketler: ["kod okuma", "eşleştirme", "karar"] },
     { tarih: "2026-11-29", tur: "karar", kisi: "Ömerhan", asama: "I",
       baslik: "Koli etiketi Code 128; okunacak kod türleri ayardan seçiliyor (K-022)",
       metin: "Kolilerde QR yerine kendi Code 128 etiketlerimiz kullanılacak; X ≈ 1,0 mm ile 0,9 m mesafe korunuyor (hesap; test sayfasıyla doğrulanacak). Çözücü artık yalnız seçilen türleri okuyor: tür belirtilmeyince zxing-cpp bütün türleri tek tek tarıyor ve kolinin üstündeki üretici barkodlarını da koli kodu sanıyordu. Ayarlar → Tarama → Okunacak kod türleri; testler geçti, simülasyon arayüzünde denendi, robotta denenmedi.",

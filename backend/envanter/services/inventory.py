@@ -29,7 +29,7 @@ from ..models import (
 )
 from .decoder import DecodedCode, DecodeOutcome, decode_image
 from .live import broker
-from .reconcile import reconcile
+from .reconcile import Verdict, reconcile
 from .settings_store import store
 
 STATUS_TR = {
@@ -98,6 +98,7 @@ def capture_dict(c: Capture, location_code: str | None = None) -> dict:
         "height": c.height,
         "sharpness": round(c.sharpness or 0, 1),
         "decode_ms": round(c.decode_ms or 0, 1),
+        "location_source": c.location_source,
         "captured_at": iso(c.captured_at),
         "reads": [
             {
@@ -214,6 +215,12 @@ class Assignment:
     codes: list[DecodedCode] = field(default_factory=list)
     label: DecodedCode | None = None  # karede görülen raf adres etiketi
     box_count: int | None = None
+    # Göz nereden bulundu (bkz. Capture.location_source): "explicit" | "label" | "stock"
+    source: str | None = None
+
+
+# Bu kaynaklardan bağlanan okuma kolinin yerini gerçekten gösterir; "stock" göstermez.
+TRUSTED_SOURCES = ("explicit", "label")
 
 
 LABEL_METHOD = "LOC"  # adres etiketi okuması: kanıtta görünür, mutabakata girmez
@@ -262,6 +269,7 @@ def ingest_frame(
                 height=outcome.height,
                 sharpness=outcome.sharpness,
                 decode_ms=outcome.elapsed_ms,
+                location_source=a.source if loc is not None else None,
             )
             reads = [(c, c.method) for c in a.codes]
             if a.label is not None:
@@ -313,9 +321,11 @@ def ingest_capture(
     camera_id: str = "cam0",
     vertical_position_mm: float | None = None,
     box_count: int | None = None,
+    location_source: str | None = None,
 ) -> dict:
     """Tek gözlük bir kamera görüntüsünü işler: kodları çözer, göze işler. İş parçacığında
-    çağrılabilir (kendi oturumunu açar). Robot dışı istemciler (API yüklemesi) bunu kullanır."""
+    çağrılabilir (kendi oturumunu açar). Robot dışı istemciler (API yüklemesi) bunu kullanır.
+    Göz verilmiş ve kaynağı belirtilmemişse operatörün bildirdiği göz sayılır ("explicit")."""
     img = Image.open(io.BytesIO(image_bytes))
     img.load()
     outcome = decode_image(
@@ -325,7 +335,14 @@ def ingest_capture(
         scan_id,
         image_bytes,
         outcome,
-        [Assignment(location_code, outcome.codes, box_count=box_count)],
+        [
+            Assignment(
+                location_code,
+                outcome.codes,
+                box_count=box_count,
+                source=(location_source or "explicit") if location_code else None,
+            )
+        ],
         camera_id=camera_id,
         vertical_position_mm=vertical_position_mm,
     )[0]
@@ -351,6 +368,22 @@ def _update_observation(session: Session, scan: Scan, loc: Location, box_count: 
     exp_list = expected_codes(loc)
     has_stock = bool(exp_list) or warehouse_has_stock(session, scan.warehouse_id)
     verdict = reconcile(codes, set(exp_list) if has_stock else None, box_count)
+    if verdict.status == ObservationStatus.VERIFIED:
+        # Stok listesinden bu göze bağlanan kod, kolinin burada durduğunu kanıtlamaz: listede
+        # yazdığı için buraya konmuştur. Her kod en az bir kez görevin bildirdiği göz ya da
+        # raf etiketiyle görülmediyse sonuç "okundu" olur. (NULL: sütundan önceki kayıtlar.)
+        placed = {
+            r.text
+            for c in caps
+            if c.location_source is None or c.location_source in TRUSTED_SOURCES
+            for r in c.reads
+            if r.method != LABEL_METHOD
+        }
+        if not codes <= placed:
+            verdict = Verdict(
+                ObservationStatus.OBSERVED,
+                "Beklenen kodlar okundu; yeri stok listesinden alındı, doğrulanmadı",
+            )
 
     if obs is None:
         obs = Observation(scan_id=scan.id, location_id=loc.id)

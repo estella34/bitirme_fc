@@ -83,7 +83,10 @@ def test_read_assigns_location_by_code(client, fake_camera):
     v2 = res["views"][1]
     assert {c["text"] for c in v2["codes"]} == set(loc["expected"])
     assert v2["location_code"] == loc["code"]
-    assert v2["location"]["status"] == "verified"
+    # Göz stok listesinden bulundu (karede raf etiketi yok): kolinin yeri yerinde görülmedi,
+    # bu yüzden "doğrulandı" değil "okundu" (K-024).
+    assert v2["location"]["status"] == "observed"
+    assert "stok listesinden" in v2["location"]["reason"]
     assert all(not v["codes"] for i, v in enumerate(res["views"]) if i != 1)
     assert res["scan_id"]
 

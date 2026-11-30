@@ -6,6 +6,7 @@ Yeni kararı en üste ekleyin. Durum: `açık` (henüz verilmedi), `kabul`, `de�
 
 | No | Tarih | Konu | Durum |
 |---|---|---|---|
+| K-024 | 2026-11-30 | Stok listesinden göz bulma: tahmin yok, sonuç "okundu" | kabul |
 | K-023 | 2026-11-30 | Harita değişiklik katmanı; ulaşılamayan hedefte en yakın bakış noktası | kabul |
 | K-022 | 2026-11-29 | Okunacak kod türleri ayardan seçilir; koli etiketi Code 128 | kabul |
 | K-021 | 2026-11-28 | Teknik analiz raporu: odak kilidi ve pozlama, hıza bağlı koruma alanı, 0,30 m/s, izlemede Cauchy | kabul |
@@ -29,6 +30,25 @@ Yeni kararı en üste ekleyin. Durum: `açık` (henüz verilmedi), `kabul`, `de�
 | K-001 | 2026-10-03 | Depo yapısı ve dokümantasyon düzeni | kabul |
 
 ---
+
+## K-024 — Stok listesinden göz bulma: tahmin yok, sonuç "okundu"
+
+**Durum:** kabul (30 Kasım 2026; birim testleriyle doğrulandı, robotta denenmedi). K-015'in 3. adımını daraltır.
+
+**Sorun:** K-015'e göre görev göz bildirmiyor ve karede raf adres etiketi okunmuyorsa kod, stok listesinde kayıtlı olduğu göze yazılıyordu. İki kusuru vardı:
+1. **Aynı ürün birden çok gözde kayıtlıysa** sorgu sonucu bir sözlüğe çevrildiği için gözlerden biri veritabanının döndürdüğü sıraya göre seçiliyordu. Barkoda geçince (K-022) aynı ürünün aynı kodu taşıması olağan oldu; örneğin A01-1-1'in önünde okunan ürün B02-2-4'e yazılabiliyor, biri "eksik", öteki "fazla" görünüyordu.
+2. **Stoktan bağlanan okuma "doğrulandı" olabiliyordu.** Kod listede o gözde yazdığı için o göze konmuştu; kolinin orada durduğu yerinde görülmemişti. Yanlış göze konmuş koli de "doğrulandı" çıkıyordu.
+
+**Karar:**
+- Aynı ürün birden çok gözde kayıtlıysa tahmin yapılmaz. Aynı karedeki öteki (tek gözde kayıtlı) kodlar bu gözlerden **yalnız birini** gösteriyorsa ona yazılır; hiçbirini ya da birden fazlasını gösteriyorsa okuma **konumsuz** kalır (görüntü ve kod saklanır). Eski Jetson CSI yolunda da bu ürünler göz seçiminde oy kullanmaz.
+- Her çekime gözün nereden bulunduğu yazılır (`captures.location_source`: `explicit` görev ya da operatör, `label` raf etiketi, `stock` stok listesi). Bir gözün sonucu ancak her kodu en az bir kez `explicit` ya da `label` ile görüldüyse **doğrulandı** olur; aksi hâlde aynı karşılaştırma sonucu **okundu** ("Beklenen kodlar okundu; yeri stok listesinden alındı, doğrulanmadı") olarak yazılır. Çelişki, eksik ve okunamadı sonuçları değişmez. Sütun eski veritabanına kendiliğinden eklenir; önceki kayıtlarda boştur ve eski davranışla sayılır.
+- API ile yüklemede verilen göz operatör bildirimidir (`explicit`).
+
+**Etkisi:** Haritalı tam tur gözü konumdan bildirdiği için değişmez. Etkilenenler: haritasız koridor taraması, elle "çek ve oku", raf etiketi okunamayan kareler. Bu kiplerde güvenilir "doğrulandı" için raf adres etiketleri gerekir.
+
+**Doğrulama:** `tests/test_stok_eslestirme.py` (9 test) ve mevcut eşleştirme testleri.
+
+**Bırakılan:** Konumdan göz bulma (kare → raf koordinatı) ayrı iş; bu karar yalnız stok listesine düşüldüğünde yapılanı düzeltir.
 
 ## K-023 — Harita değişiklik katmanı; ulaşılamayan hedefte en yakın bakış noktası
 
@@ -205,7 +225,7 @@ Yeni kararı en üste ekleyin. Durum: `açık` (henüz verilmedi), `kabul`, `de�
 2. Aynı karede okunan **raf adres etiketi**: gözün kirişine yapıştırılan, göz kodunu (`A01-2-3`) taşıyan QR. Etiketler arayüzden basılır.
 3. Kodun **stok listesinde** kayıtlı olduğu göz.
 
-Hiçbiri sonuç vermezse okuma "konumsuz" saklanır: görüntü ve kod durur, stok kaydına kesin bilgi olarak işlenmez. Gerçek robotta ilk otonom kip **koridor taraması**dır: robot LiDAR ile rafın ön yüzüne sabit mesafede ilerler, adım adım durup çeker; depodaki konumunu bilmesi gerekmez.
+(30 Kasım: 3. adım K-024 ile daraltıldı: birden çok gözde kayıtlı üründe tahmin yok, stoktan bağlanan okuma "doğrulandı" değil "okundu".) Hiçbiri sonuç vermezse okuma "konumsuz" saklanır: görüntü ve kod durur, stok kaydına kesin bilgi olarak işlenmez. Gerçek robotta ilk otonom kip **koridor taraması**dır: robot LiDAR ile rafın ön yüzüne sabit mesafede ilerler, adım adım durup çeker; depodaki konumunu bilmesi gerekmez.
 
 **Gerekçe:** Konumlama olmadan da doğru göze işleme sağlar. Adres etiketi yanlış göze konmuş koliyi de yakalar; stok listesi yöntemi kolinin kayıtlı yerinde durduğunu varsaydığı için yakalayamaz. Gerçek depolarda kirişlerde adres etiketi zaten bulunur.
 

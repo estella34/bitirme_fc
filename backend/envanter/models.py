@@ -192,6 +192,10 @@ class Capture(Base):
     height: Mapped[int] = mapped_column(Integer)
     sharpness: Mapped[float | None] = mapped_column(Float)
     decode_ms: Mapped[float | None] = mapped_column(Float)
+    # Göz nereden bulundu: "explicit" (görev ya da operatör bildirdi), "label" (karedeki raf
+    # adres etiketi), "stock" (stok listesindeki kayıtlı yeri; yerinde doğrulanmadı). NULL: bu
+    # sütundan önceki kayıtlar ya da konumsuz okuma.
+    location_source: Mapped[str | None] = mapped_column(String(16))
     captured_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
 
     scan: Mapped[Scan] = relationship(back_populates="captures")

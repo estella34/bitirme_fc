@@ -216,7 +216,8 @@ def test_end_to_end_agent_to_inventory(client, agent):
         cam["codes"][0]["text"] == loc["expected"][0]
         and cam["codes"][0]["location_code"] == loc["code"]
     )
-    assert cam["locations"][0]["location"]["status"] == "verified"
+    # Göz stok listesinden bulundu (görev göz bildirmedi, raf etiketi yok): "okundu" (K-024).
+    assert cam["locations"][0]["location"]["status"] == "observed"
     detail = client.get(f"/api/locations/{loc['id']}").json()
     assert (
         detail["captures"][0]["camera_id"] == "cam1"

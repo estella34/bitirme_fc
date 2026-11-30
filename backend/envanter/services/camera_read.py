@@ -15,7 +15,8 @@ from sqlalchemy import select
 
 from ..config import get_settings
 from ..db import SessionLocal
-from ..models import ExpectedItem, Location, Rack, Scan, ScanMode, ScanStatus, Warehouse
+from ..models import Scan, ScanMode, ScanStatus, Warehouse
+from .association import stock_homes
 from .camera import split_views
 from .decoder import decode_image
 from .inventory import ingest_capture, start_scan
@@ -32,19 +33,6 @@ def _jpeg(img: Image.Image) -> bytes:
     buf = io.BytesIO()
     img.save(buf, format="JPEG", quality=92)
     return buf.getvalue()
-
-
-def _locations_by_code(warehouse_id: int, codes: set[str]) -> dict[str, str]:
-    if not codes:
-        return {}
-    with SessionLocal() as session:
-        rows = session.execute(
-            select(ExpectedItem.code, Location.code)
-            .join(Location, ExpectedItem.location_id == Location.id)
-            .join(Rack, Location.rack_id == Rack.id)
-            .where(Rack.warehouse_id == warehouse_id, ExpectedItem.code.in_(codes))
-        ).all()
-    return dict(rows)
 
 
 def _manual_scan(warehouse_id: int, scan_id: str | None) -> str:
@@ -128,7 +116,9 @@ def read_codes(
     used_scan = None
     if warehouse_id is not None:
         all_codes = {c["text"] for v in views for c in v["codes"]}
-        known = _locations_by_code(warehouse_id, all_codes)
+        homes = stock_homes(warehouse_id, all_codes)
+        # Birden çok gözde kayıtlı ürün göz seçiminde oy kullanmaz (tahmin yok).
+        known = {code: next(iter(locs)) for code, locs in homes.items() if len(locs) == 1}
         for v in views:
             if not v["codes"]:
                 continue
@@ -140,7 +130,11 @@ def read_codes(
                 continue
             used_scan = used_scan or _manual_scan(warehouse_id, scan_id)
             res = ingest_capture(
-                used_scan, _jpeg(v["image"]), location_code=loc, camera_id=f"cam{v['camera']}"
+                used_scan,
+                _jpeg(v["image"]),
+                location_code=loc,
+                camera_id=f"cam{v['camera']}",
+                location_source="explicit" if location_code else "stock",
             )
             v["location_code"] = loc
             v["location"] = res["location"]
