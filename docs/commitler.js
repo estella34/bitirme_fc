@@ -1,6 +1,22 @@
 // Bu dosya araclar/commitleri_guncelle.py tarafından üretilir; elle düzenlemeyin.
 window.DEPOGOZ_COMMITLER = [
   {
+    "kisa": "7d308c5",
+    "hash": "7d308c5f84c940d662e4673c78af698e97dbf5af",
+    "yazar": "estella34",
+    "tarih": "2026-11-30T17:06:00+03:00",
+    "mesaj": "gezinme: Haritaya işle haritayı büyütür (harita dışına sürülen yerler çizilir); kabinde yeni alan ve İŞLE tuşu",
+    "dosya": 10
+  },
+  {
+    "kisa": "2ee1b12",
+    "hash": "2ee1b12f9889f75c1b4a974cc3bf9d0aac93365b",
+    "yazar": "estella34",
+    "tarih": "2026-11-30T01:26:11+03:00",
+    "mesaj": "docs: commit listesi güncellendi",
+    "dosya": 1
+  },
+  {
     "kisa": "a9c6ca0",
     "hash": "a9c6ca0100dcdb9e7df3972819e8161beccbbc54",
     "yazar": "estella34",
@@ -1583,21 +1599,5 @@ window.DEPOGOZ_COMMITLER = [
     "tarih": "2026-11-20T14:30:04+03:00",
     "mesaj": "derinlik: renkli ön görüş 848x480 ve daha net JPEG; çözünürlük ayardan seçilir",
     "dosya": 4
-  },
-  {
-    "kisa": "553ec23",
-    "hash": "553ec23b04059b425d22a69ae9d23b922f07cbca",
-    "yazar": "estella34",
-    "tarih": "2026-11-20T14:27:42+03:00",
-    "mesaj": "docs: commit listesi güncellendi",
-    "dosya": 1
-  },
-  {
-    "kisa": "37bfb64",
-    "hash": "37bfb64337be3722830839df83c81c76182ce562",
-    "yazar": "estella34",
-    "tarih": "2026-11-20T14:27:42+03:00",
-    "mesaj": "docs: modemin 2.4 GHz Wi-Fi'ı açıldı",
-    "dosya": 2
   }
 ];
