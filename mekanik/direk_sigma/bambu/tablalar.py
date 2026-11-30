@@ -30,13 +30,13 @@ BED_TYPE = "Textured PEI Plate"
 
 # tabla adı: [(stl, adet)]
 # Direğin bütün parçaları tek tablada (sığmazsa Bambu ikinci tabla açar).
-# 35'liğe yalnız vida ve pimle bağlananlar: kanal ölçüsü bilinmese de basılabilir (vida delikleri
-# geniş; pim sıkıysa zımparalanır).
+# 35'liğe yalnız vida ve pimle bağlananlar (dış ölçü 34,5, orta delik 7,7: 30 Kasım ölçüsü).
 VIDALI_35 = [
     ("taban", 1), ("yaka40_on", 1), ("yaka40_arka", 1), ("ust_bag", 1),   # baglanti40: demir (kullanıcı)
     ("zincir_sabit", 1), ("gergi_kizagi", 2), ("gevsek_ip_tutucu", 1), ("gevsek_ip_tutucu_on", 1),
 ]
-# 35'liğin kanalına dil ile giren parçalar: KANAL ÖLÇÜSÜ GELMEDEN BASMAYIN.
+# 35'liğin kanalına dil ile giren parçalar: kanal 30 Kasım'da ölçüldü (çıkıntılı kanal). Önce
+# ek_deneme_dilleri'ndeki deneme40 ile baslik_deneme40'ı basıp kanala sokun; kayıyorsa bunları basın.
 KANAL_35 = [("ayak20", 1), ("durdurucu40", 2), ("durdurucu_alt", 2)]
 # 35'liğe hiç bağlı olmayanlar.
 SIMDI = [

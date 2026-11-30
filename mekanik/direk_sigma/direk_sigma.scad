@@ -37,11 +37,15 @@ kameralar = true;      // montajda kamera kutularını çiz
 // ---------------------------------------------------------------------------
 // Profil ölçüleri. [kenar, kanal ağzı, dudak kalınlığı, kanal içi genişlik, kanal derinliği, orta delik]
 P20 = [20, 6.2, 1.8, 11.0,  6.1, 4.9];   // 20x20, 6'lık kanal (orta delik: 4,8 pim oturdu)
-P40 = [35, 8.2, 2.2, 14.0, 11.0, 6.8];   // kalın profil: 35x35 ("40'lık" denen profil ölçülünce 35 çıktı,
-                                         // 26 Kasım). KANAL ÖLÇÜSÜ BİLİNMİYOR: 40'lık deneme dilleri
-                                         // bu kanala girmedi. Ölçülünce düzeltilecek; o zamana dek
-                                         // kalın profile giren parçalar (ayak20 dili, durdurucu40,
-                                         // kalın profile giden vidalar) yanlış olabilir.
+// Kalın profil ("35'lik"), 30 Kasım'da kumpasla ölçüldü: dış 34,5; ağız 10; dudak 2,5; dudak altı
+// iç genişlik 20; ortadaki derinlik 11; orta delik 7,7. Ağzın iki kenarındaki çıkıntı dudağın
+// altına 2–2,5 mm sarkar ve ağız kenarından içeri 4 mm sürer: dudağın altı ~5 mm derine kadar dolu.
+// Eski modelde dil başı 2,6 mm'deydi (çıkıntının içi); deneme dillerinin girmemesinin sebebi buydu.
+// Kanalın alt yanı kavisli (parabolümsü, nerede başladığı ölçülemedi): dil başı çıkıntıların hemen
+// altında ve dar tutuldu; kavis çıkıntının dibinden başlasa da yanlarda ~0,6 mm boşluk kalır.
+// Ek alanlar: [6] dil başının üstü (derinlik), [7] baş genişliği, [8] baş kalınlığı,
+//             [9] çıkıntının sarkması, [10] çıkıntının genişliği.
+P40 = [34.5, 10.0, 2.5, 20.0, 11.0, 7.7, 5.3, 13.0, 2.5, 2.25, 4.0];
 
 L   = 1650;    // profil boyu (hepsi; birkaç mm fark durdurucuyla karşılanır)
 OVL = 300;     // tam açıkken iki kademe arası bindirme
@@ -55,7 +59,7 @@ FIN_H = 40;    // kayma dilinin boyu (kanal boyunca)
 CL    = 0.2;   // pabuç ile karşı yüz arası boşluk
 NECK_CL = 0.2; // dil boynu ile kanal ağzı arası (her yanda); denemede en iyi kayan buydu
 PIN20 = 4.8;   // başlıkların orta deliğe giren pimi (20'likte denendi: tam oturuyor)
-PIN40 = 6.6;   // kalın profilin orta deliği için (denenmedi; standart delik 6,8)
+PIN40 = 7.5;   // kalın profilin orta deliği 7,7 ölçüldü (denenmedi)
 
 // Yerleşim (x)
 XM  = 25;              // orta çiftin merkezi (±)
@@ -99,7 +103,7 @@ UB_Y = [-74, -66];     // 35'liklerin tepesini soldan bağlayan çubuk (y aralı
 // semer kolun iki yan kanalına girer, iki yandan ikişer M4 + çekiç somunla sıkılır; kol boyunca
 // istenen yere kaydırılır. Kutu 33 mm dar (Pi kutunun yan duvarında dik): üç kutu kendi
 // kollarının ortasında dururken birbirine değmez.
-ARM_X = [-(F40 + 17.5), 50, -25];   // kolların x'i: kendi profillerinin ortası (kamera 1, 2, 3)
+ARM_X = [-(F40 + HW), 50, -25];   // kolların x'i: kendi profillerinin ortası (kamera 1, 2, 3)
 // Kol (20x20 sigma) boyu: profil yüzünden kolun ucuna; kutunun önü kolun ucunda. Mercekler aynı
 // düzlemde olsun diye 35'likteki kol 7,5 mm kısa (35'liğin yüzü 7,5 mm daha sağda).
 ARM_L = [232.5, 240, 240];
@@ -121,9 +125,9 @@ $fn = 40;
 
 // ---------------------------------------------------------------------------
 function nw(P) = P[1] - 2*NECK_CL;                // dil boynu genişliği
-function hw(P) = P[3] - 1.5;                       // dil başı genişliği
-function ht(P) = min(3, P[4] - P[2] - 0.8);       // dil başı kalınlığı
-function nd(P) = P[2] + 0.4;                       // boynun kanala girdiği derinlik
+function hw(P) = len(P) > 7 ? P[7] : P[3] - 1.5;                     // dil başı genişliği
+function ht(P) = len(P) > 8 ? P[8] : min(3, P[4] - P[2] - 0.8);     // dil başı kalınlığı
+function nd(P) = len(P) > 6 ? P[6] : P[2] + 0.4;                     // boynun kanala girdiği derinlik
 
 // Profil (yalnız görünüm ve çakışma kontrolü için)
 module prof2d(P) {
@@ -135,6 +139,9 @@ module prof2d(P) {
         }
         circle(d=P[5]);
     }
+    // ağız kenarlarından dudağın altına sarkan çıkıntılar (ölçülen profillerde)
+    if (len(P) > 10) for (a = [0:90:270], s = [-1, 1]) rotate(a)
+        translate([P[0]/2 - P[2] - P[9], s > 0 ? P[1]/2 : -P[1]/2 - P[10]]) square([P[9], P[10]]);
 }
 module prof(P, len) linear_extrude(len) prof2d(P);
 
@@ -677,8 +684,10 @@ module baslik_deneme(P, pins, screw) {
             translate([0, 0, 3]) cylinder(d=pins[i], h=10, $fn=48);
             translate([0, 0, 13]) cylinder(d1=pins[i], d2=pins[i] - 1.2, h=1, $fn=48);
             for (s = [-1, 1]) scale([1, s, 1]) {
-                translate([-nw(P)/2, w/2 - P[2], 3]) cube([nw(P), P[2], 10]);
-                translate([-hw(P)/2, w/2 - P[2] - ht(P), 3]) cube([hw(P), ht(P), 10]);
+                // dil başının üstü: çıkıntılı kanalda çıkıntıların altı, değilse dudağın altı
+                k = len(P) > 6 ? nd(P) : P[2];
+                translate([-nw(P)/2, w/2 - k, 3]) cube([nw(P), k, 10]);
+                translate([-hw(P)/2, w/2 - k - ht(P), 3]) cube([hw(P), ht(P), 10]);
             }
             if (i == 1) translate([-8, -w/2 - 3.5, 0]) cube([16, 3.5, 26]);
             for (k = [0:i]) translate([-7 + k*5, -w/2 - 2, 0]) cube([3, 2, 3]);
@@ -827,7 +836,7 @@ module baski(p) {
     if (p == "deneme20")     deneme(P20, [nw(P20) - 0.2, nw(P20), nw(P20) + 0.2]);
     if (p == "deneme40")     deneme(P40, [nw(P40) - 0.2, nw(P40), nw(P40) + 0.2]);
     if (p == "baslik_deneme20") baslik_deneme(P20, [4.6, 4.8, 5.0], 4);
-    if (p == "baslik_deneme40") baslik_deneme(P40, [6.6, 6.8, 7.0], 6);
+    if (p == "baslik_deneme40") baslik_deneme(P40, [7.3, 7.5, 7.7], 6);
 }
 
 // Çakışma kontrolü: grup çiftlerinin kesişimi boş olmalı

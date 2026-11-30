@@ -10,6 +10,8 @@ Kare boru yerine eldeki sigma (T kanallı) profillerle yapılan direk. Profiller
 >
 > **29 Kasım (2):** direğin denetimi çizildi: alt takoz (en alt nokta), alt limit anahtarı, iki gevşek ip anahtarı, tamburda 8 mıknatıslı tur sayacı (Hall sensörü tabanda), B ipi gergisi. Bağlantı şeması aşağıda. **Yarın basılabilir: `tabla_35siz` (tambur değişti, yeniden dilimlendi) ve `tabla_kamera`.**
 >
+> **30 Kasım:** 35'lik kumpasla ölçüldü (dış 34,5; ağız 10; dudak 2,5; iç genişlik 20; derinlik 11; orta delik 7,7). Ağzın iki kenarında dudağın altına 2–2,5 mm sarkan, 4 mm genişliğinde çıkıntı var: eski dil başı (2,6 mm derinde) bu çıkıntıya çarpıyordu, deneme dillerinin girmemesinin sebebi buydu. Dil başı artık çıkıntıların altında (5,3 mm), 13 × 2,5 mm; pim 7,5. Bilgisayarda kesit kesişimiyle denendi (eski dil çarpıyor, yeni dil kavisli dibin en kötü hâlinde de değmiyor); **basılıp denenmedi.** Önce `ek_deneme_dilleri` (deneme40, baslik_deneme40), sonra 2 ve 3.
+
 > **29 Kasım:** kamera kolları demirden 20x20 sigmaya geçti (kutu kolun ucuna arkadaki yuvayla geçer), kablolar Ethernet + güç olarak çözüldü (kamera 2 için kablo zinciri), kablo yolları iki kabloya göre genişletildi, 35'liği beklemeyen parçalar için `tabla_35siz`. Ayrıntı aşağıda; hiçbiri basılmadı.
 >
 > **Durum (26 Kasım gece):** Hiçbir parça basılmadı (yalnız deneme tablası). 20'lik denemesi başarılı: kayan dil `NECK_CL = 0.2`, başlıklar 4,8 mm pim + yan kanala havşa başlı M4 (çekiç başlı somun). **"40'lık" denen profiller 35×35 çıktı ve 35'liğin kanal ölçüsü bilinmiyor** (40'lık deneme dilleri girmedi). 35'liğin kanalına giren parçalar (`ayak20`'nin dilleri, `durdurucu40`) ve 35'liğe giden vidalar ölçü gelene kadar basılmamalı.
@@ -70,16 +72,17 @@ Motor gücü (12/24 V) BTS7960'ın B+/B− girişine, acil durdurmanın kestiği
 
 ## Ölçüler
 
-`direk_sigma.scad`'ın başında. 20'lik ölçüleri denendi; 35'liğinkiler (`P40`) tahmin:
+`direk_sigma.scad`'ın başında. 20'lik ölçüleri denendi; 35'liğinkiler (`P40`) 30 Kasım'da ölçüldü, baskıyla denenmedi:
 
 | Değer | 20'lik | 35'lik | Not |
 |---|---|---|---|
-| Kenar | 20 | 35 | ölçüldü |
-| Kanal ağzı | 6,2 | 8,2? | 35'lik ölçülmedi |
-| Dudak kalınlığı | 1,8 | 2,2? | |
-| Kanal içi genişlik | 11,0 | 14,0? | |
-| Kanal derinliği | 6,1 | 11,0? | |
-| Orta delik | 4,9 (4,8 pim oturdu) | 6,8? | |
+| Kenar | 20 | 34,5 | ölçüldü |
+| Kanal ağzı | 6,2 | 10 | |
+| Dudak kalınlığı | 1,8 | 2,5 | |
+| Ağız kenarındaki çıkıntı | yok | 2–2,5 aşağı, 4 genişlik | dil başı bunun altında (5,3 mm derinde) |
+| Kanal içi genişlik | 11,0 | 20 | alt yanı kavisli; nerede başladığı ölçülemedi |
+| Kanal derinliği | 6,1 | 11 (ortada) | |
+| Orta delik | 4,9 (4,8 pim oturdu) | 7,7 (pim 7,5) | |
 | `L` profil boyu | 1650 | 1650 | metre |
 
 Değiştirip `./build.sh` çalıştırın: STL'ler, önizlemeler ve Bambu tablaları yeniden üretilir. (OpenSCAD: `brew install --cask openscad@snapshot`)
@@ -88,15 +91,15 @@ Değiştirip `./build.sh` çalıştırın: STL'ler, önizlemeler ve Bambu tablal
 
 | Dosya | Adet | Ne |
 |---|---|---|
-| `deneme20`, `deneme40`, `baslik_deneme20`, `baslik_deneme40` | 1'er | Deneme tablası (20'lik denendi; 35'lik için yenisi çizilecek) |
+| `deneme20`, `deneme40`, `baslik_deneme20`, `baslik_deneme40` | 1'er | Deneme tablası (20'lik denendi; 35'lik yeni ölçüyle çizildi, denenmedi) |
 | `yaka40_on`, `yaka40_arka` | 1'er | 35'liklerin tepesi: 20'liğin kanalına dil, A makarası, sol uzantı (üst bağ ve kablo deliği) |
 | `ust_bag` | 1 | 35'likleri tepeden soldan bağlar (baskı ya da alüminyum lama) |
 | ~~`baglanti40`~~ | — | 35'likleri en altta sağdan bağlar: **demirden yapılıyor, basılmıyor** (araç tablasından 70–110 mm yukarıda; kameralar ve zincir oraya inmez) |
-| `ayak20` | 1 | 20 çiftinin dibi: 35'liğe dil (**35 ölçüsü bekleniyor**), A ip bağlantısı, sol köprü |
+| `ayak20` | 1 | 20 çiftinin dibi: 35'liğe dil (yeni ölçü, önce deneme dili), A ip bağlantısı, sol köprü |
 | `yaka20` | 1 | 20 çiftinin tepesi: orta çifte dil, B makaraları, kablo makarasının kulakları |
 | `ayak_orta` | 1 | Orta çiftin dibi: 20 çiftine dil, B ip bağlantısı, kablonun döndüğü oluk |
 | `yaka_orta` | 1 | Orta çiftin tepesi: iki 20'liği bağlar, kablo kelepçesi |
-| `durdurucu40` | 2 | 35'liğin iç kanalına (**35 ölçüsü bekleniyor**) |
+| `durdurucu40` | 2 | 35'liğin iç kanalına (yeni ölçü, önce deneme dili) |
 | `durdurucu20` | 2 | 20 çiftinin iç kanalına, havşa M4 + çekiç somun |
 | `taban` | 1 | 35'liklerin sol yüzüne: A yönlendirme makaraları, B ip uçları, kablo kelepçesi, tambur ve motor yatağı |
 | `tambur` | 1 | Çift oluk (168 mm), D kesitli 8 mm mil yuvası; sol ucunda 8 mıknatıs yuvası (tur sayacı) |
@@ -124,7 +127,7 @@ Kızaklar ve demir kollar kalktı.
 |---|---|---|---|---|---|
 | 1 | `1_direk_yakalar_makaralar.gcode.3mf` | 35'liğe bağlı olmayanlar: yaka20 + kablo kulağı, ayak_orta, yaka_orta, 2 durdurucu20, tambur, 6 makara, 2 kablo makarası yarısı, zincirin hareketli ucu, 12 klips | ABS 260/100 °C | ~9 sa 40 dk | 203 g |
 | 2 | `2_direk_taban_ve_35_yakalari.gcode.3mf` | Taban, iki yaka40, üst bağ, zincirin sabit ucu, 2 gergi kızağı, 2 gevşek ip tutucusu (alt sağ bağ demirden) | ABS | ~7 sa 23 dk | 191 g |
-| 3 | `3_direk_35_kanal_parcalari.gcode.3mf` | ayak20, 2 üst takoz, 2 alt takoz: **35'in kanalı standart 8'lik (ağız 8,2) varsayıldı**; girmezse ölçülüp yeniden basılır | ABS | ~2 sa 3 dk | 35 g |
+| 3 | `3_direk_35_kanal_parcalari.gcode.3mf` | ayak20, 2 üst takoz, 2 alt takoz: 35'in kanalı 30 Kasım ölçüsüyle; önce deneme dilini dene | ABS | ~2 sa 3 dk | 35 g |
 | 4 | `4_kamera_kutulari_PLA.gcode.3mf` | 3 kamera kutusu + 3 kapak (3 duvar, %10 gyroid, 5 mm kenar) | **PLA 220/65 °C** | ~6 sa 48 dk | 192 g |
 | ek | `ek_deneme_dilleri.gcode.3mf` | Dil ve başlık denemeleri (gerekirse) | ABS | ~1 sa 39 dk | 25 g |
 
