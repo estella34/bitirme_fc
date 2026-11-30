@@ -1,6 +1,22 @@
 // Bu dosya araclar/commitleri_guncelle.py tarafından üretilir; elle düzenlemeyin.
 window.DEPOGOZ_COMMITLER = [
   {
+    "kisa": "08130a4",
+    "hash": "08130a41717facc88bb6f0d828f6351f11683e50",
+    "yazar": "estella34",
+    "tarih": "2026-11-30T17:20:14+03:00",
+    "mesaj": "gezinme: genişlemede duvarı geçen ışın çizilmez (sahte yeni alan); kabinde İŞLE harita menüsünde, bildirimler küçük",
+    "dosya": 4
+  },
+  {
+    "kisa": "2c7a4ea",
+    "hash": "2c7a4ea47a902323500ccbdf70485125a67cb90e",
+    "yazar": "estella34",
+    "tarih": "2026-11-30T17:06:00+03:00",
+    "mesaj": "docs: commit listesi güncellendi",
+    "dosya": 1
+  },
+  {
     "kisa": "7d308c5",
     "hash": "7d308c5f84c940d662e4673c78af698e97dbf5af",
     "yazar": "estella34",
@@ -1583,21 +1599,5 @@ window.DEPOGOZ_COMMITLER = [
     "tarih": "2026-11-20T14:42:41+03:00",
     "mesaj": "docs: commit listesi güncellendi",
     "dosya": 1
-  },
-  {
-    "kisa": "faa0254",
-    "hash": "faa0254fb23de93c8e61ed6754348d16876e6eca",
-    "yazar": "estella34",
-    "tarih": "2026-11-20T14:42:41+03:00",
-    "mesaj": "arayüz: sürüş sayfası yeniden düzenlendi; tam ekranda dokunmatik gaz ve direksiyon",
-    "dosya": 8
-  },
-  {
-    "kisa": "5fa0d36",
-    "hash": "5fa0d36b678132185f4a29d4c5da8b1c39f97570",
-    "yazar": "estella34",
-    "tarih": "2026-11-20T14:30:04+03:00",
-    "mesaj": "derinlik: renkli ön görüş 848x480 ve daha net JPEG; çözünürlük ayardan seçilir",
-    "dosya": 4
   }
 ];
