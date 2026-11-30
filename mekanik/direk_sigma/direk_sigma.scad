@@ -37,15 +37,15 @@ kameralar = true;      // montajda kamera kutularını çiz
 // ---------------------------------------------------------------------------
 // Profil ölçüleri. [kenar, kanal ağzı, dudak kalınlığı, kanal içi genişlik, kanal derinliği, orta delik]
 P20 = [20, 6.2, 1.8, 11.0,  6.1, 4.9];   // 20x20, 6'lık kanal (orta delik: 4,8 pim oturdu)
-// Kalın profil ("35'lik"), 30 Kasım'da kumpasla ölçüldü: dış 34,5; ağız 10; dudak 2,5; dudak altı
-// iç genişlik 20; ortadaki derinlik 11; orta delik 7,7. Ağzın iki kenarındaki çıkıntı dudağın
+// Kalın profil ("35'lik"), 30 Kasım'da kumpasla ölçüldü: dış 35; ağız 10; dudak 2,5; dudak altı
+// iç genişlik 20; ortadaki derinlik 11; orta delik 8 (yuvarlak kısmı; köşelerinde çentik var). Ağzın iki kenarındaki çıkıntı dudağın
 // altına 2–2,5 mm sarkar ve ağız kenarından içeri 4 mm sürer: dudağın altı ~5 mm derine kadar dolu.
 // Eski modelde dil başı 2,6 mm'deydi (çıkıntının içi); deneme dillerinin girmemesinin sebebi buydu.
 // Kanalın alt yanı kavisli (parabolümsü, nerede başladığı ölçülemedi): dil başı çıkıntıların hemen
 // altında ve dar tutuldu; kavis çıkıntının dibinden başlasa da yanlarda ~0,6 mm boşluk kalır.
 // Ek alanlar: [6] dil başının üstü (derinlik), [7] baş genişliği, [8] baş kalınlığı,
 //             [9] çıkıntının sarkması, [10] çıkıntının genişliği.
-P40 = [34.5, 10.0, 2.5, 20.0, 11.0, 7.7, 5.3, 13.0, 2.5, 2.25, 4.0];
+P40 = [35, 10.0, 2.5, 20.0, 11.0, 8.0, 5.3, 13.0, 2.5, 2.25, 4.0];
 
 L   = 1650;    // profil boyu (hepsi; birkaç mm fark durdurucuyla karşılanır)
 OVL = 300;     // tam açıkken iki kademe arası bindirme
@@ -59,7 +59,7 @@ FIN_H = 40;    // kayma dilinin boyu (kanal boyunca)
 CL    = 0.2;   // pabuç ile karşı yüz arası boşluk
 NECK_CL = 0.2; // dil boynu ile kanal ağzı arası (her yanda); denemede en iyi kayan buydu
 PIN20 = 4.8;   // başlıkların orta deliğe giren pimi (20'likte denendi: tam oturuyor)
-PIN40 = 7.5;   // kalın profilin orta deliği 7,7 ölçüldü (denenmedi)
+PIN40 = 7.8;   // kalın profilin orta deliği 8 ölçüldü (denenmedi)
 
 // Yerleşim (x)
 XM  = 25;              // orta çiftin merkezi (±)
@@ -836,7 +836,7 @@ module baski(p) {
     if (p == "deneme20")     deneme(P20, [nw(P20) - 0.2, nw(P20), nw(P20) + 0.2]);
     if (p == "deneme40")     deneme(P40, [nw(P40) - 0.2, nw(P40), nw(P40) + 0.2]);
     if (p == "baslik_deneme20") baslik_deneme(P20, [4.6, 4.8, 5.0], 4);
-    if (p == "baslik_deneme40") baslik_deneme(P40, [7.3, 7.5, 7.7], 6);
+    if (p == "baslik_deneme40") baslik_deneme(P40, [7.6, 7.8, 8.0], 6);
 }
 
 // Çakışma kontrolü: grup çiftlerinin kesişimi boş olmalı

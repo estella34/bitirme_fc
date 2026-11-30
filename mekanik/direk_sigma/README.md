@@ -10,7 +10,7 @@ Kare boru yerine eldeki sigma (T kanallı) profillerle yapılan direk. Profiller
 >
 > **29 Kasım (2):** direğin denetimi çizildi: alt takoz (en alt nokta), alt limit anahtarı, iki gevşek ip anahtarı, tamburda 8 mıknatıslı tur sayacı (Hall sensörü tabanda), B ipi gergisi. Bağlantı şeması aşağıda. **Yarın basılabilir: `tabla_35siz` (tambur değişti, yeniden dilimlendi) ve `tabla_kamera`.**
 >
-> **30 Kasım:** 35'lik kumpasla ölçüldü (dış 34,5; ağız 10; dudak 2,5; iç genişlik 20; derinlik 11; orta delik 7,7). Ağzın iki kenarında dudağın altına 2–2,5 mm sarkan, 4 mm genişliğinde çıkıntı var: eski dil başı (2,6 mm derinde) bu çıkıntıya çarpıyordu, deneme dillerinin girmemesinin sebebi buydu. Dil başı artık çıkıntıların altında (5,3 mm), 13 × 2,5 mm; pim 7,5. Bilgisayarda kesit kesişimiyle denendi (eski dil çarpıyor, yeni dil kavisli dibin en kötü hâlinde de değmiyor); **basılıp denenmedi.** Önce `ek_deneme_dilleri` (deneme40, baslik_deneme40), sonra 2 ve 3.
+> **30 Kasım:** 35'lik kumpasla ölçüldü (dış 35; ağız 10; dudak 2,5; iç genişlik 20; derinlik 11; orta delik 8). Ağzın iki kenarında dudağın altına 2–2,5 mm sarkan, 4 mm genişliğinde çıkıntı var: eski dil başı (2,6 mm derinde) bu çıkıntıya çarpıyordu, deneme dillerinin girmemesinin sebebi buydu. Dil başı artık çıkıntıların altında (5,3 mm), 13 × 2,5 mm; pim 7,8. Bilgisayarda kesit kesişimiyle denendi (eski dil çarpıyor, yeni dil kavisli dibin en kötü hâlinde de değmiyor); **basılıp denenmedi.** Önce `ek_deneme_dilleri` (deneme40, baslik_deneme40), sonra 2 ve 3.
 
 > **29 Kasım:** kamera kolları demirden 20x20 sigmaya geçti (kutu kolun ucuna arkadaki yuvayla geçer), kablolar Ethernet + güç olarak çözüldü (kamera 2 için kablo zinciri), kablo yolları iki kabloya göre genişletildi, 35'liği beklemeyen parçalar için `tabla_35siz`. Ayrıntı aşağıda; hiçbiri basılmadı.
 >
@@ -76,13 +76,13 @@ Motor gücü (12/24 V) BTS7960'ın B+/B− girişine, acil durdurmanın kestiği
 
 | Değer | 20'lik | 35'lik | Not |
 |---|---|---|---|
-| Kenar | 20 | 34,5 | ölçüldü |
+| Kenar | 20 | 35 | ölçüldü |
 | Kanal ağzı | 6,2 | 10 | |
 | Dudak kalınlığı | 1,8 | 2,5 | |
 | Ağız kenarındaki çıkıntı | yok | 2–2,5 aşağı, 4 genişlik | dil başı bunun altında (5,3 mm derinde) |
 | Kanal içi genişlik | 11,0 | 20 | alt yanı kavisli; nerede başladığı ölçülemedi |
 | Kanal derinliği | 6,1 | 11 (ortada) | |
-| Orta delik | 4,9 (4,8 pim oturdu) | 7,7 (pim 7,5) | |
+| Orta delik | 4,9 (4,8 pim oturdu) | 8 (pim 7,8; delikte çentik var) | |
 | `L` profil boyu | 1650 | 1650 | metre |
 
 Değiştirip `./build.sh` çalıştırın: STL'ler, önizlemeler ve Bambu tablaları yeniden üretilir. (OpenSCAD: `brew install --cask openscad@snapshot`)

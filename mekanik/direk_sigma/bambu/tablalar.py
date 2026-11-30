@@ -30,7 +30,7 @@ BED_TYPE = "Textured PEI Plate"
 
 # tabla adı: [(stl, adet)]
 # Direğin bütün parçaları tek tablada (sığmazsa Bambu ikinci tabla açar).
-# 35'liğe yalnız vida ve pimle bağlananlar (dış ölçü 34,5, orta delik 7,7: 30 Kasım ölçüsü).
+# 35'liğe yalnız vida ve pimle bağlananlar (dış ölçü 35, orta delik 8: 30 Kasım ölçüsü).
 VIDALI_35 = [
     ("taban", 1), ("yaka40_on", 1), ("yaka40_arka", 1), ("ust_bag", 1),   # baglanti40: demir (kullanıcı)
     ("zincir_sabit", 1), ("gergi_kizagi", 2), ("gevsek_ip_tutucu", 1), ("gevsek_ip_tutucu_on", 1),
