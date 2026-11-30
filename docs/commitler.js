@@ -1,6 +1,22 @@
 // Bu dosya araclar/commitleri_guncelle.py tarafından üretilir; elle düzenlemeyin.
 window.DEPOGOZ_COMMITLER = [
   {
+    "kisa": "9d992a6",
+    "hash": "9d992a62917e674398811de849c7ea1082bf7c44",
+    "yazar": "estella34",
+    "tarih": "2026-11-30T18:54:30+03:00",
+    "mesaj": "tur: bitişte haritanın başlangıç noktasına döner (yol yoksa turun başladığı yere)",
+    "dosya": 2
+  },
+  {
+    "kisa": "56fbf73",
+    "hash": "56fbf73393c4db5227e60dc4befae9d3a3e10835",
+    "yazar": "estella34",
+    "tarih": "2026-11-30T18:29:55+03:00",
+    "mesaj": "docs: commit listesi güncellendi",
+    "dosya": 1
+  },
+  {
     "kisa": "c6682b7",
     "hash": "c6682b710b5e933c9d7aac9f16a5786a1d819a97",
     "yazar": "estella34",
@@ -1581,22 +1597,6 @@ window.DEPOGOZ_COMMITLER = [
     "hash": "94a504e7a14568845ac0b2e95e6abcb8f2489da0",
     "yazar": "estella34",
     "tarih": "2026-11-20T15:55:29+03:00",
-    "mesaj": "docs: commit listesi güncellendi",
-    "dosya": 1
-  },
-  {
-    "kisa": "6aa5535",
-    "hash": "6aa5535822e6d980b6df87303c419436bae75895",
-    "yazar": "estella34",
-    "tarih": "2026-11-20T15:55:29+03:00",
-    "mesaj": "sürüş: ileri+dönüşte yay keskinleşti (tam gazda dönüş %45 → %65); firmware 1.1.1 robotta doğrulandı",
-    "dosya": 4
-  },
-  {
-    "kisa": "da073f1",
-    "hash": "da073f1c266d8a9c2e604755d8dd37b6447cd676",
-    "yazar": "estella34",
-    "tarih": "2026-11-20T15:50:47+03:00",
     "mesaj": "docs: commit listesi güncellendi",
     "dosya": 1
   }
