@@ -55,7 +55,8 @@ import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlsplit
 
-VERSION = "1.2.0"
+VERSION = "1.2.1"
+AF_TIMEOUT_S = 4.0  # otomatik odaklamada en çok bekleme
 DISCOVERY_PORT = 45454
 DISCOVERY_PERIOD_S = 3.0
 BOUNDARY = "kare"
@@ -379,12 +380,38 @@ class PiCamera(BaseCamera):
     def autofocus(self) -> dict:
         if not self.focus_info()["supported"]:
             raise CameraError("Bu kamerada odak denetimi yok")
+        # `autofocus_cycle()` zaman sınırsız bekler: kamera elle odak kipindeyken tetik reddedilir
+        # ("Could not set AF_TRIGGER ... not Auto") ve çağrı kamerayı kilitli tutarak sonsuza dek
+        # bekliyordu; önizleme ve çekim donuyordu (30 Kasım). Önce otomatik kipe alınır, tetik
+        # verilir, en çok AF_TIMEOUT_S beklenir; olmazsa eski odağa dönülür.
+        from libcamera import controls
+
+        ok, position = False, None
         with self._io:
-            ok = bool(self.cam.autofocus_cycle())
-            position = self.cam.capture_metadata().get("LensPosition")
-        if position is not None:
-            self._lens = float(position)
-            self.cam.set_controls(self._controls())  # bulunan konumu sabitle
+            try:
+                self.cam.set_controls({"AfMode": controls.AfModeEnum.Auto})
+                self.cam.capture_metadata()  # kip bir karede otursun
+                self.cam.set_controls({"AfTrigger": controls.AfTriggerEnum.Start})
+                end = time.monotonic() + AF_TIMEOUT_S
+                scanned = False
+                while time.monotonic() < end:
+                    md = self.cam.capture_metadata()
+                    state = md.get("AfState")
+                    if state == controls.AfStateEnum.Scanning:
+                        scanned = True
+                    elif scanned and state in (
+                        controls.AfStateEnum.Focused,
+                        controls.AfStateEnum.Failed,
+                    ):
+                        ok = state == controls.AfStateEnum.Focused
+                        position = md.get("LensPosition")
+                        break
+                else:
+                    log.warning("Otomatik odak %.0f sn'de bitmedi; eski odak korunuyor", AF_TIMEOUT_S)
+            finally:
+                if ok and position is not None:
+                    self._lens = float(position)  # bulunan konumu sabitle
+                self.cam.set_controls(self._controls())  # elle odağa dön
         return {"ok": ok, "position": None if self._lens is None else round(self._lens, 2)}
 
     ALLOWED = {"ExposureTime", "AnalogueGain", "AeEnable", "AwbEnable", "Brightness", "Contrast", "Sharpness", "ExposureValue"}

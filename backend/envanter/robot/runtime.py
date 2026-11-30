@@ -453,9 +453,12 @@ class RobotRuntime:
                 return "Haritada konum bir saniyedir güncellenmiyor (LiDAR verisi geliyor mu?)"
             if parse_depo({"depo": (h.get("map") or {}).get("depo")}, self.warehouse_id) is None:
                 return "Açık harita bu depoya yerleştirilmemiş (Haritalama → Raflar)"
-        elif h.get("state") == "bos":
-            return "Robot bir haritada konumlu değil: Haritalama'da kayıtlı haritayı açın"
         lc = store.localization
+        if h.get("state") == "bos" and lc.mode == "ros" and not self.ros.localized():
+            return (
+                "Robot bir haritada konumlu değil: Haritalama'da kayıtlı haritayı açın "
+                f"(ROS 2 ile çalışılıyorsa: {self.ros.problem()})"
+            )
         if lc.mode == "ros":
             return self.ros.problem()
         loc = self.localizer

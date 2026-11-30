@@ -553,10 +553,13 @@ class Gezgin:
         mission: bool = False,
         fine: bool = True,
         near: bool = False,
+        tol: float | None = None,
     ) -> Plan:
         """Hedefe gidişi başlatır. `yaw` verilirse varınca o yöne dönülür; `fine` ise (varsayılan)
         hassas yaklaşmayla (2 cm), değilse olağan payla (12 cm, 4°). `near`: hedefe yol yoksa en
-        yakın bakış noktasına gidip bakılır (operatörün seçtiği hedef; görevde kullanılmaz)."""
+        yakın bakış noktasına gidip bakılır (operatörün seçtiği hedef; görevde kullanılmaz).
+        `tol`: hassas varışta kabul edilen fark; aşılırsa bir kez yeniden yaklaşılır."""
+        self._tol = tol  # None: FINE_TOL
         with self._lock:
             if self._run is not None:
                 raise GezginError("Robot zaten bir hedefe gidiyor")
@@ -625,6 +628,7 @@ class Gezgin:
                 "head": head,
                 "stage": stage,
                 "phase": "yol",
+                "tol": getattr(self, "_tol", None),
             }
             run.plan, run.idx = staged, 0
             run.remaining = staged.length + math.hypot(goal[0] - stage[0], goal[1] - stage[1])
@@ -1081,7 +1085,8 @@ class Gezgin:
             "tries": fine.get("tries", 0) + 1,
         }
         log.info("Hassas varış: %s", run.extra["arrival"])
-        if err > FINE_TOL and fine.get("tries", 0) < FINE_RETRIES:
+        tol = fine.get("tol") or FINE_TOL
+        if err > tol and fine.get("tries", 0) < FINE_RETRIES:
             fine.update(phase="yol", tries=fine.get("tries", 0) + 1)
             run.goal, run.yaw, run.plan, run.idx = fine["stage"], head, None, 0
             run.next_plan, run.moved_at = now, now
@@ -1089,7 +1094,7 @@ class Gezgin:
             return 0.0, 0.0
         self.stop(
             f"Hedefe varıldı (fark {_cm(err)}, {_deg(e)})"
-            + ("" if err <= FINE_TOL else "; 2 cm'ye inilemedi"),
+            + ("" if err <= tol else f"; {_cm(tol)}'ye inilemedi"),
             "vardi",
         )
         return None

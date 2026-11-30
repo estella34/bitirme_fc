@@ -76,6 +76,11 @@ SWEEP_OFF_LINE_M = 0.40
 SWEEP_STUCK_S = 15.0
 SWEEP_POSE_STALE_S = 0.8
 SWEEP_LOST_S = 8.0
+# Tur gözlerinde hassas varışın kabul farkı: kamera okuma için birkaç cm'ye duyarlı değil; 2 cm'ye
+# inmek için 50 cm geri gidip yeniden yaklaşmak ~30 sn sürüyordu (30 Kasım robotta 2,8 cm'de
+# yeniden yaklaşırken operatör takıldı sanıp durdurdu). Başlangıca dönüşte 2 cm.
+BAY_TOL = 0.05
+HOME_TOL = 0.02
 FATAL_NAV = ("LiDAR", "RealSense", "Konum kayboldu", "konum izlenmiyor", "Sürüş kartı")
 KIND_TR = {
     "manual": "Elle tarama",
@@ -492,7 +497,7 @@ class MissionRunner:
                 yield Cmd(v, w, state)
 
     def _map_goto(
-        self, goal, yaw: float, fine: bool = True
+        self, goal, yaw: float, fine: bool = True, tol: float = BAY_TOL
     ) -> Generator[Cmd, None, tuple[bool, str]]:
         """Kayıtlı haritada gezginle hedefe gider (harita ekseninde). (varıldı mı, mesaj).
         Sensör ya da konum kaybında görev düşer; yol bulunamazsa False döner (hedef atlanır).
@@ -510,7 +515,7 @@ class MissionRunner:
                         raise MissionError(msg)
                     return False, msg
                 try:
-                    g.start(goal, "görev", yaw, mission=True, fine=fine)
+                    g.start(goal, "görev", yaw, mission=True, fine=fine, tol=tol)
                 except GezginError as e:
                     return False, str(e)
                 started = True
@@ -981,7 +986,7 @@ class MissionRunner:
 
         a.message = "Başlangıç noktasına dönüyor"
         if home_map is not None:
-            ok, why = yield from self._map_goto(home_map[:2], home_map[2])
+            ok, why = yield from self._map_goto(home_map[:2], home_map[2], tol=HOME_TOL)
             if not ok:
                 broker.event(a.warehouse_id, f"Başlangıca dönülemedi: {why}", "warn")
         else:
