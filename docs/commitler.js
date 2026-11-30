@@ -1,6 +1,22 @@
 // Bu dosya araclar/commitleri_guncelle.py tarafından üretilir; elle düzenlemeyin.
 window.DEPOGOZ_COMMITLER = [
   {
+    "kisa": "dcfb7af",
+    "hash": "dcfb7afc602dbb9acc6d632d10a8cf466a82b05a",
+    "yazar": "estella34",
+    "tarih": "2026-11-30T17:46:18+03:00",
+    "mesaj": "docs: enkodersiz konumlama ve harita kalitesi araştırma istemi",
+    "dosya": 1
+  },
+  {
+    "kisa": "ab402e3",
+    "hash": "ab402e3e6114c5c9bdd40095bab150a8369ba95b",
+    "yazar": "Ömerhan Sancak",
+    "tarih": "2026-11-30T17:46:10+03:00",
+    "mesaj": "docs: commit listesi güncellendi",
+    "dosya": 1
+  },
+  {
     "kisa": "8ff61b4",
     "hash": "8ff61b43f5570ef543b64a130ff09e3e87ca7a87",
     "yazar": "Ömerhan Sancak",
@@ -1581,22 +1597,6 @@ window.DEPOGOZ_COMMITLER = [
     "hash": "3ef20076f0ddfd88511b1050e4972b0330519809",
     "yazar": "estella34",
     "tarih": "2026-11-20T15:29:25+03:00",
-    "mesaj": "docs: commit listesi güncellendi",
-    "dosya": 1
-  },
-  {
-    "kisa": "50f3556",
-    "hash": "50f3556d51a5149a24bd07a2c34a454395c181f6",
-    "yazar": "estella34",
-    "tarih": "2026-11-20T15:29:24+03:00",
-    "mesaj": "sürüş: motor akımı ölçümü ve sürüş kaydı; PS4 kolunda sol çubuk ileri-geri, sağ dönüş, ok tuşları",
-    "dosya": 18
-  },
-  {
-    "kisa": "1c02b0e",
-    "hash": "1c02b0ecae328dbd2edffde5e530a3177a96867f",
-    "yazar": "estella34",
-    "tarih": "2026-11-20T15:06:57+03:00",
     "mesaj": "docs: commit listesi güncellendi",
     "dosya": 1
   }
