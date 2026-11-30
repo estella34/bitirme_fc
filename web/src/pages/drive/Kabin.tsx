@@ -457,7 +457,7 @@ export function Kabin({
   // Varış / durma haberi
   const navOnce = useRef<string | undefined>(undefined);
   useEffect(() => {
-    if (navOnce.current && (navOnce.current === "gidiyor" || navOnce.current === "bekliyor") && (nav?.state === "vardi" || nav?.state === "durdu")) goster(nav.message);
+    if (navOnce.current && (navOnce.current === "gidiyor" || navOnce.current === "bekliyor") && (nav?.state === "vardi" || nav?.state === "durdu")) goster(nav.message.split(";")[0]);
     navOnce.current = nav?.state;
   }, [nav?.state]); // eslint-disable-line react-hooks/exhaustive-deps
   const hedefSec = async (x: number, y: number, yaw?: number) => {
@@ -515,7 +515,7 @@ export function Kabin({
               ? { metin: `${fmtNum(hDurum?.distance_m ?? 0, 1)} m harita kaydedilsin mi?`, ton: "warn" }
               : isleSor && degisim
                 ? {
-                    metin: `Öğrenilenler haritaya işlensin mi? Yeni alan ${hucreAlan(degisim.extended ?? 0)}, yeni engel ${hucreAlan(degisim.added)}, kalkan ${hucreAlan(degisim.removed)}`,
+                    metin: `Haritaya işlensin mi? Yeni alan ${hucreAlan(degisim.extended ?? 0)}`,
                     ton: "warn",
                   }
               : hedefTaslak
@@ -566,8 +566,6 @@ export function Kabin({
             haritaTus,
             hCiziyor
               ? { ad: "BİTİR", ton: "kirmizi", isik: "kirmizi", kapali: !oper, is: () => setHBitirSor(true) }
-              : islenecekVar(degisim) && hDurum?.map
-                ? { ad: "İŞLE", ton: "yesil", kapali: !oper, is: () => setIsleSor(true) }
               : {
                   ad: "HARİTALA",
                   kapali: !oper || hAcik || !state?.lidar,
@@ -1028,7 +1026,7 @@ export function Kabin({
                     <i /> OTONOM · {fmtNum(nav?.remaining_m ?? 0, 1)} m
                   </span>
                 )}
-                {degisim && (degisim.extended ?? 0) > 0 && <span className="kb-harita-rec is-sakin">YENİ ALAN · {hucreAlan(degisim.extended ?? 0)}</span>}
+                {degisim && (degisim.extended ?? 0) >= 200 && <span className="kb-harita-rec is-sakin">YENİ ALAN · {hucreAlan(degisim.extended ?? 0)}</span>}
                 {hDurum?.state === "bitiriliyor" && <span className="kb-harita-rec is-sakin">KAYDEDİLİYOR %{Math.round((hDurum.progress ?? 0) * 100)}</span>}
                 {radarMod === "harita" && !hAcik && !hIzliyor && !secim && <span className="kb-harita-bos">{aciliyor ? "Robotun yeri aranıyor…" : "Açık harita yok · HARİTA tuşuna basın"}</span>}
                 {ekranNotu && <span className={`kb-harita-uyari is-${ekranNotu.ton}`}>{ekranNotu.metin}</span>}
@@ -1053,6 +1051,14 @@ export function Kabin({
                 <div className="kb-secim" role="menu" aria-label="Harita seç">
                   <b>HARİTA SEÇ</b>
                   <ul>
+                    {hIzliyor && oper && islenecekVar(degisim) && !yolda && (
+                      <li>
+                        <button type="button" className="is-oto" onClick={() => (setSecim(false), setIsleSor(true))}>
+                          <span>ÖĞRENİLENLERİ İŞLE</span>
+                          <small>yeni alan {hucreAlan(degisim?.extended ?? 0)} · haritaya yazar</small>
+                        </button>
+                      </li>
+                    )}
                     {kayitli && kayitli.length > 0 && oper && (
                       <li>
                         <button type="button" className="is-oto" disabled={!!aciliyor} onClick={() => void haritaAc(null)}>

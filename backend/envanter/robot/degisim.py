@@ -81,6 +81,7 @@ CLEAR_FOV = math.radians(35)
 GROUND_TOL = 0.03
 EXT_INLIER = 0.25  # genişleme: ışınların bu kadarı bilinen duvarlara oturmalı
 EXT_RANGE = 12.0  # genişleme ızgarasına bu uzaklığa kadarki noktalar çizilir
+EXT_WALL_GAP = 0.15  # haritadaki duvarın bu kadar yakını yeni alan sayılmaz
 EXT_MOVE, EXT_PERIOD_S = 0.05, 2.0  # robot bu kadar yer değiştirince ya da bu sürede bir çizilir
 LOW_NEAR = 0.15  # duvar ve bilinen engelin bu kadar yakını alçak engel sayılmaz
 RACK_LOCK_MARGIN = 0.05
@@ -258,6 +259,26 @@ class Degisim:
         """Haritaya yerleştirilmiş rafların gövdesi (harita ekseninde kutular) kilitlenir."""
         self.shelf = box_mask((self.h, self.w), self.origin, RES, boxes, RACK_LOCK_MARGIN)
         self._near_low = None
+        self._wall = None
+
+    @property
+    def wall(self) -> np.ndarray:
+        """Işının geçemeyeceği hücreler (düz dizi): kilitli yapılar, 10 cm'lik boşlukları
+        kapatılmış. Kesikli çizilmiş duvarın aralığından, camdan ya da konum titremesinden
+        duvarın öbür yanı boşaltılmasın."""
+        if getattr(self, "_wall", None) is None:
+            self._wall = dilate(self.locked, 1).reshape(-1)
+        return self._wall
+
+    def _through_wall(self, x: float, y: float, dirs, reach, wall: np.ndarray) -> np.ndarray:
+        """Her ışın için duvara çarptığı ilk örneğin uzaklığı (çarpmıyorsa sonsuz)."""
+        ts = np.arange(MIN_R, float(reach.max()) + 1e-9, RES / 2)
+        ri, ti = np.nonzero(ts[None, :] <= reach[:, None])
+        cells = self._flat(np.column_stack([x + ts[ti] * dirs[ri, 0], y + ts[ti] * dirs[ri, 1]]))
+        hit = (cells >= 0) & wall[np.maximum(cells, 0)]
+        first = np.full(len(dirs), np.inf)
+        np.minimum.at(first, ri[hit], ts[ti[hit]])
+        return first
 
     def focus(self, a, b, width: float, until: float) -> None:
         """Etkin inceleme: robot durmuş, `a`'dan `b`'ye bakıyor. Bu şeritte boşaltma tek bakış
@@ -325,6 +346,10 @@ class Degisim:
         rw, rd = world[::2], d[::2]
         dirs = (rw - (x, y)) / rd[:, None]
         reach = np.minimum(rd - TRIM, CARVE_MAX)
+        # duvarı geçen ışın duvarın öbür yanını boşaltmaz (ışın duvardan önce kesilir)
+        reach = np.minimum(reach, self._through_wall(x, y, dirs, reach, self.wall) - RES)
+        if not (reach > MIN_R).any():
+            return
         ts = np.arange(MIN_R, CARVE_MAX + 1e-9, RES / 2)
         ri, ti = np.nonzero(ts[None, :] <= reach[:, None])
         if not len(ri):
@@ -440,7 +465,19 @@ class Degisim:
             if moved < EXT_MOVE and now - last[1] < EXT_PERIOD_S:
                 return
         d = np.hypot(pts[:, 0], pts[:, 1])
-        p = pts[(d > 0.5) & (d < EXT_RANGE)][::2]  # 0,5 m içi gövdenin kendisi olabilir
+        keep = (d > 0.5) & (d < EXT_RANGE)  # 0,5 m içi gövdenin kendisi olabilir
+        p, d = pts[keep][::2], d[keep][::2]
+        if len(p) < 20:
+            return
+        # Haritadaki bir duvarın içinden geçen ışın çizilmez: kesikli duvarın aralığından ya da
+        # camdan dışarısı "yeni alan" sanılmasın. Kapı gibi açıklıklar haritada boş: geçilir.
+        x, y = float(pose[0]), float(pose[1])
+        world = p @ rot(pose[2]).T + (x, y)
+        dirs = (world - (x, y)) / d[:, None]
+        if getattr(self, "_ext_wall", None) is None:
+            self._ext_wall = dilate(self.occ0, 1).reshape(-1)
+        first = self._through_wall(x, y, dirs, d - TRIM, self._ext_wall)
+        p = p[~np.isfinite(first)]
         if len(p) < 20:
             return
         self.ext.integrate(pose, p)
@@ -460,12 +497,15 @@ class Degisim:
         dc = round((origin[0] - self.origin[0]) / RES)
         h, w = img.shape
         new = img != 205
-        # haritanın içinde kalan ve haritada bilinen hücreler yeni değil
-        r0, r1 = max(0, -dr), min(h, self.h - dr)
-        c0, c1 = max(0, -dc), min(w, self.w - dc)
+        # Haritada bilinen hücreler yeni değil; haritadaki duvarların 15 cm yakını da değil
+        # (ölçüm ve konum titreşimi duvarın dış kenarına ince bir şerit çizer: yeni alan
+        # sanılmasın, haritaya çift duvar olarak işlenmesin).
+        k = round(EXT_WALL_GAP / RES)
+        block = np.pad(self.occ0 | self.free0, k) | dilate(np.pad(self.occ0, k), k)
+        r0, r1 = max(0, -dr - k), min(h, self.h + k - dr)
+        c0, c1 = max(0, -dc - k), min(w, self.w + k - dc)
         if r0 < r1 and c0 < c1:
-            known = self.occ0 | self.free0
-            new[r0:r1, c0:c1] &= ~known[r0 + dr : r1 + dr, c0 + dc : c1 + dc]
+            new[r0:r1, c0:c1] &= ~block[r0 + dr + k : r1 + dr + k, c0 + dc + k : c1 + dc + k]
         return img, dr, dc, new
 
     def extended_cells(self) -> int:

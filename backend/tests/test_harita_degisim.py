@@ -455,3 +455,15 @@ def test_extension_stops_when_no_known_wall_is_seen():
     )  # yalnız yeni duvarlar
     feed(d, f, far, (7.2, 3.0, 0.0), 0.0, 3.0, rng)
     assert d.counts()["extended"] == 0 and not d.gate[0]
+
+
+def test_full_map_shows_no_new_area_from_wall_noise(chair_room):
+    """Haritanın tamamı biliniyorsa robot dolaşınca "yeni alan" çıkmaz: duvarların dış kenarına
+    düşen ölçüm gürültüsü sayılmaz (30 Kasım sim: tam haritada 8,6 m² yeni alan görünüyordu)."""
+    m = map_of(ROOM)
+    d, f = layer(m)
+    rng = np.random.default_rng(12)
+    t = 0.0
+    for x in np.arange(1.2, 8.0, 0.4):
+        t = feed(d, f, ROOM, (float(x), 1.1, 0.0), t, 0.6, rng)
+    assert d.counts()["extended"] * RES * RES < 0.5, d.counts()
