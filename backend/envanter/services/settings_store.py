@@ -143,6 +143,9 @@ class RobotSettings(_Section):
     # düşürülür; dönüşlerde eğrilik korunur, hız düşer. (19–20 Kasım'daki "%58'de kesme" güç
     # kaynağı değil, firmware'deki 16 bit taşmasıydı; 1.1.1'de düzeltildi.)
     max_duty: float = Field(1.0, ge=0.2, le=1.0)
+    # Yerinde dönüşte her tarafa verilen en az güç (0–1). Kızaklı teker düşük güçte zemini
+    # yenemez; otonom dönüşler istenen hızda bu sınırın altında kalır.
+    spin_min_duty: float = Field(0.45, ge=0.0, le=1.0)
     # Bu kadar süre komut gelmezse motorlar durur (hem Jetson'da hem Arduino'da uygulanır).
     command_timeout_ms: int = Field(400, ge=100, le=2000)
     # Enkoder takılıysa: tekerin bir turundaki sayım (4× çözme sonrası). 0: enkoder yok.

@@ -103,6 +103,12 @@ export const SECTIONS: SectionDef[] = [
         label: "En yüksek motor gücü",
         hint: "0–1 arası oran; normalde 1. Güç kaynağı akıma yetmeyip motorlar kesilirse düşürün: robot yavaşlar ama dönüş yayı bozulmaz.",
       },
+      {
+        type: "number",
+        key: "spin_min_duty",
+        label: "Yerinde dönüşte en az güç",
+        hint: "0–1 arası oran (varsayılan 0,45). Otonomda robot yerinde dönmesi gerekirken dönmüyor, “Dönerken takıldı” diyorsa artırın; çok hızlı ve sert dönüyorsa azaltın. 0: kapalı.",
+      },
       { type: "heading", label: "Sürüş kartı (Arduino)" },
       {
         type: "text",

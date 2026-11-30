@@ -416,3 +416,20 @@ def test_lidar_drops_points_on_body_posts():
     assert len(out) == 2
     assert [0.0, 0.0] in out.tolist()
     assert out[:, 0].max() > store.safety.robot_length_m / 2
+
+
+def test_spinning_in_place_gets_at_least_the_minimum_power():
+    """Kızaklı teker düşük güçte yerinde dönemez: yerinde dönüşte iki taraf en az
+    `spin_min_duty` alır, oran korunur. Düz ve yaylı sürüşe, çok küçük isteğe dokunulmaz."""
+    from envanter.robot.kinematics import Chassis, mix
+
+    c = Chassis(0.44, 0.6, 0.8, 1.0, 0.45)
+    left, right = mix(0.0, 0.35, c)  # gezginin en küçük dönüş istemi: eskiden %16
+    assert left == pytest.approx(-0.45) and right == pytest.approx(0.45)
+    left, right = mix(0.0, -2.0, c)  # zaten güçlü: değişmez
+    assert left == pytest.approx(-right) and left > 0.45
+    assert mix(0.3, 0.0, c) == mix(0.3, 0.0, Chassis(0.44, 0.6, 0.8, 1.0, 0.0))
+    assert mix(0.2, 0.3, c) == mix(0.2, 0.3, Chassis(0.44, 0.6, 0.8, 1.0, 0.0))  # yay
+    assert mix(0.0, 0.05, c) == mix(0.0, 0.05, Chassis(0.44, 0.6, 0.8, 1.0, 0.0))  # kıpırtı
+    left, right = mix(0.0, 0.35, Chassis(0.44, 0.6, 0.8, 0.3, 0.45))  # güç sınırı aşılmaz
+    assert abs(left) <= 0.3 + 1e-9

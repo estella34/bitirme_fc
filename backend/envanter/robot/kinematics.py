@@ -19,6 +19,9 @@ class Chassis:
     max_speed_mps: float  # görev oranı 1.0 iken tekerin çizgisel hızı
     turn_efficiency: float = 1.0
     max_duty: float = 1.0  # motorlara verilen gücün üst sınırı (güç kaynağı yetmiyorsa < 1)
+    # Yerinde dönüşte her tarafa verilen en az güç: kızaklı teker düşük güçte zemini yenemez,
+    # robot yerinde kalır (30 Kasım robotta otonom dönüş %16–37 güçte hiç dönmedi).
+    spin_min_duty: float = 0.0
 
     @property
     def effective_track(self) -> float:
@@ -57,6 +60,13 @@ def mix(v: float, w: float, chassis: Chassis) -> tuple[float, float]:
     left = (v - w * half) / chassis.max_speed_mps
     right = (v + w * half) / chassis.max_speed_mps
     cap = min(1.0, max(chassis.max_duty, 1e-3))
+    least = min(chassis.spin_min_duty, cap)
+    # Neredeyse yerinde dönüş (iki taraf ters yönde) ve küçük olmayan bir dönüş istemi:
+    # zayıf taraf en az `spin_min_duty`'ye çıkarılır, oran (dönüş yayı) korunur.
+    if least > 0 and left * right < 0 and abs(w) >= 0.1:
+        weak = min(abs(left), abs(right))
+        if 0 < weak < least:
+            left, right = left * least / weak, right * least / weak
     peak = max(1.0, abs(left) / cap, abs(right) / cap)
     return left / peak, right / peak
 

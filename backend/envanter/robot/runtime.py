@@ -292,7 +292,9 @@ class RobotRuntime:
     def build(self) -> None:
         """Ayarlara göre aygıtları kurar ve başlatır."""
         rc = store.robot
-        self.chassis = Chassis(rc.track_width_m, rc.max_speed_mps, rc.turn_efficiency, rc.max_duty)
+        self.chassis = Chassis(
+            rc.track_width_m, rc.max_speed_mps, rc.turn_efficiency, rc.max_duty, rc.spin_min_duty
+        )
         self.warehouse_id = self._resolve_warehouse()
         simulate = store.simulation
         lc = store.localization
@@ -439,6 +441,20 @@ class RobotRuntime:
 
     def pose_problem(self) -> str:
         """Konum neden güvenilir değil (operatöre gösterilen açıklama)."""
+        # Önce kayıtlı haritada konum (sahada kullanılan yol); ROS / eski konumlama sonra.
+        h = self.haritaci.status()
+        if h.get("state") == "izliyor":
+            if not h.get("located"):
+                return f"Haritada konum aranıyor: {h.get('message') or 'robotun yerini gösterin'}"
+            if h.get("lost"):
+                return "Haritada konum kayboldu; Haritalama'da robotun yerini gösterin"
+            snap = self.haritaci.snapshot()
+            if snap is not None and snap["age"] > 1.0:
+                return "Haritada konum bir saniyedir güncellenmiyor (LiDAR verisi geliyor mu?)"
+            if parse_depo({"depo": (h.get("map") or {}).get("depo")}, self.warehouse_id) is None:
+                return "Açık harita bu depoya yerleştirilmemiş (Haritalama → Raflar)"
+        elif h.get("state") == "bos":
+            return "Robot bir haritada konumlu değil: Haritalama'da kayıtlı haritayı açın"
         lc = store.localization
         if lc.mode == "ros":
             return self.ros.problem()
