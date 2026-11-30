@@ -42,6 +42,8 @@ Simülasyonda doğrulandı (17 test, canlı simülasyonda raf içi hedef); **rob
 4. Jetson'da işlemci yükü (`top`): konum izleme iş parçacığı.
 5. Haritanın kenarından dışarı doğru yavaşça sürün: mavi yeni alan çıkmalı; Haritaya işle'den sonra harita büyümeli, raflar yerinde kalmalı.
 
+**30 Kasım (5), robotta: "Lab Koridor -1"de sürerken konum sık kayboluyordu.** Sebep enkoder yokluğu + uzun düz koridor: LiDAR koridor boyunca ilerlemeyi ayırt edemez; izleyici yalnız önceki eşleşmelerden hız tahmin ediyordu, koridorda bu sıfıra iniyor, konum geride kalıp kayboluyordu (sim: 24 m koridorda 22 m hata). Yapılan: sürüş katmanının ileri hızı tahmine katılır, tahmine 8 cm güvenle (`Tracker.feed(cmd=)`, `CMD_SIGMA`; dönüş hızı kullanılmaz, kızaklı teker yavaş döner) → aynı koridorda 2 cm; odada gerçek hız ±%30 farklıyken ≤ 4 cm. Ayrıca tek kötü tarama yeri dondurmuyor (son hızla ilerletiliyor), kayıp için noktaların %35'inden azının duvara oturması da gerekiyor, gösterilen yerde ışınların %65'i oturuyorsa kabul. Kayıpta günlüğe puan ve oturan nokta oranı yazılır (`journalctl -u depogoz | grep "Konum kayboldu"`). **Robotta denenmedi.** Not: aynı gün robotta iki kez Haritaya işle yapıldı (171 + 8 hücre yeni engel); konum kayarken öğrenildiyse harita bozulmuş olabilir, yedekler `harita_v1.pgm`, `harita_v2.pgm`.
+
 Sonra sıradaki yazılım işi: deney kaydı ve ölçütler; ardından arayüzde "bu göze git", direk hız zarfı, RPP, YOLO ile insan algılama.
 
 Dallar: yazılım ve donanım doğrudan **`main`**'de ilerler; mekanik (direk) **`ozellik/direk-sigma`**'da, ayrı sohbette, `main`'e katılmaz. Jetson'a gönderme (Mac robot ağındayken, depo kökünden):

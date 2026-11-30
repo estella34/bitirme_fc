@@ -368,6 +368,7 @@ class Keyframe:
 class SlamState:
     pose: tuple[float, float, float] = (0.0, 0.0, 0.0)
     score: float = 0.0
+    inlier: float = 1.0  # izlemede duvara oturan nokta oranı
     degenerate: bool = False
     weak_dir: float = 0.0
     lost: bool = False
@@ -685,6 +686,8 @@ BNB_POINTS = 140
 BNB_MARGIN = 0.10  # en iyiden bu kadar düşük adaylar da toplanır (benzer yer var mı?)
 BNB_MAX_NODES = 60_000
 INLIER_FIELD = math.exp(-0.5 * (0.10 / FIELD_SIGMA) ** 2)  # duvara 10 cm'den yakın
+CMD_SIGMA = 0.08  # enkodersiz izlemede sürüş hızından tahminin güveni (m)
+TRACK_INLIER = 0.35  # izlemede noktaların bu kadarı duvara oturuyorsa tarama kötü sayılmaz
 
 
 class Pyramid:
@@ -810,7 +813,10 @@ class Tracker:
         self.last_check = vis
         uyum = f"uyum %{vis['vis'] * 100:.0f}, duvardan geçen ışın %{vis['through'] * 100:.0f}"
         if guess is not None:
-            ok = top.score >= 0.50 and vis["through"] <= 0.20
+            # gösterilen yer: ortalama yakınlık ya da ışın ışın tutarlılık yeterliyse
+            ok = vis["through"] <= 0.20 and (
+                top.score >= 0.50 or (vis["vis"] >= 0.65 and vis["inlier"] >= 0.35)
+            )
         elif strict:
             ok = top.score >= 0.75 and vis["through"] <= 0.10 and vis["vis"] >= 0.80
         else:
@@ -910,18 +916,29 @@ class Tracker:
             reverse=True,
         )
 
-    def feed(self, pts: np.ndarray, odom, t: float) -> SlamState:
+    def feed(self, pts: np.ndarray, odom, t: float, cmd=None) -> SlamState:
+        """`cmd`: enkoder yokken sürüş katmanının o anki hızı (v m/sn, w rad/sn). İleri hareket
+        bundan tahmin edilir: uzun düz koridorda LiDAR koridor boyunca ne kadar gidildiğini
+        ayırt edemez, yalnız önceki eşleşmelerden tahmin edilen hız orada sıfıra iner ve konum
+        geride kalır. Dönüş hızı kullanılmaz (kızaklı teker istenenden çok yavaş döner)."""
         st = self.state
         pts = thin(np.asarray(pts, dtype=float), MATCH_RANGE)
         st.scans += 1
         dt = 0.1 if self._t is None else min(max(t - self._t, 1e-3), 1.0)
         has_odom = odom is not None and self._odom is not None
-        delta = between(self._odom, odom) if has_odom else tuple(v * dt for v in self._vel)
+        if has_odom:
+            delta = between(self._odom, odom)
+        elif cmd is not None:
+            delta = (float(cmd[0]) * dt, 0.0, self._vel[2] * dt)
+        else:
+            delta = tuple(v * dt for v in self._vel)
         guess = compose(st.pose, delta)
         self._odom, self._t = odom, t
         if len(pts) < 30:
             self._bad += 1
             st.lost = self._bad >= LOST_LIMIT
+            st.pose = guess  # robot durmadı: son hızla ilerlet
+            self._vel = tuple(0.8 * v for v in self._vel)
             return st
         moved, turned = math.hypot(delta[0], delta[1]), abs(delta[2])
         if has_odom:
@@ -929,18 +946,36 @@ class Tracker:
             sigma = (0.03 + 0.1 * moved, 0.03 + 0.1 * moved, math.radians(1) + 0.3 * turned)
         else:
             win = (min(0.10 + 0.6 * dt, 0.35), min(math.radians(3) + 1.2 * dt, math.radians(20)))
-            sigma = (0.4, 0.4, math.radians(10))
+            # Sürüş hızı biliniyorsa tahmine daha çok güvenilir: düz koridorda LiDAR'ın
+            # göremediği yönü o tutar; köşeli yerde taramanın bilgisi yine baskındır.
+            sigma = (
+                (CMD_SIGMA, CMD_SIGMA, math.radians(10))
+                if cmd is not None
+                else (0.4, 0.4, math.radians(10))
+            )
         coarse = pts if len(pts) <= 200 else pts[:: len(pts) // 200 + 1]
         w = balance(*normals(coarse))
         start, _ = search(self.field, coarse, guess, *win, RES, math.radians(1.5), w, 0.05)
         m = refine(self.field, pts, start, guess, sigma, robust=self.robust)
         st.degenerate, st.weak_dir = m.ratio < DEGENERATE, m.weak_dir
-        if m.score < LOST_SCORE:
+        # Kötü tarama: ortalama yakınlık düşük VE noktaların çoğu hiçbir duvara oturmuyor.
+        # Duvarları kalın / birkaç cm kaymış çizilmiş haritada ya da değişmiş odada ortalama
+        # düşer ama noktalar yine duvarlara oturur; o eşleşme doğrudur (30 Kasım, robotta
+        # sürerken sık "konum kayboldu").
+        inl = float(
+            (
+                self.field.nearest(pts @ rot(m.pose[2]).T + np.asarray(m.pose[:2])) >= INLIER_FIELD
+            ).mean()
+        )
+        st.inlier = inl
+        if m.score < LOST_SCORE and inl < TRACK_INLIER:
             self._bad += 1
             st.lost = self._bad >= LOST_LIMIT
             st.score = m.score
-            st.pose = guess if has_odom else st.pose
-            self._vel = (0.0, 0.0, 0.0)
+            # Robot durmadı: yer son hızla ilerletilir (sıfırlanırsa sonraki taramalar eski
+            # yerde aranır ve tek kötü tarama zincirleme kayba döner). Hız yavaşça söner.
+            st.pose = guess
+            self._vel = tuple(0.8 * v for v in self._vel)
             return st
         self._bad = 0
         st.lost = False

@@ -385,7 +385,7 @@ class Haritaci:
                     if not ok:
                         time.sleep(0.5)
                         continue
-                st = tr.tracker.feed(pts, use, stamp)
+                st = tr.tracker.feed(pts, use, stamp, None if use is not None else (_v, _w))
             except Exception as e:
                 log.exception("Konum izleme durdu")
                 tr.located, tr.message = False, f"Konum izleme hatası: {e}"
@@ -393,6 +393,12 @@ class Haritaci:
                 continue
             tr.stamp = now
             if st.lost:
+                if tr.message != "Konum kayboldu":
+                    log.warning(
+                        "Konum kayboldu (puan %.2f, duvara oturan nokta %%%.0f)",
+                        st.score,
+                        st.inlier * 100,
+                    )
                 tr.message = "Konum kayboldu"
                 tr.located_at = now  # dönünce bir süre haritaya yazılmaz
             elif now - self._last_pose_at > 2.0:

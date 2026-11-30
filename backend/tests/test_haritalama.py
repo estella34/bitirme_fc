@@ -858,3 +858,80 @@ def test_goto_api_needs_operator_map_and_clear_state(client, make_user, sim_robo
     assert r.status_code == 409 and "Acil" in r.json()["detail"]
     sim_robot.reset_estop("test")
     assert client.get("/api/mapping/status").json()["nav"]["state"] in ("bos", "durdu")
+
+
+def test_tracking_rides_through_a_burst_of_bad_scans(room):
+    """Robot 0,3 m/s giderken LiDAR'ın önü birkaç tur kapanıyor (önünden biri geçti): yer son
+    hızla ilerletilir, kapanma bitince izleme kaldığı yerden sürer. Eskiden hız sıfırlanıp yer
+    donuyordu; robot ilerlediği için sonraki taramalar tutmuyor, konum kayboluyordu (30 Kasım)."""
+    from envanter.robot.slam import Tracker
+
+    occ, free, origin = room
+    tr = Tracker(occ, free, origin)
+    rng = np.random.default_rng(3)
+    poses = path([(1.2, 1.1), (7.6, 1.1)], v=0.3, dt=0.1)
+    tr.state = type(tr.state)(pose=poses[0])
+    a = np.linspace(-0.6, 0.6, 200)
+    person = np.column_stack([0.45 * np.cos(a), 0.45 * np.sin(a)])  # 45 cm önünde, her yanı kapatır
+    worst = 0.0
+    for k, p in enumerate(poses):
+        pts = person if 20 <= k < 26 else scan(ROOM, p, rng, 1081)
+        st = tr.feed(pts, None, k * 0.1)
+        if k >= 30:
+            worst = max(worst, math.hypot(st.pose[0] - p[0], st.pose[1] - p[1]))
+    assert not st.lost
+    assert worst < 0.06, worst
+
+
+CORRIDOR = np.array(
+    [(0, 0, 24, 0), (24, 0, 24, 1.8), (24, 1.8, 0, 1.8), (0, 1.8, 0, 0)], dtype=float
+)
+
+
+def test_drive_speed_carries_the_pose_along_a_featureless_corridor():
+    """Enkoder yok, 24 m düz koridor: LiDAR koridor boyunca ilerlemeyi göremez. Sürüş hızı
+    verilmezse konum başlangıçta kalır (30 Kasım robotta "Lab Koridor -1"de sürekli kayıp);
+    verilince robotla birlikte ilerler."""
+    from envanter.robot.slam import Tracker
+
+    s = ScanSlam("lidar")
+    rng = np.random.default_rng(5)
+    for x in np.arange(0.5, 24, 1.0):
+        p = (x, 0.9, 0.0)
+        pts = scan(CORRIDOR, p, rng, 1081)
+        s.grid.integrate(p, pts)
+        s.grid.integrate(p, pts)
+    img, origin = s.grid.image()
+    img = img[::-1]
+    end = {}
+    for cmd in (None, (0.3, 0.0)):
+        tr = Tracker(img == 0, img == 254, origin)
+        rng = np.random.default_rng(7)
+        poses = path([(1.0, 0.9), (23.0, 0.9)], v=0.3, dt=0.1)
+        tr.state = type(tr.state)(pose=poses[0])
+        for k, p in enumerate(poses):
+            pts = scan(CORRIDOR, p, rng, 1081)
+            pts = pts[np.hypot(pts[:, 0], pts[:, 1]) < 10]  # uzak uç duvarı görülmez
+            st = tr.feed(pts, None, k * 0.1, cmd)
+        end[cmd is not None] = abs(st.pose[0] - poses[-1][0])
+    assert end[False] > 10  # hızsız: geride kaldı
+    assert end[True] < 0.3
+
+
+@pytest.mark.parametrize("scale", [0.7, 1.3])
+def test_wrong_drive_speed_does_not_spoil_tracking_where_walls_are_seen(room, scale):
+    """Kızaklı teker istenenden farklı hızda gidebilir: köşeli yerde tarama baskın kalır."""
+    from envanter.robot.slam import Tracker
+
+    occ, free, origin = room
+    tr = Tracker(occ, free, origin)
+    rng = np.random.default_rng(9)
+    poses = path([(1.2, 1.1), (7.6, 1.1), (6.4, 4.8), (1.2, 4.8)], v=0.3, w=0.8, dt=0.1)
+    tr.state = type(tr.state)(pose=poses[0])
+    worst = 0.0
+    for k, p in enumerate(poses):
+        prev = poses[max(0, k - 1)]
+        v = math.hypot(p[0] - prev[0], p[1] - prev[1]) / 0.1 / scale  # istenen = gerçek / oran
+        st = tr.feed(scan(ROOM, p, rng, 1081), None, k * 0.1, (v, 0.0))
+        worst = max(worst, math.hypot(st.pose[0] - p[0], st.pose[1] - p[1]))
+    assert not st.lost and worst < 0.06, worst
