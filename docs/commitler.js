@@ -1,6 +1,22 @@
 // Bu dosya araclar/commitleri_guncelle.py tarafından üretilir; elle düzenlemeyin.
 window.DEPOGOZ_COMMITLER = [
   {
+    "kisa": "32c876e",
+    "hash": "32c876e077d39ceac2b99c454369240b1a2292aa",
+    "yazar": "estella34",
+    "tarih": "2026-11-30T18:06:44+03:00",
+    "mesaj": "sürüş: yerinde dönüşte en az motor gücü (kızaklı teker düşük güçte dönmüyordu); görev konum sorununu haritaya göre söyler",
+    "dosya": 5
+  },
+  {
+    "kisa": "1a78a1b",
+    "hash": "1a78a1bbc4d18f1959d493d46b9d98691edaf012",
+    "yazar": "estella34",
+    "tarih": "2026-11-30T17:46:25+03:00",
+    "mesaj": "docs: commit listesi güncellendi",
+    "dosya": 1
+  },
+  {
     "kisa": "dcfb7af",
     "hash": "dcfb7afc602dbb9acc6d632d10a8cf466a82b05a",
     "yazar": "estella34",
@@ -1581,22 +1597,6 @@ window.DEPOGOZ_COMMITLER = [
     "hash": "2f7b1fd2a3204ab5898fc603ab30c74c3d68e7ad",
     "yazar": "estella34",
     "tarih": "2026-11-20T15:44:22+03:00",
-    "mesaj": "docs: commit listesi güncellendi",
-    "dosya": 1
-  },
-  {
-    "kisa": "3762d97",
-    "hash": "3762d9789178b46555766e277dee7360d51ba705",
-    "yazar": "estella34",
-    "tarih": "2026-11-20T15:44:22+03:00",
-    "mesaj": "güvenlik: engel yavaşlatmasında elle sürüşte dönüş de kısılır, yay korunur; kayda engel kaynağı",
-    "dosya": 4
-  },
-  {
-    "kisa": "3ef2007",
-    "hash": "3ef20076f0ddfd88511b1050e4972b0330519809",
-    "yazar": "estella34",
-    "tarih": "2026-11-20T15:29:25+03:00",
     "mesaj": "docs: commit listesi güncellendi",
     "dosya": 1
   }
