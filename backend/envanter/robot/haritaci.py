@@ -702,14 +702,16 @@ class Haritaci:
         return tr.delta.status()
 
     def apply_changes(self, map_id: str) -> dict:
-        """Eklenen ve kalkan engelleri (LiDAR katmanı) kayıtlı haritaya işler; eski harita
-        `harita_v{N}.pgm` olarak saklanır. Alçak engeller (yalnız RealSense görür) haritaya
-        yazılmaz, değişiklik katmanında kalır: LiDAR göremediği için konumlamayı şaşırtırdı.
-        Konum izleme yeni haritada kaldığı yerden sürer."""
+        """Robotun öğrendiklerini kayıtlı haritaya işler; eski harita `harita_v{N}.pgm` olarak
+        saklanır. Eklenen ve kalkan engeller yazılır; harita dışında ya da bilinmeyen yerde
+        çizilen yeni alan eklenir (harita büyür, sol alt köşesi değişebilir; harita ekseni
+        aynı kaldığı için raflar yerinde kalır). Alçak engeller (yalnız RealSense görür)
+        haritaya yazılmaz, değişiklik katmanında kalır: LiDAR göremediği için konumlamayı
+        şaşırtırdı. Konum izleme yeni haritada kaldığı yerden sürer."""
         tr = self._tracked_delta(map_id)
         d = tr.delta
         c = d.counts()
-        if not (c["added"] or c["removed"] or c["opened"]):
+        if not (c["added"] or c["removed"] or c["opened"] or c["extended"]):
             raise HaritaError("Haritaya işlenecek değişiklik yok")
         pose = tr.tracker.state.pose
         self.untrack()
@@ -717,24 +719,40 @@ class Haritaci:
         img = self._image(map_id).copy()
         img[d.state == 1] = 0  # ADDED
         img[d.state == 2] = 254  # REMOVED
+        img, origin, (dr, dc) = d.merged(img)
         n = 1
         while (folder / f"harita_v{n}.pgm").exists():
             n += 1
         shutil.copy2(folder / "harita.pgm", folder / f"harita_v{n}.pgm")
         out = img[::-1]
         pgm = f"P5\n{out.shape[1]} {out.shape[0]}\n255\n".encode() + out.tobytes()
-        for name, data in (("harita.pgm", pgm), ("harita.png", png_bytes(out))):
+        yaml = (
+            "image: harita.pgm\n"
+            f"resolution: {RES}\n"
+            f"origin: [{origin[0]:.3f}, {origin[1]:.3f}, 0.0]\n"
+            "negate: 0\noccupied_thresh: 0.65\nfree_thresh: 0.196\n"
+        ).encode()
+        for name, data in (
+            ("harita.pgm", pgm),
+            ("harita.png", png_bytes(out)),
+            ("harita.yaml", yaml),
+        ):
             tmp = folder / f".{name}"
             tmp.write_bytes(data)
             tmp.replace(folder / name)
+        frame = {"w": out.shape[1], "h": out.shape[0], "x": origin[0], "y": origin[1], "res": RES}
         info = self._edit(
             map_id,
             revision=n,
+            frame=frame,
             updated_at=datetime.now(timezone.utc).isoformat(timespec="seconds"),
         )
-        d.reset(lidar=True, low=False)
+        # Alçak engeller yeni haritanın ızgarasına kaydırılıp saklanır.
+        nd = Degisim(img == 0, img == 254, origin)
+        for k in ("low", "low_add", "low_hits", "low_clean"):
+            getattr(nd, k)[dr : dr + d.h, dc : dc + d.w] = getattr(d, k)
         try:
-            d.save(folder, hashlib.sha256(pgm).hexdigest())
+            nd.save(folder, hashlib.sha256(pgm).hexdigest())
         except OSError:
             log.warning("Alçak engel katmanı yazılamadı", exc_info=True)
         log.info("Harita değişiklikleri işlendi: %s v%d %s", map_id, n, c)

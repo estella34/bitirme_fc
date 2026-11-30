@@ -615,6 +615,8 @@ export interface MappingStatus {
 /** Harita değişiklik katmanının durumu: yazılıyor mu, neden yazılmıyor, kaç hücre. */
 export interface MapChanges {
   writing: boolean;
+  /** Haritanın dışı / bilinmeyen yerler çiziliyor (Haritaya işle haritayı büyütür). */
+  extending?: boolean;
   message: string;
   version: number;
   /** LiDAR'ın gördüğü yeni sabit engel (5 cm hücre sayısı). */
@@ -625,6 +627,8 @@ export interface MapChanges {
   removed: number;
   /** Haritada bilinmeyen, artık boş görülmüş. */
   opened: number;
+  /** Haritaya eklenecek yeni alan (harita dışı ya da bilinmeyen, 5 cm hücre sayısı). */
+  extended?: number;
 }
 /** Değişikliklerin hücre ortaları [x, y, x, y…] (harita ekseni). */
 export interface MapChangeCells {
@@ -634,6 +638,8 @@ export interface MapChangeCells {
   low: number[];
   removed: number[];
   opened: number[];
+  /** Yeni alanın duvarları. */
+  extended?: number[];
 }
 /** Yol önizlemesi. `near`: hedefe yol yok, robot bu bakış noktasına gidip hedefe bakacak. */
 export interface NavPlan {

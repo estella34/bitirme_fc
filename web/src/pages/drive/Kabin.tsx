@@ -26,7 +26,7 @@ import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } f
 import { api } from "../../api";
 import { HaritaTuval } from "../../components/HaritaTuval";
 import { MODE, fmtNum } from "../../format";
-import { gidiyor, haritaTazele, sureYaz, useHarita, useHaritalama } from "../../haritalama";
+import { degisimCizimi, gidiyor, haritaTazele, hucreAlan, islenecekVar, sureYaz, useDegisimHucreleri, useHarita, useHaritalama } from "../../haritalama";
 import { attempt, useStore } from "../../store";
 import type { Teleop } from "../../teleop";
 import type { CameraInfo, SavedMap, TeleopState } from "../../types";
@@ -436,6 +436,10 @@ export function Kabin({
   const [hedefArmed, setHedefArmed] = useState(false);
   const [hedefTaslak, setHedefTaslak] = useState<{ hedef: [number, number]; yol: [number, number][]; boy: number; yaw?: number; near?: [number, number]; why?: string } | null>(null);
   const hedefModu = hedefArmed && hIzliyor && !!hDurum?.located && !yolda;
+  // Robotun öğrendikleri (yeni alan, kalkan / yeni engel): haritada çizilir, İŞLE ile haritaya yazılır.
+  const degisim = hIzliyor ? (hDurum?.changes ?? null) : null;
+  const degisimHucre = useDegisimHucreleri(hIzliyor ? hDurum?.map?.id : undefined, degisim?.version);
+  const [isleSor, setIsleSor] = useState(false);
   useEffect(() => {
     if (yolda || !hIzliyor) {
       setHedefArmed(false);
@@ -488,6 +492,7 @@ export function Kabin({
   };
   const haritaYap = async (is: () => Promise<unknown>, tamam: string) => {
     setHBitirSor(false);
+    setIsleSor(false);
     try {
       await is();
       goster(tamam);
@@ -508,6 +513,11 @@ export function Kabin({
             ? { metin: nav.message, ton: "warn" }
             : hBitirSor
               ? { metin: `${fmtNum(hDurum?.distance_m ?? 0, 1)} m harita kaydedilsin mi?`, ton: "warn" }
+              : isleSor && degisim
+                ? {
+                    metin: `Öğrenilenler haritaya işlensin mi? Yeni alan ${hucreAlan(degisim.extended ?? 0)}, yeni engel ${hucreAlan(degisim.added)}, kalkan ${hucreAlan(degisim.removed)}`,
+                    ton: "warn",
+                  }
               : hedefTaslak
                 ? hedefTaslak.near
                   ? { metin: `Yol yok: ${hedefTaslak.why} · en yakın noktadan bakar · GİT`, ton: "warn" }
@@ -526,7 +536,14 @@ export function Kabin({
     setRadarMod("harita");
   } };
   const BOS: Tus = { ad: "" };
-  const tuslarListe: Tus[] = hBitirSor
+  const tuslarListe: Tus[] = isleSor
+    ? [
+        { ad: "İŞLE", ton: "yesil", isik: "yesil", is: () => void haritaYap(() => api.mapChangesApply(hDurum!.map!.id), "Haritaya işlendi") },
+        { ad: "VAZGEÇ", is: () => setIsleSor(false) },
+        BOS,
+        BOS,
+      ]
+    : hBitirSor
     ? [
         { ad: "KAYDET", ton: "yesil", isik: "yesil", is: () => void haritaYap(() => api.mappingFinish(), "Harita kaydediliyor") },
         { ad: "DEVAM", is: () => setHBitirSor(false) },
@@ -549,6 +566,8 @@ export function Kabin({
             haritaTus,
             hCiziyor
               ? { ad: "BİTİR", ton: "kirmizi", isik: "kirmizi", kapali: !oper, is: () => setHBitirSor(true) }
+              : islenecekVar(degisim) && hDurum?.map
+                ? { ad: "İŞLE", ton: "yesil", kapali: !oper, is: () => setIsleSor(true) }
               : {
                   ad: "HARİTALA",
                   kapali: !oper || hAcik || !state?.lidar,
@@ -989,6 +1008,7 @@ export function Kabin({
                     poz: hDurum?.pose ?? null,
                     yol: yolda ? nav?.path : hedefTaslak?.yol,
                     hedef: yolda ? (nav?.goal ?? null) : (hedefTaslak?.hedef ?? null),
+                    degisim: degisimCizimi(degisimHucre),
                     taslak: !yolda,
                     baslangic: true,
                   }}
@@ -1008,6 +1028,7 @@ export function Kabin({
                     <i /> OTONOM · {fmtNum(nav?.remaining_m ?? 0, 1)} m
                   </span>
                 )}
+                {degisim && (degisim.extended ?? 0) > 0 && <span className="kb-harita-rec is-sakin">YENİ ALAN · {hucreAlan(degisim.extended ?? 0)}</span>}
                 {hDurum?.state === "bitiriliyor" && <span className="kb-harita-rec is-sakin">KAYDEDİLİYOR %{Math.round((hDurum.progress ?? 0) * 100)}</span>}
                 {radarMod === "harita" && !hAcik && !hIzliyor && !secim && <span className="kb-harita-bos">{aciliyor ? "Robotun yeri aranıyor…" : "Açık harita yok · HARİTA tuşuna basın"}</span>}
                 {ekranNotu && <span className={`kb-harita-uyari is-${ekranNotu.ton}`}>{ekranNotu.metin}</span>}

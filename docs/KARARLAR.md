@@ -74,6 +74,14 @@ Yeni kararı en üste ekleyin. Durum: `açık` (henüz verilmedi), `kabul`, `de�
   - Hareketli engel varsa 20 sn bekler. Aksi hâlde neden koduyla durur: `HEDEF_DUVARDA` (beklemeden), `HEDEF_BILINMIYOR`, `HEDEF_DOLU`, `HEDEF_DAR`, `YOL_KAPALI`, `HAREKETLI_ENGEL`.
   - Önizleme (`/plan`) bakış noktasını ve nedeni döndürür; arayüz mavi "bakış" işareti ve açıklamayla gösterir.
 
+**Haritayı genişletme (30 Kasım, aynı gün eklendi).** Ayrı bir "genişlet" kipi yok; **Haritaya işle** haritayı büyütür.
+- Robot konumluyken, değişiklik katmanının yanında haritalamadaki gibi büyüyen bir log-odds ızgarası tutulur (`slam.Grid`, haritanın ızgara örgüsüyle hizalı).
+- Şu koşullarda yarım saniyede bir çizilir: ışınların ≥ %25'i bilinen duvarlara oturuyor, duvardan geçen ışın ≤ %5, robot dönmüyor ve ≥ 5 cm yer değiştirdi (ya da 2 sn geçti). 12 m'ye kadar.
+- Haritaya işlenince yalnız haritada bilinmeyen ya da harita dışında kalan hücreler eklenir. Görüntü, `harita.yaml` ve `bilgi.json` çerçevesi büyür. Harita ekseni aynı kaldığı için raf yerleşimi (`depo`) geçerli kalır. Alçak engel katmanı yeni ızgaraya kaydırılır.
+- **Sınır:** konum yalnız eski haritadan gelir. Eski duvarları hiç görmeyen yerde çizim durur ("bilinen duvarlardan çok uzaklaşılmış"). Haritaya işledikten sonra yeni kısım bilinen yer olur, sonraki sefer daha ileri gidilir.
+- Gerçek SLAM ile devam etmek (kayıtlı haritadan haritalama oturumu) daha güçlü ama daha riskli olurdu; şimdilik yapılmadı.
+- Testler: yarım haritada sağa ilerleyince harita sağ duvara kadar büyür, eski bilinen hücreler aynı kalır. Bilinen duvar görülmeyen yerde çizilmez.
+
 **Elenen:**
 - *Hücre başına log-odds + unutma:* görülmeyen duvarı zamanla eritir.
 - *D\* Lite:* 10 cm ızgarada her saniye çok hücre değişiyor, artımlı kazanç erir. Rapor da A* + bakış noktası öneriyor.

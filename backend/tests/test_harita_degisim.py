@@ -383,3 +383,75 @@ def test_changes_api_needs_an_open_map_and_an_operator(
         assert st["changes"]["writing"] is False and "message" in st["changes"]
     finally:
         h.untrack()
+
+
+# --- haritayı genişletme -------------------------------------------------------------------
+
+
+def half_room():
+    """ROOM'un yalnız sol kısmı haritalanmış: taramalar 3,5 m'de kesildi, sağ taraf harita
+    dışında kaldı."""
+    s = ScanSlam("lidar")
+    rng = np.random.default_rng(8)
+    for p in [(1.2, 1.1, 0.3), (1.5, 4.8, -0.6), (2.5, 3.0, 0.0), (1.0, 3.0, 1.5)]:
+        pts = scan(ROOM, p, rng, 1081)
+        pts = pts[np.hypot(pts[:, 0], pts[:, 1]) < 3.5]
+        s.grid.integrate(p, pts)
+        s.grid.integrate(p, pts)
+    img, origin = s.grid.image()
+    img = img[::-1]
+    return img == 0, img == 254, origin
+
+
+def test_driving_beyond_the_map_extends_it_when_applied(tmp_path):
+    """Robot haritalanmış yerden haritanın dışına bakarak ilerler; Haritaya işle haritayı büyütür,
+    eski kısım ve harita ekseni (raflar) aynı kalır."""
+    m = half_room()
+    d, f = layer(m)
+    right = d.origin[0] + d.w * RES
+    assert right < 6.0  # sağ duvar (x = 9) haritada yok
+    rng = np.random.default_rng(10)
+    t = 0.0
+    for x in np.arange(1.5, 4.6, 0.25):  # sağa doğru ilerler
+        t = feed(d, f, ROOM, (float(x), 1.1, 0.0), t, 0.6, rng)
+    assert d.counts()["extended"] > 2000, d.counts()
+    assert d.cells()["extended"]  # arayüzde yeni duvarlar
+    h = Haritaci(tmp_path)
+    map_id = _write_map(tmp_path, m)
+    old = h._image(map_id).copy()
+    h.track(map_id, (4.5, 1.1, 0.0))
+    try:
+        h._track.delta = d  # beslenmiş katman (izleme iş parçacığı yerine)
+        info = h.apply_changes(map_id)
+        assert info["applied"]["extended"] > 2000
+        new = h._image(map_id)
+        frame = info["frame"]
+        assert frame["x"] + frame["w"] * RES > 8.8  # sağ duvara kadar
+        # eski haritanın bilinen hücreleri (katmanın değiştirmedikleri) aynen yeni haritada;
+        # bilinmeyen (gri) yerler doldurulmuş olabilir
+        dr = round((d.origin[1] - frame["y"]) / RES)
+        dc = round((d.origin[0] - frame["x"]) / RES)
+        part = new[dr : dr + old.shape[0], dc : dc + old.shape[1]]
+        same = (old != 205) & (d.state == 0)
+        assert (part[same] == old[same]).all()
+        assert (part != 205).sum() > (old != 205).sum()
+        # sağ duvar (x = 9) yeni haritada dolu
+        col = round((9.0 - frame["x"]) / RES)
+        assert (new[:, max(0, col - 2) : col + 2] == 0).sum() > 60
+        yaml = (tmp_path / map_id / "harita.yaml").read_text()
+        assert f"[{frame['x']:.3f}, {frame['y']:.3f}" in yaml
+        assert h._track.delta.counts()["extended"] == 0
+    finally:
+        h.untrack()
+
+
+def test_extension_stops_when_no_known_wall_is_seen():
+    """Bilinen duvarların hiçbirini görmeyen yerde konum tutulamaz: çizilmez."""
+    m = half_room()
+    d, f = layer(m)
+    rng = np.random.default_rng(11)
+    far = np.array(
+        [(6.0, 0.5, 6.0, 5.5), (8.5, 0.5, 8.5, 5.5)], dtype=float
+    )  # yalnız yeni duvarlar
+    feed(d, f, far, (7.2, 3.0, 0.0), 0.0, 3.0, rng)
+    assert d.counts()["extended"] == 0 and not d.gate[0]

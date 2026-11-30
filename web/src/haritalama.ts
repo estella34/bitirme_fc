@@ -2,11 +2,11 @@
  * Haritalama durumu: sunucudan yoklanır, açık olan bütün görünümler (Haritalama sayfası, sürüş
  * kabini) aynı veriyi paylaşır. Görünüm kalmayınca yoklama durur.
  */
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { create } from "zustand";
 import { api } from "./api";
 import { readPalette } from "./pages/drive/surroundings";
-import type { MapFrame, MappingSource, MappingStatus } from "./types";
+import type { MapChangeCells, MapChanges, MappingSource, MappingStatus, MapFrame } from "./types";
 
 interface HaritaState {
   durum: MappingStatus | null;
@@ -143,3 +143,35 @@ export const KAYNAK: Record<MappingSource, { ad: string; aciklama: string }> = {
 export const gidiyor = (d: MappingStatus | null): boolean => d?.nav?.state === "gidiyor" || d?.nav?.state === "bekliyor";
 
 export const sureYaz = (s: number) => `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
+
+/** Açık haritada robotun öğrendiği değişikliklerin hücreleri; katmanın sürümü değişince yeniden
+ * alınır (durum yoklamasına her seferinde binlerce hücre eklenmesin). */
+export function useDegisimHucreleri(mapId: string | undefined, surum: number | undefined): MapChangeCells | null {
+  const [hucre, setHucre] = useState<MapChangeCells | null>(null);
+  useEffect(() => {
+    if (!mapId || surum == null) {
+      setHucre(null);
+      return;
+    }
+    let iptal = false;
+    api
+      .mapChanges(mapId)
+      .then((r) => !iptal && setHucre(r.cells))
+      .catch(() => undefined);
+    return () => {
+      iptal = true;
+    };
+  }, [mapId, surum]);
+  return hucre;
+}
+
+/** Hücreleri harita tuvalinin biçimine çevirir. */
+export const degisimCizimi = (c: MapChangeCells | null) =>
+  c ? { res: c.res, eklenen: c.added, alcak: c.low, kalkan: c.removed, acilan: c.opened, yeni: c.extended ?? [] } : null;
+
+/** Haritaya işlenecek bir şey var mı (alçak engeller işlenmez). */
+export const islenecekVar = (d: MapChanges | null | undefined): boolean =>
+  !!d && d.added + d.removed + d.opened + (d.extended ?? 0) > 0;
+
+/** 5 cm'lik hücre sayısını alan yazısına çevirir. */
+export const hucreAlan = (n: number): string => `${(n * 0.0025).toFixed(2).replace(".", ",")} m²`;

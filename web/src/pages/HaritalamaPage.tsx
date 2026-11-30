@@ -6,10 +6,10 @@ import { useEffect, useState } from "react";
 import { api } from "../api";
 import { DEGISIM_RENK, HaritaTuval, type HaritaVeri } from "../components/HaritaTuval";
 import { fmtNum } from "../format";
-import { KAYNAK, gidiyor, haritaBoya, haritaTazele, sureYaz, useHaritalama } from "../haritalama";
+import { KAYNAK, degisimCizimi, gidiyor, haritaBoya, haritaTazele, islenecekVar, sureYaz, useDegisimHucreleri, useHaritalama } from "../haritalama";
 import { cizimKoseleri, depoya, haritaya, rafKoseleri, useRafYerlesim } from "../rafYerlesim";
 import { useStore } from "../store";
-import type { Coverage, MapChangeCells, MappingSource, RackBase, SavedMap } from "../types";
+import type { Coverage, MappingSource, RackBase, SavedMap } from "../types";
 import { Badge, Button, Card, Confirm, Empty, Field, Icon, NumberInput, PageHead, Switch, TextInput, useLoad } from "../ui";
 
 export function HaritalamaPage() {
@@ -34,7 +34,6 @@ export function HaritalamaPage() {
   const [taslak, setTaslak] = useState<{ hedef: [number, number]; yol: [number, number][]; boy: number; yaw?: number; near?: [number, number]; why?: string } | null>(null);
   // Robotun dolaşırken öğrendiği değişiklikler: hücreler, sürümü değişince yeniden alınır.
   const degisimDurum = izliyor ? (durum?.changes ?? null) : null;
-  const [degisim, setDegisim] = useState<MapChangeCells | null>(null);
   const [degisimGoster, setDegisimGoster] = useState(true);
   const [degisimSor, setDegisimSor] = useState<"isle" | "sil" | null>(null);
   const [yerSec, setYerSec] = useState(false);
@@ -182,22 +181,8 @@ export function HaritalamaPage() {
   }, [yolda]);
 
   const izlenenId = izliyor ? durum?.map?.id : undefined;
-  const degisimSurum = degisimDurum?.version;
-  useEffect(() => {
-    if (!izlenenId || degisimSurum == null) {
-      setDegisim(null);
-      return;
-    }
-    let iptal = false;
-    api
-      .mapChanges(izlenenId)
-      .then((r) => !iptal && setDegisim(r.cells))
-      .catch(() => undefined);
-    return () => {
-      iptal = true;
-    };
-  }, [izlenenId, degisimSurum]);
-  const degisimVar = !!degisimDurum && degisimDurum.added + degisimDurum.removed + degisimDurum.opened > 0;
+  const degisim = useDegisimHucreleri(izlenenId, degisimDurum?.version);
+  const degisimVar = islenecekVar(degisimDurum);
   const alan = (n: number) => `${fmtNum(n * 0.0025, 2)} m²`;
 
   const yap = async (is: () => Promise<unknown>, tamam?: string) => {
@@ -247,10 +232,7 @@ export function HaritalamaPage() {
           yol: yolda ? nav?.path : taslak?.yol,
           hedef: yolda ? (nav?.goal ?? null) : (taslak?.hedef ?? null),
           engeller: yolda ? nav?.obstacles : undefined,
-          degisim:
-            degisimGoster && degisim
-              ? { res: degisim.res, eklenen: degisim.added, alcak: degisim.low, kalkan: degisim.removed, acilan: degisim.opened }
-              : null,
+          degisim: degisimGoster ? degisimCizimi(degisim) : null,
           taslak: !yolda,
           baslangic: true,
         }
@@ -438,9 +420,9 @@ export function HaritalamaPage() {
             </Card>
           )}
           {degisimDurum && (
-            <Card title="Harita değişiklikleri" aside={<Badge tone={degisimDurum.writing ? "ok" : "warn"}>{degisimDurum.writing ? "Öğreniyor" : "Duraklatıldı"}</Badge>}>
+            <Card title="Harita değişiklikleri" aside={<Badge tone={degisimDurum.writing || degisimDurum.extending ? "ok" : "warn"}>{degisimDurum.writing ? "Öğreniyor" : degisimDurum.extending ? "Genişliyor" : "Duraklatıldı"}</Badge>}>
               <p className="muted">
-                Robot dolaştıkça kalkan eşyayı ve sonradan konan engeli öğrenir; yol bunlara göre bulunur. Konum güvenilir değilken ya da dönerken yazmaz.
+                Robot dolaştıkça kalkan eşyayı ve sonradan konan engeli öğrenir; yol bunlara göre bulunur. Haritanın dışına ya da gri (bilinmeyen) yerlere sürerseniz oraları da çizer; Haritaya işle haritayı büyütür. Konum güvenilir değilken ya da dönerken yazmaz.
                 {!degisimDurum.writing && <> Şu an: {degisimDurum.message}.</>}
               </p>
               <ul className="degisim-lejant">
@@ -455,6 +437,9 @@ export function HaritalamaPage() {
                 </li>
                 <li>
                   <i style={{ background: DEGISIM_RENK.alcak }} /> Alçak engel (yalnız kamera) <b>{alan(degisimDurum.low)}</b>
+                </li>
+                <li>
+                  <i style={{ background: DEGISIM_RENK.yeni }} /> Haritaya eklenecek yeni alan <b>{alan(degisimDurum.extended ?? 0)}</b>
                 </li>
               </ul>
               <Switch label="Haritada göster" checked={degisimGoster} onChange={setDegisimGoster} />
@@ -759,7 +744,7 @@ export function HaritalamaPage() {
         >
           {degisimSor === "isle" ? (
             <p>
-              Yeni engeller haritaya duvar olarak, kalkan engellerin yeri boş olarak yazılır. Eski harita yedeklenir. Alçak engeller (sarı) haritaya yazılmaz: LiDAR onları göremediği için konumlamayı şaşırtır, değişiklik katmanında kalırlar.
+              Yeni engeller haritaya duvar olarak, kalkan engellerin yeri boş olarak yazılır; robotun çizdiği yeni alan haritaya eklenir (harita büyür, raflar yerinde kalır). Eski harita yedeklenir. Alçak engeller (sarı) haritaya yazılmaz: LiDAR onları göremediği için konumlamayı şaşırtır, değişiklik katmanında kalırlar.
             </p>
           ) : (
             <p>Robotun öğrendiği değişiklikler unutulur; harita olduğu gibi kalır.</p>

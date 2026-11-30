@@ -31,6 +31,12 @@ Dayanak: "DepoGöz Harita Güncelleme ve Gezinme" araştırması (30 Kasım 2026
 - robot dönmüyor (≤ 0,15 rad/sn);
 - konum bulunalı ≥ 2 sn.
 
+**Genişleme**: robot haritanın bilinmeyen ya da dışındaki yerlerini de çizer (büyüyen ayrı bir
+ızgara, haritalamadaki gibi log-odds). Konum burada da eski haritadan gelir. Bu yüzden ışınların
+en az dörtte biri bilinen duvarlara oturmalı ve duvardan geçen ışın %5'i aşmamalı. Tamamen yeni bir
+yerde konum tutulamaz, çizim durur. Haritaya işlenince yalnız haritada bilinmeyen ve harita dışı
+hücreler eklenir, harita büyür. Bir sonraki sefer yeni kısım da bilinen yer olur.
+
 **Kayıt**: harita klasöründe iki dosya tutulur.
 - `harita_delta.npz`: geçici dosyaya yazılır, `fsync` edilir, sonra değiştirilir.
 - `harita_delta_meta.json`: `harita.pgm`'nin SHA-256'sı. Başka haritaya eski değişiklik
@@ -53,7 +59,7 @@ import numpy as np
 
 from .hizalama import box_mask
 from .kinematics import wrap_angle
-from .slam import MATCH_RANGE, RES, Field, rot, thin, visibility
+from .slam import MATCH_RANGE, RES, Field, Grid, rot, thin, visibility
 
 log = logging.getLogger("depogoz.degisim")
 
@@ -73,6 +79,9 @@ LOW_RANGE = (0.45, 2.5)  # D435'in güvenilir menzili (yakında kör, uzakta gü
 CLEAR_RANGE = (0.55, 2.2)
 CLEAR_FOV = math.radians(35)
 GROUND_TOL = 0.03
+EXT_INLIER = 0.25  # genişleme: ışınların bu kadarı bilinen duvarlara oturmalı
+EXT_RANGE = 12.0  # genişleme ızgarasına bu uzaklığa kadarki noktalar çizilir
+EXT_MOVE, EXT_PERIOD_S = 0.05, 2.0  # robot bu kadar yer değiştirince ya da bu sürede bir çizilir
 LOW_NEAR = 0.15  # duvar ve bilinen engelin bu kadar yakını alçak engel sayılmaz
 RACK_LOCK_MARGIN = 0.05
 KEYS = ("state", "add", "hits", "clean", "sectors", "low", "low_add", "low_hits", "low_clean")
@@ -231,6 +240,12 @@ class Degisim:
             self.low_add = np.zeros(shape, np.float32)
             self.low_hits = np.zeros(shape, np.uint8)
             self.low_clean = np.zeros(shape, np.uint8)
+        if lidar:
+            self.ext = Grid(half=1.0)  # genişleme: haritanın dışı ve bilinmeyen yerler
+            self.ext.origin = self.origin.copy()  # aynı ızgara örgüsü (hücreler üst üste)
+            self._ext_at: tuple | None = None
+            self._ext_n: int | None = None
+        self.extending = False
         self.version = getattr(self, "version", 0) + 1
         self.dirty = True
 
@@ -279,7 +294,7 @@ class Degisim:
         `body`: gövdenin yarı boyu ve yarı genişliği (içine düşen nokta robotun kendisidir)."""
         w = self._win
         if w is not None and now - w.start >= WINDOW_S:
-            self._close(fieldmap)
+            self._close(fieldmap, now)
             w = None
         if w is None:
             w = self._win = _Win(now, float(pose[2]))
@@ -372,8 +387,9 @@ class Degisim:
 
     # --- pencere kararı ----------------------------------------------------------------------
 
-    def _close(self, fieldmap: Field) -> None:
+    def _close(self, fieldmap: Field, now: float = 0.0) -> None:
         w, self._win = self._win, None
+        self.extending = False
         if w is None:
             return
         if w.why:
@@ -383,11 +399,17 @@ class Degisim:
             return
         pts, pose = w.last
         vis = visibility(self.locked, self.origin, fieldmap, thin(pts, MATCH_RANGE), pose)
-        if vis["inlier"] < GATE_INLIER:
+        if vis["through"] <= GATE_THROUGH and vis["inlier"] >= EXT_INLIER:
+            self.extending = True
+            self._extend(pts, pose, now)
+        if vis["inlier"] < GATE_INLIER and vis["through"] <= GATE_THROUGH:
             self.gate = (
                 False,
-                f"Haritaya oturan ışın %{vis['inlier'] * 100:.0f} (en az %55): ortam çok "
-                "değişmiş ya da konum kaymış",
+                f"Yeni alan çiziliyor (bilinen duvara oturan ışın %{vis['inlier'] * 100:.0f}); "
+                "eski kısımdaki değişiklikler bu sırada yazılmaz"
+                if self.extending
+                else f"Haritaya oturan ışın %{vis['inlier'] * 100:.0f} (en az %25): konum "
+                "kaymış ya da bilinen duvarlardan çok uzaklaşılmış olabilir",
             )
             return
         if vis["through"] > GATE_THROUGH:
@@ -409,6 +431,66 @@ class Degisim:
         self.dirty = True
         if changed:
             self.version += 1
+
+    def _extend(self, pts: np.ndarray, pose, now: float) -> None:
+        """Taramayı genişleme ızgarasına çizer (robot yer değiştirdiyse ya da 2 sn geçtiyse)."""
+        last = self._ext_at
+        if last is not None:
+            moved = math.hypot(pose[0] - last[0][0], pose[1] - last[0][1])
+            if moved < EXT_MOVE and now - last[1] < EXT_PERIOD_S:
+                return
+        d = np.hypot(pts[:, 0], pts[:, 1])
+        p = pts[(d > 0.5) & (d < EXT_RANGE)][::2]  # 0,5 m içi gövdenin kendisi olabilir
+        if len(p) < 20:
+            return
+        self.ext.integrate(pose, p)
+        self._ext_at = (tuple(pose), now)
+        self._ext_n = None
+        self.dirty = True
+
+    def _ext_new(self):
+        """Genişleme ızgarasının haritada olmayan (bilinmeyen ya da dışında kalan) kısmı:
+        (görüntü satır 0 en küçük y, satır ve sütun kayması, yeni hücre maskesi) ya da None."""
+        out = self.ext.image()
+        if out is None:
+            return None
+        img, origin = out
+        img = img[::-1]
+        dr = round((origin[1] - self.origin[1]) / RES)
+        dc = round((origin[0] - self.origin[0]) / RES)
+        h, w = img.shape
+        new = img != 205
+        # haritanın içinde kalan ve haritada bilinen hücreler yeni değil
+        r0, r1 = max(0, -dr), min(h, self.h - dr)
+        c0, c1 = max(0, -dc), min(w, self.w - dc)
+        if r0 < r1 and c0 < c1:
+            known = self.occ0 | self.free0
+            new[r0:r1, c0:c1] &= ~known[r0 + dr : r1 + dr, c0 + dc : c1 + dc]
+        return img, dr, dc, new
+
+    def extended_cells(self) -> int:
+        if self._ext_n is None:
+            e = self._ext_new()
+            self._ext_n = 0 if e is None else int(e[3].sum())
+        return self._ext_n
+
+    def merged(self, img: np.ndarray):
+        """Haritaya genişlemeyi ekler. `img`: haritanın görüntüsü (satır 0 en küçük y; 0 dolu,
+        254 boş, 205 bilinmeyen). Dönüş: (yeni görüntü, yeni sol alt köşe, eski görüntünün yeni
+        görüntüdeki satır / sütun kayması)."""
+        e = self._ext_new()
+        if e is None or not e[3].any():
+            return img, (float(self.origin[0]), float(self.origin[1])), (0, 0)
+        eimg, dr, dc, new = e
+        eh, ew = eimg.shape
+        rmin, cmin = min(0, dr), min(0, dc)
+        rmax, cmax = max(self.h, dr + eh), max(self.w, dc + ew)
+        out = np.full((rmax - rmin, cmax - cmin), 205, dtype=np.uint8)
+        out[-rmin : -rmin + self.h, -cmin : -cmin + self.w] = img
+        region = out[dr - rmin : dr - rmin + eh, dc - cmin : dc - cmin + ew]
+        region[new] = eimg[new]
+        origin = (float(self.origin[0] + cmin * RES), float(self.origin[1] + rmin * RES))
+        return out, origin, (-rmin, -cmin)
 
     def _supported(self, cells: np.ndarray, support: np.ndarray) -> np.ndarray:
         """Hücrelerin 8 komşusundan en az biri `support`'ta mı (tek hücrelik yansıma eklenmez)."""
@@ -538,11 +620,13 @@ class Degisim:
             "low": int(self.low.sum()),
             "removed": int((removed & self.occ0).sum()),
             "opened": int((removed & ~self.occ0).sum()),
+            "extended": self.extended_cells(),
         }
 
     def status(self) -> dict:
         return {
             "writing": self.gate[0],
+            "extending": self.extending,
             "message": self.gate[1],
             "version": self.version,
             **self.counts(),
@@ -566,14 +650,33 @@ class Degisim:
             "low": pts(self.low),
             "removed": pts(removed & self.occ0),
             "opened": pts(removed & ~self.occ0),
+            "extended": self._ext_walls(limit),
         }
+
+    def _ext_walls(self, limit: int) -> list:
+        """Genişlemenin yeni duvarları (arayüzde yeni alanın sınırını göstermek için)."""
+        e = self._ext_new()
+        if e is None:
+            return []
+        img, dr, dc, new = e
+        r, c = np.nonzero(new & (img == 0))
+        xy = np.column_stack(
+            [self.origin[0] + (c + dc + 0.5) * RES, self.origin[1] + (r + dr + 0.5) * RES]
+        )
+        return np.round(xy[:limit], 3).reshape(-1).tolist()
 
     # --- kayıt -------------------------------------------------------------------------------
 
     def save(self, folder: Path, sha: str) -> None:
         tmp = folder / "harita_delta.npz.tmp"
         with open(tmp, "wb") as f:
-            np.savez_compressed(f, **{k: getattr(self, k) for k in KEYS})
+            np.savez_compressed(
+                f,
+                **{k: getattr(self, k) for k in KEYS},
+                ext_lo=self.ext.lo,
+                ext_seen=self.ext.seen,
+                ext_origin=self.ext.origin,
+            )
             f.flush()
             os.fsync(f.fileno())
         os.replace(tmp, folder / "harita_delta.npz")
@@ -603,6 +706,7 @@ class Degisim:
         try:
             with np.load(folder / "harita_delta.npz") as z:
                 arrays = {k: z[k] for k in KEYS}
+                ext = (z["ext_lo"], z["ext_seen"], z["ext_origin"]) if "ext_lo" in z.files else None
         except (OSError, ValueError, KeyError):
             log.warning("Değişiklik dosyası okunamadı (%s)", folder.name, exc_info=True)
             return False
@@ -611,6 +715,10 @@ class Degisim:
             if a.shape != ref.shape:
                 return False
             setattr(self, k, a.astype(ref.dtype))
+        if ext is not None:
+            self.ext.lo, self.ext.seen = ext[0].astype(np.float32), ext[1].astype(bool)
+            self.ext.origin = ext[2].astype(float)
+            self._ext_n = None
         self.version += 1
         self.dirty = False
         return True

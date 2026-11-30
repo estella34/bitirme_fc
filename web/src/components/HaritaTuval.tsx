@@ -26,7 +26,7 @@ export interface HaritaVeri {
   /** Robotun yola kattığı (haritada olmayan) engeller: kırmızı kareler. */
   engeller?: [number, number][];
   /** Dolaşırken öğrenilen harita değişiklikleri (hücre ortaları [x, y, x, y…]). */
-  degisim?: { res: number; eklenen: number[]; alcak: number[]; kalkan: number[]; acilan: number[] } | null;
+  degisim?: { res: number; eklenen: number[]; alcak: number[]; kalkan: number[]; acilan: number[]; yeni: number[] } | null;
 }
 
 /** Harita değişikliklerinin renkleri (lejant da bunları kullanır). */
@@ -35,6 +35,7 @@ export const DEGISIM_RENK = {
   alcak: "rgba(234,179,8,0.85)",
   kalkan: "rgba(16,185,129,0.75)",
   acilan: "rgba(16,185,129,0.30)",
+  yeni: "rgba(56,189,248,0.95)",
 } as const;
 
 /**
@@ -214,7 +215,7 @@ export function HaritaTuval({
       // dolaşırken öğrenilen değişiklikler: açılan, kalkan, eklenen, alçak (üstteki baskın)
       if (v.degisim) {
         const r = v.degisim.res;
-        for (const k of ["acilan", "kalkan", "eklenen", "alcak"] as const) {
+        for (const k of ["yeni", "acilan", "kalkan", "eklenen", "alcak"] as const) {
           const xy = v.degisim[k];
           if (!xy.length) continue;
           c.fillStyle = DEGISIM_RENK[k];

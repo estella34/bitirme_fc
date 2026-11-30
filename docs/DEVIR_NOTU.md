@@ -33,11 +33,14 @@ Bunları kendi katmanında tutar (`<harita>/harita_delta.npz`); yol bunlara gör
 
 Ulaşılamayan hedefte (duvar, raf içi, engelli ya da bilinmeyen yer) önizleme "Hedefe yol yok: …" der ve mavi **bakış** noktasını gösterir. "Git" denince robot oraya gider, hedefe döner, 6 sn bakar. Yol açıldıysa devam eder; açılmadıysa nedeniyle durur. Hedef duvarın / rafın içindeyse beklemeden söyler.
 
-Simülasyonda doğrulandı (15 yeni test, canlı simülasyonda raf içi hedef); **robotta denenmedi.** Robotta denenecekler:
+**Haritayı genişletme:** robotu haritanın dışına ya da gri (bilinmeyen) yerlere sürünce oraları da çizer; kartta **"Haritaya eklenecek yeni alan"** (mavi) artar. Haritaya işle haritayı büyütür, raflar yerinde kalır. Robot eski duvarların bir kısmını (ışınların ~dörtte biri) görmeye devam etmeli. Tamamen yeni yerde konum tutulamaz; önce yakın kısmı ekleyip işleyin, sonra ileri gidin.
+
+Simülasyonda doğrulandı (17 test, canlı simülasyonda raf içi hedef); **robotta denenmedi.** Robotta denenecekler:
 1. Bir sandalyeyi haritalayıp kaldırın, robotu çevresinde iki yönden gezdirin: kartta yeşil alan çıkmalı.
 2. Yeni bir koli koyun: 3 sn'de turuncu olmalı.
 3. Koli koyduğunuz yere hedef verin: bakış noktasına gidip "Hedefte engel var" demeli. Koliyi kaldırıp yeniden verin: gitmeli.
 4. Jetson'da işlemci yükü (`top`): konum izleme iş parçacığı.
+5. Haritanın kenarından dışarı doğru yavaşça sürün: mavi yeni alan çıkmalı; Haritaya işle'den sonra harita büyümeli, raflar yerinde kalmalı.
 
 Sonra sıradaki yazılım işi: deney kaydı ve ölçütler; ardından arayüzde "bu göze git", direk hız zarfı, RPP, YOLO ile insan algılama.
 
