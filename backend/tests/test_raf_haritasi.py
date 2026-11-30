@@ -58,7 +58,12 @@ class FakeHaritaci:
     def snapshot(self):
         return {
             "map_id": "m",
-            "depo": {"warehouse_id": self.rt.warehouse_id, "x": T[0], "y": T[1], "yaw": T[2]},
+            "depo": {
+                "warehouse_id": self.rt.warehouse_id,
+                "x": self.t[0],
+                "y": self.t[1],
+                "yaw": self.t[2],
+            },
             "occ": self.occ,
             "free": self.free,
             "origin": self.origin,
@@ -122,6 +127,28 @@ def test_tour_drives_the_saved_map_and_stops_at_each_bay(sim_robot):
     end = rt.world.pose()
     assert math.hypot(end[0] - start[0], end[1] - start[1]) < 0.03
     assert rt.world.collisions == 0
+
+
+def test_tour_returns_to_the_start_of_the_map(sim_robot):
+    """Tur bitince haritanın başlangıç noktasına (haritalamaya başlanan yer ve yön) döner; turun
+    başladığı yere değil. (Önceki testte harita başlangıcı duvarın dışında: oraya yol yok, turun
+    başladığı yere dönülür.)"""
+    rt = sim_robot
+    rack = _first_rack(rt)
+    side_left = rt.camera_side() != "right"
+    px, py, _ = _expected(rack, 1, side_left)  # haritanın başlangıcı bu gözün önünde olsun
+    yaw = 0.45
+    c, s = math.cos(yaw), math.sin(yaw)
+    t = (-(c * px - s * py), -(s * px + c * py), yaw)  # to_map(t, px, py) = (0, 0)
+    rt.haritaci = rt.gezgin.h = FakeHaritaci(rt, t)
+    start = rt.world.pose()
+    m = rt.missions.start("tour", {"racks": [rack.code], "reset": False}, "ayse")
+    run_until(rt, lambda: rt.missions.current() is None, max_s=3000)
+    assert rt.missions.last(m["id"])["status"] == "completed"
+    end = rt.world.pose()
+    assert math.hypot(end[0] - px, end[1] - py) < 0.03
+    assert math.hypot(start[0] - px, start[1] - py) > 0.3  # başladığı yer başka
+    assert abs(math.remainder(end[2] + yaw, math.tau)) < math.radians(3)  # harita yönü 0
 
 
 def test_single_location_goes_to_that_bay_only(sim_robot):

@@ -933,7 +933,10 @@ class MissionRunner:
         # Yol: kayıtlı haritada gezgin (raflar haritaya yerleştirilmişse), Nav2 ya da düz çizgi.
         found = rt.map_depo()
         tf = found[1] if found else None
-        home_map = tuple(found[0]["pose"]) if found else None
+        # Tur bitince haritanın başlangıç noktasına (haritalamaya başlanan yer ve yön, "Başlangıca
+        # dön"ün gittiği yer) dönülür; oraya yol yoksa turun başladığı yere.
+        home_map = (0.0, 0.0, 0.0) if found else None
+        tour_start = tuple(found[0]["pose"]) if found else None
         home = (rt.x, rt.y, rt.yaw)
         nav = tf is None and rt.nav_ready()
         sweep = tf is not None and not only and cfg.tour_mode == "sweep"
@@ -984,9 +987,17 @@ class MissionRunner:
                 st["done"] += 1
                 a.progress = st["done"] / st["total"] * 0.97
 
-        a.message = "Başlangıç noktasına dönüyor"
+        a.message = "Haritanın başlangıç noktasına dönüyor"
         if home_map is not None:
             ok, why = yield from self._map_goto(home_map[:2], home_map[2], tol=HOME_TOL)
+            if not ok and tour_start is not None:
+                broker.event(
+                    a.warehouse_id,
+                    f"Haritanın başlangıç noktasına dönülemedi ({why}); turun başladığı yere dönülüyor",
+                    "warn",
+                )
+                a.message = "Turun başladığı yere dönüyor"
+                ok, why = yield from self._map_goto(tour_start[:2], tour_start[2], tol=HOME_TOL)
             if not ok:
                 broker.event(a.warehouse_id, f"Başlangıca dönülemedi: {why}", "warn")
         else:
