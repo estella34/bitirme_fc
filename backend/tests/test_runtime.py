@@ -285,6 +285,60 @@ def test_operator_takeover_pauses_autonomous_mission(sim_robot):
     rt.missions.stop("ayse")
 
 
+def test_motor_power_cut_pauses_mission_instead_of_ending_it(sim_robot):
+    """S-012: röle düşünce kart güç uygular ama motorlar akım çekmez. Görev bitirilmez,
+    sebebiyle duraklatılır; güç gelip sürdürülünce devam eder."""
+    rt = sim_robot
+    rt.set_pose(4.6, 8.7, 0.0, "test")
+    rt.missions.start("aisle", {}, "ayse")
+    run_until(rt, lambda: rt.mode == "auto" and abs(rt.v) > 0.05, max_s=120)
+    assert not rt.motor_power_cut  # normal sürüşte yanlış alarm yok
+    rt.world.power_cut = True
+    t0 = rt.t
+    run_until(rt, lambda: rt.missions.current()["status"] == "paused", max_s=5)
+    assert rt.t - t0 < 1.5  # gezginin 2 sn'lik "takıldı" kararından önce
+    cur = rt.missions.current()
+    assert "Motor gücü kesildi" in cur["pause_reason"]
+    assert rt.motor_power_cut and rt.public_state()["motor_power_cut"]
+    assert rt.v == 0 and rt.w == 0
+
+    rt.missions.resume()  # güç hâlâ yok: yeniden duraklar
+    run_until(rt, lambda: rt.missions.current()["status"] == "paused", max_s=5)
+
+    rt.world.power_cut = False  # operatör röleye bastı
+    rt.missions.resume()
+    run_until(rt, lambda: rt.mode == "auto" and abs(rt.v) > 0.05, max_s=30)
+    run_until(rt, lambda: not rt.motor_power_cut, max_s=5)  # akım görülünce kalkar
+    assert rt.missions.current()["status"] == "running"
+    rt.missions.stop("ayse")
+
+
+def test_motor_power_cut_needs_power_applied_and_a_current_reading(sim_robot, monkeypatch):
+    rt = sim_robot
+    rt.world.power_cut = True
+    for _ in range(40):  # komut yok: kart güç uygulamıyor, akımın 0 olması doğal
+        rt.step(0.05)
+    assert not rt.motor_power_cut
+    rt.world.power_cut = False
+    drive(rt, 1.0, 0.0, 1.0)
+    rt.world.power_cut = True  # kısa kesinti (0,3 sn): alarm yok
+    drive(rt, 1.0, 0.0, 0.3)
+    rt.world.power_cut = False
+    drive(rt, 1.0, 0.0, 0.5)
+    assert not rt.motor_power_cut
+    rt.world.power_cut = True
+    drive(rt, 1.0, 0.0, 2.0)  # elle sürüşte de görülür (görev yoksa yalnız uyarı)
+    assert rt.motor_power_cut and rt.mode == "manual"
+
+    rt.world.power_cut = False
+    drive(rt, 0.0, 0.0, 1.0)
+    rt.motor_power_cut = False
+    monkeypatch.setattr(rt.world, "motor_current", lambda: None)  # akım ölçmeyen eski kart
+    rt.world.power_cut = True
+    drive(rt, 1.0, 0.0, 2.0)
+    assert not rt.motor_power_cut
+
+
 def test_tour_mission_finds_every_planted_anomaly(sim_robot):
     """Tam tur: 72 gözün hepsi taranır; senaryodaki 7 anomalinin hepsi yakalanır."""
     rt = sim_robot

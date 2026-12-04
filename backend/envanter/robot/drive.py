@@ -87,6 +87,7 @@ class SimDrive:
 
     def state(self) -> DriveState:
         w = self.world
+        current = w.motor_current()
         per_m = (
             self.cfg.encoder_ticks_per_rev / (math.pi * self.cfg.wheel_diameter_m)
             if self.cfg.encoder_ticks_per_rev
@@ -100,6 +101,8 @@ class SimDrive:
             enc_left=round((w.odo[0] - self._enc0[0]) * per_m),
             enc_right=round((w.odo[1] - self._enc0[1]) * per_m),
             battery_v=round(w.battery_v, 2),
+            current=current,
+            current_peak=current,
             estop_input=w.estop_input,
             fault=w.driver_fault,
             watchdog=w.watchdog,

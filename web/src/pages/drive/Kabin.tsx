@@ -860,11 +860,16 @@ export function Kabin({
   /* ---------- lambalar (gerçek durum) ---------- */
   const lat = teleop.latencyMs;
   const ariza = !!state?.drive_fault;
+  const gucKesik = !!state?.motor_power_cut && !ariza;
   // Geri gidiyor mu: vitese değil gerçek gidişe bakılır (İLERİ'de S'ye basmak da, GERİ'de W'ye
   // basmak da geri gitmektir). Hareket yoksa kolun istediği yön.
   const geriGidis = Math.abs(state?.v ?? 0) > 0.03 ? (state?.v ?? 0) < 0 : yon * kol.y < -0.05;
   const lamba: { acik: boolean; yanson?: boolean; deger: string }[] = [
-    { acik: estop || ariza, yanson: estop || ariza, deger: estop ? state?.estop_reason ?? "etkin" : ariza ? "sürücü arızası" : "kapalı" },
+    {
+      acik: estop || ariza || gucKesik,
+      yanson: estop || ariza || gucKesik,
+      deger: estop ? state?.estop_reason ?? "etkin" : ariza ? "sürücü arızası" : gucKesik ? "motor gücü kesik" : "kapalı",
+    },
     // Sağ üst kırmızı: engel yüzünden durma ya da geri gidiş (yanıp söner).
     {
       acik: level === "stop" || geriGidis,
@@ -930,6 +935,9 @@ export function Kabin({
                 )}
                 {ariza && !estop && (
                   <div className="kb-mesaj is-kalici is-ariza">SÜRÜCÜ ARIZASI · MOTORLAR DURDURULDU · KOLU BIRAKIN</div>
+                )}
+                {gucKesik && !estop && (
+                  <div className="kb-mesaj is-kalici is-ariza">MOTOR GÜCÜ KESİK · RÖLEYİ VE BESLEMEYİ KONTROL EDİN</div>
                 )}
                 {busyElsewhere && <div className="kb-mesaj is-kalici">DENETİM ŞU AN {state?.holder?.toLocaleUpperCase("tr")} KULLANICISINDA</div>}
                 {!canDrive && <div className="kb-mesaj is-kalici">İZLEYİCİ · SÜRMEK İÇİN OPERATÖR YETKİSİ GEREKİR</div>}

@@ -266,6 +266,9 @@ function FrontView({
           </span>
         </div>
         {state?.drive_fault && !estop && <div className="fv-uyari">SÜRÜCÜ ARIZASI · MOTORLAR DURDURULDU</div>}
+        {state?.motor_power_cut && !state?.drive_fault && !estop && (
+          <div className="fv-uyari">MOTOR GÜCÜ KESİK · RÖLEYİ KONTROL EDİN</div>
+        )}
         {estop && (
           <div className="fv-uyari" role="alert">
             ACİL DURUŞ{state?.estop_reason ? ` · ${state.estop_reason}` : ""}

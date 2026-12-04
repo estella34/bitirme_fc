@@ -119,6 +119,16 @@ POSE_GAIN = 0.5  # konumlama tahminine her güncellemede yaklaşma oranı (yumu�
 POSE_SNAP_M = 0.5  # tahmin bundan uzaktaysa (ilk oturma) konum doğrudan alınır
 SCAN_LAG_MAX_S = 0.3
 GEAR_IDLE_S = 60.0  # bu kadar süre sürülmezse yön seçici N'e döner
+# Motor gücü kesik sayılır: bir tarafta görev oranı ≥ POWER_CUT_DUTY iken iki motorun akım
+# tepesi POWER_CUT_S boyunca POWER_CUT_A'nın altında. Robotta yürürken 1,8–3,7 A görüldü;
+# röle düştüğünde %45'te 0 A. Gezginin "Dönerken takıldı" (2 sn) kararından önce gelmeli.
+POWER_CUT_DUTY = 0.25
+POWER_CUT_A = 0.2
+POWER_CUT_S = 0.6
+POWER_CUT_MSG = (
+    "Motor gücü kesildi (röle düşmüş olabilir): motorlar akım çekmiyor. "
+    "Röleyi ve motor beslemesini kontrol edin, sonra görevi sürdürün"
+)
 
 
 POST_MASK_MARGIN_M = 0.03  # profilin çevresinde atılan pay (ölçüm gürültüsü)
@@ -208,6 +218,10 @@ class RobotRuntime:
         # Sürücü arızası kilidi: arıza görülünce iki taraf durur; arıza kalkıp elle sürüşün
         # ölü adam anahtarı bırakılana kadar yeniden sürülmez.
         self.drive_fault = False
+        # Motor gücü kesik (S-012): kart güç uyguladığı hâlde motorlar akım çekmiyor; röle
+        # modülü düşmüş olabilir. Görev duraklatılır; akım yeniden görülünce kalkar.
+        self.motor_power_cut = False
+        self._power_cut_since: float | None = None
         self.safety = SafetyState()
         self.sim_speed = 1
         self.battery_v: float | None = None
@@ -877,6 +891,7 @@ class RobotRuntime:
             self.missions.pause("Motor sürücü arıza bildirdi (aşırı akım / ısı / gerilim)")
         elif self.drive_fault and not ds.fault and manual is None:
             self.drive_fault = False  # arıza kalktı ve kol / tuş bırakıldı
+        self._watch_motor_power(ds)
         auto = None if self.estop else self.missions.tick(manual is not None)
         goto = None
         if self.gezgin.active and not self.gezgin.for_mission:  # görevinkini görev yürütür
@@ -1135,6 +1150,46 @@ class RobotRuntime:
             "yaw_deg": round(math.degrees(abs(wrap_angle(self.yaw - tyaw))), 2),
         }
 
+    def _watch_motor_power(self, ds: DriveState) -> None:
+        """Kart motorlara güç uyguladığı hâlde iki motor da akım çekmiyorsa güç kesilmiştir.
+
+        30 Kasım'da robotta yerinde dönüş başında akım 5,6 A'ya fırlayıp röle modülü düştü;
+        sürüş kaydında görev oranı %45, akım 0 A. Yazılım bunu 2 sn sonra "Dönerken takıldı"
+        sanıp görevi bitiriyordu. Artık görev duraklatılır (bitirilmez) ve sebep söylenir;
+        röleye basıp "Sürdür" denince kalınan yerden devam edilir. Akım ölçmeyen kartta
+        (firmware < 1.1) bu denetim yoktur.
+        """
+        on = ds.connected and not ds.fault and ds.current_peak is not None
+        powered = on and max(abs(ds.left), abs(ds.right)) >= POWER_CUT_DUTY
+        dead = powered and max(ds.current_peak) < POWER_CUT_A  # type: ignore[arg-type]
+        if on and max(ds.current_peak) >= POWER_CUT_A:  # type: ignore[arg-type]
+            if self.motor_power_cut:
+                log.info("Motor akımı yeniden görüldü: motor gücü geri geldi")
+            self.motor_power_cut = False
+        if not dead:
+            self._power_cut_since = None
+            return
+        if self._power_cut_since is None:
+            self._power_cut_since = self.t
+        if self.t - self._power_cut_since < POWER_CUT_S:
+            return
+        if not self.motor_power_cut:
+            self.motor_power_cut = True
+            log.warning(
+                "Motor gücü kesildi: görev oranı %.2f / %.2f, akım tepesi %.2f / %.2f A",
+                ds.left,
+                ds.right,
+                *ds.current_peak,  # type: ignore[misc]
+            )
+            if self.warehouse_id is not None:
+                broker.event(self.warehouse_id, POWER_CUT_MSG, "error")
+        # Görev sürdürülür de güç hâlâ yoksa yeniden duraklatılır (pause duraklamışta etkisiz).
+        self.missions.pause(POWER_CUT_MSG)
+        if self.gezgin.active and not self.gezgin.for_mission:
+            self.gezgin.stop(POWER_CUT_MSG)
+        if self.missions.current() is not None or self.mode == "auto":
+            self.v = self.w = 0.0  # röle yeniden kapanınca eski komutla fırlamasın
+
     def _watch(self, ds: DriveState, rc) -> None:
         """Batarya ve sanal çarpışma uyarıları."""
         self.battery_v = ds.battery_v
@@ -1166,6 +1221,7 @@ class RobotRuntime:
             "estop": self.estop,
             "estop_reason": self.estop_reason,
             "drive_fault": self.drive_fault,
+            "motor_power_cut": self.motor_power_cut,
             "gear": self.gear,
             "front_view": self.front_view,
             "pad_stick": self._pad_stick(),

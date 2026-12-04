@@ -153,6 +153,8 @@ export interface RobotState {
   estop_reason?: string | null;
   /** Motor sürücü arıza bildirdi: iki taraf durduruldu; arıza kalkıp kol bırakılınca sürülür. */
   drive_fault?: boolean;
+  /** Motor gücü kesik (röle düşmüş olabilir): kart güç uyguluyor, motorlar akım çekmiyor. */
+  motor_power_cut?: boolean;
   /** Yön seçici (-1 GERİ, 0 N, 1 İLERİ): kabin ile robottaki kol paylaşır. */
   gear?: number;
   /** Ön görüntü türü: kabin ile robottaki kolun L2'si paylaşır. */

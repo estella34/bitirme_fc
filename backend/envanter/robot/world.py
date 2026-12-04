@@ -48,6 +48,7 @@ from .kinematics import Chassis, body_velocity, integrate
 ROBOT_RADIUS = 0.34
 MOTOR_TAU_S = 0.12  # teker hızının komutu izleme zaman sabiti
 RAMP_PER_S = 2.5  # görev oranı rampası (firmware ile aynı: 2500 ‰/sn)
+SIM_IDLE_A, SIM_A_PER_DUTY = 0.8, 4.0  # sanal motor akımı (robotta 1,8–3,7 A görüldü)
 BATTERY_FULL_V = 12.4
 # "Gerçekçi konum" kipinde tekerlerin kayması: gerçek hız / tekerin gösterdiği hız, ve
 # adımdan adıma değişen gürültü (oran). Skid-steer dönüşte ilerlemeye göre çok daha fazla kayar.
@@ -122,6 +123,9 @@ class SimWorld:
         self.enabled = False
         self.estop_input = False  # sanal "donanım acil stop" (testler için)
         self.driver_fault = False  # sanal motor sürücü arızası (testler için)
+        # Sanal motor gücü kesik (röle düştü, S-012): kart görev oranını uygular ama motorlar
+        # dönmez ve akım çekmez (testler için).
+        self.power_cut = False
         self.last_cmd = 0.0
         self.timeout_s = 0.4
         self.watchdog = False
@@ -251,6 +255,16 @@ class SimWorld:
         with self._lock:
             return self.x, self.y, self.yaw
 
+    def motor_current(self) -> tuple[float, float]:
+        """Sanal motor akımı (A): görev oranıyla artar; güç kesikse 0."""
+        with self._lock:
+            if self.power_cut:
+                return (0.0, 0.0)
+            return tuple(  # type: ignore[return-value]
+                round(SIM_IDLE_A + SIM_A_PER_DUTY * abs(d), 2) if abs(d) > 0.01 else 0.0
+                for d in self.duty
+            )
+
     def step(self, dt: float) -> None:
         """Fiziği `dt` kadar ilerletir (çalışma zamanı her döngüde çağırır)."""
         with self._lock:
@@ -263,7 +277,7 @@ class SimWorld:
             for i in (0, 1):
                 step = RAMP_PER_S * dt
                 self.duty[i] += max(-step, min(step, want[i] - self.duty[i]))
-                goal = self.duty[i] * self.chassis.max_speed_mps
+                goal = 0.0 if self.power_cut else self.duty[i] * self.chassis.max_speed_mps
                 self.wheel[i] += (goal - self.wheel[i]) * alpha
                 self.odo[i] += self.wheel[i] * dt
             v, w = body_velocity(self.wheel[0], self.wheel[1], self.chassis)

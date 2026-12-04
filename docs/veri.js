@@ -71,6 +71,10 @@ window.DEPOGOZ = {
   ],
 
   gunluk: [
+    { tarih: "2026-11-30", tur: "ilerleme", kisi: "Ömerhan", asama: "I",
+      baslik: "Motor gücü kesilince görev bitmiyor, duraklıyor (S-012)",
+      metin: "Röle düştüğünde kart motorlara güç uyguladığı hâlde akım 0 oluyordu; yazılım bunu \"Dönerken takıldı\" sanıp turu bitiriyordu. Artık bir tarafta en az %25 güç varken iki motor 0,6 sn boyunca 0,2 A'nın altında akım çekerse \"Motor gücü kesildi\" deniyor. Görev duraklatılıyor, robot duruyor; röleye basıp sürdürünce kalınan yerden devam ediyor. Kabinde ve Sürüş sayfasında uyarı gösteriliyor. Simülasyon artık motor akımı bildiriyor ve röle düşmesi taklit edilebiliyor. Testler geçti, robotta denenmedi. Asıl çözüm donanımda: röleyi ayrı ve kararlı bir hattan beslemek.",
+      etiketler: ["güç", "görev", "güvenlik"] },
     { tarih: "2026-11-30", tur: "ilerleme", kisi: "Emre", asama: "I",
       baslik: "Robotta ilk başarılı tam tur: rafa gitti, QR'ı okudu; motor rölesi dönüşte düşüyor",
       metin: "Kayıtlı haritada tam tur rafa 2–6 cm ile vardı, Kamera 1 ile çekip kodu okudu. Gün içinde yapılanlar: harita değişiklik katmanı ve genişletme (K-023), ulaşılamayan hedefte en yakın bakış noktası, enkodersiz izlemede sürüş hızının tahmine katılması (koridorda konum kaybı), yerinde dönüşte en az motor gücü, Pi kamera ajanında otomatik odak zaman sınırı (kamera donuyordu), tur bitişinde haritanın başlangıç noktasına dönüş. Açık kalan en önemli sorun: yerinde dönüş başında motor akımı 5,6 A'ya fırlıyor, uzaktan kumandalı motor rölesi düşüyor ve aynı anda sürüş kartı ile LiDAR'ın USB bağlantısı kopuyor (S-012). Okuma rafa varıştan sonra ~24–30 sn sürüyor; ölçülüp hızlandırılacak.",
@@ -420,7 +424,7 @@ window.DEPOGOZ = {
   sorunlar: [
     { no: "S-012", baslik: "Yerinde dönüşte motor rölesi düşüyor, USB aygıtları kopuyor", durum: "açık", asama: "I", acildi: "2026-11-30",
       aciklama: "Yerinde dönüş başlarken motor akımı 5,6 A'ya fırlıyor; uzaktan kumandalı motor rölesi kapanıyor ve butona basılana kadar motorlara güç gitmiyor (sürüş kaydı: komut %45, akım 0 A). Aynı anlarda sürüş kartı ve LiDAR'ın USB bağlantısı da kopuyor. Yazılım bunu \"Dönerken takıldı\" diye bildiriyor, tur başlangıca dönemeden bitiyor.",
-      cozum: "Röle modülünü ve USB hub'ı motor hattından ayrı, kararlı bir hattan besle ya da beslemeye 1000–2200 µF kondansatör ekle; dönüş başında modül gerilimini ölç; topraklamayı denetle. Yazılımda: akım 0 iken \"motor gücü kesildi\" deyip görevi duraklat (yapılacak). Geçici: yerinde dönüşte en az güç 0,35, dönüş ivmesi 1,0." },
+      cozum: "Röle modülünü ve USB hub'ı motor hattından ayrı, kararlı bir hattan besle ya da beslemeye 1000–2200 µF kondansatör ekle; dönüş başında modül gerilimini ölç; topraklamayı denetle. Yazılımda: akım 0 iken \"motor gücü kesildi\" deyip görevi duraklat (30 Kasım yapıldı, robotta denenmedi). Geçici: yerinde dönüşte en az güç 0,35, dönüş ivmesi 1,0." },
     { no: "S-011", baslik: "Acil stop rölesi yazılımdan görülmüyor", durum: "açık", asama: "I", acildi: "2026-11-15",
       aciklama: "Uzaktan kumandalı röle ve üstteki anahtar yalnız motor gücünü kesiyor. Yazılım bunu algılayamadığı için ekranda robot sürüyor görünebilir, görev durmaz ve konum tahmini kayar.",
       cozum: "Rölenin boş yardımcı kontağını Arduino'ya bağla (firmware/surus/config.h → ESTOP_PIN). Firmware ve arayüz bu girişi zaten destekliyor." },
