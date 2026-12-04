@@ -1,6 +1,22 @@
 // Bu dosya araclar/commitleri_guncelle.py tarafından üretilir; elle düzenlemeyin.
 window.DEPOGOZ_COMMITLER = [
   {
+    "kisa": "05e5f43",
+    "hash": "05e5f43c6af52064016b046d5dab98b6ffb1a378",
+    "yazar": "Ömerhan Sancak",
+    "tarih": "2026-12-04T22:29:08+03:00",
+    "mesaj": "sürüş: motor gücü kesilince (röle, S-012) görev bitmez, sebebiyle duraklar",
+    "dosya": 9
+  },
+  {
+    "kisa": "ed16a31",
+    "hash": "ed16a31c21dcfe2181ca6247bee7669d03041520",
+    "yazar": "estella34",
+    "tarih": "2026-11-30T19:00:11+03:00",
+    "mesaj": "docs: commit listesi güncellendi",
+    "dosya": 1
+  },
+  {
     "kisa": "f8f0944",
     "hash": "f8f0944b11ff3fccfd377eb7ee28c901ddd63c9d",
     "yazar": "estella34",
@@ -1581,22 +1597,6 @@ window.DEPOGOZ_COMMITLER = [
     "hash": "62342bd14ae777a3fbed7c5a192b3eaaabe802fa",
     "yazar": "estella34",
     "tarih": "2026-11-20T22:42:58+03:00",
-    "mesaj": "docs: commit listesi güncellendi",
-    "dosya": 1
-  },
-  {
-    "kisa": "f06a6b1",
-    "hash": "f06a6b136533dd00f670d667351e0b308eea6e96",
-    "yazar": "estella34",
-    "tarih": "2026-11-20T22:42:58+03:00",
-    "mesaj": "docs: açık işler güncellendi; kalibrasyon ve Jetson'a kod gönderme rehbere eklendi",
-    "dosya": 3
-  },
-  {
-    "kisa": "749a124",
-    "hash": "749a1243a935e41a2105c93c682d69d0bbc7decf",
-    "yazar": "estella34",
-    "tarih": "2026-11-20T16:05:55+03:00",
     "mesaj": "docs: commit listesi güncellendi",
     "dosya": 1
   }
