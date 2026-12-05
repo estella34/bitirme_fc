@@ -55,7 +55,7 @@ import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlsplit
 
-VERSION = "1.2.1"
+VERSION = "1.3.0"
 AF_TIMEOUT_S = 4.0  # otomatik odaklamada en çok bekleme
 DISCOVERY_PORT = 45454
 DISCOVERY_PERIOD_S = 3.0
@@ -137,6 +137,9 @@ class BaseCamera:
         self._warning: str | None = None
         self._stop = threading.Event()
         self._io = threading.Lock()  # kamera donanımına tek seferde bir iş
+        # Son tam çekimin parçaları (ms): sensör (kip değişimi + pozlama) ve JPEG'e çevirme.
+        # Jetson yanıt başlığından okur, okuma süresini parçalarına ayırır.
+        self.last_split: dict[str, float] = {}
 
     # Alt sınıflar doldurur
     def open(self) -> None: ...
@@ -332,7 +335,9 @@ class PiCamera(BaseCamera):
                         controls=self._controls(),
                         buffer_count=1,
                     )
+                    t0 = time.monotonic()
                     array = self.cam.switch_mode_and_capture_array(cfg, "main")
+                    t1 = time.monotonic()
                     if size != self.cfg.still:
                         self._still_size = size
                         self._warning = (
@@ -340,7 +345,12 @@ class PiCamera(BaseCamera):
                             f"{size[0]}×{size[1]} kullanılıyor. /boot/firmware/config.txt içinde "
                             "dtoverlay=vc4-kms-v3d,cma-320 deneyin."
                         )
-                    return encode_jpeg(array, 0, quality)
+                    data = encode_jpeg(array, 0, quality)
+                    self.last_split = {
+                        "sensor": (t1 - t0) * 1000,
+                        "encode": (time.monotonic() - t1) * 1000,
+                    }
+                    return data
                 except Exception as e:
                     last = e
                     log.warning("%s×%s çekim başarısız: %s", size[0], size[1], e)
@@ -598,11 +608,13 @@ def make_handler(cfg: Config, camera: BaseCamera):
             pass
 
         # -- yardımcılar --
-        def _send(self, code: int, body: bytes, ctype: str) -> None:
+        def _send(self, code: int, body: bytes, ctype: str, extra: dict | None = None) -> None:
             self.send_response(code)
             self.send_header("Content-Type", ctype)
             self.send_header("Content-Length", str(len(body)))
             self.send_header("Cache-Control", "no-store")
+            for k, v in (extra or {}).items():
+                self.send_header(k, v)
             self.end_headers()
             self.wfile.write(body)
 
@@ -640,11 +652,18 @@ def make_handler(cfg: Config, camera: BaseCamera):
                     self._json(camera.status())
                 elif url.path == "/snapshot.jpg":
                     quality = max(30, min(95, int(q.get("q", "90" if q.get("full") else "80"))))
+                    extra = {}
                     if q.get("full") in ("1", "true"):
+                        t0 = time.monotonic()
+                        camera.last_split = {}
                         data = camera.capture_full(quality)
+                        # Süre başlıkları (ms): Jetson aktarım süresini bunlardan ayırır.
+                        extra["X-Capture-Ms"] = f"{(time.monotonic() - t0) * 1000:.0f}"
+                        for part, ms in camera.last_split.items():
+                            extra[f"X-{part.capitalize()}-Ms"] = f"{ms:.0f}"
                     else:
                         data, _ = camera.preview_jpeg(int(q.get("w", "960")), quality)
-                    self._send(200, data, "image/jpeg")
+                    self._send(200, data, "image/jpeg", extra)
                 elif url.path == "/stream.mjpg":
                     self._stream(int(q.get("w", "960")), float(q.get("fps", "8")))
                 else:

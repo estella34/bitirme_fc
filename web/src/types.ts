@@ -304,6 +304,46 @@ export interface MissionResult {
   best_qr_mps?: number | null;
   best_other_mps?: number | null;
   saved?: boolean;
+  /** Deney notu (operatör yazar) */
+  note?: string;
+  /** Deney kaydı ölçütleri (görev bitince) */
+  metrics?: MissionMetrics;
+}
+
+/** Görev ölçütleri: süreler sn, okuma parçaları ms (kamera başına ortalama). */
+export interface MissionMetrics {
+  duration_s: number;
+  active_s: number;
+  paused_s: number;
+  distance_m: number;
+  captures: number;
+  captures_with_codes: number;
+  read_rate: number | null;
+  codes: number;
+  camera_failures: number;
+  wait_avg_s: number | null;
+  wait_max_s: number | null;
+  read_total_avg_ms: number | null;
+  read_total_max_ms: number | null;
+  camera_avg_ms: number | null;
+  sensor_avg_ms: number | null;
+  encode_avg_ms: number | null;
+  transfer_avg_ms: number | null;
+  decode_avg_ms: number | null;
+  retry_avg_ms: number | null;
+  refocus_avg_ms: number | null;
+  bays_total?: number;
+  bays_read?: number;
+  bays_skipped?: number;
+  seconds_per_bay?: number | null;
+  arrivals?: number;
+  arrival_pos_avg_cm?: number | null;
+  arrival_pos_max_cm?: number | null;
+  arrival_yaw_avg_deg?: number | null;
+  anomalies?: number;
+  anomalies_detected?: number;
+  false_alarms?: number;
+  conditions: Record<string, unknown>;
 }
 
 export interface ScanDetail extends Scan {

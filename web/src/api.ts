@@ -160,6 +160,8 @@ export const api = {
   deleteScan: (id: string) => request<{ ok: boolean }>(`/api/scans/${encodeURIComponent(id)}`, send("DELETE")),
   exportUrl: (scanId: string) => `/api/scans/${encodeURIComponent(scanId)}/export.csv`,
   missions: (warehouseId: number) => request<Mission[]>(`/api/missions${q({ warehouse_id: warehouseId })}`),
+  missionsCsvUrl: (warehouseId: number) => `/api/missions/metrics.csv${q({ warehouse_id: warehouseId })}`,
+  setMissionNote: (id: string, note: string) => request<Mission>(`/api/missions/${encodeURIComponent(id)}/note`, post({ note })),
   startMission: (kind: MissionKind, params: Record<string, unknown> = {}) =>
     request<Mission>("/api/missions", post({ kind, params })),
   missionAction: (action: "stop" | "pause" | "resume" | "capture") =>

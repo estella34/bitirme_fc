@@ -41,6 +41,26 @@ class CameraUnavailable(RuntimeError):
     """Kamera yanıt vermiyor / tanımlı değil (API 503 döner)."""
 
 
+def pi_timing(fetch_ms: float, headers) -> dict[str, float | None]:
+    """Pi'den tam çekim süreleri. Ajan ≥ 1.3.0 `X-Capture-Ms` (ve parçaları) gönderir;
+    eski ajanda yalnız toplam bilinir, kameradaki süre ile aktarım ayrılamaz."""
+
+    def ms(name: str) -> float | None:
+        try:
+            return float(headers.get(name))
+        except (TypeError, ValueError):
+            return None
+
+    camera = ms("X-Capture-Ms")
+    return {
+        "fetch_ms": fetch_ms,
+        "camera_ms": camera,
+        "sensor_ms": ms("X-Sensor-Ms"),
+        "encode_ms": ms("X-Encode-Ms"),
+        "transfer_ms": max(0.0, fetch_ms - camera) if camera is not None else None,
+    }
+
+
 class CameraDevice(ABC):
     kind = "?"
 
@@ -48,10 +68,18 @@ class CameraDevice(ABC):
         self.node = node
         self._preview: tuple[float, bytes] | None = None
         self._preview_lock = asyncio.Lock()
+        # Son tam çekimin süreleri (ms): fetch = isteğin tamamı, camera = kameradaki çekim
+        # (Pi bildirir), transfer = fetch − camera (ağ). Okuma süresini parçalara ayırmak için.
+        self.last_timing: dict[str, float | None] = {}
 
     @property
     def id(self) -> str:
         return self.node.id
+
+    def _local_timing(self, t0: float) -> None:
+        """Kare bu cihazda alındı (simülasyon, CSI): aktarım yok."""
+        ms = (time.monotonic() - t0) * 1000
+        self.last_timing = {"fetch_ms": ms, "camera_ms": ms, "transfer_ms": 0.0}
 
     def base_status(self) -> dict:
         n = self.node
@@ -126,9 +154,12 @@ class SimCamera(CameraDevice):
 
     async def snapshot(self, full: bool = False) -> bytes:
         max_w = None if full else store.cameras.preview_width
+        t0 = time.monotonic()
         data, _ = await run_in_threadpool(
             self.world.camera_jpeg, self.node.side, self.node.height_mm, max_w
         )
+        if full:
+            self._local_timing(t0)
         return data
 
     async def set_focus(self, position: float) -> dict:
@@ -259,7 +290,10 @@ class PiCamera(CameraDevice):
 
     async def snapshot(self, full: bool = False) -> bytes:
         params = {"full": "1"} if full else {"w": str(store.cameras.preview_width)}
+        t0 = time.monotonic()
         r = await self._call("GET", "/snapshot.jpg", params=params, timeout=12.0 if full else 3.0)
+        if full:
+            self.last_timing = pi_timing((time.monotonic() - t0) * 1000, r.headers)
         return r.content
 
     async def set_focus(self, position: float) -> dict:
@@ -323,7 +357,10 @@ class CsiCamera(CameraDevice):
         try:
             await run_in_threadpool(cam.start)
             w = 4656 if full else store.cameras.preview_width
+            t0 = time.monotonic()
             data, _ = await run_in_threadpool(cam.jpeg, self._view(), w, 0, 92 if full else 75)
+            if full:
+                self._local_timing(t0)
             return data
         except CameraError as e:
             raise CameraUnavailable(str(e)) from e

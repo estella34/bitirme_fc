@@ -1,4 +1,4 @@
-# Devir notu (son güncelleme 30 Kasım 2026)
+# Devir notu (son güncelleme 5 Aralık 2026)
 
 > Bu not, işi devralacak kişi ya da yapay zekâ içindir. **Önce bunu okuyun.**
 > Bu çalışma `ozellik/profesyonel-arayuz-robot` dalında yapıldı ve 16 Kasım'da kullanıcının isteğiyle **`main`'e alındı** (önce `main`'deki 15 Kasım belge güncellemeleri dala birleştirildi, sonra `main` ileri sarıldı). Yeni iş yine ayrı bir dalda yapılır; `main`'e almadan önce kullanıcıya sorun.
@@ -73,7 +73,11 @@ Simülasyonda doğrulandı (17 test, canlı simülasyonda raf içi hedef); **rob
   5. **Konum arada kötüleşiyor gibi** (operatör gözlemi, ölçülmedi). Konumlama araştırması sürüyor: `docs/ARASTIRMA_PROMPTU_KONUMLAMA_2.md`.
   6. R1 kameranın altında kalıyor: direk ya da kamerayı alçaltmak gerekiyor.
 
-Sonra sıradaki yazılım işi: deney kaydı ve ölçütler; ardından arayüzde "bu göze git", direk hız zarfı, RPP, YOLO ile insan algılama.
+**5 Aralık (Ömerhan), okuma süresi parçaları ve deney kaydı.** Hepsi simülasyonda ve testlerle doğrulandı, **robotta denenmedi.**
+- **Okuma süresi parçalara ayrıldı (açık sorun 3 için ölçüm):** Pi kamera ajanı **1.3.0** tam çekimde `X-Capture-Ms` (kamerada geçen), `X-Sensor-Ms` (kip değişimi + pozlama) ve `X-Encode-Ms` (JPEG) başlıklarını gönderir. Jetson isteğin tamamını ölçüp aradaki farkı **aktarım** (Wi‑Fi) sayar; çözme, bulanıkta yeniden çekim ve yeniden odak ayrı ölçülür. Her çekimde günlüğe tek satır düşer (`journalctl -u depogoz | grep "Okuma süreleri"`), çek-ve-oku sonucunda `timing` alanı var. Eski ajanda yalnız toplam bilinir. **Robotta yapılacak:** Pi'lere ajanı yeniden kurun (`pi/kur.sh`), bir tur atın, günlükte hangi parçanın 24–30 sn'yi yediğine bakın.
+- **Deney kaydı (rapor için):** her görev bitince sonucuna `metrics` yazılır: süre (etkin / duraklama), yol, göz (çekilen / atlanan, göz başına sn), çekim sayısı, okuma oranı (kod okunan çekim / çekim), robotun çekim için beklediği süre, okuma parçalarının ortalaması, hassas varış hatası (cm, °), simülasyonda anomali yakalama ve o anki ayarlar (tur kipi, hız, rafa uzaklık, kod türleri, kameraların odak / pozlama / kazancı). Taramalar sayfasının altında **Deney kaydı** tablosu, satıra not ("R2 rafı, pozlama 1000 µs"), **CSV indir** (`/api/missions/metrics.csv`, `;` ayraçlı, ondalık virgül, Excel'de Türkçe açılır). Not görev bittikten sonra yazılmalı (sürerken yazılan not bitişte silinir). Ölçütler yalnız bundan sonraki görevlerde var.
+
+Sonra sıradaki yazılım işi: arayüzde "bu göze git", direk hız zarfı, RPP, YOLO ile insan algılama.
 
 Dallar: yazılım ve donanım doğrudan **`main`**'de ilerler; mekanik (direk) **`ozellik/direk-sigma`**'da, ayrı sohbette, `main`'e katılmaz. Jetson'a gönderme (Mac robot ağındayken, depo kökünden):
 ```bash

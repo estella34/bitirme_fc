@@ -108,7 +108,103 @@ function ScanList() {
           </table>
         </div>
       )}
+      {warehouseId != null && <DeneyKaydi warehouseId={warehouseId} refresh={lastMission?.status} />}
     </main>
+  );
+}
+
+/** Saniye cinsinden; ms verilirse çevirir. Yoksa "—". */
+const sn = (v: number | null | undefined, ms = false) => (v == null ? "—" : `${fmtNum(ms ? v / 1000 : v, 1)} sn`);
+
+/** Deney kaydı: görev başına ölçütler (rapor için). Ayrıntılı tablo CSV'de. */
+function DeneyKaydi({ warehouseId, refresh }: { warehouseId: number; refresh?: string }) {
+  const [tick, setTick] = useState(0);
+  const { data: missions, error } = useLoad(() => api.missions(warehouseId), [warehouseId, refresh, tick]);
+  const rows = (missions ?? []).filter((m) => m.result?.metrics);
+  const saveNote = async (id: string, old: string) => {
+    const note = window.prompt("Deney notu (ör. “R2 rafı, pozlama 1000 µs”):", old);
+    if (note === null || note === old) return;
+    if (await attempt(() => api.setMissionNote(id, note), "Not kaydedildi")) setTick((t) => t + 1);
+  };
+  return (
+    <Card
+      title="Deney kaydı"
+      aside={
+        <a className="btn sm" href={api.missionsCsvUrl(warehouseId)} download>
+          CSV indir
+        </a>
+      }
+    >
+      <p className="muted">
+        Her görevin süresi, okuma oranı ve okuma süresinin parçaları. Okuma: robotun bir çekim için beklediği süre; aktarım: Pi'den Jetson'a
+        (Pi kamera ajanı 1.3.0 ister). Tüm sütunlar ve o anki ayarlar CSV'de.
+      </p>
+      {error && <p className="error">Görevler alınamadı: {error}</p>}
+      {missions && rows.length === 0 && <Empty title="Ölçütü olan görev yok.">Bundan sonra biten her görev buraya eklenir.</Empty>}
+      {rows.length > 0 && (
+        <div className="table-wrap">
+          <table className="table">
+            <thead>
+              <tr>
+                <th scope="col">Görev</th>
+                <th scope="col">Durum</th>
+                <th scope="col">Süre</th>
+                <th scope="col">Göz</th>
+                <th scope="col">Okuma oranı</th>
+                <th scope="col">Okuma (ort / en çok)</th>
+                <th scope="col">Kamerada</th>
+                <th scope="col">Aktarım</th>
+                <th scope="col">Çözme</th>
+                <th scope="col">Varış hatası</th>
+                <th scope="col">Not</th>
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((m) => {
+                const x = m.result!.metrics!;
+                const note = m.result?.note ?? "";
+                return (
+                  <tr key={m.id}>
+                    <td>
+                      {MISSION_KIND[m.kind].label}
+                      <small className="muted"> · {fmtDateTime(m.started_at)}</small>
+                    </td>
+                    <td>{MISSION_STATUS[m.status]}</td>
+                    <td>
+                      {sn(x.active_s)}
+                      {x.paused_s > 0 && <small className="muted"> (+{sn(x.paused_s)} duraklama)</small>}
+                    </td>
+                    <td>
+                      {x.bays_total != null ? `${x.bays_read}/${x.bays_total}` : "—"}
+                      {x.seconds_per_bay != null && <small className="muted"> · {sn(x.seconds_per_bay)}/göz</small>}
+                    </td>
+                    <td>
+                      {x.read_rate == null ? "—" : `%${fmtNum(x.read_rate * 100, 0)}`}
+                      <small className="muted">
+                        {" "}
+                        ({x.captures_with_codes}/{x.captures})
+                      </small>
+                    </td>
+                    <td>
+                      {sn(x.wait_avg_s)} / {sn(x.wait_max_s)}
+                    </td>
+                    <td>{sn(x.camera_avg_ms, true)}</td>
+                    <td>{sn(x.transfer_avg_ms, true)}</td>
+                    <td>{sn(x.decode_avg_ms, true)}</td>
+                    <td>{x.arrival_pos_avg_cm != null ? `${fmtNum(x.arrival_pos_avg_cm, 1)} cm` : "—"}</td>
+                    <td>
+                      <button type="button" className="link" onClick={() => saveNote(m.id, note)}>
+                        {note || "Not ekle"}
+                      </button>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </Card>
   );
 }
 

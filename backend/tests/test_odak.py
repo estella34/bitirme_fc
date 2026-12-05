@@ -50,7 +50,7 @@ def test_missed_read_refocuses_once_then_returns_to_fixed_focus(monkeypatch):
     hub.capture_all = capture_all
     found = SimpleNamespace(codes=["X"], width=10, height=10, sharpness=50.0)
 
-    async def read_one(d, frame):
+    async def read_one(d, frame, timing=None):
         return frame, found
 
     monkeypatch.setattr(capture, "_read_one", read_one)

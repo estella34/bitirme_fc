@@ -71,6 +71,10 @@ window.DEPOGOZ = {
   ],
 
   gunluk: [
+    { tarih: "2026-12-05", tur: "ilerleme", kisi: "Ömerhan", asama: "I",
+      baslik: "Okuma süresi parçalara ayrıldı, deney kaydı",
+      metin: "Robotta rafa varıştan okumanın bitmesine 24–30 sn gidiyordu ama nerede kaybedildiği bilinmiyordu. Pi kamera ajanı 1.3.0 çekimin kamerada geçen süresini (sensör ve JPEG ayrı) yanıt başlığında gönderiyor; Jetson aradaki farkı Wi‑Fi aktarımı sayıyor, çözme ve yeniden odak ayrı ölçülüyor ve her çekimde günlüğe yazılıyor. Her görev bitince ölçütleri kaydediliyor (süre, yol, göz başına süre, okuma oranı, okuma parçaları, varış hatası ve o anki ayarlar); Taramalar sayfasında Deney kaydı tablosu, not ekleme ve rapor için CSV. Testler geçti, robotta denenmedi.",
+      etiketler: ["kod okuma", "ölçüm", "deney", "arayüz"] },
     { tarih: "2026-11-30", tur: "ilerleme", kisi: "Ömerhan", asama: "I",
       baslik: "Motor gücü kesilince görev bitmiyor, duraklıyor (S-012)",
       metin: "Röle düştüğünde kart motorlara güç uyguladığı hâlde akım 0 oluyordu; yazılım bunu \"Dönerken takıldı\" sanıp turu bitiriyordu. Artık bir tarafta en az %25 güç varken iki motor 0,6 sn boyunca 0,2 A'nın altında akım çekerse \"Motor gücü kesildi\" deniyor. Görev duraklatılıyor, robot duruyor; röleye basıp sürdürünce kalınan yerden devam ediyor. Kabinde ve Sürüş sayfasında uyarı gösteriliyor. Simülasyon artık motor akımı bildiriyor ve röle düşmesi taklit edilebiliyor. Testler geçti, robotta denenmedi. Asıl çözüm donanımda: röleyi ayrı ve kararlı bir hattan beslemek.",

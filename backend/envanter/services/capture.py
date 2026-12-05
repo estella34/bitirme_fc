@@ -9,6 +9,7 @@ from __future__ import annotations
 import asyncio
 import io
 import logging
+import time
 
 from fastapi.concurrency import run_in_threadpool
 from PIL import Image
@@ -75,20 +76,38 @@ def _decode(data: bytes, rotation: int) -> tuple[bytes, DecodeOutcome]:
     return data, outcome
 
 
-async def _read_one(dev, first: bytes | Exception) -> tuple[bytes, DecodeOutcome]:
-    """Kareyi çözer; bulanıksa (ayar verilmişse) yeniden çeker."""
+def _ms(t0: float) -> float:
+    return (time.monotonic() - t0) * 1000
+
+
+async def _read_one(dev, first: bytes | Exception, timing: dict) -> tuple[bytes, DecodeOutcome]:
+    """Kareyi çözer; bulanıksa (ayar verilmişse) yeniden çeker. Süreler `timing`e eklenir."""
     cfg = store.scan
     if isinstance(first, Exception):
         raise first
+    t0 = time.monotonic()
     data, outcome = await run_in_threadpool(_decode, first, dev.node.rotation)
+    timing["decode_ms"] = timing.get("decode_ms", 0.0) + _ms(t0)
     for _ in range(cfg.retries):
         if not cfg.min_sharpness or outcome.sharpness >= cfg.min_sharpness or outcome.codes:
             break
+        t0 = time.monotonic()
         await asyncio.sleep(0.25)
         data, outcome = await run_in_threadpool(
             _decode, await dev.snapshot(True), dev.node.rotation
         )
+        timing["retries"] = timing.get("retries", 0) + 1
+        timing["retry_ms"] = timing.get("retry_ms", 0.0) + _ms(t0)
     return data, outcome
+
+
+def _first_timing(dev) -> dict:
+    """Kameranın ilk tam çekiminin süreleri (cihaz son çekimde kaydeder)."""
+    return {k: v for k, v in getattr(dev, "last_timing", {}).items()}
+
+
+def _round_timing(t: dict) -> dict:
+    return {k: (round(v) if isinstance(v, float) else v) for k, v in t.items()}
 
 
 def _commit(
@@ -169,10 +188,12 @@ async def _refocus_missed(hub, readings: list, cameras: dict) -> None:
         dev = hub.get(cam_id)
         if outcome.codes or not hasattr(dev, "restore_focus"):
             continue
+        timing = cameras[cam_id].setdefault("timing", {})
+        t0 = time.monotonic()
         try:
             await dev.autofocus(timeout=6.0)
             frame = (await hub.capture_all([cam_id], full=True))[cam_id]
-            data, again = await _read_one(dev, frame)
+            data, again = await _read_one(dev, frame, {})
             if again.codes:
                 readings[k] = (cam_id, data, again)
                 cameras[cam_id].update(
@@ -188,6 +209,7 @@ async def _refocus_missed(hub, readings: list, cameras: dict) -> None:
                 await dev.restore_focus()
             except Exception as e:
                 log.warning("%s: sabit odağa dönülemedi: %s", cam_id, e)
+            timing["refocus_ms"] = _ms(t0)
 
 
 async def capture_and_read(
@@ -209,16 +231,27 @@ async def capture_and_read(
     hints          kamera → göz (görev kameranın nereye baktığını biliyorsa)
     box_counts     kamera → görünen koli sayısı (koli tespit modeli ya da simülasyon)
     """
+    t_start = time.monotonic()
     frames = await hub.capture_all(camera_ids, full=True)
+    capture_ms = _ms(t_start)
     ids = list(frames)
+    timings = {i: _first_timing(hub.get(i)) for i in ids}
+    t0 = time.monotonic()
     results = await asyncio.gather(
-        *(_read_one(hub.get(i), frames[i]) for i in ids), return_exceptions=True
+        *(_read_one(hub.get(i), frames[i], timings[i]) for i in ids), return_exceptions=True
     )
+    decode_ms = _ms(t0)
     cameras: dict[str, dict] = {}
     readings: list[tuple[str, bytes, DecodeOutcome]] = []
     for cam_id, res in zip(ids, results, strict=True):
         dev = hub.get(cam_id)
-        base = {"camera": cam_id, "name": dev.node.name, "ok": True, "error": None}
+        base = {
+            "camera": cam_id,
+            "name": dev.node.name,
+            "ok": True,
+            "error": None,
+            "timing": timings[cam_id],
+        }
         if isinstance(res, Exception):
             if not isinstance(res, (RuntimeError, LookupError, OSError)):
                 log.exception("Kamera okuması başarısız: %s", cam_id, exc_info=res)
@@ -240,8 +273,11 @@ async def capture_and_read(
             "elapsed_ms": round(outcome.elapsed_ms, 1),
             "methods_tried": outcome.methods_tried,
         }
+    t0 = time.monotonic()
     if store.scan.refocus_on_miss:
         await _refocus_missed(hub, readings, cameras)
+    refocus_ms = _ms(t0)
+    t0 = time.monotonic()
     used_scan, extra = await run_in_threadpool(
         _commit,
         readings,
@@ -253,12 +289,56 @@ async def capture_and_read(
         box_counts=box_counts or {},
         note=note,
     )
+    commit_ms = _ms(t0)
     for cam_id, more in extra.items():
         cameras[cam_id].update(more)
+    for c in cameras.values():
+        c["timing"] = _round_timing(c["timing"])
     ordered = [cameras[i] for i in ids]
+    # Okumanın parçaları (ms, duvar saati): kameralar paralel çalıştığı için toplam, kamera
+    # sürelerinin toplamı değil, aşamaların toplamıdır.
+    timing = _round_timing(
+        {
+            "capture_ms": capture_ms,
+            "decode_ms": decode_ms,
+            "refocus_ms": refocus_ms,
+            "commit_ms": commit_ms,
+            "total_ms": _ms(t_start),
+        }
+    )
+    log.info(
+        "Okuma süreleri: toplam %s ms (çekim %s, çözme %s, yeniden odak %s, kayıt %s); %s",
+        timing["total_ms"],
+        timing["capture_ms"],
+        timing["decode_ms"],
+        timing["refocus_ms"],
+        timing["commit_ms"],
+        "; ".join(f"{c['camera']} {_describe(c['timing'])}" for c in ordered),
+    )
     return {
         "scan_id": used_scan,
         "cameras": ordered,
         "total_codes": sum(1 for c in ordered for code in c["codes"] if code["kind"] == "item"),
         "failed": [c["camera"] for c in ordered if not c["ok"]],
+        "timing": timing,
     }
+
+
+def _describe(t: dict) -> str:
+    """Günlük için tek kamera: "kamerada 1200 (sensör 900, JPEG 300), aktarım 8000, çözme 2500"."""
+    parts = []
+    if t.get("camera_ms") is not None:
+        inner = [
+            f"{name} {t[key]}"
+            for key, name in (("sensor_ms", "sensör"), ("encode_ms", "JPEG"))
+            if t.get(key) is not None
+        ]
+        parts.append(f"kamerada {t['camera_ms']}" + (f" ({', '.join(inner)})" if inner else ""))
+    if t.get("transfer_ms") is not None:
+        parts.append(f"aktarım {t['transfer_ms']}")
+    elif t.get("fetch_ms") is not None:
+        parts.append(f"çekim+aktarım {t['fetch_ms']}")
+    for key, name in (("decode_ms", "çözme"), ("retry_ms", "yeniden çekim"), ("refocus_ms", "odak")):
+        if t.get(key):
+            parts.append(f"{name} {t[key]}")
+    return ", ".join(parts) or "süre yok"

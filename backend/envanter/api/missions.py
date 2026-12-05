@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Literal
 
-from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from fastapi.concurrency import run_in_threadpool
 from pydantic import BaseModel, Field
 from sqlalchemy import select
@@ -12,6 +12,7 @@ from sqlalchemy.orm import Session
 
 from ..db import get_session
 from ..models import Mission
+from ..robot.deney import csv_metni
 from ..robot.missions import MissionError, mission_dict
 from ..robot.runtime import RobotError
 from ..services.audit import audit
@@ -59,6 +60,45 @@ def list_missions(
         .limit(max(1, min(limit, 300)))
     )
     return [mission_dict(m) for m in rows]
+
+
+@router.get("/missions/metrics.csv")
+def missions_csv(
+    warehouse_id: int, limit: int = 300, session: Session = Depends(get_session)
+) -> Response:
+    """Deney kaydı: görevlerin ölçütleri ve koşulları, görev başına bir satır (en yeni üstte)."""
+    rows = session.scalars(
+        select(Mission)
+        .where(Mission.warehouse_id == warehouse_id)
+        .order_by(Mission.started_at.desc())
+        .limit(max(1, min(limit, 1000)))
+    )
+    text = csv_metni([mission_dict(m) for m in rows])
+    return Response(
+        text.encode("utf-8"),
+        media_type="text/csv; charset=utf-8",
+        headers={"Content-Disposition": 'attachment; filename="deney_kaydi.csv"'},
+    )
+
+
+class MissionNote(BaseModel):
+    note: str = Field(max_length=500)
+
+
+@router.post("/missions/{mission_id}/note")
+def set_mission_note(
+    mission_id: str,
+    body: MissionNote,
+    principal: Principal = Depends(require_operator),
+    session: Session = Depends(get_session),
+) -> dict:
+    """Deney notu ("R2 rafı, pozlama 1000 µs" gibi): CSV'de görünür."""
+    m = session.get(Mission, mission_id)
+    if m is None:
+        raise HTTPException(404, "Görev bulunamadı")
+    m.result = {**(m.result or {}), "note": body.note.strip()}
+    session.commit()
+    return mission_dict(m)
 
 
 @router.get("/missions/current")

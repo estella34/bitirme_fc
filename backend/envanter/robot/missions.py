@@ -54,6 +54,7 @@ from ..services.layout import level_at, location_code, rack_local_to_world, same
 from ..services.live import broker
 from ..services.mapping import get_map_store
 from ..services.settings_store import store
+from .deney import Olcum
 from .gezgin import GezginError
 from .hizalama import to_map
 from .kinematics import clamp, wrap_angle
@@ -126,6 +127,7 @@ class _Active:
     capture_now: bool = False
     saved_at: float = 0.0
     stats: dict = field(default_factory=dict)
+    olcum: Olcum | None = None  # deney kaydı ölçütleri (bitince sonuca "metrics")
 
 
 def new_mission_id() -> str:
@@ -234,6 +236,7 @@ class MissionRunner:
             }[kind]
             a = _Active(mission_id, kind, data["scan_id"], wid, actor, iter(()))  # type: ignore[arg-type]
             a.gen = factory(a, params)
+            a.olcum = Olcum(t0=rt.now())
             self._active = a
         broker.publish(wid, {"type": "mission", "mission": data})
         broker.event(wid, f"{KIND_TR[kind]} başladı ({actor})")
@@ -325,6 +328,8 @@ class MissionRunner:
             if a.kind in POSE_KINDS and not a.paused and not self.rt.pose_reliable:
                 # Konumunu bilmeyen robot raflar arasında kendi başına gezmemeli.
                 self.pause(f"Konum güvenilir değil ({self.rt.pose_problem()})")
+            if a.olcum is not None:
+                a.olcum.izle(self.rt.now(), self.rt.x, self.rt.y, a.paused)
             if a.paused:
                 return None
             try:
@@ -371,6 +376,8 @@ class MissionRunner:
         if self.rt.gezgin.for_mission:
             self.rt.gezgin.stop(f"Görev bitti: {message}")
         result = {**(result or {}), "captures": a.captures, "codes": a.codes, "errors": a.errors}
+        if a.olcum is not None:
+            result["metrics"] = a.olcum.ozet(self.rt.now(), result)
         scan_status = {
             MissionStatus.COMPLETED: ScanStatus.COMPLETED,
             MissionStatus.CANCELLED: ScanStatus.CANCELLED,
@@ -407,16 +414,22 @@ class MissionRunner:
         self, a: _Active, hints: dict[str, str] | None = None, move: bool = True
     ) -> Generator[Cmd, None, dict | None]:
         """Bütün kameralardan çekip okur; iş arka planda sürerken robot durur."""
+        t0 = self.rt.now()
         future = self.rt.submit_capture(a.scan_id, hints)
         while not future.done():
             yield Cmd(0.0, 0.0, "capturing", move)
+        waited = self.rt.now() - t0
         try:
             res = future.result()
         except Exception as e:
             a.errors += 1
+            if a.olcum is not None:
+                a.olcum.basarisiz_okuma(waited)
             log.warning("Çekim başarısız (%s): %s", a.id, e)
             broker.event(a.warehouse_id, f"Çekim başarısız: {e}", "warn")
             return None
+        if a.olcum is not None:
+            a.olcum.okuma(res, waited)
         a.captures += 1
         a.codes += res["total_codes"]
         a.errors += len(res["failed"])
@@ -508,6 +521,9 @@ class MissionRunner:
             if not g.active:
                 st = g.status() if started else {}
                 if st.get("state") == "vardi":
+                    a = self._active
+                    if a is not None and a.olcum is not None and fine:
+                        a.olcum.varis(st.get("arrival"))
                     return True, st.get("message", "")
                 if started and st.get("message") != PAUSED_MSG:
                     msg = st.get("message", "Hedefe gidilemedi")
@@ -1014,6 +1030,8 @@ class MissionRunner:
                 out["moving_misses"] = st["misses"]
         if st["skipped"]:
             out["skipped"] = st["skipped"]
+        out["bays"] = {"total": st["total"], "done": st["done"], "skipped": st["skipped"]}
+        out.setdefault("mode", "precise")  # gerçekte nasıl yürüdü (ayar "sweep" olsa da tek göz hassas)
         return out
 
     def _map_pose(self) -> Generator[Cmd, None, tuple[float, float, float]]:
@@ -1043,9 +1061,13 @@ class MissionRunner:
             res = future.result()
         except Exception as e:
             a.errors += 1
+            if a.olcum is not None:
+                a.olcum.basarisiz_okuma(None)
             log.warning("Çekim başarısız (%s): %s", a.id, e)
             broker.event(a.warehouse_id, f"Çekim başarısız: {e}", "warn")
             return None
+        if a.olcum is not None:
+            a.olcum.okuma(res, None)  # robot beklemeden sürdü
         a.captures += 1
         a.codes += res["total_codes"]
         a.errors += len(res["failed"])
