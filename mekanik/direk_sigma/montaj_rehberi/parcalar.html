@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Baskı parçaları nereye</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE atölye kılavuzu: sakin, kesin, telefondan okunur
+   IDEA parça kataloğu: her baskı parçası tek kart, solda parçanın kendisi, sağda direkteki yeri
+   PICTURE direğin yan kesit şeması: makaralar daire, takozlar dikdörtgen, numaralı; renk hangi profile ait olduğunu söyler
+   COLOUR beyaz, ABS turuncusu; şemada 35 mavi, 20 yeşil, taban kehribar
+   TYPE Space Grotesk + Inter
+   LAYOUT üstte başlık ve şema yanında iki tablo; altta parça kartları ikişer sütun, telefonda tek */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#111315);--ink:light-dark(#15171a,#eceef1);--mut:light-dark(#5b626b,#a3aab3);--al:light-dark(#f1f3f5,#1b1f23);--line:light-dark(#d6dbe0,#2c3238);--or:#f08a24;--ord:light-dark(#b85d06,#ffb066);--c35:light-dark(#1f6fd6,#5ea2ff);--c20:light-dark(#0f8a55,#3fd08d);--cb:light-dark(#b87400,#ffbf3d);--img:#f7f7f7}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Space Grotesk",Inter,sans-serif;letter-spacing:-.02em;line-height:1.08;margin:0}
+h1{font-size:clamp(30px,4.6vw,46px);text-wrap:balance}
+h2{font-size:clamp(22px,2.8vw,28px);text-wrap:balance}
+h3{font-size:18px}
+p{margin:.5em 0}
+img{max-width:100%;display:block}
+.band{padding-block:clamp(24px,4vw,52px);padding-inline:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.lead{font-size:18px;max-width:62ch;margin-top:12px}
+.not{color:var(--mut);font-size:14px}
+.top{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:clamp(20px,4vw,48px);align-items:start;margin-top:22px}
+.fig{position:relative;background:var(--al);border-radius:8px;border:1px solid var(--line)}
+.fig svg{display:block;width:100%;height:auto}
+.fig svg text{font:14px Inter,sans-serif;fill:var(--ink)}
+.fig svg .b{font-weight:600}
+.fig svg .m{fill:var(--mut)}
+.tbl{overflow-x:auto;margin-top:10px}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:600;color:var(--mut);font-size:13px}
+.tag{display:inline-block;min-width:44px;text-align:center;font-family:"Space Grotesk";font-weight:700;font-size:14px;padding:1px 6px;border-radius:4px;color:#fff;white-space:nowrap}
+.k35{background:var(--c35)}.k20{background:var(--c20)}.kb{background:var(--cb);color:#1a1004}
+.same{background:var(--or);color:#1a1004;border-radius:6px;padding:10px 14px;margin-top:14px;font-size:15px}
+.cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.card{border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--bg);display:flex;flex-direction:column}
+.pics{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);grid-auto-rows:clamp(170px,20vw,240px);gap:1px;background:var(--line)}
+.pics figure{margin:0;background:var(--img);position:relative;display:grid;place-items:center;height:100%;overflow:hidden}
+.pics img{width:100%;height:100%;object-fit:contain}
+.pics figcaption{position:absolute;left:6px;top:6px;font-size:12px;color:#333;background:#ffffffe0;padding:1px 6px;border-radius:3px}
+.txt{padding:12px 14px 14px}
+.hd{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
+.n{font-family:"Space Grotesk";font-weight:700;color:var(--ord);font-size:15px}
+.ad{color:var(--mut);font-size:14px;white-space:nowrap}
+.txt p{margin:.35em 0;font-size:15px}
+.txt b{font-weight:600}
+.grp{grid-column:1/-1;margin-top:18px;padding-top:14px;border-top:2px solid var(--ink);display:flex;gap:12px;align-items:baseline;flex-wrap:wrap}
+.grp:first-child{margin-top:0}
+.grp span{color:var(--mut);font-size:15px}
+@media(max-width:860px){.top{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:700px){.cards{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){table{font-size:13px}th,td{padding:6px 4px}}
+</style>
+</head>
+<body>
+
+<section class="band">
+ <div class="wrap">
+  <h1>Baskı parçaları direğin neresine takılır</h1>
+  <p class="lead">Yalnız 3B baskılar. Her kartta solda parçanın kendisi, sağda direkteki yeri var: takılan parça turuncu, gerisi gri. Kartlar takma sırasıyla dizildi.</p>
+  <div class="top">
+   <figure class="fig" style="margin:0">
+    <svg id="sema" viewBox="0 0 640 640" role="img" aria-label="Makaraların ve takozların direkteki yeri, yandan şema"></svg>
+   </figure>
+   <div>
+    <h2>6 makara: üç yerde ikişer</h2>
+    <p>Altı makara da <b>aynı parça</b>, hangisi nereye takılsa olur. İçlerine 623ZZ rulman bastırılır, M3 cıvata mil olur.</p>
+    <div class="tbl"><table>
+     <thead><tr><th>No</th><th>Nerede</th><th>Hangi ip</th></tr></thead>
+     <tbody>
+      <tr><td><span class="tag kb">M1–M2</span></td><td>Tabanın içi, iki yanda (yön makaraları)</td><td>A ipini tambura çevirir</td></tr>
+      <tr><td><span class="tag k35">M3–M4</span></td><td>35'liklerin tepesi, yaka40'ın içinde</td><td>A ipi döner, 20 çifti kalkar</td></tr>
+      <tr><td><span class="tag k20">M5–M6</span></td><td>20 çiftinin tepesi, yaka20'nin içinde</td><td>B ipi döner, orta çift kalkar</td></tr>
+     </tbody>
+    </table></div>
+    <h2 style="margin-top:22px">6 takoz: kanalda kayar, vidayla sıkılır</h2>
+    <p>Takozlar kademenin nerede duracağını belirler. Üç çeşit, ikişer tane; birbirinin yerine geçmez.</p>
+    <div class="tbl"><table>
+     <thead><tr><th>No</th><th>Parça</th><th>Hangi kanal, ne yükseklik</th></tr></thead>
+     <tbody>
+      <tr><td><span class="tag k35">T1–T2</span></td><td>durdurucu_alt</td><td>35'liğin iç kanalı, en altta. Kapalıyken 20 çifti buna oturur.</td></tr>
+      <tr><td><span class="tag k35">T3–T4</span></td><td>durdurucu40</td><td>35'liğin iç kanalı, dipten ~1390 mm. 20 çifti en fazla buraya kadar çıkar.</td></tr>
+      <tr><td><span class="tag k20">T5–T6</span></td><td>durdurucu20</td><td>20'liğin iç kanalı, 20'nin dibinden ~1370 mm. Orta çift en fazla buraya kadar çıkar.</td></tr>
+     </tbody>
+    </table></div>
+    <p class="same">Takozlar kanala <b>üstten</b> sokulur: T3–T4 yaka40'tan, T5–T6 yaka20'den önce. Yaka takılınca kanalın üstü kapanır.</p>
+   </div>
+  </div>
+ </div>
+</section>
+
+<section class="band" style="background:var(--al)">
+ <div class="wrap">
+  <div class="cards" id="kartlar"></div>
+  <p class="not" style="margin-top:20px">Resimler direk_sigma.scad'dan üretildi (montaj_rehberi/parcalar.scad ve yakin.scad). Direk henüz gerçekte takılmadı; bir parça resimdekinden farklı oturursa ölçüsünü yazın.</p>
+ </div>
+</section>
+
+<script>
+{
+const G = [
+ ["Tabanda (en altta)", "Önce bunlar: 35'likler araca oturunca."],
+ ["35'liklerin üstünde", "20 çifti içeri indirildikten sonra."],
+ ["Orta çift ve 20'liklerin tepesi", "Orta çift içeri indirildikten sonra."],
+ ["Kameralar", "En son, direk elle birkaç kez açılıp kapandıktan sonra."]
+];
+const P = [
+ [0,"Taban","1","taban","taban","35'liklerin sol yüzüne, en alta. Motor, tambur, makaralar ve anahtarlar bunun içine takılır. 35'lik kanal vidası + somunla sıkılır."],
+ [0,"Alt takoz (durdurucu_alt), T1–T2","2","durdurucu_alt","alt_takoz","Resim üstten kesit. 35'liklerin <b>iç</b> kanalına (20'liğe bakan) üstten sokulur, en alta kaydırılır, vidayla sıkılır. 20 çiftini takmadan önce."],
+ [0,"Tambur","1","tambur","tambur","Tabanın içinde yatay. Sağ ucu motor miline (D kesit), sol ucu 608ZZ + M8'e. Sol uçtaki 8 yuvaya mıknatıs."],
+ [0,"Makara, yön (M1–M2)","2","makara","yon_makara","Tabanın iki yanındaki dik yuvaya oturur, mil M3 yatay geçer. A ipi tambura buradan döner."],
+ [0,"Gergi kızağı","2","gergi_kizagi","gergi","Tabanın ortasındaki iki cebe üstten girer, M4 × 20 ile asılır. B ipinin ucu buna bağlanır; vida gevşetilince ip gerilir."],
+ [0,"Gevşek ip tutucusu (arka + ön)","1 + 1","gevsek_ip_tutucu","gevsek","Tabanın üstünde iki yanda, ikişer M3 ile (tabandaki burçlara). Üstüne KW11 anahtarı, oluklardan ipe yaklaştırılır."],
+ [1,"ayak20","1","ayak20","ayak20","20 çiftinin dibi. Masada iki 20'liğe takılır (pim + havşa M4), sonra dilleri 35'liğin iç kanalına üstten girer. A iplerinin ucu buna bağlı."],
+ [1,"Üst takoz 35 (durdurucu40), T3–T4","2","durdurucu40","ust_takoz35","Resim üstten kesit. 35'liğin iç kanalına, 20'liğin ayağının üstünde kalacak şekilde; dipten ~1390 mm. yaka40'tan önce."],
+ [1,"yaka40 (ön + arka)","1 + 1","yaka40_on","yaka40","35'liklerin tepesi. Pim (7,8) 35'in orta deliğine, dili 20'liğin dış kanalına girer. İçinde A makarası yuvası."],
+ [1,"Üst bağ","1","ust_bag","ust_bag","İki yaka40'ın sol uzantısını birleştirir (M3). 35'likleri tepeden bir arada tutar."],
+ [1,"Makara, A (M3–M4)","2","makara","a_makara","yaka40'ın alt yüzündeki yuvaya girer, mil M3. Resimde yerinin biraz önünde gösterildi."],
+ [2,"ayak_orta","1","ayak_orta","ayak_orta","Orta çiftin dibi. Masada takılır, dilleri 20'liğin iç kanalına üstten girer. B ipleri buna bağlı, kablonun döndüğü oluk bunun üstünde."],
+ [2,"yaka_orta","1","yaka_orta","yaka_orta","Orta çiftin tepesi, iki 20'liği bağlar. Kanala dili yok, masada takılır. 3. kameranın kablo kelepçesi burada."],
+ [2,"Üst takoz 20 (durdurucu20), T5–T6","2","durdurucu20","ust_takoz20","Resim üstten kesit. 20'liğin iç kanalına (orta çifte bakan), havşa M4 + çekiç somun; 20'nin dibinden ~1370 mm. yaka20'den önce."],
+ [2,"yaka20","1","yaka20","yaka20","20 çiftinin tepesi. Dili orta çiftin dış kanalına girer. İçinde B makarası yuvası."],
+ [2,"Makara, B (M5–M6)","2","makara","b_makara","yaka20'nin alt yüzündeki yuvaya girer, mil M3."],
+ [2,"Kablo kulağı","1","kablo_kulagi","kablo_kulagi","yaka20'nin üstüne iki havşa M3 × 12 (somunlar yakanın altında). Kablo makarası iki kulağın arasına."],
+ [2,"Kablo makarası (iki yarım)","2","kablo_makara_yarim","kablo_makara","İki yarım sırt sırta, her birinde 625ZZ, üç M3 × 20 ile birleşir; M5 mil kulaklardan geçer."],
+ [3,"Kamera kutusu + kapak","3 + 3","kutu_govde","kutu","Altındaki semer kolun (20x20) iki yan kanalına oturur, iki yandan ikişer havşa M4. Kapak dört havşa M3 ile."],
+ [3,"Kablo zinciri uçları","1 + 1","zincir_sabit",null,"Sabit uç arkadaki 35'liğin sağ yüzünde ~1,60 m'de; hareketli uç (zincir_hareketli) kamera 2'nin kolunun altında."],
+ [3,"Kablo klipsi","~12","kablo_klips",null,"Kablo demetini 20'liğin kanalına tutar: başı kanala boyuna sokulur, çeyrek tur çevrilir."]
+];
+let h = "", g = -1, i = 0;
+for (const [gi, ad, adet, parca, yer, t] of P) {
+  if (gi !== g) { g = gi; h += `<div class="grp"><h2>${G[gi][0]}</h2><span>${G[gi][1]}</span></div>`; }
+  i++;
+  h += `<article class="card"><div class="pics"><figure><img src="img/parca/${parca}.png" alt="${ad}" loading="lazy"><figcaption>parça</figcaption></figure>` +
+       (yer ? `<figure><img src="img/yer/${yer}.png" alt="${ad} direkteki yeri" loading="lazy"><figcaption>yeri</figcaption></figure>` : `<figure><figcaption>yeri yazıda</figcaption></figure>`) +
+       `</div><div class="txt"><div class="hd"><span class="n">${i}</span><h3>${ad}</h3><span class="ad">${adet} adet</span></div><p>${t}</p></div></article>`;
+}
+document.getElementById("kartlar").innerHTML = h;
+
+// Şema: direğin sağ yarısı, önden. Üst bölüm 1340–1770 mm, alt bölüm -10–90 mm.
+const s = document.getElementById("sema");
+const X = x => 40 + x * 3.1;
+const YT = z => 24 + (1770 - z) * 0.70;
+const YB = z => 385 + (95 - z) * 2.1;
+const cs = getComputedStyle(document.documentElement);
+let v = "";
+const prof = (x0, x1, zb, zt, Y, zmin, zmax, lab) => {
+  const a = Math.max(zb, zmin), b = Math.min(zt, zmax);
+  if (b <= a) return;
+  v += `<rect x="${X(x0)}" y="${Y(b)}" width="${X(x1) - X(x0)}" height="${Y(a) - Y(b)}" fill="var(--line)" stroke="var(--mut)" stroke-width=".6"/>`;
+  if (lab) v += `<text x="${(X(x0) + X(x1)) / 2}" y="${Y(b) - 6}" text-anchor="middle" class="m">${lab}</text>`;
+};
+const panel = (Y, zmin, zmax, top) => {
+  prof(65, 100, 0, 1650, Y, zmin, zmax, top ? "35" : "");
+  prof(40, 60, 40, 1690, Y, zmin, zmax, top ? "20" : "");
+  prof(15, 35, 60, 1710, Y, zmin, zmax, top ? "orta" : "");
+};
+const lbl = (x, y, ly, tag, col, t1, t2) => {
+  v += `<path d="M${x} ${y} L${370} ${ly} L${382} ${ly}" fill="none" stroke="${col}" stroke-width="1.2"/>`;
+  v += `<text x="388" y="${ly - 2}" class="b" style="fill:${col}">${tag}</text><text x="388" y="${ly + 15}">${t1}</text>`;
+  if (t2) v += `<text x="388" y="${ly + 31}" class="m">${t2}</text>`;
+};
+const tak = (x0, z0, z1, Y, col) => { v += `<rect x="${X(x0)}" y="${Y(z1)}" width="${3.1 * 11}" height="${Y(z0) - Y(z1)}" fill="${col}" rx="2"/>`; };
+const mak = (x, z, Y, col, dash) => { v += `<circle cx="${X(x)}" cy="${Y(z)}" r="11" fill="${dash ? "none" : col}" stroke="${col}" stroke-width="2.5" ${dash ? 'stroke-dasharray="4 3"' : ""}/>`; };
+// üst bölüm
+panel(YT, 1340, 1770, true);
+v += `<line x1="${X(0)}" y1="14" x2="${X(0)}" y2="350" stroke="var(--mut)" stroke-dasharray="6 5"/><text x="${X(0) + 6}" y="346" class="m">orta çizgi</text>`;
+const c35 = "var(--c35)", c20 = "var(--c20)", cb = "var(--cb)";
+mak(33, 1675, YT, c20); mak(58, 1635, YT, c35);
+tak(55, 1390, 1415, YT, c35); tak(30, 1410, 1435, YT, c20);
+lbl(X(33) + 11, YT(1675), 44, "M5–M6  B makaraları", c20, "yaka20'nin içinde", "20 çiftinin tepesi");
+lbl(X(58) + 11, YT(1635), 112, "M3–M4  A makaraları", c35, "yaka40'ın içinde", "35'liklerin tepesi");
+lbl(X(66) , YT(1402), 220, "T3–T4  durdurucu40", c35, "35'liğin iç kanalı", "dipten ~1390 mm");
+lbl(X(41), YT(1422), 290, "T5–T6  durdurucu20", c20, "20'liğin iç kanalı", "20'nin dibinden ~1370");
+// kesinti
+v += `<path d="M20 362 l20 -8 l20 8 l20 -8 l20 8 l20 -8 l20 8 l20 -8 l20 8 l20 -8 l20 8 l20 -8 l20 8 l20 -8 l20 8 l20 -8 l20 8" fill="none" stroke="var(--mut)"/><text x="20" y="378" class="m">arası ~1,3 m boş profil</text>`;
+// alt bölüm
+v += `<rect x="${X(-2)}" y="${YB(44)}" width="${X(102) - X(-2)}" height="${YB(0) - YB(44)}" fill="none" stroke="${cb}" stroke-width="1.5" stroke-dasharray="5 4"/>`;
+v += `<text x="${X(0) + 6}" y="${YB(44) + 16}" style="fill:${cb}" class="b">taban (arkada)</text>`;
+panel(YB, -10, 95, false);
+v += `<rect x="${X(38)}" y="${YB(40)}" width="${X(68) - X(38)}" height="${YB(32) - YB(40)}" fill="var(--ink)" opacity=".55"/>`;
+tak(55, 7, 32, YB, c35); mak(66, 14, YB, cb, true);
+lbl(X(66) + 11, YB(14), 600, "M1–M2  yön makaraları", cb, "tabanda, profilin arkasında", "");
+lbl(X(60), YB(24), 470, "T1–T2  alt takoz", c35, "35'liğin iç kanalı, en altta", "");
+lbl(X(68), YB(36), 410, "ayak20 buraya oturur", "var(--mut)", "kapalıyken", "");
+v += `<text x="${X(0) + 6}" y="632" class="m">Sağ yarı, önden. Sol yarıda aynısı var.</text>`;
+s.innerHTML = v;
+}
+</script>
+</body>
+</html>
