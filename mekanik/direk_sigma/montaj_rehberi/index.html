@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Direk montaj sırası</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE iş: atölyede telefondan bakılacak montaj kılavuzu, sakin ve kesin
+   IDEA katlanır montaj talimatnamesi: numaralı adımlar, her adımda resim, parça ve vida kutusu
+   PICTURE OpenSCAD'den çıkan adım resimleri; yeni takılan turuncu, önceki gri, kırmızı ok yön
+   COLOUR beyaz zemin, alüminyum grisi, ABS turuncusu baskın vurgu, kırmızı yalnız uyarı
+   TYPE Space Grotesk başlık + Inter metin
+   LAYOUT üstte başlık + adım şeridi; adımlarda resim solda, metin sağda; telefonda alt alta */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#111315);--ink:light-dark(#15171a,#eceef1);--mut:light-dark(#5b626b,#a3aab3);--al:light-dark(#eef1f4,#1c2024);--line:light-dark(#d6dbe0,#2c3238);--or:#f08a24;--ord:light-dark(#b85d06,#ffb066);--red:light-dark(#c62828,#ff6b6b);--img:#f7f7f7}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Space Grotesk",Inter,sans-serif;letter-spacing:-.02em;line-height:1.08;margin:0}
+h1{font-size:clamp(32px,5vw,48px);font-weight:700;text-wrap:balance}
+h2{font-size:clamp(24px,3vw,30px);font-weight:700;text-wrap:balance}
+h3{font-size:17px;font-weight:700;margin-top:14px}
+p{margin:.5em 0}
+img{max-width:100%;display:block}
+.band{padding-block:clamp(24px,4vw,56px);padding-inline:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.top{background:var(--or);color:#1a1004}
+.top .wrap{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:clamp(20px,4vw,48px);align-items:center}
+.top p{font-size:18px;max-width:60ch}
+.top .not{font-size:14px;opacity:.85;margin-top:14px}
+.hero{background:var(--img);border-radius:6px;overflow:hidden;display:grid;grid-template-columns:1fr 1fr}
+.hero img{width:100%;height:100%;object-fit:cover}
+.hero figcaption{grid-column:1/-1;background:#fff;color:#333;font-size:14px;padding:8px 12px}
+.strip{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;padding:16px max(5vw,16px);border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--bg);z-index:3}
+.strip a{flex:none;scroll-snap-align:start;display:grid;grid-template-columns:auto 1fr;gap:8px;align-items:center;text-decoration:none;color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:6px 10px 6px 6px;min-height:44px;font-size:14px;white-space:nowrap}
+.strip a:hover,.strip a:focus-visible{border-color:var(--or);outline:none}
+.strip b{display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--or);color:#1a1004;font-family:"Space Grotesk";font-size:15px}
+.rule{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(20px,4vw,48px);align-items:start}
+.plan{font-family:"Space Grotesk";display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;text-align:center;margin:14px 0 6px}
+.plan span{padding:14px 2px;border-radius:4px;font-size:15px;font-weight:700}
+.p35{background:#59616b;color:#fff}.p20{background:#c3c9d0;color:#15171a}.pm{background:var(--or);color:#1a1004}.pb{border:1px dashed var(--line);color:var(--mut)}
+.plan+small{color:var(--mut);font-size:14px}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:600;color:var(--mut);font-size:14px}
+.key{display:flex;flex-wrap:wrap;gap:8px 20px;font-size:14px;color:var(--mut);margin-top:12px}
+.key i{display:inline-block;width:14px;height:14px;border-radius:3px;vertical-align:-2px;margin-right:6px}
+.step{border-top:1px solid var(--line);scroll-margin-top:84px}
+.step .wrap{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:clamp(20px,4vw,48px);align-items:start}
+.step:nth-of-type(even){background:var(--al)}
+.pic{background:var(--img);border-radius:6px;overflow:hidden;border:1px solid var(--line)}
+.pic img{width:100%}
+.pic.tall{max-width:420px;margin-inline:auto}
+.grid4{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px;background:var(--line)}
+.grid4 figure{margin:0;background:var(--img);position:relative}
+.grid4 figcaption{position:absolute;left:8px;bottom:6px;font-size:13px;color:#333;background:#ffffffd9;padding:1px 6px;border-radius:3px}
+.no{font-family:"Space Grotesk";font-size:15px;font-weight:700;color:var(--ord);margin-bottom:6px}
+ul{margin:.4em 0;padding-left:1.2em}
+li{margin:.25em 0}
+.box{border:1px solid var(--line);border-radius:6px;padding:10px 14px;margin-top:14px;background:var(--bg)}
+.box h3{margin:0 0 4px;font-size:15px}
+.warn{border-color:var(--red);border-left-width:4px}
+.warn h3{color:var(--red)}
+.why{color:var(--mut);font-size:15px}
+.end{background:#15171a;color:#eceef1}
+.end .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(20px,4vw,48px)}
+.end h3{color:#ffb066}
+@media(max-width:820px){.top .wrap,.rule,.step .wrap,.end .wrap{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){table{font-size:13px}th,td{padding:6px 4px}.plan span{font-size:12px;padding:10px 0}.strip{padding-block:10px}}
+</style>
+</head>
+<body>
+
+<header class="band top">
+ <div class="wrap">
+  <div>
+   <h1>Direk montaj sırası: aşağıdan yukarı, dıştan içe</h1>
+   <p>Üç kademe yan yana kayıyor. Her kademenin altındaki ayağın dilleri bir dıştaki profilin kanalına <b>üstten</b> giriyor. Bu yüzden önce 35'likler ve taban, sonra 20 çifti, en son orta çift takılır. Kanala giren takozlar, üstünü kapatan yaka takılmadan önce sokulur.</p>
+   <p class="not">Bu sıra tasarım dosyasından (direk_sigma.scad) çıkarıldı, direk henüz gerçekte takılmadı. Bir parça uymazsa zorlamayın, ölçüsünü yazın.</p>
+  </div>
+  <figure class="hero">
+   <img src="img/montaj_e0.png" alt="Direk kapalı hâlde">
+   <img src="img/montaj_e1310.png" alt="Direk açık hâlde">
+   <figcaption>Hedef: solda kapalı (tepe ~2,24 m), sağda tam açık (~4,86 m).</figcaption>
+  </figure>
+ </div>
+</header>
+
+<nav class="strip" aria-label="Adımlar">
+ <a href="#a1"><b>1</b>Masada hazırlık</a>
+ <a href="#a2"><b>2</b>35'likler ve taban</a>
+ <a href="#a3"><b>3</b>Motor, tambur, anahtarlar</a>
+ <a href="#a4"><b>4</b>20 çifti</a>
+ <a href="#a5"><b>5</b>35'in üst takozları</a>
+ <a href="#a6"><b>6</b>35 yakaları</a>
+ <a href="#a7"><b>7</b>Orta çift</a>
+ <a href="#a8"><b>8</b>20 yakası ve makaralar</a>
+ <a href="#a9"><b>9</b>İpler ve kablo</a>
+ <a href="#a10"><b>10</b>Kameralar</a>
+ <a href="#a11"><b>11</b>İlk deneme</a>
+</nav>
+
+<section class="band">
+ <div class="wrap rule">
+  <div>
+   <h2>Neden bu sıra</h2>
+   <p>Üstten bakınca, önden arkaya profiller şöyle dizili:</p>
+   <div class="plan" aria-label="Profil dizilişi">
+    <span class="p35">35</span><span class="p20">20</span><span class="pm">orta</span><span class="pb">boş</span><span class="pm">orta</span><span class="p20">20</span><span class="p35">35</span>
+   </div>
+   <small>35 = sabit, 20 = 20 çifti (x kadar çıkar), orta = orta çift (2x çıkar). Aralar 5 mm.</small>
+   <div class="key">
+    <span><i style="background:#f08a24"></i>bu adımda takılan</span>
+    <span><i style="background:#b8c0c9"></i>daha önce takılan</span>
+    <span><i style="background:#d12f2f"></i>takma yönü</span>
+   </div>
+  </div>
+  <div style="overflow-x:auto">
+   <table>
+    <thead><tr><th>Parça</th><th>Dili nereye girer</th><th>O yüzden</th></tr></thead>
+    <tbody>
+     <tr><td>ayak20</td><td>35'liğin iç kanalı</td><td>35'likler yerinde olmalı</td></tr>
+     <tr><td>yaka40</td><td>20'liğin dış kanalı</td><td>20 çifti yerinde olmalı</td></tr>
+     <tr><td>ayak_orta</td><td>20'liğin iç kanalı</td><td>20 çifti yerinde olmalı</td></tr>
+     <tr><td>yaka20</td><td>orta çiftin dış kanalı</td><td>orta çift yerinde olmalı</td></tr>
+     <tr><td>alt takoz, durdurucu40</td><td>35'liğin iç kanalı</td><td>yaka40'tan önce</td></tr>
+     <tr><td>durdurucu20</td><td>20'liğin iç kanalı</td><td>yaka20'den önce</td></tr>
+    </tbody>
+   </table>
+  </div>
+ </div>
+</section>
+
+<section class="band step" id="a1">
+ <div class="wrap">
+  <div class="pic grid4">
+   <figure><img src="img/deneme40.png" alt="Deneme dili"><figcaption>deneme dili</figcaption></figure>
+   <figure><img src="img/makara.png" alt="Makara"><figcaption>makara ×6</figcaption></figure>
+   <figure><img src="img/kablo_makara_yarim.png" alt="Kablo makarası yarımı"><figcaption>kablo makarası</figcaption></figure>
+   <figure><img src="img/tambur.png" alt="Tambur"><figcaption>tambur</figcaption></figure>
+  </div>
+  <div>
+   <div class="no">Adım 1</div>
+   <h2>Masada hazırlık</h2>
+   <p>Direğe bir şey takmadan önce küçük işleri masada bitirin; yukarıda uğraşmak çok daha zor.</p>
+   <ul>
+    <li><b>Dil denemesi:</b> deneme40'ı 35'liğin kanalında baştan sona kaydırın. Takılmadan gidiyorsa ayak20 ve takozlar da girer. Sıkıysa ince zımpara, çok sıkıysa ölçüyü söyleyin.</li>
+    <li><b>Makaralar:</b> 6 makaraya 623ZZ rulmanı mengenede düz bastırın.</li>
+    <li><b>Kablo makarası:</b> iki yarıma birer 625ZZ, sırt sırta M5 mile, üç M3 × 20 ile sıkın.</li>
+    <li><b>Tambur:</b> sol uçtaki 8 yuvaya mıknatısları aynı kutup dışarı gelecek şekilde yapıştırın.</li>
+    <li><b>Burçlar:</b> tabandaki 4 deliğe ısıyla gömülen M3 burç (havya ~220 °C).</li>
+    <li><b>İpleri kesin:</b> Dyneema'dan 4 parça, her biri ~5 m (2 A, 2 B). Fazlası sonra kesilir; uçları çakmakla eritin.</li>
+   </ul>
+   <div class="box"><h3>Hırdavat</h3>6 × 623ZZ, 2 × 625ZZ, M5 mil, 3 × M3 × 20 + somun, 8 mıknatıs 6×3, 4 burç</div>
+  </div>
+ </div>
+</section>
+
+<section class="band step" id="a2">
+ <div class="wrap">
+  <div class="pic"><img src="img/adim2.png" alt="35'likler, taban ve alt takozlar"></div>
+  <div>
+   <div class="no">Adım 2</div>
+   <h2>35'likler, taban ve alt takozlar</h2>
+   <ul>
+    <li>İki 35'liği araçtaki çubuklara oturtun, aralarını demir alt bağla (sağda, en altta, araç tablasından 70–110 mm yukarıda) sabitleyin. İç yüzleri arası <b>130 mm</b>.</li>
+    <li><b>Taban</b>ı iki 35'liğin sol yüzüne vidalayın.</li>
+    <li><b>Alt takozlar</b> (durdurucu_alt ×2): 35'liklerin <b>iç</b> kanalına sokun, alta kaydırın. Kapalıyken 20 çiftinin ayağı bunlara oturacak; yeri adım 11'de ayarlanır, şimdilik hafif sıkın.</li>
+   </ul>
+   <div class="box"><h3>Hırdavat</h3>35'lik kanal vidası + somun (taban ve takozlar), demir bağ için 2 vida</div>
+   <div class="box warn"><h3>Dikkat</h3>İki 35'lik birbirine paralel ve dik olmalı; aradaki 130 mm üstte de aynı kalmalı. Değilse 20 çifti bir yerde sıkışır.</div>
+  </div>
+ </div>
+</section>
+
+<section class="band step" id="a3">
+ <div class="wrap">
+  <div class="pic"><img src="img/adim3.png" alt="Taban donanımı"></div>
+  <div>
+   <div class="no">Adım 3</div>
+   <h2>Motor, tambur, yön makaraları, anahtarlar</h2>
+   <ul>
+    <li><b>Motor</b> (5840-31ZY) tabanın sağ yatağına; <b>tambur</b> motor miline (D kesit), sol ucu 608ZZ + M8 cıvatayla.</li>
+    <li>İki <b>yön makarası</b> tabanın önüne, M3 milde.</li>
+    <li>İki <b>gergi kızağı</b> tabanın içine, M4 × 20 ile; şimdilik gevşek kalsın.</li>
+    <li>İki <b>gevşek ip tutucusu</b> ve üzerlerine birer KW11 anahtarı; üçüncü KW11 tabanın cebine (<b>alt limit</b>).</li>
+    <li><b>Hall sensörü</b> (A3144) tabanın sol duvarına, tamburdaki mıknatısların karşısına.</li>
+   </ul>
+   <div class="box"><h3>Hırdavat</h3>608ZZ + M8, 2 × M3 mil, 2 × M4 × 20 + somun, 4 × M3 × 10, 3 × KW11 + M2,5 × 14</div>
+   <div class="box warn"><h3>Dikkat</h3>Motoru şimdi kendini kilitleme için deneyin: tambura ~6 kg asın, gücü kesin, birkaç dakika kayıyor mu bakın. Kayarsa direk havada durmaz.</div>
+  </div>
+ </div>
+</section>
+
+<section class="band step" id="a4">
+ <div class="wrap">
+  <div class="pic"><img src="img/adim4.png" alt="20 çifti yukarıdan iniyor"></div>
+  <div>
+   <div class="no">Adım 4</div>
+   <h2>20 çiftini 35'liklerin arasına indirin</h2>
+   <ul>
+    <li>Masada: <b>ayak20</b>'yi iki 20'liğin dibine takın (pim orta deliğe, sol kanala havşa M4 + çekiç somun).</li>
+    <li>İki <b>A ipinin</b> ucunu ayak20'deki ip bağlantısına bağlayın; ipler yukarı doğru serbest kalsın.</li>
+    <li>20 çiftini 35'liklerin <b>üstünden</b>, ayak20'nin dilleri 35'liklerin iç kanalına girecek şekilde sokun ve sonuna kadar indirin. Alt takozlara oturmalı.</li>
+   </ul>
+   <div class="box"><h3>Hırdavat</h3>2 × havşa M4 + çekiç somun (6'lık kanal)</div>
+   <div class="box warn"><h3>Dikkat</h3>20 çifti 1,65 m; iki kişi takın. Dil kanala eğik girerse sıkışır, düz tutun ve zorlamayın.</div>
+  </div>
+ </div>
+</section>
+
+<section class="band step" id="a5">
+ <div class="wrap">
+  <div class="pic"><img src="img/adim5.png" alt="Üst takozlar 35'liğin kanalına giriyor"></div>
+  <div>
+   <div class="no">Adım 5</div>
+   <h2>35'liklerin üst takozları</h2>
+   <ul>
+    <li><b>durdurucu40</b> ×2: 35'liklerin iç kanalına <b>üstten</b> sokun, 35'liğin dibinden <b>~1390 mm</b> yüksekliğe indirip sıkın.</li>
+    <li>Tam açıkken 20 çiftinin ayağı bunlara dayanır; ipler kopsa bile 20 çifti dışarı çıkamaz.</li>
+   </ul>
+   <div class="box"><h3>Hırdavat</h3>35'lik kanal vidası + somun ×2</div>
+   <div class="box warn"><h3>Dikkat</h3>Bu adımı atlamayın: adım 6'daki yaka40 kanalın üstünü kapatır, sonra takoz sokulamaz.</div>
+  </div>
+ </div>
+</section>
+
+<section class="band step" id="a6">
+ <div class="wrap">
+  <div class="pic"><img src="img/adim6.png" alt="35 yakaları, üst bağ ve A makaraları"></div>
+  <div>
+   <div class="no">Adım 6</div>
+   <h2>35'liklerin yakaları, üst bağ, A makaraları</h2>
+   <ul>
+    <li><b>yaka40 ön</b> ve <b>yaka40 arka</b>: 35'liklerin tepesine; pim (7,8 mm) orta deliğe, dili 20'liğin dış kanalına girer.</li>
+    <li><b>Üst bağ</b> iki yakanın sol uzantısını birleştirir (M3).</li>
+    <li>İki <b>makara</b> yakalardaki yuvalarına, M3 milde (A ipleri bunlardan döner).</li>
+   </ul>
+   <div class="box"><h3>Hırdavat</h3>35'lik kanal vidası ×2, M3 cıvata + somun ×4 (üst bağ ve makara milleri)</div>
+   <p class="why">Şimdi 20 çiftini elle biraz kaldırıp bırakın: takılmadan kayıp alt takozlara inmeli.</p>
+  </div>
+ </div>
+</section>
+
+<section class="band step" id="a7">
+ <div class="wrap">
+  <div class="pic"><img src="img/adim7.png" alt="Orta çift yukarıdan iniyor"></div>
+  <div>
+   <div class="no">Adım 7</div>
+   <h2>Orta çifti 20'liklerin arasına indirin</h2>
+   <ul>
+    <li>Masada: <b>ayak_orta</b> dibe, <b>yaka_orta</b> tepeye (iki 20'liği bağlar).</li>
+    <li>İki <b>B ipinin</b> ucunu ayak_orta'daki bağlantıya bağlayın.</li>
+    <li>Orta çifti 20 çiftinin <b>üstünden</b>, ayak_orta'nın dilleri 20'liklerin iç kanalına girecek şekilde indirin. 20 çiftinin ayağına oturmalı.</li>
+   </ul>
+   <div class="box"><h3>Hırdavat</h3>4 × havşa M4 + çekiç somun</div>
+   <div class="box warn"><h3>Dikkat</h3>ayak_orta'daki yarım daire oluk 3. kameranın kablosunun döndüğü yer; önü kapanmasın.</div>
+  </div>
+ </div>
+</section>
+
+<section class="band step" id="a8">
+ <div class="wrap">
+  <div class="pic"><img src="img/adim8.png" alt="20 yakası, B makaraları ve kablo makarası"></div>
+  <div>
+   <div class="no">Adım 8</div>
+   <h2>20'liklerin takozları, yakası ve makaraları</h2>
+   <ul>
+    <li><b>durdurucu20</b> ×2: 20'liklerin iç kanalına <b>üstten</b>, 20'liğin dibinden <b>~1370 mm</b> yüksekliğe.</li>
+    <li>Sonra <b>yaka20</b>: 20'liklerin tepesine, dili orta çiftin dış kanalına girer.</li>
+    <li><b>Kablo kulağı</b> yaka20'ye iki havşa M3 ile (somunlar yakanın altında).</li>
+    <li>İki <b>B makarası</b> (M3 mil) ve <b>kablo makarası</b> (M5 mil) yerlerine.</li>
+   </ul>
+   <div class="box"><h3>Hırdavat</h3>2 × havşa M4 + çekiç somun (takozlar), 2 × havşa M3 × 12 + somun, 2 × M3 mil, M5 cıvata</div>
+   <div class="box warn"><h3>Dikkat</h3>Takozlar yakadan önce. yaka20 takılınca 20'liğin iç kanalına üstten girilemez.</div>
+  </div>
+ </div>
+</section>
+
+<section class="band step" id="a9">
+ <div class="wrap">
+  <div class="pic tall"><img src="img/adim9.png" alt="İplerin ve kablonun yolu"></div>
+  <div>
+   <div class="no">Adım 9</div>
+   <h2>İpleri ve 3. kameranın kablosunu geçirin</h2>
+   <h3>A ipleri (kırmızı, dışta)</h3>
+   <p>ayak20 → yukarı, yaka40'taki makaradan dön → aşağı, tabandaki yön makarasından → tambura. İkisini tamburun iki oluğuna aynı yönde, eşit tur sarın.</p>
+   <h3>B ipleri (kırmızı, içte)</h3>
+   <p>ayak_orta → yukarı, yaka20'deki makaradan dön → aşağı, tabandaki gergi kızağına bağla.</p>
+   <h3>3. kameranın kablosu (yeşil)</h3>
+   <p>Tabandaki kelepçeden yukarı → yaka20'deki büyük kablo makarası → aşağı, ayak_orta'daki oluktan yarım daire dön → orta çift boyunca yukarı. B ipiyle aynı yolu izlediği için boyu değişmez, sarkmaz.</p>
+   <div class="box"><h3>Ayar</h3>Direk kapalıyken B gergisinin M4'ünü gevşetin, kızağı indirin: orta çift 20 çiftinin ayağına <b>tam</b> oturmalı, ip gergin olmalı. Sonra sıkın. Gevşek ip anahtarlarının makarası gergin ipe dayanmalı (oluklarla ±4 mm).</div>
+  </div>
+ </div>
+</section>
+
+<section class="band step" id="a10">
+ <div class="wrap">
+  <div class="pic"><img src="img/adim10.png" alt="Kamera kolları, kutular ve kablo zinciri"></div>
+  <div>
+   <div class="no">Adım 10</div>
+   <h2>Kamera kolları, kutular, kablo zinciri</h2>
+   <ul>
+    <li>Her kademeye bir <b>kamera kolu</b> (20x20 sigma): kendi profilinin <b>sağ</b> kanalına, biri üstte biri altta iki metal 90° köşeyle.</li>
+    <li><b>Kutular</b> kolun üstüne: semerin dilleri kolun yan kanallarına, iki yandan ikişer havşa M4 + çekiç somun. Kol boyunca kaydırıp mercekleri aynı düzleme getirin.</li>
+    <li><b>Kablo zinciri</b> (kamera 2): sabit ucu arkadaki 35'liğin sağ yüzünde ~1,60 m'de, hareketli ucu kamera 2'nin kolunun altında; U biçiminde sarkar.</li>
+    <li>Kamera 1'in kablosu 35'liğin kanalından, kamera 2'ninki zincirden çıkıp 35'lik boyunca tabana iner.</li>
+   </ul>
+   <div class="box"><h3>Hırdavat</h3>6 × metal köşe, 12 × havşa M4 + çekiç somun (kutular), 2 × havşa M4 (zincir hareketli ucu), 2 × 35'lik vidası (zincir sabit ucu)</div>
+   <p class="why">Kutuları en sona bırakın: direk elle birkaç kez açılıp kapanmadan kutuların yükünü bindirmeyin.</p>
+  </div>
+ </div>
+</section>
+
+<section class="band end" id="a11">
+ <div class="wrap">
+  <div>
+   <div class="no" style="color:#ffb066">Adım 11</div>
+   <h2>İlk deneme</h2>
+   <ul>
+    <li><b>Elle:</b> motorun ipini gevşetip 20 çiftini elle kaldırın. Orta çift iki kat hızla çıkmalı. Takılma, sürtme sesi, eğilme var mı bakın.</li>
+    <li><b>Alt takozları ayarlayın:</b> kapalıyken ayak20 takozlara otursun, alt limit anahtarı oturmadan 1,5 mm önce basılsın.</li>
+    <li><b>Motorla, yavaş:</b> düşük hızla 20–30 cm kaldırıp indirin. Gevşek ip ve alt limit anahtarlarının motoru durdurduğunu elle tetikleyerek deneyin.</li>
+    <li>Sonra adım adım tam açıklığa: üst takozlara kama gibi oturmalı. Yazılımdaki üst sınır takozdan ~20 mm önce olacak.</li>
+   </ul>
+  </div>
+  <div>
+   <h3>Takılırsanız</h3>
+   <ul>
+    <li><b>Dil kanalda sıkışıyor:</b> deneme40 rahat girdiyse profilin o bölgesinde çapak vardır; eğe ile alın.</li>
+    <li><b>Orta çift kapalıyken havada:</b> B gergisini indirin.</li>
+    <li><b>Kademe inerken bir yerde kalıyor:</b> gevşek ip anahtarı motoru durdurmalı; durdurmuyorsa makaranın ipe dayandığını kontrol edin.</li>
+    <li><b>Direk sallanıyor:</b> 35'liklerin alt demir bağını ve üst bağı sıkın.</li>
+   </ul>
+   <p style="color:#a3aab3;font-size:14px;margin-top:18px">Resimler direk_sigma.scad'dan üretildi (montaj_rehberi/adimlar.scad, <code>-D adim=2…10</code>).</p>
+  </div>
+ </div>
+</section>
+
+</body>
+</html>
