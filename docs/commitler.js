@@ -1,6 +1,22 @@
 // Bu dosya araclar/commitleri_guncelle.py tarafından üretilir; elle düzenlemeyin.
 window.DEPOGOZ_COMMITLER = [
   {
+    "kisa": "3393278",
+    "hash": "33932788f5b1f371709595f4b94fe3ebb6eb157c",
+    "yazar": "Ömerhan Sancak",
+    "tarih": "2026-12-05T22:43:55+03:00",
+    "mesaj": "okuma: süre parçaları (kamerada / aktarım / çözme) ve deney kaydı",
+    "dosya": 13
+  },
+  {
+    "kisa": "1240a39",
+    "hash": "1240a39913b0f2250d6c5741e66dcc0128f3434c",
+    "yazar": "Ömerhan Sancak",
+    "tarih": "2026-12-04T22:29:21+03:00",
+    "mesaj": "docs: commit listesi güncellendi",
+    "dosya": 1
+  },
+  {
     "kisa": "05e5f43",
     "hash": "05e5f43c6af52064016b046d5dab98b6ffb1a378",
     "yazar": "Ömerhan Sancak",
@@ -1583,21 +1599,5 @@ window.DEPOGOZ_COMMITLER = [
     "tarih": "2026-11-21T23:19:00+03:00",
     "mesaj": "docs: kabin görünümü ve ilk Pi kamera denemesi devir notuna ve günlüğe işlendi",
     "dosya": 3
-  },
-  {
-    "kisa": "1d5b4c5",
-    "hash": "1d5b4c53dca72ee4b86efa734f2708a831a9b738",
-    "yazar": "estella34",
-    "tarih": "2026-11-21T23:17:43+03:00",
-    "mesaj": "sürüş: kabin görünümü canlıya alındı; kol tek sol çubukla sürer",
-    "dosya": 30
-  },
-  {
-    "kisa": "62342bd",
-    "hash": "62342bd14ae777a3fbed7c5a192b3eaaabe802fa",
-    "yazar": "estella34",
-    "tarih": "2026-11-20T22:42:58+03:00",
-    "mesaj": "docs: commit listesi güncellendi",
-    "dosya": 1
   }
 ];
