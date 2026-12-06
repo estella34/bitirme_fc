@@ -85,6 +85,8 @@ Simülasyonda doğrulandı (17 test, canlı simülasyonda raf içi hedef); **rob
 - **GitHub Actions (`.github/workflows/denetim.yml`):** her push'ta ve çekme isteğinde GitHub'ın sunucusunda (Ubuntu, Python 3.10) `pytest` + `ruff check`, ayrıca arayüzde `npm ci`, tip denetimi ve derleme. Yalnız belge / mekanik değişen push'larda çalışmaz. Sonuç commit'in yanında ✓/✗.
 - **Eski düşen test düzeltildi:** `test_tam_tur_akarak.py::test_sweep_stops_at_every_bay…` akarak taramanın hassas kipten 3 kat hızlı olmasını istiyordu; testin yazıldığı commit'te de düşüyordu (rafa gidiş süresi iki kipte de sayılıyor, raf 4 gözlü: ölçülen 2,3–2,5 kat). Eşik 2 kata indirildi, açıklama teste yazıldı. Güvenlik testi değil.
 
+**6 Aralık (Ömerhan), koli kodu biçimi (K-025).** Artık yalnız `KL-` ve rakamlardan oluşan kodlar koli sayılıyor (Ayarlar → Tarama → Koli kodu biçimi, varsayılan `KL-\d+`). Kolideki kargo barkodu, kargo QR'ı ve üretici barkodu çelişki ya da kayıt dışı koli yaratmıyor; taramada **Yok sayılan kodlar** listesinde, PDF raporda ve CSV'de ayrı görünüyor. Raf etiketleri etkilenmez. Testlerle ve simülasyon arayüzünde doğrulandı, **robotta denenmedi.** **Dikkat:** robot başında telefon ekranındaki "Kutu-1" gibi deneme kodları artık sayılmaz; KL- biçiminde basın ya da ayarı geçici boşaltın. Veritabanına `observations.ignored` sütunu eklenir (sunucu açılırken kendiliğinden).
+
 Sonra sıradaki yazılım işi: arayüzde "bu göze git", direk hız zarfı, RPP, YOLO ile insan algılama.
 
 Dallar: yazılım ve donanım doğrudan **`main`**'de ilerler; mekanik (direk) **`ozellik/direk-sigma`**'da, ayrı sohbette, `main`'e katılmaz. Jetson'a gönderme (Mac robot ağındayken, depo kökünden):

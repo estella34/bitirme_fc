@@ -390,6 +390,9 @@ function ScanDetailView({ id }: { id: string }) {
                 <th scope="col">Okunan</th>
                 <th scope="col">Eksik</th>
                 <th scope="col">Beklenmeyen</th>
+                <th scope="col" title="Koli kodu biçimine uymayan kodlar (kargo barkodu vb.): sayılmaz">
+                  Yok sayılan
+                </th>
                 <th scope="col">Koli</th>
                 <th scope="col">İnceleme</th>
               </tr>
@@ -402,6 +405,8 @@ function ScanDetailView({ id }: { id: string }) {
           </table>
         </div>
       )}
+
+      <IgnoredCodes observations={scan.observations} />
 
       {scan.unassigned.length > 0 && (
         <Card
@@ -442,6 +447,39 @@ function ScanDetailView({ id }: { id: string }) {
   );
 }
 
+/** Koli kodu biçimine uymadığı için sayılmayan kodlar (kargo barkodu, üretici barkodu, başka
+ * QR): her kod bir kez, görüldüğü gözlerle. */
+function IgnoredCodes({ observations }: { observations: ScanObservation[] }) {
+  const byCode = new Map<string, string[]>();
+  for (const o of observations) for (const c of o.ignored ?? []) byCode.set(c, [...(byCode.get(c) ?? []), o.code]);
+  if (byCode.size === 0) return null;
+  return (
+    <Card
+      title={`Yok sayılan kodlar (${byCode.size})`}
+      aside={<span className="muted">Koli kodu biçimine uymuyor (Ayarlar → Tarama): sayılmadı, stokla karşılaştırılmadı.</span>}
+    >
+      <table className="table ignored-table">
+        <thead>
+          <tr>
+            <th scope="col">Kod</th>
+            <th scope="col">Görüldüğü göz</th>
+          </tr>
+        </thead>
+        <tbody>
+          {[...byCode].map(([code, locs]) => (
+            <tr key={code}>
+              <td>
+                <code>{code}</code>
+              </td>
+              <td>{locs.join(", ")}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </Card>
+  );
+}
+
 function ObservationRow({ o, onShow }: { o: ScanObservation; onShow: () => void }) {
   return (
     <tr>
@@ -457,6 +495,7 @@ function ObservationRow({ o, onShow }: { o: ScanObservation; onShow: () => void 
       <td className="codes-cell">{o.codes.map((c) => <code key={c}>{c}</code>)}</td>
       <td className="codes-cell bad">{o.missing.map((c) => <code key={c}>{c}</code>)}</td>
       <td className="codes-cell bad">{o.unexpected.map((c) => <code key={c}>{c}</code>)}</td>
+      <td className="codes-cell muted">{(o.ignored ?? []).map((c) => <code key={c}>{c}</code>)}</td>
       <td>{o.box_count ?? "—"}</td>
       <td>
         {o.review_status === "pending" ? (

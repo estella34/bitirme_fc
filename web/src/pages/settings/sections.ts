@@ -304,6 +304,13 @@ export const SECTIONS: SectionDef[] = [
           { value: "DataBar", label: "GS1 DataBar" },
         ],
       },
+      {
+        type: "text",
+        key: "item_code_pattern",
+        label: "Koli kodu biçimi",
+        placeholder: "KL-\\d+",
+        hint: "Yalnız bu biçime uyan kodlar koli sayılır (düzenli ifade, kodun tamamı uymalı). KL-\\d+ = \"KL-\" ve rakamlar (KL-100047). Uymayanlar (kargo barkodu, üretici barkodu) sayılmaz, taramada \"Yok sayılan\" listesinde görünür. Boş: her kod koli sayılır.",
+      },
       { type: "text", key: "location_label_prefix", label: "Adres etiketi öneki", placeholder: "ör. LOC:", hint: "Boş: etiket doğrudan göz kodudur (A01-2-3)." },
       { type: "bool", key: "robust_decode", label: "Hasarlı etiketler için ek çözme", hint: "Koli bandı parlaması ve çizikler için ek ön işleme; kod bulunamayan karelerde süreyi uzatır." },
       { type: "number", key: "min_sharpness", label: "En düşük keskinlik", hint: "Bundan bulanık kare yeniden çekilir. 0: denetim yok." },

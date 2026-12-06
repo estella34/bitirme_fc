@@ -53,6 +53,8 @@ export interface LocationState {
   codes: string[];
   missing: string[];
   unexpected: string[];
+  /** Koli kodu biçimine uymayan, sayılmayan kodlar (kargo barkodu vb.) */
+  ignored?: string[];
   box_count: number | null;
   review_status: ReviewStatus | null;
   observation_id: number | null;
@@ -146,6 +148,8 @@ export interface LastRead {
   ok: boolean;
   codes: { text: string; location?: string | null }[];
   more?: number;
+  /** Koli kodu biçimine uymadığı için sayılmayan kod sayısı */
+  ignored?: number;
   failed?: string[];
   error?: string;
   total_ms?: number | null;
@@ -287,6 +291,8 @@ export interface ScanObservation {
   expected: string[];
   missing: string[];
   unexpected: string[];
+  /** Koli kodu biçimine uymayan, sayılmayan kodlar (kargo barkodu vb.) */
+  ignored?: string[];
   box_count: number | null;
   review_status: ReviewStatus;
   review_note: string | null;
@@ -402,6 +408,7 @@ export interface ScanReportData {
   misplaced: { code: string; location: string; should_be: string[] }[];
   unregistered: { code: string; location: string }[];
   unreadable: { location: string; reason: string; box_count: number | null }[];
+  ignored: { code: string; location: string }[];
   pending_review: number;
 }
 

@@ -1306,6 +1306,12 @@ def _now_iso() -> str:
 def _read_summary(res: dict) -> dict:
     """Son okumanın operatöre gösterilecek özeti: koli kodları ve hangi göze işlendikleri."""
     codes, seen = [], set()
+    ignored = {
+        c["text"]
+        for cam in res.get("cameras", [])
+        for c in cam.get("codes", [])
+        if c.get("kind") == "ignored"
+    }
     for cam in res.get("cameras", []):
         for c in cam.get("codes", []):
             if c.get("kind") != "item" or c["text"] in seen:
@@ -1317,6 +1323,7 @@ def _read_summary(res: dict) -> dict:
         "ok": True,
         "codes": codes[:8],
         "more": max(0, len(codes) - 8),
+        "ignored": len(ignored),
         "failed": list(res.get("failed", [])),
         "total_ms": timing.get("total_ms"),
         "at": _now_iso(),

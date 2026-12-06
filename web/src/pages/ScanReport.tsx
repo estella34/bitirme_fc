@@ -143,6 +143,17 @@ function ReportBody({ r }: { r: ScanReportData }) {
         </>
       )}
 
+      {r.ignored.length > 0 && (
+        <ReportTable title="Yok sayılan kodlar (koli kodu değil, sayılmadı)" head={["Kod", "Görüldüğü göz"]}>
+          {r.ignored.map((x) => (
+            <tr key={`${x.code}-${x.location}`}>
+              <td className="mono">{x.code}</td>
+              <td className="mono">{x.location}</td>
+            </tr>
+          ))}
+        </ReportTable>
+      )}
+
       <footer>
         Oluşturuldu: {fmtFull(new Date().toISOString())}
         {r.pending_review > 0 && <> · {r.pending_review} göz incelemede, henüz onaylanmadı</>}

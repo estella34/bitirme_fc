@@ -25,8 +25,10 @@ export function Evidence({
       <img src={src} alt={alt} loading="lazy" />
       <svg viewBox={`0 0 ${width} ${height}`} preserveAspectRatio="none" aria-hidden="true">
         {reads.map((r) => {
-          // Raf adres etiketi (LOC) koli kodu değildir: ayrı renkte, mutabakata girmez.
-          const color = r.method === "LOC" ? "var(--loc-tag)" : (highlight?.(r.text) ?? "var(--st-verified)");
+          // Raf adres etiketi (LOC) ve yok sayılan kod (IGN: koli kodu biçimine uymayan) koli
+          // kodu değildir: ayrı renkte, mutabakata girmez.
+          const color =
+            r.method === "LOC" ? "var(--loc-tag)" : r.method === "IGN" ? "var(--faint)" : (highlight?.(r.text) ?? "var(--st-verified)");
           const pts = r.polygon.map((p) => p.join(",")).join(" ");
           const [lx, ly] = r.polygon.reduce((a, p) => (p[1] < a[1] ? p : a), r.polygon[0]);
           return (

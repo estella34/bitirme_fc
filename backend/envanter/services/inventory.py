@@ -76,6 +76,7 @@ def location_state(loc: Location, obs: Observation | None, expected: list[str]) 
         "codes": obs.codes if obs else [],
         "missing": obs.missing if obs else [],
         "unexpected": obs.unexpected if obs else [],
+        "ignored": (obs.ignored or []) if obs else [],
         "box_count": obs.box_count if obs else None,
         "review_status": obs.review_status if obs else None,
         "observation_id": obs.id if obs else None,
@@ -217,6 +218,8 @@ class Assignment:
     box_count: int | None = None
     # Göz nereden bulundu (bkz. Capture.location_source): "explicit" | "label" | "stock"
     source: str | None = None
+    # Koli kodu biçimine uymayan kodlar (kargo barkodu vb.): kanıt olarak saklanır, sayılmaz
+    ignored: list[DecodedCode] = field(default_factory=list)
 
 
 # Bu kaynaklardan bağlanan okuma kolinin yerini gerçekten gösterir; "stock" göstermez.
@@ -224,6 +227,8 @@ TRUSTED_SOURCES = ("explicit", "label")
 
 
 LABEL_METHOD = "LOC"  # adres etiketi okuması: kanıtta görünür, mutabakata girmez
+IGNORED_METHOD = "IGN"  # koli kodu biçimine uymayan okuma: kanıtta görünür, mutabakata girmez
+NOT_ITEM = (LABEL_METHOD, IGNORED_METHOD)
 
 
 def ingest_frame(
@@ -274,6 +279,7 @@ def ingest_frame(
             reads = [(c, c.method) for c in a.codes]
             if a.label is not None:
                 reads.append((a.label, LABEL_METHOD))
+            reads += [(c, IGNORED_METHOD) for c in a.ignored]
             cap.reads = [
                 CodeRead(
                     text=c.text,
@@ -331,6 +337,9 @@ def ingest_capture(
     outcome = decode_image(
         img, fallback=get_settings().decode_fallback, formats=store.scan.barcode_formats
     )
+    from .association import split_items
+
+    kept, ignored = split_items(outcome.codes, store.scan.item_code_pattern)
     return ingest_frame(
         scan_id,
         image_bytes,
@@ -338,9 +347,10 @@ def ingest_capture(
         [
             Assignment(
                 location_code,
-                outcome.codes,
+                kept,
                 box_count=box_count,
                 source=(location_source or "explicit") if location_code else None,
+                ignored=ignored,
             )
         ],
         camera_id=camera_id,
@@ -355,7 +365,8 @@ def _update_observation(session: Session, scan: Scan, loc: Location, box_count: 
         .where(Capture.scan_id == scan.id, Capture.location_id == loc.id)
         .options(selectinload(Capture.reads))
     ).all()
-    codes = {r.text for c in caps for r in c.reads if r.method != LABEL_METHOD}
+    codes = {r.text for c in caps for r in c.reads if r.method not in NOT_ITEM}
+    ignored = sorted({r.text for c in caps for r in c.reads if r.method == IGNORED_METHOD})
 
     obs = session.scalar(
         select(Observation).where(Observation.scan_id == scan.id, Observation.location_id == loc.id)
@@ -377,7 +388,7 @@ def _update_observation(session: Session, scan: Scan, loc: Location, box_count: 
             for c in caps
             if c.location_source is None or c.location_source in TRUSTED_SOURCES
             for r in c.reads
-            if r.method != LABEL_METHOD
+            if r.method not in NOT_ITEM
         }
         if not codes <= placed:
             verdict = Verdict(
@@ -395,6 +406,7 @@ def _update_observation(session: Session, scan: Scan, loc: Location, box_count: 
     obs.expected = exp_list
     obs.missing = verdict.missing
     obs.unexpected = verdict.unexpected
+    obs.ignored = ignored
     obs.review_status = verdict.review
     obs.review_note = None
     obs.reviewed_at = None

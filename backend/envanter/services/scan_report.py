@@ -5,7 +5,8 @@ Arayüz bunu yazdırılabilir sayfa olarak çizer; tarayıcının "PDF olarak ka
 
 Yanlış yer: bir gözde beklenmeyen kod, stok kaydında başka bir gözde bekleniyorsa. O göz bu
 taramada okunduysa ve kod orada eksik çıktıysa eksik listesinde "şurada bulundu" diye eşlenir.
-Stokta hiç olmayan kod "kayıt dışı" sayılır.
+Stokta hiç olmayan kod "kayıt dışı" sayılır. Koli kodu biçimine uymayan kodlar (kargo barkodu
+vb.) bunlara girmez, "yok sayılan" diye ayrı listelenir.
 """
 
 from __future__ import annotations
@@ -45,7 +46,7 @@ def build_report(session: Session, scan: Scan) -> dict:
         ):
             home.setdefault(code, []).append(loc)
 
-    misplaced, unregistered, unreadable = [], [], []
+    misplaced, unregistered, unreadable, ignored = [], [], [], []
     found_at: dict[tuple[str, str], str] = {}  # (kod, olması gereken göz) → bulunduğu göz
     for loc, o in rows:
         for c in o.unexpected:
@@ -56,6 +57,7 @@ def build_report(session: Session, scan: Scan) -> dict:
                     found_at[(c, h)] = loc
             else:
                 unregistered.append({"code": c, "location": loc})
+        ignored += [{"code": c, "location": loc} for c in o.ignored or []]
         if o.status == ObservationStatus.UNREADABLE:
             unreadable.append({"location": loc, "reason": o.reason, "box_count": o.box_count})
     missing = [
@@ -93,6 +95,7 @@ def build_report(session: Session, scan: Scan) -> dict:
         "misplaced": misplaced,
         "unregistered": unregistered,
         "unreadable": unreadable,
+        "ignored": ignored,
         "pending_review": sum(
             1
             for _, o in rows

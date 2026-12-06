@@ -19,7 +19,7 @@ from sqlalchemy import select
 from ..config import get_settings
 from ..db import SessionLocal
 from ..models import Scan, ScanMode, ScanStatus, Warehouse
-from .association import associate, split_labels
+from .association import associate, is_item_code, split_labels
 from .decoder import DecodeOutcome, decode_image
 from .inventory import ingest_frame, start_scan
 from .settings_store import store
@@ -141,9 +141,12 @@ def _commit(
                 prefix=cfg.location_label_prefix,
                 explicit=explicit,
                 box_count=box_counts.get(cam_id),
+                item_pattern=cfg.item_code_pattern,
             )
             for a in assignments:
                 for c in a.codes:
+                    where[id(c)] = a.location_code
+                for c in a.ignored:
                     where[id(c)] = a.location_code
                 if a.label is not None:
                     label_of[id(a.label)] = a.location_code or ""
@@ -169,13 +172,21 @@ def _commit(
                     )
         for c in outcome.codes:
             is_label = id(c) in label_of
+            # koli kodu biçimine uymayan: kargo barkodu vb. (sayılmaz)
+            kind = (
+                "label"
+                if is_label
+                else "item"
+                if is_item_code(c.text, cfg.item_code_pattern)
+                else "ignored"
+            )
             entry["codes"].append(
                 {
                     "text": c.text,
                     "symbology": c.symbology,
                     "method": c.method,
                     "polygon": c.polygon,
-                    "kind": "label" if is_label else "item",
+                    "kind": kind,
                     "location_code": label_of[id(c)] if is_label else where.get(id(c)),
                 }
             )

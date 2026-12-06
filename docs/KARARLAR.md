@@ -6,6 +6,7 @@ Yeni kararı en üste ekleyin. Durum: `açık` (henüz verilmedi), `kabul`, `de�
 
 | No | Tarih | Konu | Durum |
 |---|---|---|---|
+| K-025 | 2026-12-06 | Yalnız "KL-" ve rakamlar koli kodu; kalanlar "yok sayılan" | kabul |
 | K-024 | 2026-11-30 | Stok listesinden göz bulma: tahmin yok, sonuç "okundu" | kabul |
 | K-023 | 2026-11-30 | Harita değişiklik katmanı; ulaşılamayan hedefte en yakın bakış noktası | kabul |
 | K-022 | 2026-11-29 | Okunacak kod türleri ayardan seçilir; koli etiketi Code 128 | kabul |
@@ -30,6 +31,22 @@ Yeni kararı en üste ekleyin. Durum: `açık` (henüz verilmedi), `kabul`, `de�
 | K-001 | 2026-10-03 | Depo yapısı ve dokümantasyon düzeni | kabul |
 
 ---
+
+## K-025 — Yalnız "KL-" ve rakamlar koli kodu; kalanlar "yok sayılan"
+
+**Durum:** kabul (6 Aralık 2026, Ömerhan; birim testleriyle doğrulandı, robotta denenmedi). K-022'yi tamamlar.
+
+**Sorun:** Kolinin üstünde bizim etiketimizden başka kodlar da olabiliyor: eski kargo barkodu (çoğu Code 128, yani K-022'deki tür süzgecinden geçer), kargo QR'ı, üretici barkodu. Hepsi koli kodu sayılıyordu: stokta olmadıkları için göz **çelişki**, tarama raporunda **kayıt dışı koli** çıkıyordu.
+
+**Karar:**
+- Ayarlar → Tarama → **Koli kodu biçimi** (`scan.item_code_pattern`, düzenli ifade, kodun tamamı uymalı). Varsayılan `KL-\d+`: "KL-" ve rakamlar (KL-100047). Boş: her kod koli sayılır (eski davranış).
+- Biçime uymayan kod koli sayılmaz: stokla karşılaştırılmaz, okuma sayacına girmez. Kanıt olarak saklanır (`code_reads.method = "IGN"`, görüntüde soluk çerçeve) ve göze **yok sayılan** diye yazılır (`observations.ignored`).
+- Raf adres etiketleri bu süzgeçten etkilenmez (göz adından tanınırlar, K-015).
+- Arayüz: tarama ayrıntısında "Yok sayılan" sütunu ve **Yok sayılan kodlar** listesi (kod, görüldüğü göz); göz panelinde ayrı başlık; PDF raporda ayrı bölüm; CSV'de `yok_sayılan` sütunu; turda "N kod yok sayıldı".
+
+**Etkisi:** Kendi etiketlerimiz hep `KL-` + rakam biçiminde basılmalı. Robot başındaki denemelerde kullanılan "Kutu-1" gibi kodlar artık koli sayılmaz; gerekirse biçim geçici olarak boşaltılır.
+
+**Doğrulama:** `tests/test_koli_kodu_bicimi.py` (5 test).
 
 ## K-024 — Stok listesinden göz bulma: tahmin yok, sonuç "okundu"
 

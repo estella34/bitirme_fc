@@ -14,13 +14,18 @@ Robot bir kare çektiğinde içindeki koli kodlarının *hangi göze* ait olduğ
      (inventory._update_observation). Aynı ürün birden çok gözde kayıtlıysa tahmin yapılmaz:
      aynı karedeki öteki kodlar o gözlerden birini gösteriyorsa ona, yoksa konumsuz kalır.
 
+Koli kodu biçimine (Ayarlar → Tarama; varsayılan "KL-" ve rakamlar) uymayan kodlar (kargo barkodu, üretici
+barkodu, başka QR) koli sayılmaz: göze "yok sayıldı" diye ayrı işlenir, stokla karşılaştırılmaz.
+
 Hiçbiri sonuç vermezse okuma "konumsuz" kalır: görüntü ve kodlar saklanır, stok kaydına
 kesin bilgi olarak yazılmaz (brifing §1 ilkesi).
 """
 
 from __future__ import annotations
 
+import re
 from collections import Counter
+from functools import lru_cache
 
 from sqlalchemy import select
 
@@ -142,6 +147,25 @@ def stock_homes(warehouse_id: int, codes: set[str]) -> dict[str, set[str]]:
     return out
 
 
+@lru_cache(maxsize=8)
+def _compiled(pattern: str) -> re.Pattern | None:
+    return re.compile(pattern) if pattern else None
+
+
+def is_item_code(text: str, pattern: str | None) -> bool:
+    """Kod koli kodu biçimine uyuyor mu? (Kodun tamamı; boş biçim: her kod uyar.)"""
+    rx = _compiled(pattern or "")
+    return rx is None or rx.fullmatch(text.strip()) is not None
+
+
+def split_items(
+    codes: list[DecodedCode], pattern: str | None
+) -> tuple[list[DecodedCode], list[DecodedCode]]:
+    """(koli kodları, yok sayılanlar)."""
+    kept = [c for c in codes if is_item_code(c.text, pattern)]
+    return kept, [c for c in codes if not is_item_code(c.text, pattern)]
+
+
 def associate(
     codes: list[DecodedCode],
     *,
@@ -150,17 +174,34 @@ def associate(
     prefix: str = "",
     explicit: str | None = None,
     box_count: int | None = None,
+    item_pattern: str | None = None,
 ) -> list[Assignment]:
-    """Bir karedeki kodları gözlere dağıtır. Boş liste: işlenecek bir şey yok."""
+    """Bir karedeki kodları gözlere dağıtır. Boş liste: işlenecek bir şey yok.
+    `item_pattern`a uymayan kodlar her atamanın `ignored` listesine gider."""
     labels, items = split_labels(codes, warehouse_id, prefix)
+    kept, ignored = split_items(items, item_pattern)
     if explicit:
         label = next((lab for lab, loc in labels if loc == explicit), None)
-        return [Assignment(explicit, items, label=label, box_count=box_count, source="explicit")]
+        return [
+            Assignment(
+                explicit, kept, label=label, box_count=box_count, source="explicit", ignored=ignored
+            )
+        ]
     if labels and mode in ("auto", "labels"):
+        # Yok sayılan kod da konumuna göre üstündeki etiketin gözüne yazılır (kanıt olarak).
         out = _by_labels(labels, items)
+        for a in out:
+            a.codes, a.ignored = split_items(a.codes, item_pattern)
         if box_count is not None and len(out) == 1:
             out[0].box_count = box_count
         return out
-    if mode in ("auto", "stock"):
-        return _by_stock(items, warehouse_id)
-    return [Assignment(None, items)] if items else []
+    out = _by_stock(kept, warehouse_id) if mode in ("auto", "stock") else []
+    if mode not in ("auto", "stock") and kept:
+        out = [Assignment(None, kept)]
+    if ignored:
+        placed = [a for a in out if a.location_code]
+        if len(out) == 1 and placed:
+            placed[0].ignored = ignored
+        else:
+            out.append(Assignment(None, [], ignored=ignored))
+    return out

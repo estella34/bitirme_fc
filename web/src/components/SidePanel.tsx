@@ -398,6 +398,20 @@ function LocationPanel({ id }: { id: number }) {
             })}
           </ul>
         )}
+        {(detail.ignored ?? []).length > 0 && (
+          <>
+            <h3 className="eyebrow">Yok sayılan ({detail.ignored!.length})</h3>
+            <ul className="codes">
+              {detail.ignored!.map((c) => (
+                <li key={c}>
+                  <span className="mark" aria-hidden="true">–</span>
+                  <code>{c}</code>
+                  <span className="desc">Koli kodu değil (kargo barkodu vb.), sayılmadı</span>
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
         {detail.unexpected.length > 0 && (
           <>
             <h3 className="eyebrow">Beklenmeyen ({detail.unexpected.length})</h3>
@@ -430,7 +444,7 @@ function LocationPanel({ id }: { id: number }) {
           <p className="meta">
             {cap.camera_id} · {cap.vertical_position_mm != null && <>{Math.round(cap.vertical_position_mm)} mm · </>}
             keskinlik {cap.sharpness} · çözme {Math.round(cap.decode_ms)} ms ·{" "}
-            {cap.reads.map((r) => r.method).filter((m, i, a) => m !== "LOC" && a.indexOf(m) === i).join("+") || "kod yok"}
+            {cap.reads.map((r) => r.method).filter((m, i, a) => m !== "LOC" && m !== "IGN" && a.indexOf(m) === i).join("+") || "kod yok"}
           </p>
         </section>
       )}

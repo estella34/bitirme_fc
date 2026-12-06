@@ -388,6 +388,7 @@ function ReadLive({ mission }: { mission: MissionLive }) {
               {last.more ? ` +${last.more}` : ""}
             </b>
           )}
+          {last.ok && last.ignored ? <small>{last.ignored} kod yok sayıldı</small> : null}
           {last.total_ms != null && <small>{fmtNum(last.total_ms / 1000)} sn</small>}
           {last.failed && last.failed.length > 0 && <small className="bad">yanıt vermeyen: {last.failed.join(", ")}</small>}
         </p>

@@ -71,6 +71,10 @@ window.DEPOGOZ = {
   ],
 
   gunluk: [
+    { tarih: "2026-12-06", tur: "karar", kisi: "Ömerhan", asama: "I",
+      baslik: "Yalnız KL- kodları koli sayılıyor, kargo barkodları yok sayılıyor (K-025)",
+      metin: "Kolilerin üstünde bizim etiketimizden başka eski kargo barkodu, kargo QR'ı ya da üretici barkodu da olabiliyor; bunlar stokta olmadığı için göz çelişki, raporda kayıt dışı koli çıkıyordu. Artık yalnız \"KL-\" ve rakamlardan oluşan kodlar koli sayılıyor (ayardan değiştirilebilir). Kalanlar sayılmıyor ama silinmiyor: taramada \"Yok sayılan kodlar\" listesinde, PDF raporda ve CSV'de hangi gözde görüldükleriyle duruyor. Testler geçti, robotta denenmedi.",
+      etiketler: ["kod okuma", "karar", "stok"] },
     { tarih: "2026-12-05", tur: "ilerleme", kisi: "Ömerhan", asama: "I",
       baslik: "Canlı okuma, tur bitişi, tarama raporu, depogoz doctor ve GitHub Actions",
       metin: "Turda çekim sürerken görev kartında aşamalar (çekiliyor, çözülüyor, kaydediliyor) ve son okunan kodlar görünüyor; operatör sayaç 0'da kalınca robotun takıldığını sanmıyor. Robot başlangıca dönemezse tur artık \"Tamamlandı\" diye değil, \"Raflar tarandı, başlangıca dönülemedi\" uyarısıyla bitiyor. Tarama ayrıntısından tek sayfalık rapor alınıyor (eksik, yanlış yerde, kayıt dışı koliler, okunamayan gözler) ve tarayıcıdan PDF olarak kaydediliyor. Jetson'da `depogoz doctor` servis, disk, sürüş kartı, LiDAR, RealSense ve Pi'leri tek komutla denetleyip ne yapılacağını yazıyor. Her push'ta testler ve arayüz derlemesi GitHub Actions'ta çalışıyor; 28 Kasım'dan beri düşen hız testi düzeltildi. Testler geçti, robotta denenmedi.",

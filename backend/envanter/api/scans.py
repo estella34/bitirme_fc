@@ -104,6 +104,7 @@ def get_scan(scan_id: str, session: Session = Depends(get_session)) -> dict:
                 "expected": o.expected,
                 "missing": o.missing,
                 "unexpected": o.unexpected,
+                "ignored": o.ignored or [],
                 "box_count": o.box_count,
                 "review_status": o.review_status,
                 "review_note": o.review_note,
@@ -208,6 +209,7 @@ def export_csv(scan_id: str, session: Session = Depends(get_session)) -> Streami
             "beklenen",
             "eksik",
             "beklenmeyen",
+            "yok_sayılan",
             "inceleme",
         ]
     )
@@ -222,6 +224,7 @@ def export_csv(scan_id: str, session: Session = Depends(get_session)) -> Streami
                 " ".join(o.expected),
                 " ".join(o.missing),
                 " ".join(o.unexpected),
+                " ".join(o.ignored or []),
                 o.review_status,
             ]
         )

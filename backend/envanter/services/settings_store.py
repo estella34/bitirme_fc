@@ -11,6 +11,7 @@ gerekmez.
 
 from __future__ import annotations
 
+import re
 import threading
 from collections.abc import Callable
 from datetime import datetime, timezone
@@ -340,6 +341,10 @@ class ScanSettings(_Section):
     association: Literal["auto", "labels", "stock"] = "auto"
     # Adres etiketlerindeki önek (ör. "LOC:"). Boş: etiket doğrudan göz kodudur.
     location_label_prefix: str = Field("", max_length=16)
+    # Koli kodu biçimi (düzenli ifade, kodun tamamı uymalı). Uymayan kodlar (kargo barkodu,
+    # üretici barkodu, başka QR) koli sayılmaz: stokla karşılaştırılmaz, göze "yok sayıldı"
+    # diye ayrı yazılır. Raf adres etiketleri bundan etkilenmez. Boş: her kod koli sayılır.
+    item_code_pattern: str = Field(r"KL-\d+", max_length=128)
     robust_decode: bool = True
     # Bundan bulanık kareler yeniden çekilir (Laplace varyansı). 0: denetim yok.
     min_sharpness: float = Field(0.0, ge=0, le=10000)
@@ -372,6 +377,16 @@ class ScanSettings(_Section):
     bay_tol_m: float = Field(0.05, ge=0.01, le=0.3)
     # Simülasyonda görünen koli sayısı sanal dünyadan alınır (ileride koli tespit modeli verecek).
     sim_box_count: bool = True
+
+    @field_validator("item_code_pattern")
+    @classmethod
+    def _valid_pattern(cls, value: str) -> str:
+        value = value.strip()
+        try:
+            re.compile(value)
+        except re.error as e:
+            raise ValueError(f"Koli kodu biçimi geçersiz: {e}") from e
+        return value
 
     @field_validator("barcode_formats")
     @classmethod

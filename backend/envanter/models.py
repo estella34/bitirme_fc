@@ -235,6 +235,8 @@ class Observation(Base):
     expected: Mapped[list[str]] = mapped_column(JSON, default=list)
     missing: Mapped[list[str]] = mapped_column(JSON, default=list)
     unexpected: Mapped[list[str]] = mapped_column(JSON, default=list)
+    # Koli kodu biçimine uymayan, sayılmayan kodlar (kargo barkodu vb.). NULL: eski kayıt.
+    ignored: Mapped[list[str] | None] = mapped_column(JSON, default=list)
     review_status: Mapped[ReviewStatus] = mapped_column(String(16), default=ReviewStatus.NONE)
     review_note: Mapped[str | None] = mapped_column(String(512))
     reviewed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
