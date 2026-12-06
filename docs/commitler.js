@@ -1,6 +1,22 @@
 // Bu dosya araclar/commitleri_guncelle.py tarafından üretilir; elle düzenlemeyin.
 window.DEPOGOZ_COMMITLER = [
   {
+    "kisa": "7dd3a7d",
+    "hash": "7dd3a7dd44d127c7787216f3798ac70c53cda488",
+    "yazar": "Ömerhan Sancak",
+    "tarih": "2026-12-06T16:32:54+03:00",
+    "mesaj": "belge: durum belgeleri robotun gerçek durumuna göre güncellendi; KL numarası koliye özel (K-026)",
+    "dosya": 11
+  },
+  {
+    "kisa": "f4baf75",
+    "hash": "f4baf75d5a03429c9208b2586ad5d0f19776b01d",
+    "yazar": "Ömerhan Sancak",
+    "tarih": "2026-12-06T16:09:23+03:00",
+    "mesaj": "belge: commit listesi güncellendi",
+    "dosya": 1
+  },
+  {
     "kisa": "c4584c6",
     "hash": "c4584c63d531783f22ba6f5ff9454baec95ccc05",
     "yazar": "Ömerhan Sancak",
@@ -1583,21 +1599,5 @@ window.DEPOGOZ_COMMITLER = [
     "tarih": "2026-11-22T00:16:05+03:00",
     "mesaj": "docs: commit listesi güncellendi",
     "dosya": 1
-  },
-  {
-    "kisa": "54de634",
-    "hash": "54de6342a7eb3914efcf7285c930bfbf400b37e9",
-    "yazar": "estella34",
-    "tarih": "2026-11-22T00:16:05+03:00",
-    "mesaj": "docs: sürüş düzeltmeleri ve 24 V sorusu devir notuna ve günlüğe işlendi",
-    "dosya": 2
-  },
-  {
-    "kisa": "e560c68",
-    "hash": "e560c686d8642067f46974eb15932a96e5ede653",
-    "yazar": "estella34",
-    "tarih": "2026-11-22T00:12:15+03:00",
-    "mesaj": "sürüş: bırakınca dönüş de çabuk durur, ileri giderken yay, sürücü arızasında iki taraf durur (firmware 1.3.0)",
-    "dosya": 15
   }
 ];
