@@ -1,6 +1,30 @@
 // Bu dosya araclar/commitleri_guncelle.py tarafından üretilir; elle düzenlemeyin.
 window.DEPOGOZ_COMMITLER = [
   {
+    "kisa": "959b466",
+    "hash": "959b466b31457db334b2c9da7f83bc815e7e2c13",
+    "yazar": "Ömerhan Sancak",
+    "tarih": "2026-12-06T17:29:15+03:00",
+    "mesaj": "belge: K-026 düzeltildi, KL numarası ürünü gösterir",
+    "dosya": 6
+  },
+  {
+    "kisa": "c6bbd75",
+    "hash": "c6bbd755de0de3c2f6794ef6655df2f858624ce8",
+    "yazar": "Ömerhan Sancak",
+    "tarih": "2026-12-06T17:29:15+03:00",
+    "mesaj": "tarama: KL numarası ürünü gösterir, ürün adedi izdüşümle sayılıyor (K-026)",
+    "dosya": 22
+  },
+  {
+    "kisa": "5652faa",
+    "hash": "5652faab423baeecdcb6a2e3fe48ab4bb4313f44",
+    "yazar": "Ömerhan Sancak",
+    "tarih": "2026-12-06T16:32:54+03:00",
+    "mesaj": "belge: commit listesi güncellendi",
+    "dosya": 1
+  },
+  {
     "kisa": "7dd3a7d",
     "hash": "7dd3a7dd44d127c7787216f3798ac70c53cda488",
     "yazar": "Ömerhan Sancak",
@@ -1573,30 +1597,6 @@ window.DEPOGOZ_COMMITLER = [
     "hash": "3685e05c8895b8255a5700ebdc60b831df64c34d",
     "yazar": "estella34",
     "tarih": "2026-11-22T00:29:54+03:00",
-    "mesaj": "docs: commit listesi güncellendi",
-    "dosya": 1
-  },
-  {
-    "kisa": "b9ccdb4",
-    "hash": "b9ccdb487b02cd7895f2e54d7411250645b7d30c",
-    "yazar": "estella34",
-    "tarih": "2026-11-22T00:29:54+03:00",
-    "mesaj": "docs: hassas kip ve yol çizgisi metreleri devir notuna ve günlüğe işlendi",
-    "dosya": 2
-  },
-  {
-    "kisa": "44ca9e8",
-    "hash": "44ca9e828a485f2ea6bdd31bac12caa30c1fb48a",
-    "yazar": "estella34",
-    "tarih": "2026-11-22T00:29:40+03:00",
-    "mesaj": "sürüş: hassas kip en küçük hareket, yol çizgilerinde metreler, bükülme titremesi giderildi",
-    "dosya": 4
-  },
-  {
-    "kisa": "5fafc60",
-    "hash": "5fafc60da8a342cb5013634234561015ecc9b7e7",
-    "yazar": "estella34",
-    "tarih": "2026-11-22T00:16:05+03:00",
     "mesaj": "docs: commit listesi güncellendi",
     "dosya": 1
   }
