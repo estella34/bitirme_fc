@@ -1,6 +1,7 @@
 # DepoGöz: çalışma rehberi (ekip için)
 
 > Son güncelleme: 16 Kasım 2026 (yeni arayüz, robot yazılımı ve Pi kamera düğümleri için §1, §4–§8 güncellendi). Genel durum özeti: [GUNCEL_DURUM.md](GUNCEL_DURUM.md).
+> **6 Aralık notu:** Jetson'a kod artık Mac'ten SSH ile gönderiliyor (Jetson GitHub'a erişemiyor) ve arayüz Mac'te derlenip kopyalanıyor; komutlar [GUNCEL_DURUM.md](GUNCEL_DURUM.md) "Jetson'da dikkat edilecekler"de. Sağlık denetimi: `depogoz doctor`. Robotun bugünkü durumu: [DURUM_VE_PLAN.md](DURUM_VE_PLAN.md).
 > Bu dosya, Jetson'a bağlanıp proje üzerinde çalışmak için gereken her şeyi anlatıyor.
 > **Şifreler burada yok**; ayrıca söylenir.
 

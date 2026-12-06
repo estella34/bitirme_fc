@@ -10,17 +10,17 @@ Projenin yapay zekâ katkısı, kendi depo görüntülerimizle fine-tune edilen 
 
 | Aşama | Konu | Durum |
 |---|---|---|
-| A | Parçaları tanı | devam ediyor |
+| A | Parçaları tanı | **büyük ölçüde tamam**: LiDAR Hokuyo UTM-30LX, sürücü Pololu VNH5019, Arduino Uno ([envanter](docs/donanim/DONANIM_ENVANTERI.md)) |
 | B | Jetson kurulumu | **tamam**: JetPack 6.2.1, sistem NVMe'de ([çalışma rehberi](docs/CALISMA_REHBERI.md)) |
-| C | Kameralar | **devam ediyor**: 4 × Raspberry Pi 3 düzeninde bağlandı (K-009); Pi ajanı ve kamera merkezi yazıldı (K-011), gerçek kamerayla denenmedi ([rehber](docs/pi/KAMERA_DUGUMU.md)) |
-| D | Teleskopik direk | **devam ediyor**: plastik parçalar basıldı, metal parçalar alınacak (K-006) |
-| E | Direk kontrolü | bekliyor: direk şimdilik sabit kullanılıyor (kontrolcü seçimi K-010) |
-| F | AI'sız okuma hattı (baseline) | **yazılım hazır**: QR/barkod çözme, mutabakat, adres etiketiyle göz eşleme, girişli yeni arayüz ([YAZILIM.md](docs/YAZILIM.md)); gerçek kamerayla denenmedi |
+| C | Kameralar | **devam ediyor**: kit kameraları HAT'siz çalışmıyor (S-006); şu an tek kamera CamArray HAT + Raspberry Pi 4 ile robotta çalışıyor. Kamera 2–4 bağlı değil ([rehber](docs/pi/KAMERA_DUGUMU.md)) |
+| D | Teleskopik direk | **devam ediyor** (`ozellik/direk-sigma` dalında); robotta direk sabit (K-006) |
+| E | Direk kontrolü | bekliyor: kontrolcü seçimi açık (K-010) |
+| F | AI'sız okuma hattı (baseline) | **robotta çalışıyor**: zxing-cpp, Code 128 koli etiketi (K-022), yalnız `KL-` + rakam koli sayılır (K-025, K-026), göz eşleme, mutabakat, PDF / CSV rapor. Telefondaki QR %100 okundu; basılı etiketle okuma oranı ölçülmedi, göz başına 24–30 sn |
 | G–H | Veri seti ve AI katmanı | bekliyor |
-| I | Taban, LiDAR, navigasyon | **devam ediyor**: elle sürüş, engel koruması ve koridor taraması yazıldı, simülasyonda test edildi; donanımda denenmedi ([devreye alma](docs/robot/DEVREYE_ALMA.md)). ROS 2 Nav2 (K-008) ile ilişkisi açık (K-013) |
-| J | Bütünleştirme ve testler | bekliyor; final raporu 15 Ocak 2027 |
+| I | Taban, LiDAR, navigasyon | **robotta çalışıyor**: elle sürüş, engel koruması, enkodersiz LiDAR haritalama, haritada konum ve hedefe gidiş, 30 Kasım'da ilk tam tur. Açık: motor rölesi dönüşte düşüyor (S-012). Gezinme sunucunun içinde, ROS 2 köprüsü yedek (K-013) |
+| J | Bütünleştirme ve testler | **başladı**: 357 test, her push'ta GitHub Actions; robotta tam tur ölçümleri final raporu (15 Ocak 2027) için toplanacak |
 
-Son güncelleme: 16 Kasım 2026. İşi devralan (kişi ya da yapay zekâ) için: [docs/DEVIR_NOTU.md](docs/DEVIR_NOTU.md) · durum, olabilecek sorunlar ve yapılacaklar: [docs/DURUM_VE_PLAN.md](docs/DURUM_VE_PLAN.md) · özet: [docs/GUNCEL_DURUM.md](docs/GUNCEL_DURUM.md) · tarih sırasıyla her şey: [proje günlüğü](docs/index.html) · kararlar: [docs/KARARLAR.md](docs/KARARLAR.md) · aşamaların ilk tanımı: [docs/YOL_HARITASI.md](docs/YOL_HARITASI.md)
+Son güncelleme: 6 Aralık 2026. İşi devralan (kişi ya da yapay zekâ) için: [docs/DEVIR_NOTU.md](docs/DEVIR_NOTU.md) · durum, olabilecek sorunlar ve yapılacaklar: [docs/DURUM_VE_PLAN.md](docs/DURUM_VE_PLAN.md) · özet: [docs/GUNCEL_DURUM.md](docs/GUNCEL_DURUM.md) · tarih sırasıyla her şey: [proje günlüğü](docs/index.html) · kararlar: [docs/KARARLAR.md](docs/KARARLAR.md) · aşamaların ilk tanımı: [docs/YOL_HARITASI.md](docs/YOL_HARITASI.md)
 
 ## Hızlı başlangıç
 
@@ -87,9 +87,9 @@ Ayrıca `mekanik/` (direk tasarımları). İleride eklenecek: direk kontrolcüs�
 ## Donanım
 
 - NVIDIA Jetson Orin Nano Developer Kit (görüntü alma, AI çıkarımı, envanter, arayüz)
-- 4 × Arducam 16 MP otomatik odaklı IMX519; her biri bir Raspberry Pi 3'te, Ethernet ile TP-Link router üzerinden Jetson'a (K-009). Eski düzen: CamArray HAT UC-512
-- 2B LiDAR (önde; model doğrulanacak) ve Intel RealSense D435 (önde; engel koruması ve ön görüş)
-- Şasi: 4 motor, 2 motor sürücü (sol / sağ), direksiyonsuz; sürücülerin üstünde Arduino Uno (K-014)
+- 4 × Arducam 16 MP otomatik odaklı IMX519 (B0388 kiti); kit kameraları CamArray HAT ister, şu an biri HAT + Raspberry Pi 4 ile bağlı, kare Ethernet ile TP-Link router üzerinden Jetson'a (K-009, K-011)
+- Hokuyo UTM-30LX 2B LiDAR ve Intel RealSense D435 (önde; engel koruması, haritalama, ön görüş)
+- Şasi: 4 motor, Pololu Dual VNH5019 sürücü kalkanı, direksiyonsuz (skid-steer); Arduino Uno (K-014). Enkoderler var, sayacı (Pico) ilk aşamada takılmıyor (K-016)
 - PS4 kolu (elle sürüş); röleli uzaktan acil durdurma
 - Direk: şimdilik sabit. Hedef 4 kademeli teleskopik direk, 5840-31ZY motor + BTS7960 (K-006); kontrolcüsü açık (K-010)
 - 6S LiPo batarya
@@ -98,7 +98,7 @@ Ayrıntı: [docs/donanim/DONANIM_ENVANTERI.md](docs/donanim/DONANIM_ENVANTERI.md
 
 ## Çalışma düzeni
 
-- `main` her zaman çalışan, düzgün hâlde tutulur. Yeni iş kısa ömürlü bir dalda yapılır: `ozellik/kamera-yakalama`, `duzeltme/seri-zaman-asimi`, `belge/jetson-kurulum`.
+- `main` her zaman çalışan, düzgün hâlde tutulur. Yazılım ve donanım doğrudan `main`'de ilerler (26 Kasım kararı); mekanik (direk) `ozellik/direk-sigma` dalında. Her push'ta GitHub Actions testleri ve arayüz derlemesini çalıştırır; push'tan önce `git fetch` ile öteki kişinin işine bakılır.
 - Commit mesajı biçimi `alan: ne yapıldı`. Örnekler: `jetson: sağlık kontrolü betiği`, `docs: mekanizma ölçüleri güncellendi`, `envanter: barkod çözücü baseline`.
 - Verilen her teknik karar [docs/KARARLAR.md](docs/KARARLAR.md) dosyasına yazılır.
 - Her çalışma oturumunun sonunda proje günlüğü güncellenir: `docs/veri.js` içine ilerleme, sorun, karar veya vazgeçilen fikir eklenir. Commit'ten sonra `python araclar/commitleri_guncelle.py` çalıştırılır ve `docs/commitler.js` ayrıca commit'lenir.

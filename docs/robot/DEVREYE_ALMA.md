@@ -1,6 +1,6 @@
 # Robotu devreye alma: sahada sıralı deneme listesi
 
-> **Durum (16 Kasım 2026):** Yazılımın tamamı simülasyonda çalıştırıldı ve test edildi; **gerçek donanımın hiçbiri henüz denenmedi** (sürüş kartı, LiDAR, RealSense, Pi kameralar, PS4 kolu). Bu liste, araç elinizdeyken her parçayı tek tek, güvenli sırayla doğrulamak içindir.
+> **Durum (6 Aralık 2026):** Bu listenin adımlarının çoğu 19–30 Kasım'da robotta yapıldı: firmware yüklü (VNH5019), sürüş, LiDAR (UTM-30LX), RealSense, PS4 kolu, tek kamera (Pi 4 + HAT), koridor taraması ve haritayla tam tur çalıştı. Bilinenler en alttaki tabloya işlendi. Liste, Jetson yeniden kurulursa ya da yeni parça takılınca her parçayı güvenli sırayla doğrulamak için duruyor. Bugünkü durum ve açık sorunlar: [../DURUM_VE_PLAN.md](../DURUM_VE_PLAN.md).
 > Her adımın sonucunu en alttaki tabloya, çıkan sorunları [proje günlüğüne](../index.html) (`docs/veri.js`) yazın.
 
 Sıra önemlidir: önce durdurmayı, sonra hareketi, sonra otomatik davranışı deneyin. Bir adım geçmeden sonrakine geçmeyin.
@@ -246,7 +246,7 @@ Sırayla, kolaydan zora. Görevler **Sürüş ve görev** sayfasından başlatı
 3. **Koridor taraması.** Robotu rafa **paralel**, ön yüzüne ~0,9 m uzakta ve rafın başına koyun. **Kameraların baktığı yan**'ı seçip başlatın. Robot LiDAR ile rafa sabit mesafede ilerler, adım adım durup çeker, raf bitince durur.
    - Rafı göremezse görev birkaç saniye içinde hatayla biter ("… raf görünmüyor" ya da "Raf … m uzakta"): robotu rafa yaklaştırıp paralel koyun ve yeniden başlatın. Hedef mesafe **Ayarlar → Tarama → Rafa mesafe**'dedir.
    - Gerçek raflar açık çerçevedir; LiDAR yalnız dikmeleri ve kolileri görür. Raf yüzü bulunamıyorsa bunu proje günlüğüne yazın: raf takibi boş raflarda ayrıca ele alınmalı.
-4. **Tam tur** gerçek robotta kapalıdır: robotun depodaki konumunu güvenilir bilmesini ister (enkoder + konumlama; K-008 / K-013).
+4. **Tam tur** kayıtlı haritayla çalışır (K-018, K-020): önce **Haritalama** sayfasında haritayı çıkarıp kaydedin, rafları haritaya iki köşeyle yerleştirin (ya da "Haritada raf çiz"), robotu o haritada konumlandırın, sonra turu başlatın. Haritasız gerçek robotta tur kapalıdır (`localization.allow_real_tour`). 30 Kasım'da robotta bu yolla çalıştı.
 
 Her taramadan sonra **Taramalar → tarama → CSV indir** ile sonucu alın ve elle sayımla karşılaştırın.
 
@@ -269,19 +269,20 @@ Denemeyi yapan kişi doldurur; dosyayı commit'leyin.
 
 | # | Adım | Tarih | Sonuç (geçti / kaldı) | Ölçülen değer, not |
 |---|---|---|---|---|
-| 1 | Güncelleme ve ilk yönetici | | | |
-| 3 | Yönler doğru | | | sol ters: · sağ ters: · değiştir: |
+| 1 | Güncelleme ve ilk yönetici | 19.11 | geçti | Kod Mac'ten SSH ile gönderiliyor (Jetson GitHub'a erişemiyor) |
+| 3 | Yönler doğru | 19.11 | geçti | Dört teker dönüyor; VNH5019 için 20 kHz PWM gerekti |
 | 3 | En küçük PWM | | | |
 | 3 | Dört bekçi testi | | | |
 | 4 | Yazılım acil duruşu | | | |
 | 4 | Röle ve anahtar | | | |
-| 5 | LiDAR modeli ve yönü | | | model: · yön: · ters: |
+| 5 | LiDAR modeli ve yönü | 16–19.11 | geçti | model: Hokuyo UTM-30LX (12 V) |
 | 6 | Engel koruması | | | durduğu mesafe: |
-| 7 | RealSense | | | |
-| 8 | Tam güçte hız | | | m/s |
+| 7 | RealSense | 20–23.11 | geçti | Önde, 40 cm, 14,4° aşağı; kare hızı 30 olmalı |
+| 8 | Tam güçte hız | 25.11 | sürüş kaydından | ~0,29–0,37 m/s (12 V regülatör); metreyle ölçülmedi |
 | 8 | Dönüş verimi | | | |
-| 9 | PS4 kolu | | | tuş düzeni: |
-| 10 | Dört kamera, odak, okuma | | | okuma mesafesi: |
+| 9 | PS4 kolu | 19–22.11 | geçti | Bluetooth, genel HID sürücüsü; tek çubuk, L1 ölü adam |
+| 10 | Dört kamera, odak, okuma | 22–30.11 | kısmen | Yalnız Kamera 1 (kit IMX519 + HAT + Pi 4); telefon QR %100, odak 0,74 m |
 | 11 | Depo düzeni ve etiketler | | | |
 | 12 | Elle tarama | | | okunan / beklenen: |
-| 12 | Koridor taraması | | | okunan / beklenen: |
+| 12 | Koridor taraması | 22.11 | geçti | 19,8 m, 33 çekim, "raf bitti" |
+| 12 | Tam tur (haritayla) | 30.11 | kısmen | Rafa gitti, göze 2,4–6 cm, kod okundu; dönüşte röle düştü (S-012) |

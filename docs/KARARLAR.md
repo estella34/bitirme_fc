@@ -6,6 +6,7 @@ Yeni kararı en üste ekleyin. Durum: `açık` (henüz verilmedi), `kabul`, `de�
 
 | No | Tarih | Konu | Durum |
 |---|---|---|---|
+| K-026 | 2026-12-06 | KL numarası koliye özel: her koli tek kod, aynı kod iki kez = aynı koli | kabul |
 | K-025 | 2026-12-06 | Yalnız "KL-" ve rakamlar koli kodu; kalanlar "yok sayılan" | kabul |
 | K-024 | 2026-11-30 | Stok listesinden göz bulma: tahmin yok, sonuç "okundu" | kabul |
 | K-023 | 2026-11-30 | Harita değişiklik katmanı; ulaşılamayan hedefte en yakın bakış noktası | kabul |
@@ -14,6 +15,7 @@ Yeni kararı en üste ekleyin. Durum: `açık` (henüz verilmedi), `kabul`, `de�
 | K-020 | 2026-11-28 | Tam tur rafın önünden akarak; kapsama planı, okuma hızı ölçümü, raf yasak alanı | kabul |
 | K-019 | 2026-11-28 | Haritada konum bulma: dal-ve-sınır araması ve ışın ışın kabul | kabul |
 | K-018 | 2026-11-27 | Rafların LiDAR haritasına iki noktayla yerleştirilmesi; tam tur haritayla | kabul |
+| K-016 | 2026-11-25 | Enkoderi ayrı bir Raspberry Pi Pico sayar | kabul, ilk aşamada takılmıyor |
 | K-015 | 2026-11-15 | Kodun raf gözüne bağlanması ve konumsuz tarama | kabul |
 | K-014 | 2026-11-15 | Sürüş kartı: Arduino Uno + satır tabanlı seri protokol | kabul |
 | K-013 | 2026-11-16 | Robot denetim katmanı sunucunun içinde; ROS 2 ile ilişkisi | kabul: (a) katmanlı |
@@ -31,6 +33,21 @@ Yeni kararı en üste ekleyin. Durum: `açık` (henüz verilmedi), `kabul`, `de�
 | K-001 | 2026-10-03 | Depo yapısı ve dokümantasyon düzeni | kabul |
 
 ---
+
+## K-026 — KL numarası koliye özel: her koli tek kod, aynı kod iki kez = aynı koli
+
+**Durum:** kabul (6 Aralık 2026, Ömerhan). S-002'yi kapatır; K-022'deki "aynı üründe kod aynıdır" varsayımının yerini alır.
+
+**Karar:** Her kolide tek bir ürün vardır ama etiket ürüne göre değil koliye göre verilir: KL-1, KL-2, KL-3… Yani **KL numarası tekil koli kimliğidir**; iki ayrı kolide aynı KL numarası olmaz. Ürün bilgisi stok kaydında koliye bağlıdır.
+
+**Sonuçları:**
+- Bir taramada aynı KL kodu birden çok kez okunursa (aynı karede iki kez, iki kamerada, ya da komşu gözün karesinde) bu **aynı kolidir**, iki koli değil. K-022'de yazan "aynı karede aynı kod iki yerde = iki koli" ve ayrı adet sayımı **gerekmez**.
+- Aynı kod iki farklı gözde okunursa bir tanesi yanlıştır: ya komşu göz kareye girmiştir ya da koli gerçekten iki gözün sınırındadır. Bu bir **tekilleştirme** işidir (yazılmadı, aşağıda).
+- Stok içe aktarmada bir KL kodu tek bir gözde beklenir; aynı kod iki gözde kayıtlıysa bu veri hatasıdır.
+
+**Bugünkü kodda:** mutabakat göz göz yapılır (`services/reconcile.py`); aynı kod iki gözde okunursa beklenmediği gözde "beklenmeyen kod" (çelişki) olur, PDF rapordaki "yanlış yerde / başka gözde bulundu" eşlemesi bunu gösterir. Gözler arası tekilleştirme yok.
+
+**Sonraya (kod işi):** tarama sonunda aynı KL kodunun birden çok gözde görüldüğü durumları ayıklamak: stokta beklendiği gözde de okunduysa öteki okuma komşu göz sayılıp çelişkiden düşürülür (kanıt olarak kalır); hiçbirinde beklenmiyorsa karenin ortasına en yakın göz seçilir ve inceleme kuyruğuna not düşülür.
 
 ## K-025 — Yalnız "KL-" ve rakamlar koli kodu; kalanlar "yok sayılan"
 
@@ -151,7 +168,7 @@ Yeni kararı en üste ekleyin. Durum: `açık` (henüz verilmedi), `kabul`, `de�
 
 **Durum:** kabul (29 Kasım 2026; birim testleri ve simülasyon arayüzünde doğrulandı, robotta denenmedi). İlgili: K-007, [OKUMA_ZAYIFLIKLARI.md](OKUMA_ZAYIFLIKLARI.md).
 
-**Bağlam:** Kolilerde QR yerine barkod kullanılacak; her koliye kendi etiketimiz yapıştırılır. Aynı üründe kod aynıdır, aynı karede aynı kod iki yerde görülürse iki koli sayılacaktır (adet sayımı ayrıca yapılacak). Etiket türü olarak **Code 128** seçildi: aynı içeriği Code 39'dan çok daha kısa yazar (14 haneli kod X = 1,0 mm'de kenar boşluklarıyla ~132 mm; Code 39 ~214 mm, 200 mm'lik etikete sığmaz) ve zorunlu sağlama karakteri taşır. Hesaba göre X ≈ 1,0 mm ile 0,9 m'den çizgi başına ~4 piksel düşer, yani raf mesafesi 0,9 m kalabilir (standart 0,33 mm'lik EAN-13 bu mesafede ~1,3 piksele düşer, okunmaz). Etiket ölçüsü bir test sayfasıyla robot kamerasında doğrulanacak.
+**Bağlam:** (6 Aralık notu: bu paragraftaki "aynı üründe kod aynıdır" varsayımı **K-026 ile değişti**: KL numarası koliye özeldir, aynı kod iki kez okunursa aynı kolidir.) Kolilerde QR yerine barkod kullanılacak; her koliye kendi etiketimiz yapıştırılır. Aynı üründe kod aynıdır, aynı karede aynı kod iki yerde görülürse iki koli sayılacaktır (adet sayımı ayrıca yapılacak). Etiket türü olarak **Code 128** seçildi: aynı içeriği Code 39'dan çok daha kısa yazar (14 haneli kod X = 1,0 mm'de kenar boşluklarıyla ~132 mm; Code 39 ~214 mm, 200 mm'lik etikete sığmaz) ve zorunlu sağlama karakteri taşır. Hesaba göre X ≈ 1,0 mm ile 0,9 m'den çizgi başına ~4 piksel düşer, yani raf mesafesi 0,9 m kalabilir (standart 0,33 mm'lik EAN-13 bu mesafede ~1,3 piksele düşer, okunmaz). Etiket ölçüsü bir test sayfasıyla robot kamerasında doğrulanacak.
 
 **Sorun:** Çözücü (`services/decoder.py`) zxing-cpp'yi tür belirtmeden çağırıyordu. zxing-cpp'de boş tür listesi "bütün türler" demektir (`ReaderOptions::hasAnyFormat`) ve her tür için ayrı bir okuyucu bütün kareyi baştan tarar: QR, DataMatrix, Aztec, PDF417, MaxiCode okuyucuları kendi bulucu desenlerini arar; 1B okuyucu kareyi satır satır tarayıp her satırdaki çizgi dizisini açık olan ~12 1B çözücünün hepsine verir, sonra kareyi 90° döndürüp yineler (kaynak: `MultiFormatReader.cpp`, `oned/ODReader.cpp`). Bunun üç sonucu vardı:
 1. **Yanlış sayım:** Kolinin üstündeki üretici barkodu (EAN-13, ITF-14) da okunur ve koli kodu sanılır; adet sayımında fazladan koli ya da "stokta olmayan kod" çıkar.
@@ -265,6 +282,8 @@ Yeni kararı en üste ekleyin. Durum: `açık` (henüz verilmedi), `kabul`, `de�
 ## K-013 — Robot denetim katmanı sunucunun içinde; ROS 2 ile ilişkisi
 
 **Durum:** açık. Uygulama depoda hazır (16 Kasım'da `main`'e alındı); K-008 ile nasıl birleşeceğine ekipçe karar verilecek ve Ara Rapor 2 buna göre yazılacak.
+
+**Fiilî durum (6 Aralık 2026):** Karar metni aşağıda (a) katmanlı diyor ve ROS 2 köprüsü depoda duruyor (`ros2/`, `robot/ros.py`, ayar `localization.mode`). Ama **robotta bugün çalışan yol ROS'suzdur**: haritalama (`robot/slam.py`, `robot/haritaci.py`), kayıtlı haritada konum izleme (`slam.Tracker`, K-019), A* ile gezinme (`robot/gezgin.py`) ve rafların haritaya yerleştirilmesi (K-018) sunucunun içinde. Tam tur gerçek robotta bu yolla koştu (30 Kasım). ROS 2 + Nav2 yolu yalnız WSL'de sanal robotla denendi, robotta hiç çalıştırılmadı. Hangisinin kalıcı olacağı ve tezde nasıl anlatılacağı ekipçe netleştirilmeli.
 
 **16 Kasım eki (Ömerhan'ın oturumu, karar değil öneri):** Emre otonomluk ve ROS tarafını Ömerhan'a bıraktı. `ozellik/konumlama` dalında konumlama sunucunun içine, ROS'suz yazıldı ve simülasyonda doğrulandı (`robot/localization.py`). Bu, (c) seçeneğinin yazılım kısmıdır; (a) için de engel değildir. **Öneri: (c).** Gerekçe: yöntem Ara Rapor 1'de anılan Monte Carlo konumlama ailesindendir (AMCL), yani raporda değişecek olan yöntem değil çatıdır (ROS 2 / Nav2 yerine kendi denetim katmanımız). Ömerhan onaylayınca durum `kabul` yapılacak ve K-008 `değişti → K-013` olacak.
 

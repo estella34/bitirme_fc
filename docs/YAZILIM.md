@@ -112,7 +112,7 @@ Her 50 ms'de bir:
 |---|---|---|
 | Elle tarama | Robotu operatör sürer (ya da robot durur); kameralar belirli aralıkla ya da "Şimdi çek" ile çekip okur | Gerçek + simülasyon |
 | Koridor taraması | Robot rafa paralel konur; LiDAR ile rafın ön yüzüne sabit mesafede ilerler, adım adım durup çeker, raf bitince durur. Depodaki konumunu bilmesi gerekmez | Gerçek + simülasyon |
-| Tam tur | Bütün rafları sırayla dolaşır, her gözün önünde durur. Güvenilir konum ister | Yalnız simülasyon |
+| Tam tur | Bütün rafları rafın önünden akarak dolaşır, her gözde çeker, başlangıca döner. Kayıtlı haritada konum ve haritaya yerleştirilmiş raflar ister (K-018, K-020) | Gerçek (haritayla; 30 Kasım'da robotta çalıştı) + simülasyon |
 
 Görevler duraklatılıp sürdürülebilir. Operatör sürüşü devralırsa görev duraklar; LiDAR verisi kesilirse ya da sürüş kartı koparsa da duraklar.
 
@@ -343,8 +343,8 @@ Arayüz ayrıca tarayıcıda simülasyonla sayfa sayfa denendi (masaüstü ve te
 
 ## Bilinen sınırlar
 
-- **Gerçek donanım denenmedi:** sürüş kartı, LiDAR, RealSense, Pi kameralar, PS4 kolu. Firmware AVR için derlenmedi. LiDAR'ın ve motor sürücülerinin modeli bilinmiyor.
-- **Gerçek robotta konum açık çevrim tahmindir** (enkoder takılı değil, IMU yok): dijital ikizdeki robot simgesi kayar, tam tur kapalıdır. Harita tabanlı konumlama ve gezinme yok (K-008 / K-013).
+- **Donanımda doğrulananlar ve doğrulanmayanlar** [DEVIR_NOTU.md](DEVIR_NOTU.md)'nin başında ve sonunda. Kısaca: sürüş, LiDAR, RealSense, kol, tek kamera, haritalama, hedefe gidiş ve tam tur robotta çalıştı; basılı Code 128 ile okuma oranı, çoklu kamera ve ROS 2 yolu robotta denenmedi.
+- **Enkoder takılı değil, IMU yok:** konum LiDAR'ın kayıtlı haritayla eşleşmesinden ve sürüş komutundan gelir. Uzun, özelliksiz koridorda kayabilir. Haritasız gerçek robotta tam tur kapalıdır.
 - **Acil stop rölesi yazılımdan görülmüyor.** Basıldığında yazılım robotu hâlâ sürüyor sanabilir.
 - **Arka taraf korunmuyor:** LiDAR ve derinlik kamerası öndedir.
 - **Koridor taraması** simülasyonda rafları dolu gövde görür; gerçek raflar açık çerçevedir ve raf yüzünün LiDAR'dan çıkarılması sahada doğrulanmalıdır.

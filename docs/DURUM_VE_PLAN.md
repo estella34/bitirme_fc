@@ -1,186 +1,178 @@
 # DepoGöz: durum, olabilecek sorunlar ve yapılacaklar
 
-> Son güncelleme: 16 Kasım 2026. Bu belge beş soruyu tek yerde yanıtlar: **ne durumdayız, ne yaptık, robot ne kadar otonom, neler ters gidebilir, neler yapılacak** (araç gerektirenler ve araç olmadan kod tarafında yapılabilecekler ayrı).
-> İşi devralan için giriş noktası [DEVIR_NOTU.md](DEVIR_NOTU.md); sahada adım adım deneme [robot/DEVREYE_ALMA.md](robot/DEVREYE_ALMA.md).
+> Son güncelleme: 6 Aralık 2026 (16 Kasım sürümü robotun gerçek durumuna göre baştan yazıldı). Bu belge beş soruyu tek yerde yanıtlar: **ne durumdayız, ne yaptık, robot ne kadar otonom, neler ters gidebilir, neler yapılacak** (araç gerektirenler ve araç olmadan kod tarafında yapılabilecekler ayrı).
+> İşi devralan için giriş noktası [DEVIR_NOTU.md](DEVIR_NOTU.md); kısa özet [GUNCEL_DURUM.md](GUNCEL_DURUM.md); sahada adım adım deneme [robot/DEVREYE_ALMA.md](robot/DEVREYE_ALMA.md).
+
+İşaretler: ✅ robotta çalıştı · 🧪 yalnız testlerde / simülasyonda doğrulandı · 🟡 kısmen · ⬜ yapılmadı.
 
 ## 1. Ne durumdayız
 
-**Tek cümleyle:** Yazılımın tamamı yazıldı ve simülasyonda uçtan uca çalışıyor; **gerçek araçta henüz hiçbir şey denenmedi.** Bundan sonraki darboğaz kod değil, donanım denemesidir.
+**Tek cümleyle:** Robot gerçek laboratuvarda elle sürülüyor, LiDAR ile haritasını çıkarıyor, haritada kendi yerini bulup hedefe gidiyor ve **30 Kasım'da ilk tam turu yaptı** (rafa gitti, göze 2,4–6 cm ile vardı, kodu okudu). Önündeki engeller artık yazılımdan çok donanımda: motor rölesinin düşmesi (S-012), yavaş okuma, tek bağlı kamera.
 
 | Konu | Durum |
 |---|---|
-| Arayüz (giriş, roller, ayarlar, dijital ikiz, taramalar, envanter) | ✅ Yazıldı; tarayıcıda simülasyonla sayfa sayfa denendi |
-| Elle sürüş (klavye, ekran kumandası, PS4 kolu) | ✅ Yazıldı, simülasyonda denendi · ⬜ gerçek araçta denenmedi |
-| Güvenlik (üç katmanlı bekçi, engel koruması, acil duruş) | ✅ Yazıldı, testleri var · ⬜ gerçek araçta denenmedi |
-| Otonom koridor taraması (bir raf boyunca) | ✅ Yazıldı, simülasyonda denendi · ⬜ gerçek rafta denenmedi |
-| Otonom tam depo turu (bütün raflar) | 🟡 **Yalnız simülasyonda çalışıyor.** Gerçek robotta kapalı: konumlama yok (bkz. §3) |
-| Kameralar (4 × Pi 3 + IMX519) | ✅ Pi ajanı ve Jetson tarafı yazıldı · ⬜ gerçek kamerayla denenmedi |
-| Kod okuma, göz eşleme, mutabakat | ✅ Yazıldı · ⬜ gerçek raf görüntüsüyle okuma oranı ölçülmedi |
-| Sürüş kartı firmware'i (Arduino Uno) | ✅ Yazıldı, bilgisayarda derlenip test edildi · ⬜ AVR için derlenmedi, karta yüklenmedi |
-| Testler | ✅ 163 test geçiyor (Python 3.11 ve Jetson'daki 3.10) |
-| Bilinmeyen donanım | ⚠️ LiDAR'ın ve motor sürücü kartlarının modeli belli değil |
+| Arayüz (giriş, roller, ayarlar, dijital ikiz, kabin, haritalama, taramalar, envanter) | ✅ Robotta kullanılıyor |
+| Elle sürüş (klavye, ekran, kabin, PS4 kolu) | ✅ Robotta (19–22 Kasım'dan beri) |
+| Güvenlik (bekçi, ölü adam, engel koruması, acil duruş) | ✅ Robotta kullanılıyor · ⬜ acil stop rölesi yazılımdan görülmüyor (S-011) |
+| Haritalama (yalnız LiDAR, enkodersiz) | ✅ Robotta (25 Kasım'dan beri, laboratuvar ~9 × 12 m) |
+| Haritada konum bulma ve izleme | ✅ Robotta · 🟡 uzun düz koridorda kayabiliyor; "arada kötüleşiyor" gözlemi ölçülmedi |
+| Otonom hedefe gidiş, başlangıca dönüş | ✅ Robotta (2–3 cm fark, göz ölçüsü) · 🟡 dönüşte röle düşüyor (S-012) |
+| Koridor taraması (bir raf boyunca) | ✅ Robotta bir kez (22 Kasım, 19,8 m, 33 çekim) |
+| **Tam tur (bütün raflar)** | ✅ **Robotta ilk kez 30 Kasım'da** · 🟡 başlangıca dönüş röle yüzünden yarım kaldı |
+| Kamera | 🟡 Tek kamera bağlı (kit IMX519 + CamArray HAT + Pi 4, Kamera 1). Kamera 2–4 yok |
+| Kod okuma | ✅ Telefon ekranındaki QR %100 · ⬜ basılı KL- Code 128 etiketle ölçülmedi · 🟡 göz başına 24–30 sn |
+| Envanter, mutabakat, PDF / CSV rapor | 🧪 Testlerde ve simülasyonda; robottan gelen tek kodla çalıştı |
+| 4–6 Aralık işleri (motor gücü kesilince duraklama, süre ölçümü, canlı okuma, tur bitişi, PDF rapor, doctor, KL biçimi) | 🧪 Testlerde · ⬜ **Jetson'a gönderilmedi** |
+| Enkoder | ⏸ Yazılım ve Pico hazır, danışman ilk aşamada istemedi (K-016) |
+| ROS 2 + Nav2 | ⏸ Köprü depoda, WSL'de sanal robotla denendi; robotta kullanılmıyor (K-013 fiilî durum) |
+| Testler | ✅ 357 test; GitHub Actions her push'ta |
 
 ## 2. Ne yaptık
 
 | Alan | Yapılan |
 |---|---|
-| Kimlik ve yetki | Giriş ekranı, ilk kurulum, izleyici / operatör / yönetici rolleri, API anahtarları, giriş kilidi, denetim kaydı |
-| Ayarlar | Depo düzeni, robot, engel koruması, LiDAR, derinlik kamerası, kameralar, tarama, oyun kolu: hepsi arayüzden; sunucuyu yeniden başlatmak gerekmiyor |
-| Robot denetimi | 20 Hz denetim döngüsü, skid-steer kinematiği, hız ve ivme sınırları, üç katmanlı durdurma, LiDAR + RealSense ile engel koruması, geri gidişte kör hareket sınırı, yazılımsal acil duruş |
-| Cihaz sürücüleri | Arduino sürüş kartı (USB seri), Hokuyo (SCIP 2.0), RPLIDAR A serisi, Intel RealSense D435, PS4 kolu; USB portlarını kimliğinden bulma |
-| Simülasyon | Sanal depo, sanal robot, sanal LiDAR, derinlik ve kameralar; gerçek donanımla aynı kod yolundan geçer |
-| Görevler | Elle tarama, koridor taraması (otonom), tam tur (otonom, yalnız simülasyon) |
-| Kameralar | Raspberry Pi'de tek dosyalık kamera ajanı, kurulum betiği, ağda kendiliğinden bulma, odak denetimi |
-| Envanter | Kod → raf gözü eşleme (adres etiketi / stok listesi), adres etiketi basma, stok içe aktarma, CSV dışa aktarma, inceleme kuyruğu |
-| Firmware | Arduino Uno sürüş kartı: üç sürücü türü, rampa, bekçi, sağlamalı seri protokol |
-| Belgeler | Yazılım, devreye alma listesi, Pi kamera düğümü, firmware, kararlar (K-011–K-015), proje günlüğü |
+| Kimlik ve yetki | Giriş, ilk kurulum, izleyici / operatör / yönetici, API anahtarları, giriş kilidi, denetim kaydı (K-012) |
+| Ayarlar | Depo düzeni, robot ve gövde, engel koruması, LiDAR, derinlik kamerası, kameralar (odak / pozlama / kazanç), tarama, oyun kolu tuş ataması: hepsi arayüzden |
+| Robot denetimi | 20 Hz döngü, skid-steer, hız/ivme sınırları, üç katmanlı bekçi, hıza bağlı durma mesafesi (K-021), LiDAR + RealSense engel koruması, dönüşte süpürülen alan denetimi, motor gücü kesilince duraklama |
+| Haritalama ve gezinme | Tarama eşleştirmeyle harita (`robot/slam.py`), kayıtlı haritada konum (dal-ve-sınır, K-019), A* gezgin, hassas yaklaşma, raflar haritaya iki köşeyle (K-018), harita değişiklik katmanı (K-023) |
+| Görevler | Elle tarama, koridor taraması (hedefli), tam tur (akarak, K-020), başlangıca dönüş; her görevde deney ölçümleri |
+| Kameralar | Pi ajanı (HAT kanalı, odak, süre başlıkları), kurulum betiği, ağda bulma, Jetson kapanınca Pi'leri kapatma |
+| Kod okuma ve envanter | zxing-cpp, okunacak tür ayarı (K-022), koli kodu biçimi (K-025), göz eşleme (K-015, K-024), mutabakat, inceleme kuyruğu, stok içe/dışa aktarma (WMS CSV), PDF tarama raporu |
+| Firmware | Arduino Uno + VNH5019 (20 kHz PWM), akım ölçümü, bekçi; Pico enkoder sayacı |
+| Araçlar | `depogoz doctor`, ağ testi, GitHub Actions |
+| Belgeler | Kararlar K-001–K-026, devir notu, devreye alma, proje günlüğü |
 
-Ayrıntı ve dosya yolları: [DEVIR_NOTU.md](DEVIR_NOTU.md) → "Bu dalda yapılanlar". Mimari: [YAZILIM.md](YAZILIM.md).
+Ayrıntı ve dosya yolları: [DEVIR_NOTU.md](DEVIR_NOTU.md). Mimari: [YAZILIM.md](YAZILIM.md).
 
 ## 3. Robot ne kadar otonom?
 
-Kısa yanıt: **Elle de sürülür, otonom da gider; ama gerçek robotta otonomluk şu an bir raf boyuncadır.** Bütün depoyu kendi başına dolaşması yalnız simülasyonda çalışıyor.
+Kısa yanıt: **Robot laboratuvarda bütün rafları kendi dolaşıp okuyabiliyor (tam tur), ama bu bir kez başarıldı ve dönüşte donanım sorunu var.** Operatör haritayı bir kez elle sürerek çıkarır ve rafları haritaya yerleştirir; sonrasında tur tek tuşla başlar.
 
 | Kip | Robot ne yapar | Operatör ne yapar | Gerçek robotta |
 |---|---|---|---|
-| **Elle sürüş** | Komutu uygular; engele yaklaşınca yavaşlar ve durur | Klavye, ekran kumandası ya da PS4 koluyla sürer | Var (denenmedi) |
-| **Elle tarama** | Kameralar belirli aralıkla ya da "Şimdi çek" ile çekip okur | Robotu sürer ya da yerine koyar | Var (denenmedi) |
-| **Koridor taraması** (otonom) | Rafın ön yüzüne LiDAR ile sabit mesafede **kendi ilerler**, adım adım durur, çeker, raf bitince durur; engel çıkarsa bekler | Robotu rafın başına, rafa paralel koyar ve başlatır; raf bitince sonraki rafa sürer | Var (denenmedi) |
-| **Tam tur** (tam otonom) | Bütün rafları **kendi dolaşır**, her gözün önünde durur, çeker | Yalnız başlatır | **Yok** (yalnız simülasyon) |
+| **Elle sürüş** | Komutu uygular; engele yaklaşınca yavaşlar ve durur | Kabin, klavye ya da PS4 koluyla sürer | ✅ |
+| **Haritalama** | Sürülürken LiDAR'dan harita çıkarır | Robotu odada dolaştırır, kaydeder | ✅ |
+| **Hedefe gidiş** | Haritada dokunulan yere yol bulup gider, engel çıkarsa dolanır ya da bekler | Hedefe dokunur | ✅ |
+| **Koridor taraması** | Rafa LiDAR ile sabit uzaklıkta ilerler, kod görünce durup çeker | Robotu rafın başına koyar | ✅ (bir kez) |
+| **Tam tur** | Rafların önünden akarak geçer, her gözde çeker, başlangıca döner | Yalnız başlatır | ✅ (bir kez, 30 Kasım) |
 
-**Tam tur gerçek robotta neden kapalı?** Raflar arasında gezebilmek için robotun depodaki yerini bilmesi gerekir. Şu an bilemiyor:
+**Konum nasıl biliniyor?** Enkoder ve IMU yok. Robot LiDAR taramasını kayıtlı haritayla eşleştirerek yerini buluyor; sürüş komutunun ileri hızı da tahmine katılıyor (uzun koridorda LiDAR ilerlemeyi ayırt edemediği için). Konum 8 sn güvenilmez kalırsa otonom gidiş durur.
 
-- Enkoderler takılı değil, IMU yok: robot yerini yalnız "şu kadar güç verdim, şu kadar gitmişimdir" diye tahmin ediyor ve bu tahmin birkaç metrede kayıyor.
-- LiDAR'ı bilinen depo düzeniyle eşleştirip konumu düzelten yazılım (konumlama) henüz yok.
-
-Yazılım bu yüzden tam turu bilerek kilitliyor: konumu kaymış bir robotun raflar arasında kendi başına gezmesi güvenli değildir. Koridor taraması bu sorundan etkilenmez, çünkü depodaki konumu değil rafa olan uzaklığı kullanır.
-
-**Tam otonomu gerçek robotta açmak için gerekenler:**
-
-1. **Konumlama yazılımı** (kod işi; araç olmadan yazılıp simülasyonda sınanabilir): LiDAR taramasını depo düzeniyle eşleştirip konumu sürekli düzeltmek. Ayrıntı §5.2, madde 1.
-2. **Depo düzeninin doğru girilmesi:** rafların konumu ve ölçüleri arayüze birkaç santimetre doğrulukla girilmeli (konumlama bu çizime güvenir).
-3. **Enkoderlerin takılması** (şart değil ama iki LiDAR düzeltmesi arasındaki tahmini çok iyileştirir).
-4. **Sahada doğrulama:** önce tek koridorda, sonra iki raf arasında geçişle.
-
-Diğer yol, Ara Rapor 1'de yazıldığı gibi konumlama ve gezinmeyi **ROS 2 + Nav2** ile yapmaktır (K-008). İki yolun ilişkisi açık karardır: [K-013](KARARLAR.md).
+**Sınırlar:**
+- Harita ve raf yerleşimi laboratuvar değiştikçe eskir; harita değişiklik katmanı (K-023) bunu öğrenir ama robotta denenmedi.
+- Uzun, özelliksiz koridorda konum kayabilir; enkoder takılırsa (K-016) bu çok iyileşir.
+- Arka taraf kör; geri yalnız LiDAR arkayı görüyorsa ve yavaş.
+- Tur bitişinde başlangıca dönülemezse görev uyarıyla biter, robot elle geri götürülür.
 
 ## 4. Olabilecek sorunlar
 
-Olasılık ve etki kaba öngörüdür (D düşük, O orta, Y yüksek). "Kesin" yazanlar risk değil, bugünkü durumdur.
+Olasılık ve etki kaba öngörüdür (D düşük, O orta, Y yüksek). "Gerçekleşti" yazanlar risk değil, yaşanmış durumdur.
 
-### 4.1 İlk gün: donanım uyumu
+### 4.1 Donanım
 
-| # | Sorun | Olasılık / etki | Nasıl anlaşılır | Ne yapılır |
-|---|---|---|---|---|
-| 1 | Firmware AVR için derlenmez (bugüne kadar yalnız bilgisayarda derlendi) | O / Y | `arduino-cli compile` hata verir | Hata metni kaydedilir; düzeltme küçük bir kod işidir ([firmware/README.md](../firmware/README.md)) |
-| 2 | Motor sürücü kartının türü ya da pinleri varsayılanla uyuşmaz | Y / O | Motor dönmez, ters döner ya da tek taraf döner | `config.h`'da tür ve pin tablosu; arayüzde yön kutuları (firmware/README §2) |
-| 3 | LiDAR desteklenen iki aileden (Hokuyo SCIP 2.0, RPLIDAR A) değil | O / Y | Cihazlar'da LiDAR çevrimdışı; `lsusb` başka üretici gösterir | Model yazılır, sürücüsü eklenir (kod işi). O zamana kadar elle sürüş çalışır ama engel koruması ve otonom tarama çalışmaz |
-| 4 | Kit (B0388) kameraları HAT olmadan Pi'de çalışmaz (S-006) | O–Y / Y | `rpicam-hello --list-cameras` kamera göstermez | Tek satılan IMX519 modülleri; ya da CamArray'i Jetson'da yeniden çalıştırmak (S-004) |
-| 5 | Otomatik odak paketleri kurulamaz | O / O | Kameranın yanında "Odak denetimi yok" uyarısı | Arducam'ın güncel yönergesi; geçici olarak sabit odak ([pi/KAMERA_DUGUMU.md](pi/KAMERA_DUGUMU.md) §3) |
-| 6 | Pi 3'ün belleği 16 MP çekime yetmez | Y / O | "Tam çözünürlük alınamadı" uyarısı; uzaktaki QR okunmaz | `cma-320` ayarı; rafa yaklaşmak; daha büyük etiket (KAMERA_DUGUMU §8) |
-| 7 | Router'ın beşinci (WAN) portu diğerleriyle aynı ağa girmez | O / D | Bir kamera kendiliğinden bulunmaz | Adresi elle yazmak ya da 5 portlu switch (`araclar/ag_testi`) |
-| 8 | Motorların akım darbeleri Arduino'yu, Pi'leri ya da Jetson'ı sıfırlar | O / Y | Görev "Sürüş kartı bağlantısı koptu" diye duraklar; kameralar kaybolup gelir | Elektroniği ayrı regülatörden beslemek, ortak GND, kondansatör |
-| 9 | Batarya gerilimi (6S: dolu 25,2 V) sürücünün sınırına yakın ya da üstünde | ? / Y (kalıcı hasar) | — | Güç vermeden önce sürücünün veri sayfasına bakmak (firmware/README §1) |
-| 10 | RealSense görünmez (USB 2 girişi, udev kuralı) | O / D | Cihazlar'da çevrimdışı | USB-A girişi, udev kuralı (DEVREYE_ALMA §7). Engel koruması LiDAR ile sürer |
-| 11 | PS4 kolunun tuşları yanlış eşlenir | O / D | Cihazlar → Kol testi | Tuş düzeni ayarı; USB ile bağlamak; gerekirse tarayıcıdan sürmek |
-| 12 | Jetson'da eski servis dosyası kalır | Y / O | Sürüş kartı, LiDAR ve kol "bağlı değil" | Servis dosyasını yeniden kopyalamak (DEVREYE_ALMA §1) |
+| # | Sorun | Durum / olasılık | Ne yapılır |
+|---|---|---|---|
+| 1 | **Motor akım darbesi röleyi düşürüyor, USB aygıtları kopuyor (S-012)** | **Gerçekleşti (30 Kasım), en önemli açık sorun** | Röle ve USB hub'ı motor hattından ayrı, kararlı hattan beslemek ya da 1000–2200 µF kondansatör; topraklama; dönüş başında gerilim ölçümü. Geçici: "Yerinde dönüşte en az güç" 0,35, "Dönüş ivmesi" 1,0. Yazılım duraklatıyor (Jetson'a gönderilince) |
+| 2 | Kit kameraları HAT'siz çalışmıyor (S-006) | Kesinleşti | Pi 4 + CamArray HAT ile çalışıyor. Dört kamera için düzen seçilmeli (§5.3) |
+| 3 | Pi'nin beslemesi sınırda (5 V regülatör 4,8 V'a ayarlı) | O / O | Pi girişinde yük altında 5,1 V olacak şekilde ayarlamak; `depogoz doctor` düşük voltaj uyarısını gösterir |
+| 4 | Pi SD kartı ani güç kesilmesinde bozuluyor | Gerçekleşti (bir kez) | Pi'yi `poweroff` ya da Jetson güç tuşuyla kapatmak; çalışan kartın imajını yedeklemek |
+| 5 | Motor hattında 12 V regülatör: hız düşük (~0,3 m/s) | Kesin / D | Motor etiketi ve regülatörün beslediği hatlar öğrenilmeden yükseltilmemeli |
+| 6 | Batarya gerilimi ölçülemiyor | Kesin / O | Gerilim bölücü + Pico ADC (yapılmadı); şimdilik multimetre |
+| 7 | Router portları | Çözüldü | Router'a OpenWrt kuruldu, WAN portu da LAN'da: 5 port aynı ağ (20 Kasım) |
+| 8 | Jetson'da eski yazılım kalır | **Kesin şu an** | §5.1 adım 2 |
 
 ### 4.2 Sürüş ve güvenlik
 
-| # | Sorun | Olasılık / etki | Nasıl anlaşılır | Ne yapılır |
-|---|---|---|---|---|
-| 13 | Acil stop rölesi yazılımdan görülmüyor (S-011) | Kesin / O | Röleye basılınca ekran robotu sürüyor sanır, görev durmaz, konum kayar | Rölenin yardımcı kontağını Arduino'ya bağlamak (`ESTOP_PIN`; yazılım tarafı hazır) |
-| 14 | Arka taraf kör: sensörler önde | Kesin / O | Geri giderken engel görülmez | Geri hız sınırlı (0,15 m/s) ve uyarı var; operatör arkaya bakar. Kalıcı çözüm arkaya sensör |
-| 15 | LiDAR tek bir yatay dilimi görür: alçak, yüksek, cam, parlak ya da mat siyah engeller | O / Y | Robot engeli görmeden yaklaşır | RealSense'i devrede tutmak; düşük hız; otonom taramada robotun yanında yürümek |
-| 16 | Skid-steer yüksek sürtünmeli zeminde zor döner; direk sallanır | O / O | Dönüşte motor zorlanır, araç titrer | Dönüş hızını ve ivmeyi düşürmek; dönüş verimini ölçmek (DEVREYE_ALMA §8) |
-| 17 | Wi-Fi gecikmesi ya da kopması | O / D | Arayüzden sürerken dur-kalk | Bekçi robotu durdurur (güvenli). Kolu doğrudan Jetson'a bağlamak ağdan bağımsız sürüş sağlar |
-| 18 | Engel korumasının ölçüleri gerçek araçla uyuşmaz | O / O | Dar yerde gereksiz durur ya da köşeyi sıyırır | Robotun genişlik, boy ve LiDAR montaj değerlerini ölçüp girmek |
+| # | Sorun | Durum / olasılık | Ne yapılır |
+|---|---|---|---|
+| 9 | Acil stop rölesi yazılımdan görülmüyor (S-011) | Kesin / O | Yardımcı kontağı Arduino'ya bağlamak (`ESTOP_PIN`; yazılım hazır) |
+| 10 | Alçak nesneler LiDAR düzleminin (57 cm) altında | Gerçekleşti (30 Kasım, dönüşte çarpma) | Dönüş artık daha önce görülen engelleri ve RealSense'in alçak engellerini (60 sn) sayıyor. RealSense kesilirse otonom durur |
+| 11 | Arka taraf kör | Kesin / O | Geri hız sınırlı, geri yalnız LiDAR arkayı görüyorsa; kalıcı çözüm arkaya sensör |
+| 12 | Skid-steer zor dönüyor, "Dönerken takıldı" yanlış alarmı | Gerçekleşti, düzeltildi | Mutlak açı ölçüsü (2 sn'de 6°), `spin_min_duty`; sarı zemin şeritleri dönüşü zorlaştırıyor olabilir |
+| 13 | Wi-Fi gecikmesi (LINK 143 ms görüldü) | O / D | Bekçi durdurur; kol Jetson'a doğrudan bağlı, ağdan etkilenmez |
+| 14 | Gövde ölçüleri yanlış girilir | O / O | Gövde boyu **ön koruma dahil** ölçülüp girilmeli; batarya yerleri varsayılan |
 
 ### 4.3 Konum ve otonom sürüş
 
-| # | Sorun | Olasılık / etki | Nasıl anlaşılır | Ne yapılır |
-|---|---|---|---|---|
-| 19 | Enkoder yok: konum tahmini kayar (S-010) | Kesin / O–Y | Dijital ikizde robot gerçek yerinde değil; harita bulanır | "Konumu ayarla"; haritaya eklemeyi kapatmak; enkoder takmak; konumlama yazmak (§5.2-1) |
-| 20 | Tam otonom tur gerçek robotta yok | Kesin / Y | Görev başlatılınca "güvenilir konumlama ister" hatası | Konumlama (§5.2-1) ya da ROS 2 + Nav2 (K-013) |
-| 21 | Koridor taraması açık çerçeveli gerçek rafta rafın yüzünü bulamaz (simülasyonda raf dolu gövdedir) | O–Y / Y | "Raf görünmüyor" hatası ya da robot yalpalar | LiDAR hizasında koli ya da palet varsa sorun azalır. Algoritmayı raf dikmelerine göre sağlamlaştırmak kod işidir (§5.2-3); sahadan bir LiDAR kaydı gerekir |
-| 22 | Engel yolu kapatınca görev dolanmaz | Kesin / O | Robot bekler, sonra görev "Yol kapalı" diye biter | Engeli kaldırıp yeniden başlatmak. Dolanma kod işidir (§5.2-4) |
-| 23 | Depo düzeni arayüze yanlış ölçüyle girilir | O / O | Dijital ikiz gerçeği tutmaz; ileride konumlama şaşar | Rafları şerit metreyle ölçüp girmek; bir köşeyi başlangıç noktası seçmek |
+| # | Sorun | Durum / olasılık | Ne yapılır |
+|---|---|---|---|
+| 15 | Uzun düz koridorda konum kayar (enkoder yok) | Gerçekleşti, iyileştirildi | Komut hızı tahmine katılıyor; kalıcı çözüm enkoder (K-016) |
+| 16 | Laboratuvar değişince harita uyumu düşer, konum bulunamaz | Gerçekleşti (%65–67), iyileştirildi | Seçili haritada eşik %60, son konumdan arama; harita değişiklik katmanı (K-023, robotta denenmedi); gerekirse yeniden haritalamak |
+| 17 | "Konum arada kötüleşiyor" (operatör gözlemi) | Ölçülmedi | Deney ölçümleriyle (hassas varış hatası) izlemek; araştırma: [ARASTIRMA_PROMPTU_KONUMLAMA_2.md](ARASTIRMA_PROMPTU_KONUMLAMA_2.md) |
+| 18 | Haritada olmayan engel yolu kapatır | Gerçekleşti, iyileştirildi | Gezgin dolanır; yol yoksa bakış noktasına gidip bekler ve sebebini söyler |
+| 19 | Raflar haritaya yanlış yerleştirilir | O / O | İki köşe ile yerleştirme, ölçek %3'ü aşarsa uyarı; "Haritada raf çiz" |
+| 20 | Koridor taraması açık çerçeveli rafta yüzü bulamaz | O / O | Tam tur bunu kullanmaz (haritayla gider); koridor taraması gerçek açık rafta denenmedi |
 
 ### 4.4 Okuma ve envanter
 
-| # | Sorun | Olasılık / etki | Nasıl anlaşılır | Ne yapılır |
-|---|---|---|---|---|
-| 24 | Gerçek kamerada okuma oranı düşük çıkar (mesafe, odak, hareket bulanıklığı, ışık); bugüne kadar ölçülmedi | O–Y / Y | "Okunamadı" gözler çoğalır | Odak, tam çözünürlük, 0,8–1,1 m mesafe, LED aydınlatma, durduktan sonra bekleme, daha büyük etiket. Kod tarafı: WeChat yedeği (§5.2-6), YOLO dedektör |
-| 25 | Adres etiketleri basılıp yapıştırılmaz | O / O | Okumalar "konumsuz" kalır ya da stok listesine göre işlenir | Etiketleri basmak (Ayarlar → Depo düzeni). Stok listesi yöntemi yanlış göze konmuş koliyi yakalayamaz |
-| 26 | Bir karede komşu gözler de görünür; koli–etiket eşlemesi gerçek rafta doğrulanmadı | O / O | Koli yan göze yazılır | İnceleme kuyruğu yakalar; eşleme kuralı gerçek görüntüyle ayarlanır (kod işi) |
-| 27 | Görünen koli sayısı gerçek robotta yok | Kesin / O | Eksik koli de "okunamadı" görünür; "kayıp" denemez | Koli tespit modeli ya da derinlikten sayım (§5.2-7) |
-| 28 | Aynı koli iki farklı gözde okunur | D–O / O | İki gözde de aynı kod; biri "çelişki" olur | İnceleme kuyruğu. Tekilleştirme kuralı kod işidir (§5.2-8) |
+| # | Sorun | Durum / olasılık | Ne yapılır |
+|---|---|---|---|
+| 21 | **Okuma yavaş: göz başına 24–30 sn** | Gerçekleşti | Süre parçaları ölçülüyor (5 Aralık). Robotta ölçüp darboğaza göre: 8 MP / kırpılmış çekim, çözmeyi kod bölgesine sınırlamak, Wi-Fi yerine kablo |
+| 22 | Basılı Code 128 etiketle okuma oranı bilinmiyor | O–Y / Y | KL- etiketlerini basıp 0,9 m'de, tam turda ölçmek; test sayfası (`depogoz_test_sayfasi.pdf`) |
+| 23 | En alt raf (R1, 0–1,48 m) kameranın altında | Kesin | Kamerayı ya da direği alçaltmak; ikinci kamera |
+| 24 | Aynı KL kodu iki gözde okunur (komşu göz kareye girer) | O / O | KL koliye özel (K-026): biri yanlış. Tekilleştirme kod işidir (§5.2) |
+| 25 | Kolideki kargo / üretici barkodu koli sanılır | Çözüldü (K-025) | Yalnız `KL-` + rakam koli sayılır, kalanlar "yok sayılan" listesinde |
+| 26 | Görünen koli sayısı gerçek robotta yok | Kesin / O | Eksik koli "okunamadı" görünür; koli tespit modeli ya da derinlikten sayım (§5.2) |
+| 27 | Robot denemelerindeki "Kutu-1" gibi kodlar artık koli sayılmaz | Kesin | Etiketler `KL-` + rakam basılmalı; gerekirse Ayarlar → Tarama → Koli kodu biçimi geçici boşaltılır |
 
 ### 4.5 Sistem ve süreç
 
-| # | Sorun | Olasılık / etki | Nasıl anlaşılır | Ne yapılır |
-|---|---|---|---|---|
-| 29 | Simülasyon iyimserdir: raflar dolu gövde, kamera tek göz görür, motor düzgün | Kesin / O | Sahada simülasyonda görülmeyen davranışlar | Her adımı sahada denemek; farkları belgelere ve simülasyona işlemek |
-| 30 | Bağlantı HTTP: parola yerel ağda şifresiz gider | D / O | — | Yalıtılmış ağda çalışmak; gerekiyorsa HTTPS (DEVREYE_ALMA §9) |
-| 31 | Pi'lerin SD kartı ani güç kesilmesinde bozulur | O / O | Pi açılmaz, kamera kaybolur | Çalışan kartın imajını yedeklemek; mümkünse kapatıp güç kesmek |
-| 32 | Jetson diski kanıt görüntüleriyle dolar | D / O | Ayarlar → Sistem → depolama | Eski taramaları silmek; yedek almak |
-| 33 | Ara rapor ROS 2 + Nav2 diyor, yazılan katman ROS'suz (S-009) | Kesin / O | Rapor ile kod tutmaz | K-013'e karar vermek; Ara Rapor 2'yi buna göre yazmak |
-| 34 | Yönetici parolası unutulur | D / D | Giriş yapılamaz | Jetson'da `depogoz reset-password` |
+| # | Sorun | Durum / olasılık | Ne yapılır |
+|---|---|---|---|
+| 28 | Simülasyon iyimser (dolu raf gövdesi, düzgün motor) | Kesin / O | Her yeniliği robotta denemek; "robotta denenmedi" notlarını güncel tutmak |
+| 29 | Jetson'da kalıcı günlük yok | Kesin / D | `/var/log/journal` açmak |
+| 30 | Bağlantı HTTP | D / O | Yalıtılmış ağ; gerekiyorsa HTTPS (DEVREYE_ALMA §9) |
+| 31 | Disk kanıt görüntüleriyle dolar | D / O | Ayarlar → Sistem → depolama; `depogoz doctor` |
+| 32 | Rapordaki mimari (ROS 2 + Nav2) ile robotta çalışan ROS'suz yol farklı | Kesin / O | K-013 fiilî durumu; final raporunda hangisinin anlatılacağına karar |
+| 33 | Yönetici parolası unutulur | D / D | Jetson'da `depogoz reset-password` |
 
 ## 5. Neler yapılacak
 
-### 5.1 Araç eldeyken (donanım ve insan gerekir)
+### 5.1 Araç eldeyken (sırayla)
 
-Sıralı ve ayrıntılı hâli [robot/DEVREYE_ALMA.md](robot/DEVREYE_ALMA.md)'de. Özet:
-
-1. Jetson'ı güncellemek, ilk yöneticiyi oluşturmak.
-2. Motor sürücü kartının türünü belirleyip firmware'i Arduino'ya yüklemek.
-3. Tekerler havadayken yönleri, en küçük PWM'i ve dört bekçi testini yapmak.
-4. Yazılım acil duruşunu ve röleyi denemek.
-5. LiDAR'ın modelini belirlemek, bağlamak, yönünü doğrulamak.
-6. Engel korumasını karton kutuyla denemek.
-7. RealSense'i bağlamak.
-8. Hızı ve dönüş verimini ölçüp girmek.
-9. PS4 kolunu bağlamak.
-10. Bir Pi'de kamerayı görmek (S-006), dört Pi'ye ajanı kurmak, odak ve okuma denemesi.
-11. Test deposunun düzenini girmek, adres etiketlerini basıp yapıştırmak, stoğu içe aktarmak.
-12. Elle tarama, sonra koridor taraması; sonuçları elle sayımla karşılaştırmak.
-
-Donanım iyileştirmeleri (yazılım tarafı hazır, bağlanınca çalışır): enkoderleri takmak, acil stop rölesinin yardımcı kontağını Arduino'ya bağlamak, batarya gerilim bölücüsü.
+1. **Röle sorununu çözmek (S-012):** ayrı besleme / kondansatör, sonra yerinde dönüşü 10 kez denemek.
+2. **Jetson'ı güncellemek:** güncel `main`'i gönder, arayüzü derleyip kopyala, `sudo systemctl restart depogoz`, sonra `depogoz doctor`. Pi ajanını 1.3.0'a yükselt (`pi/kur.sh`).
+3. **Ayarları robota göre düzeltmek:** Kamera 2–4 devre dışı, Kamera 1 odak, RealSense kare hızı 30, tam güçte hız ölçülüp girilmiş mi.
+4. **KL- Code 128 etiketlerini basıp** stoğu içe aktarmak; tam turda okuma oranını ve göz başına süreyi ölçmek (Taramalar → Deney ölçümleri, `journalctl -u depogoz | grep "Okuma süreleri"`).
+5. **4–6 Aralık işlerini robotta denemek:** canlı okuma, başlangıca dönülemezse uyarıyla bitiş, motor gücü kesilince duraklama ve sürdürme, yok sayılan kodlar (koliye bir kargo barkodu yapıştırarak), PDF rapor.
+6. **Harita değişiklik katmanını denemek** (DEVIR_NOTU "30 Kasım (4)" listesi).
+7. Acil stop yardımcı kontağını Arduino'ya bağlamak.
+8. R1 için kamera yüksekliği; ikinci kamera.
+9. Elle sayımla karşılaştırmalı tam tur (final raporu için).
 
 ### 5.2 Kod tarafında, araç olmadan yapılabilecekler
 
-Bunlar bir yapay zekâ yardımcısıyla, araç elde değilken yazılıp simülasyonda ve testlerle doğrulanabilir. Önem sırasıyla:
+Önem sırasıyla. Biten maddeler altta.
 
-| # | İş | Neden | Araçsız nasıl doğrulanır | Büyüklük |
-|---|---|---|---|---|
-| 1 | **Konumlama: LiDAR'ı depo düzeniyle eşleştirip konumu düzeltmek; ardından tam turu gerçek robotta açmak** | Gerçek robotta tam otonomun tek eksiği (§3) | Simülasyonda konum tahminine bilerek kayma ve gürültü eklenir; tur boyunca kestirilen konum gerçek konumla karşılaştırılır | Büyük |
-| 2 | Konum kaybında güvenli davranış: eşleşme kötüleşince görevi duraklatmak, operatörden konum istemek | 1. maddenin güvenlik ağı | Simülasyonda robotu "ışınlayarak" | Orta (1 ile birlikte) |
-| 3 | Koridor taramasını açık çerçeveli rafa göre sağlamlaştırmak | Risk 21 | Simülasyona dikmeli, içi boş raf modeli eklenir; sahadan gelen LiDAR kaydı tekrar oynatılır | Orta |
-| 4 | Engelden dolanma ve yeniden rota | Risk 22: şu an bekleyip bırakıyor | Simülasyonda yola engel koyarak | Orta–büyük |
-| 5 | Enkoder odometrisi için kalibrasyon sihirbazı (arayüzde 2 m ve 360° ölçüm adımları) | DEVREYE_ALMA §8'deki elle hesabı kaldırır | Simülasyonda bilinen hatayla | Orta |
-| 6 | OpenCV WeChat QR yedeği (K-007'de kararı var, kodda yok) | Bulanık ve uzak kodlarda okuma oranı | Sentetik bozuk QR'larla mevcut benchmark | Orta |
-| 7 | Görünen koli sayısı: derinlikten ya da görüntüden | Risk 27: eksik koliyi okunamayandan ayırmak | Sentetik görüntü; asıl doğrulama gerçek veriyle | Büyük (veri ister) |
-| 8 | Tekilleştirme: aynı kolinin farklı karelerde, kameralarda ve gözlerde tekrar okunması | Risk 28, S-002 | Birim testleri, simülasyon | Küçük–orta |
-| 9 | `depogoz doctor`: Jetson'da tek komutla sağlık denetimi (gruplar, portlar, kameralar, disk, sürümler) | Devreye almayı hızlandırır | Sahte cihazlarla | Küçük |
-| 10 | Model belli olunca: bilinmeyen LiDAR ya da sürücü kartı için destek | Risk 2, 3 | Protokolü konuşan sahte cihaz | Küçük–orta |
-| 11 | ROS 2 köprüsü (K-013 a ya da b seçilirse) | Ara rapordaki mimari | ROS kurulu bir ortam ister | Orta–büyük |
-| 12 | YOLO etiket dedektörü (A1) ve OCR yedeği (A2) | Projenin yapay zekâ katkısı (yol haritası G–H) | Kendi veri setimiz gerekir | Büyük (veri ister) |
-| 13 | Tarama raporu (PDF özet), WMS'e geri aktarım biçimi | Sunum ve gerçek kullanım | Testler | Küçük–orta |
-| 14 | Bakım kolaylıkları: HTTPS kurulum betiği, yedekten geri yükleme, Pi'leri toplu güncelleme | Sahada zaman kazandırır | Testler | Küçük |
-| 15 | GitHub Actions ile her itmede test ve tip denetimi | `main` bozulmasın | Kendisi | Küçük |
-| 16 | Teleskopik direk kontrolcüsü: firmware ve sürücü (K-010 karara bağlanınca) | Direk hareketli olunca | Sürüş kartındaki gibi bilgisayarda derleyip test | Orta |
+| # | İş | Neden | Büyüklük |
+|---|---|---|---|
+| 1 | **Okumayı hızlandırmak** (robottaki süre ölçümüne göre): kırpılmış / 8 MP çekim, önizlemede görülen kod bölgesinde çözme | Göz başına 24–30 sn | Orta |
+| 2 | **Gözler arası tekilleştirme** (K-026): aynı KL kodu iki gözde okununca komşu göz okumasını çelişkiden düşürmek | Yanlış çelişki | Küçük–orta |
+| 3 | Arayüzde "bu göze git" | Tek gözü yeniden okumak için | Küçük |
+| 4 | Direk hız zarfı (direk hareketliyken sürüş hızını sınırlamak) | Teleskopik direk gelince | Küçük–orta |
+| 5 | RPP (regulated pure pursuit) yol takibi | Daha düzgün otonom sürüş | Orta |
+| 6 | YOLO ile insan algılama (RealSense görüntüsünde) | İnsan yanında yavaşlamak | Orta |
+| 7 | Görünen koli sayısı (derinlikten ya da görüntüden) | Eksik koliyi okunamayandan ayırmak | Büyük (veri ister) |
+| 8 | YOLO etiket dedektörü (A1) ve OCR yedeği (A2) | Projenin yapay zekâ katkısı (WP6–WP7) | Büyük (veri ister) |
+| 9 | Batarya gerilimi göstergesi (Pico ADC) | Batarya bitince Pi SD kartı bozuluyor | Küçük–orta |
+| 10 | Bakım: HTTPS kurulum betiği, yedekten geri yükleme, Pi'leri toplu güncelleme, kalıcı günlük | Sahada zaman | Küçük |
+| 11 | Konumlama iyileştirmeleri: benzer koridorda aday eleme, AprilTag | Konum kayması | Orta |
+| 12 | WeChat QR yedeği (K-007) | Code 128'e geçince önemi azaldı | Orta |
+| 13 | Teleskopik direk kontrolcüsü (K-010 kararından sonra) | Direk hareketli olunca | Orta |
 
-1. ve 2. maddeler birlikte, "gerçek robotta tam otonom tur" hedefinin yazılım kısmıdır. Yazılsa bile sahada doğrulanana kadar "çalışıyor" denmemeli.
+**Bitenler (16 Kasım listesinden):** konumlama ve robotta tam tur (sunucu içi, K-018/K-019/K-020) · konum kaybında durma · engelden dolanma (gezgin) · `depogoz doctor` · LiDAR (UTM-30LX) ve sürücü kartı (VNH5019) desteği · ROS 2 köprüsü (robotta kullanılmıyor) · PDF tarama raporu ve WMS CSV biçimleri · GitHub Actions · kolideki diğer barkodları ayıklama (K-025). Enkoder kalibrasyon sihirbazı enkoder takılmadığı için ertelendi.
 
 ### 5.3 Ekipçe verilecek kararlar
 
-| Karar | Soru | Ne zaman |
-|---|---|---|
-| [K-013](KARARLAR.md) | Yazılan ROS'suz denetim katmanı ile ROS 2 + Nav2 nasıl birleşecek? Konumlamayı kendimiz mi yazacağız (§5.2-1), Nav2 mi kullanacağız? | Ara Rapor 2'den (7 Aralık) önce |
-| [K-010](KARARLAR.md) | Direk kontrolcüsü: ESP32 mi, ikinci Arduino mu? | Teleskopik direğe geçilince |
-| S-007 | Rapordaki değerler (rafa mesafe 0,5 m, kamera yüksekliği ~2,2 m) ile ölçülenler | Ara Rapor 2 |
-| S-002 | Barkod SKU mu, tekil koli kimliği mi? Tekilleştirme kuralını belirler | Tarama denemelerinden önce |
+| Konu | Soru |
+|---|---|
+| [K-013](KARARLAR.md) | Robotta çalışan ROS'suz yol mu kalıcı, ROS 2 + Nav2 köprüsü mü? Final raporunda nasıl anlatılacak? |
+| [K-016](KARARLAR.md) | Enkoder ikinci aşamada takılacak mı? (danışmanla) |
+| Kameralar | Dört kamera için düzen: her kamera ayrı Pi 4 + HAT mı, bir HAT'te birden çok kamera (dörtlü kip, ~4 MP) mı? |
+| [K-010](KARARLAR.md) | Direk kontrolcüsü: ESP32 mi, ikinci Arduino mu? |
+| S-007 | Rapordaki değerler (rafa 0,5 m, kamera ~2,2 m) ile robottakiler (0,9 m, Kamera 1 ~1,86 m) final raporunda eşitlenmeli |
+
+**Verilmiş:** S-002 → K-026 (KL numarası koliye özel), S-006 (kit kameraları HAT ister).
 
 ## 6. Hangi soru nerede yanıtlanıyor
 
@@ -192,6 +184,8 @@ Bunlar bir yapay zekâ yardımcısıyla, araç elde değilken yazılıp simülas
 | Araç eldeyken sırayla ne yapacağım? | [robot/DEVREYE_ALMA.md](robot/DEVREYE_ALMA.md) |
 | Pi'lere kamerayı nasıl kurarım? | [pi/KAMERA_DUGUMU.md](pi/KAMERA_DUGUMU.md) |
 | Arduino'ya firmware'i nasıl yüklerim, pinler ne? | [../firmware/README.md](../firmware/README.md) |
+| Enkoder nasıl bağlanır? | [pico/ENKODER.md](pico/ENKODER.md) |
 | Jetson'a nasıl bağlanırım, bilinen tuzaklar ne? | [CALISMA_REHBERI.md](CALISMA_REHBERI.md) |
+| CSV biçimleri (WMS) | [VERI_BICIMLERI.md](VERI_BICIMLERI.md) |
 | Neyi neden seçtik? | [KARARLAR.md](KARARLAR.md) |
 | Hangi gün ne oldu, hangi sorunlar açık? | [proje günlüğü](index.html) (`veri.js`) |

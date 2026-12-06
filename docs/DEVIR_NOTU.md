@@ -1,11 +1,31 @@
-# Devir notu (son güncelleme 5 Aralık 2026)
+# Devir notu (son güncelleme 6 Aralık 2026)
 
 > Bu not, işi devralacak kişi ya da yapay zekâ içindir. **Önce bunu okuyun.**
-> Bu çalışma `ozellik/profesyonel-arayuz-robot` dalında yapıldı ve 16 Kasım'da kullanıcının isteğiyle **`main`'e alındı** (önce `main`'deki 15 Kasım belge güncellemeleri dala birleştirildi, sonra `main` ileri sarıldı). Yeni iş yine ayrı bir dalda yapılır; `main`'e almadan önce kullanıcıya sorun.
+> Yazılım ve donanım doğrudan **`main`**'de ilerler (26 Kasım kararı); mekanik (direk) `ozellik/direk-sigma` dalında, ayrı yürür. Aşağıda önce bugünkü durum, sonra robot başındaki günlerin tarih sırasıyla kaydı (27 Kasım → 6 Aralık), en altta 15–19 Kasım'daki ilk kurulumun ekleri var. Eklerdeki "doğrulanmadı" notları yazıldıkları güne aittir; bugünkü doğru durum bu ilk bölümde ve [DURUM_VE_PLAN.md](DURUM_VE_PLAN.md)'dedir.
 
-**Tek cümleyle:** Girişli yeni arayüz, robot denetim katmanı (sürüş, engel koruması, görevler), simülasyon, Pi kamera ajanı ve sürüş kartı firmware'i yazıldı ve simülasyonda uçtan uca doğrulandı. Robotta sürüş, koridor taraması, haritalama ve haritada kısa otonom gidiş denendi; ayrıntı ve denenmeyenler eklerde.
+**Tek cümleyle:** Robot laboratuvarda elle sürülüyor, LiDAR ile harita çıkarıyor, haritada yerini bulup hedefe gidiyor ve **30 Kasım'da ilk tam turu yaptı**; şimdiki engeller donanımda (motor rölesinin düşmesi, yavaş okuma, tek bağlı kamera) ve 4–6 Aralık yazılımı henüz Jetson'a gönderilmedi.
 
-## ŞİMDİ YAPILACAKLAR (22 Kasım gece bırakıldığı yer)
+## ŞU AN (6 Aralık): nerede kaldık
+
+**Robotta çalışanlar** (Jetson'daki 30 Kasım sürümüyle):
+- Elle sürüş: kabin görünümü, klavye, PS4 kolu (L1 ölü adam). Engel koruması LiDAR + RealSense.
+- Haritalama (enkodersiz, yalnız LiDAR), kayıtlı haritada konum bulma ve izleme, haritada hedefe gidiş, başlangıca dönüş.
+- Raflar haritaya iki köşeyle yerleştiriliyor; **tam tur** rafa gidip gözlerde durdu, kodu okudu (30 Kasım, bir kez).
+- Tek kamera: kit IMX519 + CamArray HAT + Raspberry Pi 4 (Kamera 1, sağ yan), Pi ajanı 1.2.1. Telefon ekranındaki QR %100 okundu.
+
+**Açık sorunlar, önem sırasıyla:**
+1. **Motor rölesi yerinde dönüşte düşüyor (S-012):** akım 5,6 A'ya fırlıyor, röle kapanıyor, sürüş kartı ve LiDAR'ın USB'si kopuyor. Donanımda çözülmeli (ayrı besleme ya da 1000–2200 µF kondansatör, topraklama). Ayrıntı aşağıda "30 Kasım (6)".
+2. **Okuma yavaş:** göz başına 24–30 sn. Süre parçaları artık ölçülüyor (5 Aralık); robotta ölçülüp darboğaz bulunmalı.
+3. **Acil stop rölesi yazılımdan görülmüyor (S-011):** yardımcı kontak `ESTOP_PIN`'e bağlanmalı.
+4. **En alt raf (R1) kameranın altında;** Kamera 2–4 bağlı değil (ayarlarda devre dışı bırakılmalı, yoksa robot rafa yanlış yanını döner).
+
+**Jetson'a gönderilmeyenler (testlerde doğrulandı, robotta denenmedi):** motor gücü kesilince duraklama (4 Aralık), okuma süre parçaları ve deney kaydı, canlı okuma, başlangıca dönülemezse uyarıyla bitiş, PDF tarama raporu, `depogoz doctor`, koli kodu biçimi (K-025). Pi ajanı 1.3.0 (süre başlıkları) Pi'ye kurulmadı. Gönderme komutları aşağıdaki "Dallar" paragrafında ve [GUNCEL_DURUM.md](GUNCEL_DURUM.md)'de.
+
+**Son kararlar:** kolilerde Code 128 (K-022); yalnız `KL-` + rakam koli sayılır, kargo / üretici barkodları "yok sayılan" (K-025); **KL numarası koliye özel**, aynı kod iki kez okunursa aynı kolidir (K-026, S-002 kapandı). Enkoder ilk aşamada takılmıyor (K-016). Robotta çalışan gezinme ROS'suz; ROS 2 köprüsü depoda yedek (K-013 "Fiilî durum").
+
+**Sıradaki işler:** [DURUM_VE_PLAN.md](DURUM_VE_PLAN.md) §5 (araç eldeyken / kod tarafında / ekip kararları). Kısaca: röle → Jetson'ı güncelle + `depogoz doctor` → KL etiketlerini basıp tam turda okuma oranı ve süre → gözler arası tekilleştirme (K-026), "bu göze git", direk hız zarfı. Final raporu 15 Ocak 2027; deney ölçümleri Taramalar sayfasının altında.
+
+## Robot başındaki günler (27 Kasım – 6 Aralık, tarih sırasıyla)
 
 **27 Kasım, kalınan yer:** Jetson `main`'de (27 Kasım 14:10 gönderildi, arayüz `web/dist` Mac'ten kopyalandı; Jetson'da Node yok). Servis yeniden başlatılmalı: `sudo systemctl restart depogoz`. Robotta denenecekler, sırayla:
 1. Başlangıca dön: ekranda "fark x cm" yazmalı; yere bant + metreyle gerçek farkı ölç. Son yarım metrede robot kıpırdamıyorsa (0,035 m/s, `min_pwm` 45) `FINE_V_MIN` yükseltilir.
@@ -87,7 +107,9 @@ Simülasyonda doğrulandı (17 test, canlı simülasyonda raf içi hedef); **rob
 
 **6 Aralık (Ömerhan), koli kodu biçimi (K-025).** Artık yalnız `KL-` ve rakamlardan oluşan kodlar koli sayılıyor (Ayarlar → Tarama → Koli kodu biçimi, varsayılan `KL-\d+`). Kolideki kargo barkodu, kargo QR'ı ve üretici barkodu çelişki ya da kayıt dışı koli yaratmıyor; taramada **Yok sayılan kodlar** listesinde, PDF raporda ve CSV'de ayrı görünüyor. Raf etiketleri etkilenmez. Testlerle ve simülasyon arayüzünde doğrulandı, **robotta denenmedi.** **Dikkat:** robot başında telefon ekranındaki "Kutu-1" gibi deneme kodları artık sayılmaz; KL- biçiminde basın ya da ayarı geçici boşaltın. Veritabanına `observations.ignored` sütunu eklenir (sunucu açılırken kendiliğinden).
 
-Sonra sıradaki yazılım işi: arayüzde "bu göze git", direk hız zarfı, RPP, YOLO ile insan algılama.
+**6 Aralık (2), KL numarası koliye özel (K-026).** Her kolide tek ürün var ama etiket koliye göre verilir (KL-1, KL-2…); aynı KL kodu iki kez okunursa aynı kolidir, adet sayımı gerekmez. S-002 kapandı. Gözler arası tekilleştirme henüz yazılmadı. Aynı gün belgeler (GUNCEL_DURUM, DURUM_VE_PLAN, bu notun başı) robotun gerçek durumuna göre güncellendi.
+
+Sonra sıradaki yazılım işi: gözler arası tekilleştirme (K-026), arayüzde "bu göze git", direk hız zarfı, RPP, YOLO ile insan algılama.
 
 Dallar: yazılım ve donanım doğrudan **`main`**'de ilerler; mekanik (direk) **`ozellik/direk-sigma`**'da, ayrı sohbette, `main`'e katılmaz. Jetson'a gönderme (Mac robot ağındayken, depo kökünden):
 ```bash
@@ -95,6 +117,8 @@ git push ssh://depogoz_fc@depogoz.local/home/depogoz_fc/bitirme main:refs/remote
 ssh depogoz_fc@depogoz.local 'cd ~/bitirme && git merge --ff-only mac/main && git log --oneline -1'
 cd web && npm run build && rsync -a --delete dist/ depogoz_fc@depogoz.local:bitirme/web/dist/
 ```
+
+### 22–26 Kasım'dan kalan notlar (bir kısmı eskidi: Pi ajanı robotta 1.2.1, Jetson `main`'de; bugünkü durum en üstte)
 
 22–25 Kasım işleri `ozellik/sade-ayarlar` dalında yapıldı (26 Kasım'da `main`'e alındı). Bu dal `ozellik/pi-kapat`'ın üstündedir (içinde `ozellik/pi-hat-kanal` da var). **Jetson bu dalda çalışıyor** (22 Kasım 21:21'de gönderildi, servis yeniden başlatıldı; testler Jetson'ın Python 3.10'unda geçti, kayıtlı ayarlar yeni kodla okunuyor). Bu dalda neler var: aşağıdaki "Ek 8" ve "Ek 7". Robotta hâlâ yapılacak: Ayarlar → Derinlik kamerası → Kare hızı 30 (kayıtlı değer 15), Robot sayfasına gerçek ölçüler.
 
@@ -379,21 +403,21 @@ Dal `ozellik/pi-hat-kanal` (GitHub'a itilmedi; `main`'e almadan önce sorun).
 3. [GUNCEL_DURUM.md](GUNCEL_DURUM.md): proje nerede, donanım nasıl bağlı, sıradaki işler.
 4. [YAZILIM.md](YAZILIM.md): mimari, kipler, yetkiler, API, kod haritası, bilinen sınırlar.
 5. [robot/DEVREYE_ALMA.md](robot/DEVREYE_ALMA.md): araç eldeyken yapılacak sıralı denemeler.
-6. [KARARLAR.md](KARARLAR.md): özellikle K-009 ve K-011–K-015. **K-013 açık** ve önemli.
+6. [KARARLAR.md](KARARLAR.md): son kararlar K-018–K-026; K-013'ün "Fiilî durum" notu (robotta ROS'suz yol çalışıyor).
 7. Gerektikçe: [pi/KAMERA_DUGUMU.md](pi/KAMERA_DUGUMU.md), [../firmware/README.md](../firmware/README.md), [CALISMA_REHBERI.md](CALISMA_REHBERI.md) (Jetson'a bağlanma, tuzaklar).
 
-## Donanım (kullanıcının 15 Kasım'da bildirdiği durum)
+## Donanım (6 Aralık)
 
-- **Kameralar:** 4 × Arducam IMX519 (16 MP, otomatik odak). Her biri CSI ile kendi **Raspberry Pi 3**'üne bağlı. Pi'ler Ethernet ile bir **TP-Link modem/router**'a, o da Jetson'a bağlı. (Port yetmezse bir Pi farklı bağlanacak; yazılım Jetson'ın Pi'ye ulaşabilmesinden başka şey istemez.) Eski CamArray düzeni artık ana yol değil.
-- **Direk:** şimdilik **sabit**; kameralar sabit yüksekliklerde. Teleskopik direk sonraya kaldı.
-- **Sürüş:** 4 motor, **2 motor sürücü** (sol taraf / sağ taraf), tekerler dönmüyor → skid-steer. Sürücülerin üstünde **Arduino Uno**. Sürücü modeli **bilinmiyor** (firmware üç türü destekliyor).
-- **Enkoder:** var ama **takılı değil**. **IMU yok.**
-- **Acil durdurma:** röleli uzaktan kesme + üstte bir anahtar. Yazılım bunu **göremiyor**.
-- **LiDAR:** önde, 2B, modeli **bilinmiyor** ("siyah, kafası turuncumsu, 5–10 yıllık" → büyük olasılıkla Hokuyo URG). Doğrulamak için Jetson'da `lsusb`: `15d1:` görünüyorsa Hokuyo'dur.
-- **RealSense D435:** önde, USB. **PS4 kolu:** elle sürüş için.
-- **Batarya:** ara rapora göre 6S LiPo.
+Ayrıntı: [donanim/DONANIM_ENVANTERI.md](donanim/DONANIM_ENVANTERI.md), özet: [GUNCEL_DURUM.md](GUNCEL_DURUM.md) "Donanım şu an".
 
-## Bu dalda yapılanlar
+- **Kamera:** kit IMX519 kameraları HAT'siz çalışmıyor (S-006). Şu an tek kamera: CamArray HAT → Raspberry Pi 4 (RX2 kanalı), modeme Ethernet. 15 Kasım'daki "4 × Pi 3" düzeni bu yüzden kurulamadı.
+- **LiDAR:** Hokuyo UTM-30LX (12 V). **RealSense D435:** önde. **PS4 kolu:** Bluetooth, Jetson'a eşli.
+- **Sürüş:** Arduino Uno + Pololu Dual VNH5019 (20 kHz PWM), 4 motor, skid-steer; motor hattında 12 V regülatör (hız ~0,3 m/s).
+- **Enkoder:** Maxon, Pico ile sayılacak (K-016); takılmadı. **IMU yok.**
+- **Acil durdurma:** uzaktan kumandalı röle + anahtar; yazılım göremiyor (S-011); röle dönüşte düşüyor (S-012).
+- **Direk:** sabit. **Batarya:** 6S LiPo, gerilim ölçülmüyor.
+
+## Yazılımın parçaları (16 Kasım tablosu, 6 Aralık'ta güncellendi)
 
 | Alan | Ne | Nerede |
 |---|---|---|
@@ -402,48 +426,47 @@ Dal `ozellik/pi-hat-kanal` (GitHub'a itilmedi; `main`'e almadan önce sorun).
 | Robot | 20 Hz denetim döngüsü, skid-steer kinematiği, engel koruması (geri gidişte kör hareket sınırı dahil), acil duruş, konum tahmini | `backend/envanter/robot/` (`runtime.py`'nin başındaki açıklamayı okuyun) |
 | Sürücüler | Arduino sürüş kartı (seri), Hokuyo SCIP 2.0, RPLIDAR A serisi, RealSense, PS4 kolu (evdev) | `robot/drive.py`, `robot/lidar/`, `robot/depth.py`, `robot/gamepad.py` |
 | Simülasyon | Sanal depo + sanal robot / LiDAR / derinlik / kameralar; gerçek donanımla aynı kod yolu | `robot/world.py` |
-| Görevler | Elle tarama, koridor taraması (LiDAR ile raf takibi), tam tur (yalnız simülasyon) | `robot/missions.py`, `api/missions.py` |
+| Görevler | Elle tarama, koridor taraması (LiDAR ile raf takibi), tam tur (haritayla, akarak; robotta çalıştı), başlangıca dönüş, deney ölçümleri | `robot/missions.py`, `api/missions.py` |
+| Haritalama ve gezinme | LiDAR haritası, kayıtlı haritada konum, A* gezgin, hassas yaklaşma, raflar haritaya, harita değişiklik katmanı | `robot/slam.py`, `robot/haritaci.py`, `robot/gezgin.py`, `robot/degisim.py`, `api/haritalama.py` |
+| Raporlar ve araçlar | PDF tarama raporu, WMS CSV biçimleri, `depogoz doctor` | `services/scan_report.py`, `services/veri_bicimleri.py`, `services/doctor.py` |
 | Kameralar | Kamera merkezi (Pi / Jetson CSI / sanal), ağ duyurusuyla bulma | `robot/cameras/hub.py`, `api/cameras.py` |
 | Pi ajanı | Tek dosyalık HTTP kamera sunucusu (`--mock` ile kamerasız denenir), kurulum betiği, servis | `pi/` |
-| Göz eşleme | Kod → raf gözü: adres etiketi / stok listesi / açık bilgi; çok gözlü kare | `services/association.py`, `services/capture.py` |
-| Firmware | Arduino Uno sürüş kartı; BTS7960 / L298N / PWM+DIR; bekçi, rampa, sağlama | `firmware/surus/` (ayarlar `config.h`) |
+| Göz eşleme | Kod → raf gözü: görev / adres etiketi / stok listesi; çok gözlü kare; koli kodu biçimi (K-025) | `services/association.py`, `services/capture.py` |
+| Firmware | Arduino Uno sürüş kartı; robotta VNH5019 (ayrıca BTS7960 / L298N / PWM+DIR); bekçi, rampa, sağlama, akım ölçümü. Enkoder sayacı Pico'da | `firmware/surus/` (ayarlar `config.h`), `pico/` |
 | Arayüz | Giriş ekranı, sol menü, Genel bakış, Dijital ikiz, Sürüş ve görev, Taramalar, İnceleme, Envanter, Kameralar, Cihazlar, Okuma testi, Ayarlar | `web/src/` |
 | Kurulum | Jetson servisine seri port / kol / kamera grupları | `jetson/depogoz.service` |
 | Belgeler | Yazılım, devreye alma listesi, Pi kamera düğümü, firmware, kararlar K-011–K-015, proje günlüğü | `docs/`, `firmware/README.md` |
 
 Eski "Demo taramayı başlat" kaldırıldı; yerine simülasyon kipi ve **Genel bakış → Simülasyon turunu başlat** var.
 
-## Doğrulananlar ve doğrulanmayanlar
+## Doğrulananlar ve doğrulanmayanlar (6 Aralık)
 
-**Doğrulandı**
-- Arka uç: **163 test geçiyor** (Python 3.11; Jetson'daki gibi Python 3.10 + numpy 1.26 ile de). `ruff` temiz.
-- Simülasyonda tam tur: 72 göz tarandı, senaryodaki **7 sorunlu gözün 7'si yakalandı, 0 yanlış alarm**, çarpışma yok.
-- Koridor taraması, engel koruması, kör geri gidiş sınırı, acil duruş, operatörün devralması: simülasyonda test edildi.
-- Firmware: `surus.ino`'nun **aynısı** bilgisayarda derlenip Jetson tarafındaki sürücüyle konuşturuldu (`backend/tests/test_firmware.py`; üç sürücü türünün pin mantığı dahil).
-- Pi ajanı: sahte kamerayla gerçek HTTP üzerinden uçtan uca (ajan → merkez → kod çözme → mutabakat).
-- Arayüz: TypeScript denetimi temiz, `npm run build` başarılı. Tarayıcıda simülasyonla denendi: giriş ve ilk kurulum, Genel bakış, Dijital ikiz, Sürüş ve görev (klavye / ekran kumandasıyla sürüş, acil dur), Taramalar, Envanter, Kameralar, Cihazlar, Ayarlar (robot, engel koruması, kameralar, depo düzeni, kullanıcılar, denetim, sistem) ve telefon genişliği (375 px, yatay taşma yok).
+**Robotta doğrulandı**
+- Firmware Arduino'ya yüklendi (19 Kasım), dört teker dönüyor; elle sürüş klavye, kabin ve PS4 koluyla.
+- LiDAR (UTM-30LX) ve RealSense bağlı; engel koruması çalışıyor.
+- Koridor taraması (22 Kasım, 19,8 m, 33 çekim).
+- Haritalama enkodersiz (25 Kasım; iki harita birbirine uyuyor, başa dönüş 1,7–4,2 cm), haritada konum, hedefe gidiş ve başlangıca dönüş (2–3 cm, göz ölçüsü).
+- Kit kamerası Pi 4 + HAT ile; Orin Pi'yi buluyor, görüntü ve otomatik odak çalışıyor; telefondaki QR %100; odak hesabı (0,74 m) ölçülen uzaklıkla (~0,75 m) uyuşuyor.
+- Tam tur: rafa gitti, göze 2,4–6 cm ile vardı, çekip kodu okudu (30 Kasım, bir kez).
 
-**Doğrulanmadı (dürüst liste)**
-- **Gerçek donanımın hiçbiri denenmedi** (araç yanımızda değildi): Arduino, motor sürücüler, LiDAR, RealSense, Pi kameralar, PS4 kolu.
-- Firmware **AVR için derlenmedi.** Geliştirme Mac'inde `arduino-cli`'nin derleyicisi çalışmıyor (Intel ikilisi, Rosetta yok); PlatformIO ile deneme, araç zinciri indirmeye izin verilmediği için yapılamadı. İlk yüklemede derleme hatası çıkabilir. Jetson'da ya da başka bir bilgisayarda: `arduino-cli compile --fqbn arduino:avr:uno firmware/surus`.
-- `pi/kur.sh` yalnız sözdizimi denetiminden geçti; bir Raspberry Pi'de hiç çalıştırılmadı. picamera2 ile gerçek IMX519 denenmedi (odak denetimi için Arducam paketleri gerekir).
-- Hokuyo ve RPLIDAR sürücüleri yalnız protokolü konuşan sahte cihazlara karşı test edildi. LiDAR başka bir üreticininse sürücüsü yok.
-- Koridor taraması gerçek (açık çerçeveli) rafta denenmedi; simülasyonda raflar dolu gövdedir.
-- Arayüz Jetson'daki tarayıcıda ve gerçek kameralarla denenmedi.
-- Kabin görünümüyle gerçek robot sürülmedi; tek çubuklu kol robotta denenmedi (Ek 4).
-- Kit kameraları Pi'ye doğrudan bağlanınca çalışmıyor (saat HAT'ten geliyor); Pi 4 + HAT ile RX2'den görüntü alındı, ajan kuruldu. 22 Kasım akşamı yeni SD kartla yeniden kuruldu: Pi modemde (`192.168.1.217`, DHCP), Orin `cam1`'i buldu ve arayüzde görüntü geliyor, otomatik odak çalışıyor. **Doğrulanmadı:** Orin'de "Çek ve oku" ile QR okuma, yakın mesafede odak doğruluğu (Ek 5).
-- Gerçek robotta konum **açık çevrim tahmindir** (enkoder yok): dijital ikizdeki robot simgesi kayar; operatör "Konumu ayarla" ile düzeltir. Tam tur gerçek robotta bilerek kapalıdır.
+**Yalnız testlerde ve simülasyonda doğrulandı**
+- 357 test; GitHub Actions'ta (Ubuntu, Python 3.10) her push'ta geçiyor. `test_drive.py::test_commands_are_repeated_and_go_stale` zamanlamaya bağlı, ara sıra düşüp yeniden koşunca geçiyor.
+- Simülasyonda tam tur: senaryodaki sorunlu gözlerin hepsi yakalanıyor, yanlış alarm yok.
+- 4–6 Aralık işlerinin hepsi (yukarıdaki "Jetson'a gönderilmeyenler").
+- Harita değişiklik katmanı (K-023), Cauchy ağırlığı, dal-ve-sınır aramasının Jetson'daki süresi.
 
-## Kalan işler (sırayla)
+**Doğrulanmadı**
+- Basılı Code 128 (KL-) etiketle okuma oranı ve mesafe.
+- Röle sorunu giderildikten sonra başlangıca dönüş ve uzun tur.
+- Birden çok kamera; R1 rafının okunması.
+- Enkoderle sürüş (takılmadı); motor çalışırken Pico sayımı.
+- ROS 2 + Nav2 yolunun robotta çalışması (yalnız WSL'de sanal robotla).
+- Açık çerçeveli gerçek rafta koridor taraması (laboratuvar rafları üst üste).
+- Pi ajanı 1.3.0 ve `depogoz doctor` Jetson'da.
 
-1. **Sahada devreye alma:** [robot/DEVREYE_ALMA.md](robot/DEVREYE_ALMA.md). Önce Jetson'ı güncelle, firmware'i yükle, tekerler havadayken yönleri ve dört bekçi testini yap. Her adımın sonucunu o dosyanın sonundaki tabloya yaz.
-2. **Bilinmeyenleri kapat:** LiDAR modeli (`lsusb`), motor sürücü modeli (firmware `config.h`), kit kameralarının Pi'de çalışıp çalışmadığı (S-006), router'ın beşinci portu (`araclar/ag_testi`). Sonuçları [donanim/DONANIM_ENVANTERI.md](donanim/DONANIM_ENVANTERI.md)'ye işle.
-3. **K-013 kararı:** yazılan ROS'suz denetim katmanı ile Ara Rapor 1'deki ROS 2 + Nav2 (K-008) nasıl birleşecek? Ekipçe verilecek; Ara Rapor 2 (7 Aralık) buna göre yazılacak.
-4. **Jetson'da `main`'i çekmek:** `main` artık yeni yazılımı içeriyor. Jetson'da `git pull` yeterli değildir; bağımlılıklar, arayüz derlemesi ve servis dosyası adımları da yapılmalı ([robot/DEVREYE_ALMA.md](robot/DEVREYE_ALMA.md) §1). Yapılmazsa sunucu açılmayabilir ya da cihazlar "bağlı değil" görünür.
-5. Donanım iyileştirmeleri (yazılım tarafı hazır): enkoderleri takmak (`ENCODERS 1` + Ayarlar → Enkoder sayımı), acil stop rölesinin yardımcı kontağını Arduino'ya bağlamak (`ESTOP_PIN`), batarya gerilim bölücüsü (`BATTERY_PIN`).
-6. **Kod tarafında araç olmadan yapılabilecekler** öncelik sırasıyla [DURUM_VE_PLAN.md](DURUM_VE_PLAN.md) §5.2'de. En önemlisi: **LiDAR + depo düzeniyle konumlama**; gerçek robotta tam otonom turun tek yazılım eksiği budur (bugün gerçek robotta otonomluk bir raf boyuncadır: koridor taraması). Diğerleri: açık çerçeveli rafta raf takibi, engelden dolanma, WeChat QR yedeği (K-007'de kararı var, kodda yok), görünen koli sayısı, tekilleştirme, teleskopik direk kontrolü (K-010), YOLO dedektör ve OCR (A1/A2).
+## Kalan işler
 
-> **Not (16 Kasım):** Konumlama bilerek yazılmadı. Emre şimdilik istemedi; K-013 kararıyla birlikte ekipçe ele alınacak. Devralan kişi buradan devam eder.
+Sıralı ve gerekçeli liste: [DURUM_VE_PLAN.md](DURUM_VE_PLAN.md) §5. Ekip kararları §5.3'te (K-013'ün kalıcı yolu, enkoder, dört kamera düzeni, direk kontrolcüsü).
 
 ## Çalıştırma
 
@@ -464,7 +487,7 @@ Gerçek donanımla: `depogoz serve --real` (ya da **Ayarlar → Robot ve sürü�
 ## Çalışma kuralları
 
 - Kullanıcı Türkçe yazar; belgeler, arayüz metinleri, kod açıklamaları ve commit mesajları Türkçedir.
-- Commit biçimi `alan: ne yapıldı`. `main`'e doğrudan itmeyin; iş dalında çalışın.
+- Commit biçimi `alan: ne yapıldı`. Yazılım ve donanım doğrudan `main`'de (26 Kasım kararı); push'tan önce `git fetch` ile öteki kişinin işine bakın. Her push'ta GitHub Actions testleri çalıştırır.
 - Oturum sonunda proje günlüğünü güncelleyin: `docs/veri.js`'e kayıt ekleyin, commit'ten sonra `python3 araclar/commitleri_guncelle.py` çalıştırıp `docs/commitler.js`'i ayrıca commit'leyin (README → Çalışma düzeni).
 - Verilen her teknik karar `docs/KARARLAR.md`'ye ve `docs/veri.js`'teki `kararlar` listesine yazılır.
 - **Parola, anahtar, IP dışındaki kişisel bilgi depoya girmez.** Belgelerde "ayrıca söylenir" denir.
