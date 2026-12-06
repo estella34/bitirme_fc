@@ -6,7 +6,7 @@ Yeni kararı en üste ekleyin. Durum: `açık` (henüz verilmedi), `kabul`, `de�
 
 | No | Tarih | Konu | Durum |
 |---|---|---|---|
-| K-026 | 2026-12-06 | KL numarası koliye özel: her koli tek kod, aynı kod iki kez = aynı koli | kabul |
+| K-026 | 2026-12-06 | KL numarası ürünü gösterir: aynı kod N ayrı yerde = N koli, sayım izdüşümle | kabul |
 | K-025 | 2026-12-06 | Yalnız "KL-" ve rakamlar koli kodu; kalanlar "yok sayılan" | kabul |
 | K-024 | 2026-11-30 | Stok listesinden göz bulma: tahmin yok, sonuç "okundu" | kabul |
 | K-023 | 2026-11-30 | Harita değişiklik katmanı; ulaşılamayan hedefte en yakın bakış noktası | kabul |
@@ -34,20 +34,26 @@ Yeni kararı en üste ekleyin. Durum: `açık` (henüz verilmedi), `kabul`, `de�
 
 ---
 
-## K-026 — KL numarası koliye özel: her koli tek kod, aynı kod iki kez = aynı koli
+## K-026 — KL numarası ürünü gösterir: aynı kod N ayrı yerde = N koli, sayım izdüşümle
 
-**Durum:** kabul (6 Aralık 2026, Ömerhan). S-002'yi kapatır; K-022'deki "aynı üründe kod aynıdır" varsayımının yerini alır.
+**Durum:** kabul (6 Aralık 2026, Ömerhan; birim testleri ve simülasyonda doğrulandı, robotta denenmedi). S-002'yi kapatır. Aynı gün önce yanlış anlaşılıp "KL koliye özel" diye yazılmıştı; Ömerhan düzeltti, bu kayıt doğrusudur.
 
-**Karar:** Her kolide tek bir ürün vardır ama etiket ürüne göre değil koliye göre verilir: KL-1, KL-2, KL-3… Yani **KL numarası tekil koli kimliğidir**; iki ayrı kolide aynı KL numarası olmaz. Ürün bilgisi stok kaydında koliye bağlıdır.
+**Karar:** Her kolide tek bir ürün vardır ve **KL numarası koliyi değil içindeki ürünü gösterir**. Aynı üründen 32 koli varsa 32 kolinin hepsinde aynı KL numarası yazar; bütün tarama boyunca o koddan 32 ayrı koli görülürse stokta o üründen 32 koli var demektir. Stok kaydında bir gözdeki ürünün adedi `expected_items.quantity`'dir.
 
-**Sonuçları:**
-- Bir taramada aynı KL kodu birden çok kez okunursa (aynı karede iki kez, iki kamerada, ya da komşu gözün karesinde) bu **aynı kolidir**, iki koli değil. K-022'de yazan "aynı karede aynı kod iki yerde = iki koli" ve ayrı adet sayımı **gerekmez**.
-- Aynı kod iki farklı gözde okunursa bir tanesi yanlıştır: ya komşu göz kareye girmiştir ya da koli gerçekten iki gözün sınırındadır. Bu bir **tekilleştirme** işidir (yazılmadı, aşağıda).
-- Stok içe aktarmada bir KL kodu tek bir gözde beklenir; aynı kod iki gözde kayıtlıysa bu veri hatasıdır.
+**Zorluk:** aynı kod birden çok kez okunur: yan yana iki koli (iki ayrı koli), aynı koli iki karede (tek koli), komşu gözün kolisi karenin kenarında (başka gözün kolisi). Metin aynı olduğu için yalnız koda bakarak bunlar ayrılamaz.
 
-**Bugünkü kodda:** mutabakat göz göz yapılır (`services/reconcile.py`); aynı kod iki gözde okunursa beklenmediği gözde "beklenmeyen kod" (çelişki) olur, PDF rapordaki "yanlış yerde / başka gözde bulundu" eşlemesi bunu gösterir. Gözler arası tekilleştirme yok.
+**Yöntem (izdüşüm, `services/izdusum.py`):** Robotun depodaki yeri (haritada konum, güvenilirse), kameranın robot üstündeki yeri (yükseklik, baktığı yan, gövde yarı genişliği − kenardan içeride, direğin ileri konumu) ve görüş açısı biliniyor; her raf gözünün genişliği, yüksekliği ve rafın yeri haritada kayıtlı. Bu yüzden görüntüdeki her piksel kameradan çıkan bir ışındır; ışın rafın ön yüzüyle (etiket derinliği kadar içeride) kesiştirilir:
+- kesişme noktasının rafın başından uzaklığı ve yerden yüksekliği **hangi göz** olduğunu verir: kod, kameranın "baktığı" gözde değil, düştüğü gözde sayılır (komşu gözün kolisi kendi gözüne yazılır, çelişki çıkmaz);
+- aynı kodun okumaları raf yüzünde birbirine `scan.same_box_m`'den (varsayılan 0,15 m) yakınsa **aynı koli** (iki kare, iki kamera), uzaksa **ayrı koli** sayılır. Okunan her kodun raf yüzündeki yeri `code_reads.along_m / height_m`'de saklanır;
+- gözdeki adet (`observations.counts`) stoktaki adetle karşılaştırılır: fazla → çelişki; az → koli sayımı doğruluyorsa çelişki, yoksa "okunamadı veya eksik" (`observations.count_diff`, raporda "Adet farkları" ve "Ürün sayımı").
 
-**Sonraya (kod işi):** tarama sonunda aynı KL kodunun birden çok gözde görüldüğü durumları ayıklamak: stokta beklendiği gözde de okunduysa öteki okuma komşu göz sayılıp çelişkiden düşürülür (kanıt olarak kalır); hiçbirinde beklenmiyorsa karenin ortasına en yakın göz seçilir ve inceleme kuyruğuna not düşülür.
+Robotun yeri güvenilir değilse (haritada konum yok) eski yol kullanılır: kod kameranın baktığı göze yazılır, aynı karede ayrı yerlerde görülen aynı kod ayrı koli sayılır, iki karede görülenler için karelerin en büyüğü alınır (iki kez çekim adedi ikiye katlamaz).
+
+**Çözücü değişikliği:** `decoder._dedupe` aynı metni bir karede tek tutuyordu; artık yalnız **aynı yerdeki** çift okumayı atar, yan yana aynı kodlu koliler ayrı kalır.
+
+**Ayarlar:** Tarama → "Aynı koli sayılma uzaklığı"; Kameralar → "Bakış açısı sapması" (kamera yana tam dik bakmıyorsa, derece). Kamera yüksekliği, dikey görüş açısı, gövde genişliği ve direğin ileri konumu (`robot.mast_x_m`) doğru girilmezse kod komşu göze kayar: **robotta ölçülmeli.**
+
+**Doğrulanmadı:** robotta denenmedi; konum hatası ve kamera eğimi hesaba girmiyor (koliler 20 cm'den geniş, birkaç santimlik hata iki koliyi karıştırmaz varsayımı).
 
 ## K-025 — Yalnız "KL-" ve rakamlar koli kodu; kalanlar "yok sayılan"
 
@@ -168,7 +174,7 @@ Yeni kararı en üste ekleyin. Durum: `açık` (henüz verilmedi), `kabul`, `de�
 
 **Durum:** kabul (29 Kasım 2026; birim testleri ve simülasyon arayüzünde doğrulandı, robotta denenmedi). İlgili: K-007, [OKUMA_ZAYIFLIKLARI.md](OKUMA_ZAYIFLIKLARI.md).
 
-**Bağlam:** (6 Aralık notu: bu paragraftaki "aynı üründe kod aynıdır" varsayımı **K-026 ile değişti**: KL numarası koliye özeldir, aynı kod iki kez okunursa aynı kolidir.) Kolilerde QR yerine barkod kullanılacak; her koliye kendi etiketimiz yapıştırılır. Aynı üründe kod aynıdır, aynı karede aynı kod iki yerde görülürse iki koli sayılacaktır (adet sayımı ayrıca yapılacak). Etiket türü olarak **Code 128** seçildi: aynı içeriği Code 39'dan çok daha kısa yazar (14 haneli kod X = 1,0 mm'de kenar boşluklarıyla ~132 mm; Code 39 ~214 mm, 200 mm'lik etikete sığmaz) ve zorunlu sağlama karakteri taşır. Hesaba göre X ≈ 1,0 mm ile 0,9 m'den çizgi başına ~4 piksel düşer, yani raf mesafesi 0,9 m kalabilir (standart 0,33 mm'lik EAN-13 bu mesafede ~1,3 piksele düşer, okunmaz). Etiket ölçüsü bir test sayfasıyla robot kamerasında doğrulanacak.
+**Bağlam:** (6 Aralık notu: "aynı üründe kod aynıdır" doğru, K-026 bunu kesinleştirdi; adet sayımı raf yüzündeki yere göre yapılıyor.) Kolilerde QR yerine barkod kullanılacak; her koliye kendi etiketimiz yapıştırılır. Aynı üründe kod aynıdır, aynı karede aynı kod iki yerde görülürse iki koli sayılacaktır (adet sayımı ayrıca yapılacak). Etiket türü olarak **Code 128** seçildi: aynı içeriği Code 39'dan çok daha kısa yazar (14 haneli kod X = 1,0 mm'de kenar boşluklarıyla ~132 mm; Code 39 ~214 mm, 200 mm'lik etikete sığmaz) ve zorunlu sağlama karakteri taşır. Hesaba göre X ≈ 1,0 mm ile 0,9 m'den çizgi başına ~4 piksel düşer, yani raf mesafesi 0,9 m kalabilir (standart 0,33 mm'lik EAN-13 bu mesafede ~1,3 piksele düşer, okunmaz). Etiket ölçüsü bir test sayfasıyla robot kamerasında doğrulanacak.
 
 **Sorun:** Çözücü (`services/decoder.py`) zxing-cpp'yi tür belirtmeden çağırıyordu. zxing-cpp'de boş tür listesi "bütün türler" demektir (`ReaderOptions::hasAnyFormat`) ve her tür için ayrı bir okuyucu bütün kareyi baştan tarar: QR, DataMatrix, Aztec, PDF417, MaxiCode okuyucuları kendi bulucu desenlerini arar; 1B okuyucu kareyi satır satır tarayıp her satırdaki çizgi dizisini açık olan ~12 1B çözücünün hepsine verir, sonra kareyi 90° döndürüp yineler (kaynak: `MultiFormatReader.cpp`, `oned/ODReader.cpp`). Bunun üç sonucu vardı:
 1. **Yanlış sayım:** Kolinin üstündeki üretici barkodu (EAN-13, ITF-14) da okunur ve koli kodu sanılır; adet sayımında fazladan koli ya da "stokta olmayan kod" çıkar.

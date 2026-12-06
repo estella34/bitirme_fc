@@ -18,7 +18,7 @@ Proje: rafları kamerayla tarayıp koli etiketlerini (barkod / QR) okuyan, eksik
 | Koridor taraması (bir raf boyunca) | ✅ Robotta bir kez denendi (22 Kasım, 19,8 m, 33 çekim) |
 | **Tam tur (bütün raflar, otonom)** | 🟡 **Robotta ilk kez 30 Kasım'da başarılı:** rafa gitti, göze 2,4–6 cm ile vardı, kodu okudu. Raflar haritaya iki köşeyle yerleştiriliyor (K-018), tur rafın önünden akarak gidiyor (K-020). Dönüşte röle düştüğü için başlangıca dönemedi (S-012) |
 | Kamera | 🟡 **Şu an tek kamera:** kit kamerası (IMX519) CamArray HAT ile Raspberry Pi 4'te (Kamera 1, sağ yan, RX2 kanalı). Kit kameraları HAT'siz çalışmıyor (S-006, kesinleşti). Kamera 2–4 bağlı değil. Pi ajanı 1.2.1 robotta; 1.3.0 (süre ölçümü) kurulmadı |
-| Kod okuma | 🟡 Robotta telefon ekranındaki QR %100 okundu. Kolilerde **Code 128** etiket kullanılacak (K-022), yalnız `KL-` + rakam koli sayılır (K-025), KL numarası koliye özel (K-026). Gerçek basılı etiketle okuma oranı ölçülmedi. Bir gözün okunması 24–30 sn sürüyor |
+| Kod okuma | 🟡 Robotta telefon ekranındaki QR %100 okundu. Kolilerde **Code 128** etiket kullanılacak (K-022), yalnız `KL-` + rakam koli sayılır (K-025), KL numarası ürünü gösterir, adet raf yüzündeki yerden sayılır (K-026, robotta denenmedi). Gerçek basılı etiketle okuma oranı ölçülmedi. Bir gözün okunması 24–30 sn sürüyor |
 | Envanter, mutabakat, raporlar | ✅ Yazılımda tamam: stok içe aktarma, göz eşleme (raf etiketi / görev / stok listesi), eksik-fazla-yanlış yer, inceleme kuyruğu, CSV ve PDF tarama raporu, deney ölçümleri |
 | Enkoder | ⏸ Pico ile sayım yazıldı ve masada doğrulandı (K-016) ama **danışman ilk aşamada istemedi, takılmadı**. Robot enkodersiz çalışıyor |
 | ROS 2 + Nav2 (K-008 / K-013) | ⏸ Köprü ve paket depoda (`ros2/`), yalnız WSL'de sanal robotla denendi. **Robotta çalışan yol ROS'suz** (sunucunun kendi haritalama, konum ve gezinmesi). Bkz. K-013 "Fiilî durum" |
@@ -111,7 +111,7 @@ Servis, API, disk, veritabanı, kameralar, sürüş kartı, LiDAR, RealSense ve 
 | 26 Kasım | Danışman: ilk aşamada enkoder yok. Yazılım doğrudan `main`'de ilerliyor |
 | 27–30 Kasım | Raflar haritaya (K-018), konum aramasında dal-ve-sınır (K-019), akarak tur (K-020), odak ve hız sınırları (K-021), Code 128 (K-022), harita değişiklik katmanı (K-023), stoktan göz bulma (K-024) |
 | 30 Kasım | **Robotta ilk başarılı tam tur**; röle düşmesi (S-012) bulundu |
-| 4–6 Aralık | Motor gücü kesilince duraklama, okuma süresi ölçümü, deney kaydı, canlı okuma, tur bitişi, PDF rapor, `depogoz doctor`, GitHub Actions, KL koli kodu biçimi (K-025, K-026). Robotta denenmedi |
+| 4–6 Aralık | Motor gücü kesilince duraklama, okuma süresi ölçümü, deney kaydı, canlı okuma, tur bitişi, PDF rapor, `depogoz doctor`, GitHub Actions, KL koli kodu biçimi (K-025), ürün adedi izdüşümle (K-026). Robotta denenmedi |
 
 ## Sıradaki işler
 
@@ -121,7 +121,7 @@ Sırası ve ayrıntısı: [DURUM_VE_PLAN.md](DURUM_VE_PLAN.md) §5.
 2. Jetson'ı güncel `main`'e geçirmek, Pi ajanını 1.3.0'a yükseltmek, `depogoz doctor` ile denetlemek.
 3. KL- Code 128 etiketlerini basıp tam turda okuma oranını ve göz başına süreyi ölçmek; darboğaza göre okumayı hızlandırmak.
 4. Acil stop yardımcı kontağı, R1 için kamera yüksekliği, diğer kameralar.
-5. Kod: aynı KL kodunun iki gözde okunmasını tekilleştirmek (K-026), "bu göze git", direk hız zarfı.
+5. Robotta izdüşümü denemek: kamera ölçülerini girip aynı KL'li kolilerin adedini kontrol (K-026). Kod: "bu göze git", direk hız zarfı.
 6. Final raporu (15 Ocak 2027) için deney ölçümlerini toplamak (Taramalar → Deney ölçümleri).
 
 ## Kod ve belgeler

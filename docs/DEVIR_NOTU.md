@@ -19,11 +19,11 @@
 3. **Acil stop rölesi yazılımdan görülmüyor (S-011):** yardımcı kontak `ESTOP_PIN`'e bağlanmalı.
 4. **En alt raf (R1) kameranın altında;** Kamera 2–4 bağlı değil (ayarlarda devre dışı bırakılmalı, yoksa robot rafa yanlış yanını döner).
 
-**Jetson'a gönderilmeyenler (testlerde doğrulandı, robotta denenmedi):** motor gücü kesilince duraklama (4 Aralık), okuma süre parçaları ve deney kaydı, canlı okuma, başlangıca dönülemezse uyarıyla bitiş, PDF tarama raporu, `depogoz doctor`, koli kodu biçimi (K-025). Pi ajanı 1.3.0 (süre başlıkları) Pi'ye kurulmadı. Gönderme komutları aşağıdaki "Dallar" paragrafında ve [GUNCEL_DURUM.md](GUNCEL_DURUM.md)'de.
+**Jetson'a gönderilmeyenler (testlerde doğrulandı, robotta denenmedi):** motor gücü kesilince duraklama (4 Aralık), okuma süre parçaları ve deney kaydı, canlı okuma, başlangıca dönülemezse uyarıyla bitiş, PDF tarama raporu, `depogoz doctor`, koli kodu biçimi (K-025), ürün adedi izdüşümle (K-026). Pi ajanı 1.3.0 (süre başlıkları) Pi'ye kurulmadı. Gönderme komutları aşağıdaki "Dallar" paragrafında ve [GUNCEL_DURUM.md](GUNCEL_DURUM.md)'de.
 
-**Son kararlar:** kolilerde Code 128 (K-022); yalnız `KL-` + rakam koli sayılır, kargo / üretici barkodları "yok sayılan" (K-025); **KL numarası koliye özel**, aynı kod iki kez okunursa aynı kolidir (K-026, S-002 kapandı). Enkoder ilk aşamada takılmıyor (K-016). Robotta çalışan gezinme ROS'suz; ROS 2 köprüsü depoda yedek (K-013 "Fiilî durum").
+**Son kararlar:** kolilerde Code 128 (K-022); yalnız `KL-` + rakam koli sayılır, kargo / üretici barkodları "yok sayılan" (K-025); **KL numarası ürünü gösterir**, aynı koddan kaç ayrı koli görüldüyse o kadar adet; kodun hangi göze ait olduğu ve aynı kolinin iki kez sayılmaması robotun konumu + kamera geometrisiyle (izdüşüm) bulunuyor (K-026, S-002 kapandı; robotta denenmedi). Enkoder ilk aşamada takılmıyor (K-016). Robotta çalışan gezinme ROS'suz; ROS 2 köprüsü depoda yedek (K-013 "Fiilî durum").
 
-**Sıradaki işler:** [DURUM_VE_PLAN.md](DURUM_VE_PLAN.md) §5 (araç eldeyken / kod tarafında / ekip kararları). Kısaca: röle → Jetson'ı güncelle + `depogoz doctor` → KL etiketlerini basıp tam turda okuma oranı ve süre → gözler arası tekilleştirme (K-026), "bu göze git", direk hız zarfı. Final raporu 15 Ocak 2027; deney ölçümleri Taramalar sayfasının altında.
+**Sıradaki işler:** [DURUM_VE_PLAN.md](DURUM_VE_PLAN.md) §5 (araç eldeyken / kod tarafında / ekip kararları). Kısaca: röle → Jetson'ı güncelle + `depogoz doctor` → KL etiketlerini basıp tam turda okuma oranı ve süre → izdüşüm için kamera ölçüleri (yükseklik, görüş açısı, bakış sapması; K-026), "bu göze git", direk hız zarfı. Final raporu 15 Ocak 2027; deney ölçümleri Taramalar sayfasının altında.
 
 ## Robot başındaki günler (27 Kasım – 6 Aralık, tarih sırasıyla)
 
@@ -107,9 +107,18 @@ Simülasyonda doğrulandı (17 test, canlı simülasyonda raf içi hedef); **rob
 
 **6 Aralık (Ömerhan), koli kodu biçimi (K-025).** Artık yalnız `KL-` ve rakamlardan oluşan kodlar koli sayılıyor (Ayarlar → Tarama → Koli kodu biçimi, varsayılan `KL-\d+`). Kolideki kargo barkodu, kargo QR'ı ve üretici barkodu çelişki ya da kayıt dışı koli yaratmıyor; taramada **Yok sayılan kodlar** listesinde, PDF raporda ve CSV'de ayrı görünüyor. Raf etiketleri etkilenmez. Testlerle ve simülasyon arayüzünde doğrulandı, **robotta denenmedi.** **Dikkat:** robot başında telefon ekranındaki "Kutu-1" gibi deneme kodları artık sayılmaz; KL- biçiminde basın ya da ayarı geçici boşaltın. Veritabanına `observations.ignored` sütunu eklenir (sunucu açılırken kendiliğinden).
 
-**6 Aralık (2), KL numarası koliye özel (K-026).** Her kolide tek ürün var ama etiket koliye göre verilir (KL-1, KL-2…); aynı KL kodu iki kez okunursa aynı kolidir, adet sayımı gerekmez. S-002 kapandı. Gözler arası tekilleştirme henüz yazılmadı. Aynı gün belgeler (GUNCEL_DURUM, DURUM_VE_PLAN, bu notun başı) robotun gerçek durumuna göre güncellendi.
+**6 Aralık (2), belgeler.** Belgeler (GUNCEL_DURUM, DURUM_VE_PLAN, bu notun başı) robotun gerçek durumuna göre güncellendi.
 
-Sonra sıradaki yazılım işi: gözler arası tekilleştirme (K-026), arayüzde "bu göze git", direk hız zarfı, RPP, YOLO ile insan algılama.
+**6 Aralık (3), KL numarası ürünü gösterir; adet sayımı izdüşümle (K-026).** Önce yanlış anlaşılıp "KL koliye özel" yazılmıştı, doğrusu: KL numarası ürünü gösterir, aynı üründen 32 koli varsa 32'sinde de aynı kod yazar ve tarama 32 ayrı koli saymalıdır. Yazılan:
+- `services/izdusum.py`: robotun konumu + kameranın takılışı + görüş açısıyla her kodun raf yüzündeki yeri (rafın başından uzaklık, yükseklik) ve düştüğü göz. Komşu gözün kolisi kendi gözüne yazılır.
+- Aynı kodun okumaları raf yüzünde 0,15 m'den yakınsa aynı koli (ayar: Tarama → Aynı koli sayılma uzaklığı), uzaksa ayrı koli. Gözdeki adet stoktaki adetle (`quantity`) karşılaştırılır: `observations.counts`, `count_diff`; PDF raporda "Ürün sayımı" ve "Adet farkları", CSV'de `sayılan_adet`.
+- Çözücü aynı metni bir karede artık yalnız aynı yerdeyse tekler (yan yana aynı kodlu koliler ayrı kalır).
+- Simülasyon gözlere stoktaki adet kadar koli çizer (en çok 6).
+- Konum güvenilir değilse eski yol: kod kameranın baktığı göze yazılır.
+
+Birim testleri ve simülasyonda doğrulandı (aynı kodlu 3 koli 3 sayılıyor, göz iki kez çekilince 6 olmuyor), **robotta denenmedi.** Robotta yapılacak: kamera yüksekliği, dikey görüş açısı, Kameralar → "Bakış açısı sapması", `robot.mast_x_m` ve gövde genişliğini ölçüp girmek; bir gözde aynı KL'li 2–3 koliyle tam turda adedi kontrol etmek. Veritabanına `observations.counts / count_diff` ve `code_reads.along_m / height_m` sütunları eklenir (sunucu açılırken kendiliğinden).
+
+Sonra sıradaki yazılım işi: arayüzde "bu göze git", direk hız zarfı, RPP, YOLO ile insan algılama.
 
 Dallar: yazılım ve donanım doğrudan **`main`**'de ilerler; mekanik (direk) **`ozellik/direk-sigma`**'da, ayrı sohbette, `main`'e katılmaz. Jetson'a gönderme (Mac robot ağındayken, depo kökünden):
 ```bash
@@ -431,7 +440,7 @@ Ayrıntı: [donanim/DONANIM_ENVANTERI.md](donanim/DONANIM_ENVANTERI.md), özet: 
 | Raporlar ve araçlar | PDF tarama raporu, WMS CSV biçimleri, `depogoz doctor` | `services/scan_report.py`, `services/veri_bicimleri.py`, `services/doctor.py` |
 | Kameralar | Kamera merkezi (Pi / Jetson CSI / sanal), ağ duyurusuyla bulma | `robot/cameras/hub.py`, `api/cameras.py` |
 | Pi ajanı | Tek dosyalık HTTP kamera sunucusu (`--mock` ile kamerasız denenir), kurulum betiği, servis | `pi/` |
-| Göz eşleme | Kod → raf gözü: görev / adres etiketi / stok listesi; çok gözlü kare; koli kodu biçimi (K-025) | `services/association.py`, `services/capture.py` |
+| Göz eşleme | Kod → raf gözü: robot konumu + kamera geometrisiyle izdüşüm (K-026) / görev / adres etiketi / stok listesi; çok gözlü kare; koli kodu biçimi (K-025); ürün adedi | `services/izdusum.py`, `services/association.py`, `services/capture.py`, `services/inventory.py` |
 | Firmware | Arduino Uno sürüş kartı; robotta VNH5019 (ayrıca BTS7960 / L298N / PWM+DIR); bekçi, rampa, sağlama, akım ölçümü. Enkoder sayacı Pico'da | `firmware/surus/` (ayarlar `config.h`), `pico/` |
 | Arayüz | Giriş ekranı, sol menü, Genel bakış, Dijital ikiz, Sürüş ve görev, Taramalar, İnceleme, Envanter, Kameralar, Cihazlar, Okuma testi, Ayarlar | `web/src/` |
 | Kurulum | Jetson servisine seri port / kol / kamera grupları | `jetson/depogoz.service` |

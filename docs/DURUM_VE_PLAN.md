@@ -110,7 +110,7 @@ Olasılık ve etki kaba öngörüdür (D düşük, O orta, Y yüksek). "Gerçekl
 | 21 | **Okuma yavaş: göz başına 24–30 sn** | Gerçekleşti | Süre parçaları ölçülüyor (5 Aralık). Robotta ölçüp darboğaza göre: 8 MP / kırpılmış çekim, çözmeyi kod bölgesine sınırlamak, Wi-Fi yerine kablo |
 | 22 | Basılı Code 128 etiketle okuma oranı bilinmiyor | O–Y / Y | KL- etiketlerini basıp 0,9 m'de, tam turda ölçmek; test sayfası (`depogoz_test_sayfasi.pdf`) |
 | 23 | En alt raf (R1, 0–1,48 m) kameranın altında | Kesin | Kamerayı ya da direği alçaltmak; ikinci kamera |
-| 24 | Aynı KL kodu iki gözde okunur (komşu göz kareye girer) | O / O | KL koliye özel (K-026): biri yanlış. Tekilleştirme kod işidir (§5.2) |
+| 24 | Kod komşu göze ya da aynı koli iki kez sayılır (kamera ölçüleri yanlış) | O / O | İzdüşüm (K-026) kamera yüksekliği, görüş açısı ve bakış sapmasına dayanır: robotta ölçülmeli |
 | 25 | Kolideki kargo / üretici barkodu koli sanılır | Çözüldü (K-025) | Yalnız `KL-` + rakam koli sayılır, kalanlar "yok sayılan" listesinde |
 | 26 | Görünen koli sayısı gerçek robotta yok | Kesin / O | Eksik koli "okunamadı" görünür; koli tespit modeli ya da derinlikten sayım (§5.2) |
 | 27 | Robot denemelerindeki "Kutu-1" gibi kodlar artık koli sayılmaz | Kesin | Etiketler `KL-` + rakam basılmalı; gerekirse Ayarlar → Tarama → Koli kodu biçimi geçici boşaltılır |
@@ -147,7 +147,7 @@ Olasılık ve etki kaba öngörüdür (D düşük, O orta, Y yüksek). "Gerçekl
 | # | İş | Neden | Büyüklük |
 |---|---|---|---|
 | 1 | **Okumayı hızlandırmak** (robottaki süre ölçümüne göre): kırpılmış / 8 MP çekim, önizlemede görülen kod bölgesinde çözme | Göz başına 24–30 sn | Orta |
-| 2 | **Gözler arası tekilleştirme** (K-026): aynı KL kodu iki gözde okununca komşu göz okumasını çelişkiden düşürmek | Yanlış çelişki | Küçük–orta |
+| 2 | **İzdüşümü robotta denemek** (K-026): kamera ölçülerini girip aynı KL'li 2–3 koliyle adedi doğrulamak | Yanlış adet | Küçük (yazıldı) |
 | 3 | Arayüzde "bu göze git" | Tek gözü yeniden okumak için | Küçük |
 | 4 | Direk hız zarfı (direk hareketliyken sürüş hızını sınırlamak) | Teleskopik direk gelince | Küçük–orta |
 | 5 | RPP (regulated pure pursuit) yol takibi | Daha düzgün otonom sürüş | Orta |
@@ -172,7 +172,7 @@ Olasılık ve etki kaba öngörüdür (D düşük, O orta, Y yüksek). "Gerçekl
 | [K-010](KARARLAR.md) | Direk kontrolcüsü: ESP32 mi, ikinci Arduino mu? |
 | S-007 | Rapordaki değerler (rafa 0,5 m, kamera ~2,2 m) ile robottakiler (0,9 m, Kamera 1 ~1,86 m) final raporunda eşitlenmeli |
 
-**Verilmiş:** S-002 → K-026 (KL numarası koliye özel), S-006 (kit kameraları HAT ister).
+**Verilmiş:** S-002 → K-026 (KL numarası ürünü gösterir, adet izdüşümle sayılır), S-006 (kit kameraları HAT ister).
 
 ## 6. Hangi soru nerede yanıtlanıyor
 

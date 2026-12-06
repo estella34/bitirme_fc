@@ -49,7 +49,7 @@ window.DEPOGOZ = {
       yapilacaklar: ["Kontrolcüyü seç: ESP32 mi Arduino mu (K-010).", "BTS7960 sürücü, enkoder ve limit anahtarlarını bağla.", "Jetson'dan komut ve hata yanıtı akışını kur.", "Dur → titreşim yatışsın → görüntü al sırasını doğrula."],
       cikti: "İstenen yüksekliğe tekrar giden ve arıza durumunda duran kontrol akışı." },
     { kod: "F", baslik: "Temel okuma hattı", kategori: "Yazılım ve veri", durum: "devam",
-      ozet: "Sunucu, kod okuma, mutabakat, dijital ikiz, PDF / CSV rapor hazır. Koli etiketi Code 128, yalnız KL- + rakam koli sayılır, KL numarası koliye özel (K-022, K-025, K-026). Robotta tam turda kod okundu; basılı etiketle okuma oranı ölçülmedi, göz başına 24–30 sn.",
+      ozet: "Sunucu, kod okuma, mutabakat, dijital ikiz, PDF / CSV rapor hazır. Koli etiketi Code 128, yalnız KL- + rakam koli sayılır, KL numarası ürünü gösterir, adet izdüşümle sayılır (K-022, K-025, K-026). Robotta tam turda kod okundu; basılı etiketle okuma oranı ölçülmedi, göz başına 24–30 sn.",
       yapilacaklar: ["Dayanıklı QR okuma ve benchmark eklendi.", "Raf adres etiketiyle göz eşleme eklendi (K-015); etiketler arayüzden basılıyor.", "Yazdırılabilir test sayfası hazır.", "Gerçek kamerayla okuma oranını ölç (B0/B1).", "Aynı kolinin tekrar okumalarını harita konumuyla tek kayda indir."],
       cikti: "Bir rafı baştan sona tarayan ve AI karşılaştırmasına temel olan sürüm. Ayrıntı: docs/YAZILIM.md" },
     { kod: "G", baslik: "Veriyi hazırla", kategori: "Yazılım ve veri", durum: "bekliyor",
@@ -66,15 +66,19 @@ window.DEPOGOZ = {
       cikti: "Raflar arasında çarpmadan gezip istenen noktada duran taban." },
     { kod: "J", baslik: "Sistemi bütünleştir", kategori: "Entegrasyon", durum: "devam",
       ozet: "Tarama ve taban robotta tek görevde birleşti (tam tur, 30 Kasım). Her görev deney ölçümlerini (süre, yol, okuma oranı, varış hatası) kaydediyor; her push'ta GitHub Actions testleri çalışıyor.",
-      yapilacaklar: ["Tam tur robotta bir kez çalıştı.", "Jetson'ı güncel main'e geçir, depogoz doctor ile denetle.", "Elle sayımla karşılaştırmalı turlar yap; ölçümleri final raporuna topla.", "Gözler arası tekilleştirme (K-026).", "Birden fazla rafta kayıtların karışmadığını doğrula."],
+      yapilacaklar: ["Tam tur robotta bir kez çalıştı.", "Jetson'ı güncel main'e geçir, depogoz doctor ile denetle.", "Elle sayımla karşılaştırmalı turlar yap; ölçümleri final raporuna topla.", "İzdüşüm için kamera ölçülerini girip ürün adedini robotta doğrula (K-026).", "Birden fazla rafta kayıtların karışmadığını doğrula."],
       cikti: "Birden fazla rafı gezen ve her raf için kanıtlı envanter çıkaran sistem. Final raporu: 15 Ocak 2027." }
   ],
 
   gunluk: [
-    { tarih: "2026-12-06", tur: "karar", kisi: "Ömerhan", asama: "I",
-      baslik: "KL numarası koliye özel (K-026); belgeler robotun gerçek durumuna göre güncellendi",
-      metin: "Her kolide tek ürün var ama etiketler koliye göre veriliyor (KL-1, KL-2…); KL numarası tekil koli kimliği. Aynı kod iki kez okunursa aynı koli sayılacak, ayrı adet sayımı gerekmiyor (S-002 kapandı). Ayrıca 16 Kasım'dan kalan durum belgeleri (GUNCEL_DURUM, DURUM_VE_PLAN, README, devir notunun başı, devreye alma tablosu, donanım envanteri, günlükteki aşamalar ve sorunlar) robotta çalışanlara göre yeniden yazıldı: haritalama, haritada konum, hedefe gidiş ve tam tur robotta çalıştı; açık sorunlar röle düşmesi, yavaş okuma ve tek kamera; 4–6 Aralık yazılımı henüz Jetson'a gönderilmedi.",
-      etiketler: ["belge", "karar", "stok"] },
+    { tarih: "2026-12-06", tur: "karar", kisi: "Ömerhan", asama: "F",
+      baslik: "KL numarası ürünü gösterir; ürün adedi robot konumu ve kamera geometrisiyle sayılıyor (K-026)",
+      metin: "Her kolide tek ürün var ve KL numarası ürünü gösteriyor: aynı üründen 32 koli varsa taramada o koddan 32 ayrı koli görülmeli. Aynı kod birkaç kez okunabildiği için (yan yana iki koli, aynı koli iki karede, komşu gözün kolisi) yerine bakılıyor: robotun haritadaki yeri, kameranın yüksekliği, baktığı yan ve görüş açısıyla görüntüdeki her kodun raf yüzündeki noktası hesaplanıyor. Nokta hangi göze düşüyorsa kod o göze yazılıyor; aynı kodun 15 cm'den yakın okumaları aynı koli, uzakları ayrı koli sayılıyor. Gözdeki adet stoktaki adetle karşılaştırılıyor; PDF raporda Ürün sayımı ve Adet farkları, CSV'de sayılan adet var. Çözücü yan yana aynı kodlu kolileri artık tek saymıyor. Testlerle ve simülasyonda doğrulandı (aynı kodlu 3 koli 3 sayılıyor, ikinci çekimde 6 olmuyor); robotta denenmedi, kamera ölçüleri robotta girilmeli.",
+      etiketler: ["barkod", "karar", "stok", "kamera"] },
+    { tarih: "2026-12-06", tur: "ilerleme", kisi: "Ömerhan", asama: "I",
+      baslik: "Belgeler robotun gerçek durumuna göre güncellendi",
+      metin: "16 Kasım'dan kalan durum belgeleri (GUNCEL_DURUM, DURUM_VE_PLAN, README, devir notunun başı, devreye alma tablosu, donanım envanteri, günlükteki aşamalar ve sorunlar) robotta çalışanlara göre yeniden yazıldı: haritalama, haritada konum, hedefe gidiş ve tam tur robotta çalıştı; açık sorunlar röle düşmesi, yavaş okuma ve tek kamera; 4–6 Aralık yazılımı henüz Jetson'a gönderilmedi.",
+      etiketler: ["belge"] },
     { tarih: "2026-12-06", tur: "karar", kisi: "Ömerhan", asama: "I",
       baslik: "Yalnız KL- kodları koli sayılıyor, kargo barkodları yok sayılıyor (K-025)",
       metin: "Kolilerin üstünde bizim etiketimizden başka eski kargo barkodu, kargo QR'ı ya da üretici barkodu da olabiliyor; bunlar stokta olmadığı için göz çelişki, raporda kayıt dışı koli çıkıyordu. Artık yalnız \"KL-\" ve rakamlardan oluşan kodlar koli sayılıyor (ayardan değiştirilebilir). Kalanlar sayılmıyor ama silinmiyor: taramada \"Yok sayılan kodlar\" listesinde, PDF raporda ve CSV'de hangi gözde görüldükleriyle duruyor. Testler geçti, robotta denenmedi.",
@@ -470,7 +474,7 @@ window.DEPOGOZ = {
       cozum: "Eklem boşluğunu pabuçla al, bindirmeyi 300 mm'ye çıkar, tepeyi hafif tut, tabana çapraz destek, yumuşak ivme. Prototipte ölçülecek." },
     { no: "S-002", baslik: "Barkod SKU mu, tekil koli kimliği mi?", durum: "çözüldü", asama: "A", acildi: "2026-10-03",
       aciklama: "Aynı SKU birden fazla kolide tekrar ediyorsa barkod tek başına koli sayısını vermez; konum bilgisiyle tekrar sayım önlenmeli.",
-      cozum: "6 Aralık (K-026): her kolide tek ürün var ama etiket koliye göre verilir (KL-1, KL-2…); KL numarası tekil koli kimliğidir. Aynı kod iki kez okunursa aynı kolidir. Gözler arası tekilleştirme yazılacak." },
+      cozum: "6 Aralık (K-026): KL numarası ürünü gösterir; aynı üründen 32 koli varsa 32'sinde de aynı kod yazar. Adet, kodun raf yüzündeki yerinden sayılıyor (izdüşüm: robot konumu + kamera geometrisi); aynı koli iki karede bir sayılır. Robotta denenmedi." },
     { no: "S-001", baslik: "Dört kameranın Jetson'a nasıl bağlanacağı belirsiz", durum: "çözüldü", asama: "C", acildi: "2026-10-03",
       aciklama: "Orin Nano geliştirme kitinde yalnızca iki CSI soketi var.",
       cozum: "Arducam CamArray HAT (UC-512) dört kamerayı tek CSI akışında birleştiriyor (7 Ekim)." }
@@ -504,8 +508,8 @@ window.DEPOGOZ = {
   ],
 
   kararlar: [
-    { no: "K-026", tarih: "2026-12-06", konu: "KL numarası koliye özel: her koli tek kod, aynı kod iki kez = aynı koli", durum: "kabul",
-      ozet: "Her kolide tek ürün var ama etiket koliye göre verilir (KL-1, KL-2…). Aynı KL kodu bir taramada birden çok kez okunursa aynı kolidir; adet sayımı gerekmez. S-002 kapandı; gözler arası tekilleştirme yazılacak." },
+    { no: "K-026", tarih: "2026-12-06", konu: "KL numarası ürünü gösterir: aynı kod N ayrı yerde = N koli, sayım izdüşümle", durum: "kabul",
+      ozet: "Her kolide tek ürün; KL numarası ürünü gösterir, aynı üründen N koli = N kez aynı kod. Robotun konumu ve kameranın takılışıyla her kodun raf yüzündeki yeri hesaplanır: düştüğü göz bulunur, 0,15 m'den yakın okumalar aynı koli sayılır. Gözdeki adet stoktaki adetle karşılaştırılır (adet farkı). S-002 kapandı. Testlerle ve simülasyonda doğrulandı, robotta denenmedi." },
     { no: "K-025", tarih: "2026-12-06", konu: "Yalnız \"KL-\" ve rakamlar koli kodu; kalanlar \"yok sayılan\"", durum: "kabul",
       ozet: "Kolideki kargo barkodu, kargo QR'ı ve üretici barkodu koli sayılmaz, stokla karşılaştırılmaz; taramada, PDF raporda ve CSV'de \"yok sayılan\" diye ayrı listelenir. Biçim ayardan değişir (varsayılan KL-\\d+). Raf etiketleri etkilenmez." },
     { no: "K-024", tarih: "2026-11-30", konu: "Stok listesinden göz bulma: tahmin yok, sonuç \"okundu\"", durum: "kabul",

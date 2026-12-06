@@ -15,7 +15,7 @@ Projenin yapay zekâ katkısı, kendi depo görüntülerimizle fine-tune edilen 
 | C | Kameralar | **devam ediyor**: kit kameraları HAT'siz çalışmıyor (S-006); şu an tek kamera CamArray HAT + Raspberry Pi 4 ile robotta çalışıyor. Kamera 2–4 bağlı değil ([rehber](docs/pi/KAMERA_DUGUMU.md)) |
 | D | Teleskopik direk | **devam ediyor** (`ozellik/direk-sigma` dalında); robotta direk sabit (K-006) |
 | E | Direk kontrolü | bekliyor: kontrolcü seçimi açık (K-010) |
-| F | AI'sız okuma hattı (baseline) | **robotta çalışıyor**: zxing-cpp, Code 128 koli etiketi (K-022), yalnız `KL-` + rakam koli sayılır (K-025, K-026), göz eşleme, mutabakat, PDF / CSV rapor. Telefondaki QR %100 okundu; basılı etiketle okuma oranı ölçülmedi, göz başına 24–30 sn |
+| F | AI'sız okuma hattı (baseline) | **robotta çalışıyor**: zxing-cpp, Code 128 koli etiketi (K-022), yalnız `KL-` + rakam koli sayılır (K-025), ürün başına adet izdüşümle (K-026), göz eşleme, mutabakat, PDF / CSV rapor. Telefondaki QR %100 okundu; basılı etiketle okuma oranı ölçülmedi, göz başına 24–30 sn |
 | G–H | Veri seti ve AI katmanı | bekliyor |
 | I | Taban, LiDAR, navigasyon | **robotta çalışıyor**: elle sürüş, engel koruması, enkodersiz LiDAR haritalama, haritada konum ve hedefe gidiş, 30 Kasım'da ilk tam tur. Açık: motor rölesi dönüşte düşüyor (S-012). Gezinme sunucunun içinde, ROS 2 köprüsü yedek (K-013) |
 | J | Bütünleştirme ve testler | **başladı**: 357 test, her push'ta GitHub Actions; robotta tam tur ölçümleri final raporu (15 Ocak 2027) için toplanacak |
