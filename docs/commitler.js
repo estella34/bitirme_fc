@@ -1,6 +1,22 @@
 // Bu dosya araclar/commitleri_guncelle.py tarafından üretilir; elle düzenlemeyin.
 window.DEPOGOZ_COMMITLER = [
   {
+    "kisa": "78c72cb",
+    "hash": "78c72cbdbaaafa143032aff4a6a28aa28a7d7171",
+    "yazar": "Ömerhan Sancak",
+    "tarih": "2026-12-06T14:16:14+03:00",
+    "mesaj": "tarama: canlı okuma, tur bitişi, PDF tarama raporu, depogoz doctor, GitHub Actions",
+    "dosya": 25
+  },
+  {
+    "kisa": "cbe56d9",
+    "hash": "cbe56d957f7469c18d36f5095f9bc088d18a154d",
+    "yazar": "Ömerhan Sancak",
+    "tarih": "2026-12-05T22:53:11+03:00",
+    "mesaj": "belge: commit listesi güncellendi",
+    "dosya": 1
+  },
+  {
     "kisa": "3393278",
     "hash": "33932788f5b1f371709595f4b94fe3ebb6eb157c",
     "yazar": "Ömerhan Sancak",
@@ -1583,21 +1599,5 @@ window.DEPOGOZ_COMMITLER = [
     "tarih": "2026-11-21T23:44:51+03:00",
     "mesaj": "sürüş: kabinde geri = seçili yönün tersi, renkli yol çizgileri, yan cam perdesi, 15 kare/sn ön görüş",
     "dosya": 5
-  },
-  {
-    "kisa": "42064f6",
-    "hash": "42064f6c970b34c2c8fe23b97d20ee3e4624586a",
-    "yazar": "estella34",
-    "tarih": "2026-11-21T23:19:00+03:00",
-    "mesaj": "docs: commit listesi güncellendi",
-    "dosya": 1
-  },
-  {
-    "kisa": "19355d2",
-    "hash": "19355d24c0b3c6cc498c10eedc7fbd9240d26afc",
-    "yazar": "estella34",
-    "tarih": "2026-11-21T23:19:00+03:00",
-    "mesaj": "docs: kabin görünümü ve ilk Pi kamera denemesi devir notuna ve günlüğe işlendi",
-    "dosya": 3
   }
 ];
