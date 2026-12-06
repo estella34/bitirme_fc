@@ -1,6 +1,22 @@
 // Bu dosya araclar/commitleri_guncelle.py tarafından üretilir; elle düzenlemeyin.
 window.DEPOGOZ_COMMITLER = [
   {
+    "kisa": "c4584c6",
+    "hash": "c4584c63d531783f22ba6f5ff9454baec95ccc05",
+    "yazar": "Ömerhan Sancak",
+    "tarih": "2026-12-06T16:09:18+03:00",
+    "mesaj": "tarama: yalnız KL-sayı biçimindeki kodlar koli sayılır, kalanlar yok sayılır (K-025)",
+    "dosya": 20
+  },
+  {
+    "kisa": "7203bde",
+    "hash": "7203bdeec3570a92c6e0383350c9a9a8fba0d43b",
+    "yazar": "Ömerhan Sancak",
+    "tarih": "2026-12-06T14:34:45+03:00",
+    "mesaj": "belge: commit listesi güncellendi",
+    "dosya": 1
+  },
+  {
     "kisa": "faa11b4",
     "hash": "faa11b4334655826f3a138f370a07f82f3ac0b1a",
     "yazar": "Ömerhan Sancak",
@@ -1583,21 +1599,5 @@ window.DEPOGOZ_COMMITLER = [
     "tarih": "2026-11-22T00:12:15+03:00",
     "mesaj": "sürüş: bırakınca dönüş de çabuk durur, ileri giderken yay, sürücü arızasında iki taraf durur (firmware 1.3.0)",
     "dosya": 15
-  },
-  {
-    "kisa": "5e91f8d",
-    "hash": "5e91f8d6a6f1ba85b1aafd02f04badf6db10333f",
-    "yazar": "estella34",
-    "tarih": "2026-11-21T23:52:18+03:00",
-    "mesaj": "sürüş: kabinde yan camlar koyu film, üst bilgi şeridi eski hâline döndü",
-    "dosya": 4
-  },
-  {
-    "kisa": "03a0914",
-    "hash": "03a0914a5345c049e040d982f757d18b308e6525",
-    "yazar": "estella34",
-    "tarih": "2026-11-21T23:45:21+03:00",
-    "mesaj": "docs: commit listesi güncellendi",
-    "dosya": 1
   }
 ];
