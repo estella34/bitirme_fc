@@ -1,6 +1,22 @@
 // Bu dosya araclar/commitleri_guncelle.py tarafından üretilir; elle düzenlemeyin.
 window.DEPOGOZ_COMMITLER = [
   {
+    "kisa": "faa11b4",
+    "hash": "faa11b4334655826f3a138f370a07f82f3ac0b1a",
+    "yazar": "Ömerhan Sancak",
+    "tarih": "2026-12-06T14:34:44+03:00",
+    "mesaj": "denetim: GitHub Actions adımları güncel sürüme (Node 24; Node 20 uyarısı)",
+    "dosya": 1
+  },
+  {
+    "kisa": "b8d59e2",
+    "hash": "b8d59e288f89f6a330bf0c55f11cf38613b418c1",
+    "yazar": "Ömerhan Sancak",
+    "tarih": "2026-12-06T14:16:15+03:00",
+    "mesaj": "belge: commit listesi güncellendi",
+    "dosya": 1
+  },
+  {
     "kisa": "78c72cb",
     "hash": "78c72cbdbaaafa143032aff4a6a28aa28a7d7171",
     "yazar": "Ömerhan Sancak",
@@ -1583,21 +1599,5 @@ window.DEPOGOZ_COMMITLER = [
     "tarih": "2026-11-21T23:45:21+03:00",
     "mesaj": "docs: commit listesi güncellendi",
     "dosya": 1
-  },
-  {
-    "kisa": "0b54ba9",
-    "hash": "0b54ba925cc04d10bd44773121274614d450ad11",
-    "yazar": "estella34",
-    "tarih": "2026-11-21T23:45:20+03:00",
-    "mesaj": "docs: kabin ikinci tur ve ön görüş kare hızı devir notuna ve günlüğe işlendi",
-    "dosya": 2
-  },
-  {
-    "kisa": "0d8489f",
-    "hash": "0d8489f1b8a1da513ecf5a06e94fcc1a9eb02273",
-    "yazar": "estella34",
-    "tarih": "2026-11-21T23:44:51+03:00",
-    "mesaj": "sürüş: kabinde geri = seçili yönün tersi, renkli yol çizgileri, yan cam perdesi, 15 kare/sn ön görüş",
-    "dosya": 5
   }
 ];
