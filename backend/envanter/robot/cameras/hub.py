@@ -26,6 +26,7 @@ import httpx
 from fastapi.concurrency import run_in_threadpool
 
 from ...services.camera import CameraError, get_camera
+from ...services.izdusum import Gorus, gorus_hesapla
 from ...services.settings_store import CameraNode, store
 from ..world import SimWorld
 
@@ -102,6 +103,22 @@ class CameraDevice(ABC):
     async def snapshot(self, full: bool = False) -> bytes:
         """JPEG kare. full=True: sensörün tam çözünürlüğü (kod okuma için)."""
 
+    def gorus(self, pose: tuple[float, float, float], width: int, height: int) -> Gorus | None:
+        """Son tam çekimin geometrisi: robotun depodaki yeri (`pose`) ve kameranın takılışından.
+        Kodların hangi göze düştüğü bununla hesaplanır (services/izdusum.py)."""
+        n = self.node
+        return gorus_hesapla(
+            pose,
+            side=n.side,
+            height_m=n.height_mm / 1000,
+            vfov_deg=n.vfov_deg,
+            width=width,
+            height=height,
+            lateral_m=max(0.0, store.safety.robot_width_m / 2 - n.edge_inset_m),
+            forward_m=store.robot.mast_x_m,
+            yaw_offset_deg=n.yaw_offset_deg,
+        )
+
     async def preview(self, max_age: float) -> bytes:
         """Canlı görüntü için küçük kare. Aynı anda izleyen herkes aynı kareyi paylaşır."""
         hit = self._preview
@@ -132,6 +149,7 @@ class SimCamera(CameraDevice):
         super().__init__(node)
         self.world = world
         self._focus = 2.0
+        self._view: Gorus | None = None  # son tam çekimin gerçek geometrisi
 
     async def status(self) -> dict:
         target = self.world.camera_target(self.node.side, self.node.height_mm)
@@ -159,8 +177,19 @@ class SimCamera(CameraDevice):
             self.world.camera_jpeg, self.node.side, self.node.height_mm, max_w
         )
         if full:
+            self._view = self.world.view_geometry(
+                self.node.side, self.node.height_mm, store.scan.label_depth_m
+            )
             self._local_timing(t0)
         return data
+
+    def gorus(self, pose: tuple[float, float, float], width: int, height: int) -> Gorus | None:
+        """Sanal kamera gözü tam karşıdan, gözü kare dolduracak biçimde çizer: geometrisi
+        robotun yerinden değil çizimden gelir (bkz. SimWorld.view_geometry)."""
+        v = self._view
+        if v is None or (width, height) != (v.width, v.height):
+            return v and Gorus(v.x, v.y, v.z, v.yaw, v.hfov, v.vfov, width, height)
+        return v
 
     async def set_focus(self, position: float) -> dict:
         self._focus = max(0.0, min(10.0, float(position)))

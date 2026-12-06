@@ -275,6 +275,9 @@ class CameraNode(_Section):
     exposure_us: int = Field(0, ge=0, le=200_000)
     # Analog kazanç (pozlama elle verildiğinde). 0: Pi'nin son değeri.
     gain: float = Field(0.0, ge=0, le=16)
+    # Kameranın yana bakıştan sapması (derece, + sola). Kodun hangi göze düştüğü bununla
+    # hesaplanır (services/izdusum.py); rafa dik bakıyorsa 0. Ölçülüp girilmeli.
+    yaw_offset_deg: float = Field(0.0, ge=-45, le=45)
 
 
 def _default_cameras() -> list[CameraNode]:
@@ -345,6 +348,9 @@ class ScanSettings(_Section):
     # üretici barkodu, başka QR) koli sayılmaz: stokla karşılaştırılmaz, göze "yok sayıldı"
     # diye ayrı yazılır. Raf adres etiketleri bundan etkilenmez. Boş: her kod koli sayılır.
     item_code_pattern: str = Field(r"KL-\d+", max_length=128)
+    # Aynı kodun iki okuması raf yüzünde bundan yakına düşerse aynı koli sayılır (m). KL numarası
+    # ürünü gösterir (K-026): aynı üründen yan yana iki koli en az bir koli genişliği aralıklıdır.
+    same_box_m: float = Field(0.15, ge=0.02, le=1.0)
     robust_decode: bool = True
     # Bundan bulanık kareler yeniden çekilir (Laplace varyansı). 0: denetim yok.
     min_sharpness: float = Field(0.0, ge=0, le=10000)

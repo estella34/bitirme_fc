@@ -132,6 +132,9 @@ export function CamerasSection({
               <Field label="Gövde kenarından içeride" hint="Merceğin, kameranın baktığı yandaki gövde kenarından ne kadar içeride olduğu. Kenardaysa 0. Odak bununla hesaplanır.">
                 {(id) => <NumberInput id={id} value={n.edge_inset_m ?? 0} unit="m" onChange={(v) => setNode(i, { edge_inset_m: v })} />}
               </Field>
+              <Field label="Bakış açısı sapması" hint="Kamera yana tam dik bakmıyorsa sapma açısı (sola +). Kodun hangi göze ait olduğu robotun konumu ve bu açıyla hesaplanır; rafın ortasındaki işareti görüntünün ortasına getirerek ölçün.">
+                {(id) => <NumberInput id={id} value={n.yaw_offset_deg ?? 0} unit="°" onChange={(v) => setNode(i, { yaw_offset_deg: v })} />}
+              </Field>
               <Field label="Odak" hint="Açıksa sistem hesaplar: rafa uzaklık − (gövde yarı genişliği − kenardan içeride) + etiket derinliği (Ayarlar → Tarama). Kapalıysa aşağıdaki uzaklık kullanılır.">
                 {() => <Switch checked={n.focus_auto ?? true} onChange={(v) => setNode(i, { focus_auto: v })} label="Odağı otomatik hesapla" />}
               </Field>

@@ -44,7 +44,9 @@ export function ScanReport({ scanId, onClose }: { scanId: string; onClose: () =>
 function ReportBody({ r }: { r: ScanReportData }) {
   const s = r.scan;
   const m = r.mission;
-  const problems = r.missing.length + r.misplaced.length + r.unregistered.length + r.unreadable.length;
+  const diffs = r.count_diffs ?? [];
+  const problems =
+    r.missing.length + r.misplaced.length + r.unregistered.length + r.unreadable.length + diffs.length;
   return (
     <article className="print-report">
       <header>
@@ -108,6 +110,19 @@ function ReportBody({ r }: { r: ScanReportData }) {
               ))}
             </ReportTable>
           )}
+          {diffs.length > 0 && (
+            <ReportTable title="Adet farkları" head={["Ürün (KL)", "Göz", "Sayılan", "Stokta", "Fark"]}>
+              {diffs.map((x) => (
+                <tr key={`${x.code}-${x.location}`}>
+                  <td className="mono">{x.code}</td>
+                  <td className="mono">{x.location}</td>
+                  <td>{x.seen}</td>
+                  <td>{x.expected}</td>
+                  <td>{x.seen > x.expected ? `+${x.seen - x.expected}` : x.seen - x.expected}</td>
+                </tr>
+              ))}
+            </ReportTable>
+          )}
           {r.misplaced.length > 0 && (
             <ReportTable title="Yanlış yerdeki koliler" head={["Koli", "Bulunduğu göz", "Olması gereken göz"]}>
               {r.misplaced.map((x) => (
@@ -141,6 +156,19 @@ function ReportBody({ r }: { r: ScanReportData }) {
             </ReportTable>
           )}
         </>
+      )}
+
+      {(r.products ?? []).length > 0 && (
+        <ReportTable title="Ürün sayımı (taranan gözler)" head={["Ürün (KL)", "Sayılan koli", "Stokta", "Fark"]}>
+          {r.products!.map((x) => (
+            <tr key={x.code} className={x.seen !== x.expected ? "bad" : undefined}>
+              <td className="mono">{x.code}</td>
+              <td>{x.seen}</td>
+              <td>{x.expected}</td>
+              <td>{x.seen === x.expected ? "—" : x.seen > x.expected ? `+${x.seen - x.expected}` : x.seen - x.expected}</td>
+            </tr>
+          ))}
+        </ReportTable>
       )}
 
       {r.ignored.length > 0 && (

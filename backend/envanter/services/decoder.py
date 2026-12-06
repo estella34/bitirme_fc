@@ -14,6 +14,7 @@ yalnız o okuyucular kurulur: öteki türler hiç taranmaz, kolideki başka bark
 
 from __future__ import annotations
 
+import math
 import time
 from collections.abc import Sequence
 from dataclasses import dataclass, field
@@ -147,11 +148,27 @@ def preprocess_b3_repair(gray: Image.Image) -> tuple[Image.Image, float]:
     return img, scale
 
 
+def _center_size(c: DecodedCode) -> tuple[float, float, float]:
+    xs = [p[0] for p in c.polygon] or [0.0]
+    ys = [p[1] for p in c.polygon] or [0.0]
+    return sum(xs) / len(xs), sum(ys) / len(ys), max(max(xs) - min(xs), max(ys) - min(ys))
+
+
 def _dedupe(codes: list[DecodedCode]) -> list[DecodedCode]:
-    seen: dict[tuple[str, str], DecodedCode] = {}
+    """Aynı yerdeki çift okumayı atar. Aynı metin farklı yerlerdeyse hepsi kalır: KL numarası
+    ürünü gösterir, aynı üründen yan yana birkaç koli olabilir (K-026)."""
+    kept: list[tuple[DecodedCode, float, float, float]] = []
     for c in codes:
-        seen.setdefault((c.text, c.symbology), c)
-    return list(seen.values())
+        cx, cy, size = _center_size(c)
+        if any(
+            k.text == c.text
+            and k.symbology == c.symbology
+            and math.hypot(cx - kx, cy - ky) < max(size, ks, 10.0)
+            for k, kx, ky, ks in kept
+        ):
+            continue
+        kept.append((c, cx, cy, size))
+    return [k[0] for k in kept]
 
 
 def decode_image(

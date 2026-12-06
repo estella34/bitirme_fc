@@ -217,6 +217,10 @@ class CodeRead(Base):
     method: Mapped[str] = mapped_column(String(8))
     confidence: Mapped[float] = mapped_column(Float, default=1.0)
     polygon: Mapped[list[list[float]]] = mapped_column(JSON)  # 4 köşe, orijinal piksel
+    # Kodun raf yüzünde düştüğü yer (izdüşüm, services/izdusum.py): rafın başından uzaklık ve
+    # yerden yükseklik (m). Çekim geometrisi bilinmiyorsa boş. Aynı koliyi iki kez saymamak için.
+    along_m: Mapped[float | None] = mapped_column(Float)
+    height_m: Mapped[float | None] = mapped_column(Float)
 
     capture: Mapped[Capture] = relationship(back_populates="reads")
 
@@ -237,6 +241,10 @@ class Observation(Base):
     unexpected: Mapped[list[str]] = mapped_column(JSON, default=list)
     # Koli kodu biçimine uymayan, sayılmayan kodlar (kargo barkodu vb.). NULL: eski kayıt.
     ignored: Mapped[list[str] | None] = mapped_column(JSON, default=list)
+    # Koddan kaç koli sayıldı ({kod: adet}; KL numarası ürünü gösterir, K-026) ve stoktaki adetten
+    # farklı olanlar ([{code, expected, seen}]). Boş: sütundan önceki kayıtlar (her kod 1 sayılır).
+    counts: Mapped[dict[str, int] | None] = mapped_column(JSON, default=dict)
+    count_diff: Mapped[list[dict] | None] = mapped_column(JSON, default=list)
     review_status: Mapped[ReviewStatus] = mapped_column(String(16), default=ReviewStatus.NONE)
     review_note: Mapped[str | None] = mapped_column(String(512))
     reviewed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

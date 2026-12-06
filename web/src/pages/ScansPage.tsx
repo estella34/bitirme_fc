@@ -492,7 +492,14 @@ function ObservationRow({ o, onShow }: { o: ScanObservation; onShow: () => void 
         </span>
         <small className="muted cell-note">{o.reason}</small>
       </td>
-      <td className="codes-cell">{o.codes.map((c) => <code key={c}>{c}</code>)}</td>
+      <td className="codes-cell">
+        {o.codes.map((c) => (
+          <code key={c}>
+            {c}
+            {(o.counts?.[c] ?? 1) > 1 && ` ×${o.counts![c]}`}
+          </code>
+        ))}
+      </td>
       <td className="codes-cell bad">{o.missing.map((c) => <code key={c}>{c}</code>)}</td>
       <td className="codes-cell bad">{o.unexpected.map((c) => <code key={c}>{c}</code>)}</td>
       <td className="codes-cell muted">{(o.ignored ?? []).map((c) => <code key={c}>{c}</code>)}</td>

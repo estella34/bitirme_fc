@@ -592,6 +592,10 @@ class RobotRuntime:
     ) -> concurrent.futures.Future:
         """Bütün kameralardan çek-ve-oku işini arka planda başlatır. `on_stage`: okuma aşaması
         değişince (çekim, çözme, ...) kameraların iş parçacığından çağrılır."""
+        # Çekim anındaki yer (depo ekseni): güvenilirse kodlar görüntüdeki yerlerine göre gözlere
+        # dağıtılır ve aynı koli iki kez sayılmaz (services/izdusum.py). Güvenilmezse görevin
+        # bildirdiği göz kullanılır.
+        pose = (self.x, self.y, self.yaw) if self.pose_reliable else None
         coro = capture_and_read(
             self.hub,
             warehouse_id=self.warehouse_id,
@@ -600,6 +604,7 @@ class RobotRuntime:
             box_counts=self.sim_box_counts(),
             note="Robot kameralarıyla okuma",
             on_stage=on_stage,
+            pose=pose,
         )
         if self.loop is not None and self.loop.is_running():
             return asyncio.run_coroutine_threadsafe(coro, self.loop)

@@ -39,7 +39,13 @@ SessionLocal = sessionmaker(bind=engine, expire_on_commit=False)
 # veritabanındaki tabloya sütun eklemez; Jetson'daki veri silinmeden güncellenebilsin diye
 # eksik sütunlar burada eklenir. (Yeni sütun eklerken buraya da yazın; hepsi NULL olabilmeli.)
 _ADDED_COLUMNS: dict[str, list[tuple[str, str]]] = {
-    "observations": [("reviewed_by", "VARCHAR(64)"), ("ignored", "JSON")],
+    "observations": [
+        ("reviewed_by", "VARCHAR(64)"),
+        ("ignored", "JSON"),
+        ("counts", "JSON"),
+        ("count_diff", "JSON"),
+    ],
+    "code_reads": [("along_m", "FLOAT"), ("height_m", "FLOAT")],
     "captures": [("location_source", "VARCHAR(16)")],
     "racks": [("base_height_m", "FLOAT"), ("label_min_m", "FLOAT"), ("label_max_m", "FLOAT")],
 }

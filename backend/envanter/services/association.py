@@ -17,6 +17,11 @@ Robot bir kare çektiğinde içindeki koli kodlarının *hangi göze* ait olduğ
 Koli kodu biçimine (Ayarlar → Tarama; varsayılan "KL-" ve rakamlar) uymayan kodlar (kargo barkodu, üretici
 barkodu, başka QR) koli sayılmaz: göze "yok sayıldı" diye ayrı işlenir, stokla karşılaştırılmaz.
 
+Robotun depodaki yeri güvenilirse (kayıtlı haritada konum, simülasyon) bunların önüne izdüşüm
+geçer (`associate_by_view`): her kod görüntüdeki yerinden rafın ön yüzüne izdüşürülür ve düştüğü
+göze yazılır (services/izdusum.py). Böylece komşu gözün kareye giren kolisi kendi gözüne gider ve
+aynı koli iki karede görülse bile raf yüzünde aynı noktaya düştüğü için bir kez sayılır.
+
 Hiçbiri sonuç vermezse okuma "konumsuz" kalır: görüntü ve kodlar saklanır, stok kaydına
 kesin bilgi olarak yazılmaz (brifing §1 ilkesi).
 """
@@ -33,6 +38,7 @@ from ..db import SessionLocal
 from ..models import ExpectedItem, Location, Rack
 from .decoder import DecodedCode
 from .inventory import Assignment
+from .izdusum import Gorus, RafYuzu, izdusur, merkez
 
 
 def _center(code: DecodedCode) -> tuple[float, float]:
@@ -145,6 +151,61 @@ def stock_homes(warehouse_id: int, codes: set[str]) -> dict[str, set[str]]:
     for code, loc in rows:
         out.setdefault(code, set()).add(loc)
     return out
+
+
+def raf_yuzleri(warehouse_id: int) -> list[RafYuzu]:
+    with SessionLocal() as session:
+        racks = session.scalars(select(Rack).where(Rack.warehouse_id == warehouse_id)).all()
+        return [RafYuzu.from_rack(r) for r in racks]
+
+
+def associate_by_view(
+    codes: list[DecodedCode],
+    view: Gorus,
+    *,
+    warehouse_id: int,
+    prefix: str = "",
+    item_pattern: str | None = None,
+    depth_m: float = 0.0,
+    main: str | None = None,
+    box_count: int | None = None,
+    racks: list[RafYuzu] | None = None,
+) -> list[Assignment]:
+    """Kodları görüntüdeki yerlerine göre gözlere dağıtır (izdüşüm).
+
+    main  karenin asıl gözü (görevin bildirdiği; yoksa görüntünün ortasının düştüğü göz). Hiç
+          kod okunmasa da bu göz için atama döner: gözün "okunamadı" ya da "eksik" olduğu da
+          bir sonuçtur. Görünen koli sayısı (`box_count`) bu göze yazılır.
+    Hiçbir rafa düşmeyen koli kodu konumsuz kalır (raf dışında, ör. duvardaki bir kod).
+    """
+    racks = raf_yuzleri(warehouse_id) if racks is None else racks
+    labels, items = split_labels(codes, warehouse_id, prefix)
+    kept, ignored = split_items(items, item_pattern)
+    if main is None:
+        center = izdusur(view, view.width / 2, view.height / 2, racks, depth_m=depth_m)
+        main = center.location if center else None
+    groups: dict[str | None, Assignment] = {}
+
+    def group(loc: str | None) -> Assignment:
+        if loc not in groups:
+            groups[loc] = Assignment(loc, [], source="pose" if loc else None)
+        return groups[loc]
+
+    if main is not None:
+        group(main).box_count = box_count
+    for c in kept + ignored:
+        n = izdusur(view, *merkez(c.polygon), racks, depth_m=depth_m)
+        a = group(n.location if n else None)
+        (a.codes if c in kept else a.ignored).append(c)
+        if n is not None:
+            a.points[id(c)] = (round(n.along, 3), round(n.height, 3))
+    for lab, loc in labels:
+        # Adres etiketi kanıt olarak kendi gözüne (o göz karede yoksa düştüğü göze) yazılır.
+        n = izdusur(view, *merkez(lab.polygon), racks, depth_m=depth_m)
+        a = groups.get(loc) or (groups.get(n.location) if n else None)
+        if a is not None and a.label is None:
+            a.label = lab
+    return [a for a in groups.values() if a.location_code or a.codes or a.ignored]
 
 
 @lru_cache(maxsize=8)

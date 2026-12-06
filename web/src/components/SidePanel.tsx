@@ -382,13 +382,23 @@ function LocationPanel({ id }: { id: number }) {
         ) : (
           <ul className="codes">
             {detail.expected_items.map((e) => {
-              const mark = st == null ? "pending" : read.has(e.code) ? "ok" : st === "unreadable" ? "unknown" : "missing";
+              const seen = detail.counts?.[e.code] ?? (read.has(e.code) ? 1 : 0);
+              const want = e.quantity || 1;
+              const mark =
+                st == null ? "pending" : seen >= want ? "ok" : seen > 0 || st === "unreadable" ? "unknown" : "missing";
               return (
                 <li key={e.code} className={`code-${mark}`}>
                   <span className="mark" aria-hidden="true">
                     {mark === "ok" ? "✓" : mark === "missing" ? "✕" : mark === "unknown" ? "?" : "·"}
                   </span>
-                  <code>{e.code}</code>
+                  <code>
+                    {e.code}
+                    {(want > 1 || seen > 1) && (
+                      <span className="qty" title="Sayılan / stokta beklenen koli">
+                        {st == null ? ` ×${want}` : ` ${seen}/${want}`}
+                      </span>
+                    )}
+                  </code>
                   <span className="desc">{e.description}</span>
                   <span className="sr-only">
                     {mark === "ok" ? "okundu" : mark === "missing" ? "bulunamadı" : mark === "unknown" ? "okunamadı" : "taranmadı"}

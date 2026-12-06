@@ -2521,6 +2521,11 @@ button.loctag:hover {
   font-weight: 700;
   text-align: center;
 }
+.codes .qty {
+  margin-left: 4px;
+  font-weight: 600;
+  opacity: 0.8;
+}
 .codes .desc {
   overflow: hidden;
   color: var(--muted);

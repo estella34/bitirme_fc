@@ -273,7 +273,7 @@ export const SECTIONS: SectionDef[] = [
         type: "select",
         key: "association",
         label: "Kod hangi göze ait?",
-        hint: "Adres etiketi robotun konumunu bilmesini gerektirmez ve yanlış göze konmuş koliyi de yakalar. Stok listesi, kolinin kayıtlı yerinde durduğunu varsayar.",
+        hint: "Adres etiketi robotun konumunu bilmesini gerektirmez ve yanlış göze konmuş koliyi de yakalar. Stok listesi, kolinin kayıtlı yerinde durduğunu varsayar. Robot haritada konumluysa bu seçim kullanılmaz: kod, robotun yeri ve kameranın açısıyla raf yüzünde düştüğü göze yazılır (K-026).",
         options: [
           { value: "auto", label: "Önce adres etiketi, yoksa stok listesi" },
           { value: "labels", label: "Yalnız raf adres etiketi" },
@@ -310,6 +310,13 @@ export const SECTIONS: SectionDef[] = [
         label: "Koli kodu biçimi",
         placeholder: "KL-\\d+",
         hint: "Yalnız bu biçime uyan kodlar koli sayılır (düzenli ifade, kodun tamamı uymalı). KL-\\d+ = \"KL-\" ve rakamlar (KL-100047). Uymayanlar (kargo barkodu, üretici barkodu) sayılmaz, taramada \"Yok sayılan\" listesinde görünür. Boş: her kod koli sayılır.",
+      },
+      {
+        type: "number",
+        key: "same_box_m",
+        label: "Aynı koli sayılma uzaklığı",
+        unit: "m",
+        hint: "KL numarası ürünü gösterir; bir gözde aynı koddan birkaç koli olabilir. Aynı kod raf yüzünde bundan yakın iki yerde okunursa aynı koli (iki kareden) sayılır, uzaksa iki ayrı koli. Koli genişliğinin yarısından küçük tutun.",
       },
       { type: "text", key: "location_label_prefix", label: "Adres etiketi öneki", placeholder: "ör. LOC:", hint: "Boş: etiket doğrudan göz kodudur (A01-2-3)." },
       { type: "bool", key: "robust_decode", label: "Hasarlı etiketler için ek çözme", hint: "Koli bandı parlaması ve çizikler için ek ön işleme; kod bulunamayan karelerde süreyi uzatır." },

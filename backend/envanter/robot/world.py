@@ -42,6 +42,7 @@ from ..services.demo import (
     build_scenario,
     render_location_image,
 )
+from ..services.izdusum import Gorus
 from ..services.layout import location_code, rack_footprint
 from .kinematics import Chassis, body_velocity, integrate
 
@@ -58,6 +59,9 @@ SLIP_LINEAR, SLIP_TURN, SLIP_NOISE = 0.94, 0.85, 0.05
 DEPTH_W, DEPTH_H = 64, 36
 DEPTH_HFOV = math.radians(87)
 DEPTH_VFOV = math.radians(58)
+
+# Simülasyonda bir göze çizilecek aynı üründen en çok koli (görüntüye sığsın).
+MAX_SIM_QTY = 6
 
 
 @dataclass
@@ -183,9 +187,11 @@ class SimWorld:
                 boxes.append((min(xs), min(ys), 0.0, max(xs), max(ys), height))
                 segs += [(*fp[i], *fp[(i + 1) % 4]) for i in range(4)]
                 for loc in r.locations:
+                    # Stoktaki adet kadar koli: aynı KL numarası aynı ürünün kolileri (K-026)
                     expected[loc.code] = [
                         (e.code, e.description or "")
                         for e in sorted(loc.expected_items, key=lambda e: e.code)
+                        for _ in range(max(1, min(e.quantity or 1, MAX_SIM_QTY)))
                     ]
             width, length = wh.width_m, wh.length_m
 
@@ -422,6 +428,37 @@ class SimWorld:
                 continue
             best = CameraTarget(loc, r.code, dist)
         return best
+
+    def view_geometry(self, side: str, height_mm: float, depth_m: float = 0.0) -> Gorus | None:
+        """Sanal kameranın çizdiği karenin geometrisi. Kare, kameranın baktığı gözü tam karşıdan
+        ve kenardan kenara gösterir (`render_location_image`): yatay görüş gözün genişliğini,
+        dikey görüş katın yüksekliğini etiket derinliğinde tam kaplar. Görüntüdeki kodun yeri bu
+        geometriyle izdüşürülünce (services/izdusum.py) çizildiği göze düşer."""
+        target = self.camera_target(side, height_mm)
+        if target.location is None or target.distance_m is None:
+            return None
+        with self._lock:
+            r = next((q for q in self.racks if q.code == target.rack), None)
+        if r is None:
+            return None
+        _, level, pos = target.location.rsplit("-", 2)
+        level, pos = int(level), int(pos)
+        along = (pos - 0.5) * r.bay_w
+        c, s = math.cos(r.yaw), math.sin(r.yaw)
+        d = target.distance_m
+        x, y = r.x + c * along + s * d, r.y + s * along - c * d  # yerel (along, −d)
+        z = r.base + (level - 0.5) * r.level_h
+        reach = d + depth_m
+        return Gorus(
+            x,
+            y,
+            z,
+            r.yaw + math.pi / 2,
+            2 * math.atan(r.bay_w / 2 / reach),
+            2 * math.atan(r.level_h / 2 / reach),
+            1280,
+            800,
+        )
 
     def boxes_at(self, location: str | None) -> list[BoxTruth]:
         with self._lock:

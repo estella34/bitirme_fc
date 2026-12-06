@@ -55,6 +55,12 @@ export interface LocationState {
   unexpected: string[];
   /** Koli kodu biçimine uymayan, sayılmayan kodlar (kargo barkodu vb.) */
   ignored?: string[];
+  /** Her koddan sayılan koli adedi (KL numarası ürünü gösterir, K-026) */
+  counts?: Record<string, number>;
+  /** Stokta beklenen adet (yalnız göz durumunda) */
+  expected_qty?: Record<string, number>;
+  /** Gözde adedi tutmayan ürünler */
+  count_diff?: CountDiff[];
   box_count: number | null;
   review_status: ReviewStatus | null;
   observation_id: number | null;
@@ -293,6 +299,12 @@ export interface ScanObservation {
   unexpected: string[];
   /** Koli kodu biçimine uymayan, sayılmayan kodlar (kargo barkodu vb.) */
   ignored?: string[];
+  /** Her koddan sayılan koli adedi (KL numarası ürünü gösterir, K-026) */
+  counts?: Record<string, number>;
+  /** Stokta beklenen adet (yalnız göz durumunda) */
+  expected_qty?: Record<string, number>;
+  /** Gözde adedi tutmayan ürünler */
+  count_diff?: CountDiff[];
   box_count: number | null;
   review_status: ReviewStatus;
   review_note: string | null;
@@ -404,12 +416,21 @@ export interface ScanReportData {
   locations: number;
   boxes_read: number;
   boxes_expected: number;
+  /** Ürün başına sayılan ve beklenen koli (taranan gözlerde) */
+  products?: { code: string; seen: number; expected: number }[];
+  count_diffs?: (CountDiff & { location: string })[];
   missing: { code: string; location: string; found_at: string | null }[];
   misplaced: { code: string; location: string; should_be: string[] }[];
   unregistered: { code: string; location: string }[];
   unreadable: { location: string; reason: string; box_count: number | null }[];
   ignored: { code: string; location: string }[];
   pending_review: number;
+}
+
+export interface CountDiff {
+  code: string;
+  expected: number;
+  seen: number;
 }
 
 export type MissionKind = "manual" | "aisle" | "tour" | "speed";
@@ -590,6 +611,8 @@ export interface CameraNode {
   focus_auto?: boolean;
   /** Merceğin baktığı yandaki gövde kenarından içeride olduğu uzaklık (m). */
   edge_inset_m?: number;
+  /** Kameranın yana tam dik bakmaktan sapması (derece, sola +); kodun hangi göze düştüğü bununla hesaplanır. */
+  yaw_offset_deg?: number;
   /** Pozlama (µs); 0: otomatik. */
   exposure_us?: number;
   gain?: number;

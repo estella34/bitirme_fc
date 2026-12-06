@@ -19,9 +19,10 @@ from sqlalchemy import select
 from ..config import get_settings
 from ..db import SessionLocal
 from ..models import Scan, ScanMode, ScanStatus, Warehouse
-from .association import associate, is_item_code, split_labels
+from .association import associate, associate_by_view, is_item_code, raf_yuzleri, split_labels
 from .decoder import DecodeOutcome, decode_image
 from .inventory import ingest_frame, start_scan
+from .izdusum import Gorus
 from .settings_store import store
 
 log = logging.getLogger("depogoz.tarama")
@@ -121,29 +122,50 @@ def _commit(
     hints: dict[str, str],
     box_counts: dict[str, int],
     note: str,
+    views: dict[str, Gorus] | None = None,
 ) -> tuple[str | None, dict[str, dict]]:
-    """Çözülmüş kareleri gözlere bağlar ve taramaya işler (iş parçacığında çalışır)."""
+    """Çözülmüş kareleri gözlere bağlar ve taramaya işler (iş parçacığında çalışır).
+    `views`: kamera → çekim geometrisi; verilen kamerada kodlar görüntüdeki yerlerine göre
+    gözlere dağıtılır (izdüşüm), verilmeyende görevin bildirdiği göz / etiket / stok."""
     cfg = store.scan
     out: dict[str, dict] = {}
     used_scan: str | None = None
+    views = views or {}
+    racks = raf_yuzleri(warehouse_id) if views and warehouse_id is not None else None
     for cam_id, data, outcome in readings:
         node = hub.get(cam_id).node
         entry: dict = {"codes": [], "locations": []}
         out[cam_id] = entry
         label_of: dict[int, str] = {}
         where: dict[int, str | None] = {}
+        points: dict[int, tuple[float, float]] = {}
         if warehouse_id is not None:
-            explicit = location_code or hints.get(cam_id)
-            assignments = associate(
-                outcome.codes,
-                warehouse_id=warehouse_id,
-                mode=cfg.association,
-                prefix=cfg.location_label_prefix,
-                explicit=explicit,
-                box_count=box_counts.get(cam_id),
-                item_pattern=cfg.item_code_pattern,
-            )
+            view = views.get(cam_id)
+            if view is not None and not location_code:
+                assignments = associate_by_view(
+                    outcome.codes,
+                    view,
+                    warehouse_id=warehouse_id,
+                    prefix=cfg.location_label_prefix,
+                    item_pattern=cfg.item_code_pattern,
+                    depth_m=cfg.label_depth_m,
+                    main=hints.get(cam_id),
+                    box_count=box_counts.get(cam_id),
+                    racks=racks,
+                )
+                entry["view"] = view.as_dict()
+            else:
+                assignments = associate(
+                    outcome.codes,
+                    warehouse_id=warehouse_id,
+                    mode=cfg.association,
+                    prefix=cfg.location_label_prefix,
+                    explicit=location_code or hints.get(cam_id),
+                    box_count=box_counts.get(cam_id),
+                    item_pattern=cfg.item_code_pattern,
+                )
             for a in assignments:
+                points.update(a.points)
                 for c in a.codes:
                     where[id(c)] = a.location_code
                 for c in a.ignored:
@@ -188,6 +210,7 @@ def _commit(
                     "polygon": c.polygon,
                     "kind": kind,
                     "location_code": label_of[id(c)] if is_label else where.get(id(c)),
+                    "point": points.get(id(c)),  # raf yüzünde (rafın başından, yerden; m)
                 }
             )
     return used_scan, out
@@ -237,6 +260,7 @@ async def capture_and_read(
     box_counts: dict[str, int] | None = None,
     note: str = "Kamerayla elle okuma",
     on_stage: Callable[[str], None] | None = None,
+    pose: tuple[float, float, float] | None = None,
 ) -> dict:
     """Kameralardan kare alıp kodları okur.
 
@@ -246,6 +270,8 @@ async def capture_and_read(
     hints          kamera → göz (görev kameranın nereye baktığını biliyorsa)
     box_counts     kamera → görünen koli sayısı (koli tespit modeli ya da simülasyon)
     on_stage       aşama değişince çağrılır: capturing, decoding, refocusing, saving (canlı gösterim)
+    pose           robotun çekim anındaki yeri (depo ekseni; güvenilirse): kodlar görüntüdeki
+                   yerlerine göre gözlere dağıtılır, aynı koli iki kez sayılmaz (izdüşüm)
     """
 
     def stage(name: str) -> None:
@@ -303,6 +329,16 @@ async def capture_and_read(
     if store.scan.refocus_on_miss:
         await _refocus_missed(hub, readings, cameras, stage)
     refocus_ms = _ms(t0)
+    views: dict[str, Gorus] = {}
+    if pose is not None and warehouse_id is not None:
+        for cam_id, _data, outcome in readings:
+            try:
+                view = hub.get(cam_id).gorus(pose, outcome.width, outcome.height)
+            except Exception:  # geometri hesaplanamazsa eski yol (görevin bildirdiği göz)
+                log.exception("%s: çekim geometrisi hesaplanamadı", cam_id)
+                view = None
+            if view is not None:
+                views[cam_id] = view
     stage("saving")
     t0 = time.monotonic()
     used_scan, extra = await run_in_threadpool(
@@ -315,6 +351,7 @@ async def capture_and_read(
         hints=hints or {},
         box_counts=box_counts or {},
         note=note,
+        views=views,
     )
     commit_ms = _ms(t0)
     for cam_id, more in extra.items():

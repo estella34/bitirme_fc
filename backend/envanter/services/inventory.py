@@ -28,6 +28,7 @@ from ..models import (
     ScanStatus,
 )
 from .decoder import DecodedCode, DecodeOutcome, decode_image
+from .izdusum import adet_say, merkez
 from .live import broker
 from .reconcile import Verdict, reconcile
 from .settings_store import store
@@ -63,7 +64,14 @@ def media_url(rel: str | None) -> str | None:
 # --- serileştirme ----------------------------------------------------------
 
 
-def location_state(loc: Location, obs: Observation | None, expected: list[str]) -> dict:
+def location_state(
+    loc: Location,
+    obs: Observation | None,
+    expected: list[str],
+    quantities: dict[str, int] | None = None,
+) -> dict:
+    if quantities is None and "expected_items" in loc.__dict__:  # yüklüyse sorgu açmaz
+        quantities = {e.code: e.quantity or 1 for e in loc.expected_items}
     return {
         "id": loc.id,
         "code": loc.code,
@@ -77,6 +85,10 @@ def location_state(loc: Location, obs: Observation | None, expected: list[str]) 
         "missing": obs.missing if obs else [],
         "unexpected": obs.unexpected if obs else [],
         "ignored": (obs.ignored or []) if obs else [],
+        # Koddan sayılan ve beklenen koli adedi (KL numarası ürünü gösterir, K-026)
+        "counts": (obs.counts or {c: 1 for c in obs.codes}) if obs else {},
+        "expected_qty": quantities or {c: 1 for c in expected},
+        "count_diff": (obs.count_diff or []) if obs else [],
         "box_count": obs.box_count if obs else None,
         "review_status": obs.review_status if obs else None,
         "observation_id": obs.id if obs else None,
@@ -220,10 +232,14 @@ class Assignment:
     source: str | None = None
     # Koli kodu biçimine uymayan kodlar (kargo barkodu vb.): kanıt olarak saklanır, sayılmaz
     ignored: list[DecodedCode] = field(default_factory=list)
+    # Kodun raf yüzünde düştüğü yer (along, height; m), id(kod) → nokta. İzdüşümle bağlanan
+    # okumalarda dolu; aynı koli iki karede görülünce bir kez sayılsın diye saklanır.
+    points: dict[int, tuple[float, float]] = field(default_factory=dict)
 
 
 # Bu kaynaklardan bağlanan okuma kolinin yerini gerçekten gösterir; "stock" göstermez.
-TRUSTED_SOURCES = ("explicit", "label")
+# "pose": robotun yeri ve kameranın geometrisiyle görüntüdeki yerinden bulundu (izdüşüm).
+TRUSTED_SOURCES = ("explicit", "label", "pose")
 
 
 LABEL_METHOD = "LOC"  # adres etiketi okuması: kanıtta görünür, mutabakata girmez
@@ -287,6 +303,8 @@ def ingest_frame(
                     method=method,
                     confidence=c.confidence,
                     polygon=c.polygon,
+                    along_m=a.points.get(id(c), (None, None))[0],
+                    height_m=a.points.get(id(c), (None, None))[1],
                 )
                 for c, method in reads
             ]
@@ -358,6 +376,41 @@ def ingest_capture(
     )[0]
 
 
+def _distinct(centers: list[tuple[float, float]], tol: float) -> int:
+    """Bir karede aynı kodun kaç ayrı yerde görüldüğü (piksel; aynı yerdeki çift okuma bir)."""
+    kept: list[tuple[float, float]] = []
+    for x, y in centers:
+        if all(abs(x - kx) > tol or abs(y - ky) > tol for kx, ky in kept):
+            kept.append((x, y))
+    return len(kept)
+
+
+def count_boxes(caps: list[Capture], same_m: float) -> dict[str, int]:
+    """Gözde her koddan kaç koli var (KL numarası ürünü gösterir, K-026).
+
+    Raf yüzündeki yeri bilinen okumalar kümelenir: aynı koli iki karede aynı noktaya düşer, bir
+    sayılır; aynı ürünün iki kolisi ayrı noktalardadır. Yeri bilinmeyen okumalarda her karede
+    görülen ayrı yer sayısının en büyüğü alınır (bkz. izdusum.adet_say)."""
+    points: dict[str, list[tuple[float, float]]] = {}
+    per_frame: dict[str, list[int]] = {}
+    for c in caps:
+        local: dict[str, list[tuple[float, float]]] = {}
+        for r in c.reads:
+            if r.method in NOT_ITEM:
+                continue
+            if r.along_m is not None and r.height_m is not None:
+                points.setdefault(r.text, []).append((r.along_m, r.height_m))
+            else:
+                local.setdefault(r.text, []).append(merkez(r.polygon))
+        tol = 0.03 * max(c.width or 0, c.height or 0, 1)
+        for text, centers in local.items():
+            per_frame.setdefault(text, []).append(_distinct(centers, tol))
+    return {
+        t: adet_say(points.get(t, []), per_frame.get(t, []), same_m)
+        for t in sorted(set(points) | set(per_frame))
+    }
+
+
 def _update_observation(session: Session, scan: Scan, loc: Location, box_count: int | None) -> dict:
     # Aynı taramada aynı göze ait bütün görüntülerin (kameralar, tekrarlar) kodları birleştirilir.
     caps = session.scalars(
@@ -366,6 +419,7 @@ def _update_observation(session: Session, scan: Scan, loc: Location, box_count: 
         .options(selectinload(Capture.reads))
     ).all()
     codes = {r.text for c in caps for r in c.reads if r.method not in NOT_ITEM}
+    counts = count_boxes(caps, store.scan.same_box_m)
     ignored = sorted({r.text for c in caps for r in c.reads if r.method == IGNORED_METHOD})
 
     obs = session.scalar(
@@ -377,8 +431,15 @@ def _update_observation(session: Session, scan: Scan, loc: Location, box_count: 
         box_count = max(box_count, obs.box_count)
 
     exp_list = expected_codes(loc)
+    quantities = {e.code: e.quantity or 1 for e in loc.expected_items}
     has_stock = bool(exp_list) or warehouse_has_stock(session, scan.warehouse_id)
-    verdict = reconcile(codes, set(exp_list) if has_stock else None, box_count)
+    verdict = reconcile(
+        codes,
+        set(exp_list) if has_stock else None,
+        box_count,
+        counts=counts,
+        quantities=quantities,
+    )
     if verdict.status == ObservationStatus.VERIFIED:
         # Stok listesinden bu göze bağlanan kod, kolinin burada durduğunu kanıtlamaz: listede
         # yazdığı için buraya konmuştur. Her kod en az bir kez görevin bildirdiği göz ya da
@@ -407,10 +468,12 @@ def _update_observation(session: Session, scan: Scan, loc: Location, box_count: 
     obs.missing = verdict.missing
     obs.unexpected = verdict.unexpected
     obs.ignored = ignored
+    obs.counts = counts
+    obs.count_diff = verdict.count_diff
     obs.review_status = verdict.review
     obs.review_note = None
     obs.reviewed_at = None
     obs.updated_at = datetime.now(timezone.utc)
     session.flush()
     loc.last_observation_id = obs.id
-    return location_state(loc, obs, exp_list)
+    return location_state(loc, obs, exp_list, quantities)
