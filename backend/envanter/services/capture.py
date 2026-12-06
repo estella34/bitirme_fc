@@ -10,6 +10,7 @@ import asyncio
 import io
 import logging
 import time
+from collections.abc import Callable
 
 from fastapi.concurrency import run_in_threadpool
 from PIL import Image
@@ -181,7 +182,7 @@ def _commit(
     return used_scan, out
 
 
-async def _refocus_missed(hub, readings: list, cameras: dict) -> None:
+async def _refocus_missed(hub, readings: list, cameras: dict, stage=None) -> None:
     """Hiç kod okunamayan kamera bir kez otomatik odaklanıp yeniden çeker (koli rafın içinde ya
     da dışarı taşmış: sabit odağın net aralığı dışında), sonra sabit odağa döner."""
     for k, (cam_id, _data, outcome) in enumerate(readings):
@@ -189,6 +190,8 @@ async def _refocus_missed(hub, readings: list, cameras: dict) -> None:
         if outcome.codes or not hasattr(dev, "restore_focus"):
             continue
         timing = cameras[cam_id].setdefault("timing", {})
+        if stage is not None:
+            stage("refocusing")
         t0 = time.monotonic()
         try:
             await dev.autofocus(timeout=6.0)
@@ -222,6 +225,7 @@ async def capture_and_read(
     hints: dict[str, str] | None = None,
     box_counts: dict[str, int] | None = None,
     note: str = "Kamerayla elle okuma",
+    on_stage: Callable[[str], None] | None = None,
 ) -> dict:
     """Kameralardan kare alıp kodları okur.
 
@@ -230,12 +234,23 @@ async def capture_and_read(
     location_code  bütün kameraların baktığı göz (elle "bu göze işle")
     hints          kamera → göz (görev kameranın nereye baktığını biliyorsa)
     box_counts     kamera → görünen koli sayısı (koli tespit modeli ya da simülasyon)
+    on_stage       aşama değişince çağrılır: capturing, decoding, refocusing, saving (canlı gösterim)
     """
+
+    def stage(name: str) -> None:
+        if on_stage is not None:
+            try:
+                on_stage(name)
+            except Exception:  # gösterim hatası okumayı bozmasın
+                log.exception("Okuma aşaması bildirilemedi")
+
+    stage("capturing")
     t_start = time.monotonic()
     frames = await hub.capture_all(camera_ids, full=True)
     capture_ms = _ms(t_start)
     ids = list(frames)
     timings = {i: _first_timing(hub.get(i)) for i in ids}
+    stage("decoding")
     t0 = time.monotonic()
     results = await asyncio.gather(
         *(_read_one(hub.get(i), frames[i], timings[i]) for i in ids), return_exceptions=True
@@ -275,8 +290,9 @@ async def capture_and_read(
         }
     t0 = time.monotonic()
     if store.scan.refocus_on_miss:
-        await _refocus_missed(hub, readings, cameras)
+        await _refocus_missed(hub, readings, cameras, stage)
     refocus_ms = _ms(t0)
+    stage("saving")
     t0 = time.monotonic()
     used_scan, extra = await run_in_threadpool(
         _commit,

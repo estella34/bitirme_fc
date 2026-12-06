@@ -14,6 +14,7 @@ import {
 import { attempt, useStore } from "../store";
 import type { Scan, ScanDetail, ScanObservation, Status } from "../types";
 import { Badge, Button, Card, Confirm, Empty, LocTag, PageHead, useLoad } from "../ui";
+import { ScanReport } from "./ScanReport";
 
 export function ScansPage() {
   const scanId = useStore((s) => s.route.arg);
@@ -219,6 +220,7 @@ function ScanDetailView({ id }: { id: string }) {
   const { data: scan, error } = useLoad<ScanDetail>(() => api.scan(id), [id, lastMission?.status, liveCaptures]);
   const [filter, setFilter] = useState<Filter>("all");
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [report, setReport] = useState(false);
 
   const rows = useMemo(() => {
     const all = scan?.observations ?? [];
@@ -263,6 +265,11 @@ function ScanDetailView({ id }: { id: string }) {
         actions={
           <>
             {total > 0 && (
+              <Button icon="download" onClick={() => setReport(true)}>
+                PDF rapor
+              </Button>
+            )}
+            {total > 0 && (
               <a className="btn" href={api.exportUrl(scan.id)} download>
                 CSV indir
               </a>
@@ -276,6 +283,7 @@ function ScanDetailView({ id }: { id: string }) {
         }
       />
 
+      {report && <ScanReport scanId={scan.id} onClose={() => setReport(false)} />}
       <div className="detail-grid">
         <Card title="Özet">
           <dl className="kv kv-grid">

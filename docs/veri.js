@@ -72,6 +72,10 @@ window.DEPOGOZ = {
 
   gunluk: [
     { tarih: "2026-12-05", tur: "ilerleme", kisi: "Ömerhan", asama: "I",
+      baslik: "Canlı okuma, tur bitişi, tarama raporu, depogoz doctor ve GitHub Actions",
+      metin: "Turda çekim sürerken görev kartında aşamalar (çekiliyor, çözülüyor, kaydediliyor) ve son okunan kodlar görünüyor; operatör sayaç 0'da kalınca robotun takıldığını sanmıyor. Robot başlangıca dönemezse tur artık \"Tamamlandı\" diye değil, \"Raflar tarandı, başlangıca dönülemedi\" uyarısıyla bitiyor. Tarama ayrıntısından tek sayfalık rapor alınıyor (eksik, yanlış yerde, kayıt dışı koliler, okunamayan gözler) ve tarayıcıdan PDF olarak kaydediliyor. Jetson'da `depogoz doctor` servis, disk, sürüş kartı, LiDAR, RealSense ve Pi'leri tek komutla denetleyip ne yapılacağını yazıyor. Her push'ta testler ve arayüz derlemesi GitHub Actions'ta çalışıyor; 28 Kasım'dan beri düşen hız testi düzeltildi. Testler geçti, robotta denenmedi.",
+      etiketler: ["arayüz", "rapor", "bakım", "test", "gezinme"] },
+    { tarih: "2026-12-05", tur: "ilerleme", kisi: "Ömerhan", asama: "I",
       baslik: "Okuma süresi parçalara ayrıldı, deney kaydı",
       metin: "Robotta rafa varıştan okumanın bitmesine 24–30 sn gidiyordu ama nerede kaybedildiği bilinmiyordu. Pi kamera ajanı 1.3.0 çekimin kamerada geçen süresini (sensör ve JPEG ayrı) yanıt başlığında gönderiyor; Jetson aradaki farkı Wi‑Fi aktarımı sayıyor, çözme ve yeniden odak ayrı ölçülüyor ve her çekimde günlüğe yazılıyor. Her görev bitince ölçütleri kaydediliyor (süre, yol, göz başına süre, okuma oranı, okuma parçaları, varış hatası ve o anki ayarlar); Taramalar sayfasında Deney kaydı tablosu, not ekleme ve rapor için CSV. Testler geçti, robotta denenmedi.",
       etiketler: ["kod okuma", "ölçüm", "deney", "arayüz"] },

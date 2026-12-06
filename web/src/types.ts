@@ -134,6 +134,22 @@ export interface MissionLive {
   codes: number;
   errors: number;
   created_by: string;
+  /** Süren çekimin aşaması (çekim yoksa null) */
+  reading?: { stage: ReadStage; elapsed_s: number } | null;
+  /** Son biten okuma: okunan koli kodları ve işlendikleri göz */
+  last_read?: LastRead | null;
+}
+
+export type ReadStage = "capturing" | "decoding" | "refocusing" | "saving";
+
+export interface LastRead {
+  ok: boolean;
+  codes: { text: string; location?: string | null }[];
+  more?: number;
+  failed?: string[];
+  error?: string;
+  total_ms?: number | null;
+  at: string;
 }
 
 /** Dijital ikizdeki robot: konum her zaman vardır; diğer alanlar robot çalışma zamanı açıkken gelir. */
@@ -304,6 +320,8 @@ export interface MissionResult {
   best_qr_mps?: number | null;
   best_other_mps?: number | null;
   saved?: boolean;
+  /** Tur sonunda başlangıca dönüş: ok false ise robot yolda kaldı */
+  home?: { ok: boolean; target: "map" | "tour_start"; message?: string };
   /** Deney notu (operatör yazar) */
   note?: string;
   /** Deney kaydı ölçütleri (görev bitince) */
@@ -358,6 +376,33 @@ export interface ScanDetail extends Scan {
   } | null;
   observations: ScanObservation[];
   unassigned: Capture[];
+}
+
+/** Tarama raporu (yazdırılabilir): eksik, yanlış yerde, kayıt dışı, okunamayan. */
+export interface ScanReportData {
+  scan: Scan;
+  warehouse: string | null;
+  mission: {
+    id: string;
+    kind: MissionKind;
+    status: MissionStatus;
+    message: string;
+    created_by: string;
+    started_at: string | null;
+    finished_at: string | null;
+    duration_s: number | null;
+    distance_m: number | null;
+    read_rate: number | null;
+    home_ok: boolean | null;
+  } | null;
+  locations: number;
+  boxes_read: number;
+  boxes_expected: number;
+  missing: { code: string; location: string; found_at: string | null }[];
+  misplaced: { code: string; location: string; should_be: string[] }[];
+  unregistered: { code: string; location: string }[];
+  unreadable: { location: string; reason: string; box_count: number | null }[];
+  pending_review: number;
 }
 
 export type MissionKind = "manual" | "aisle" | "tour" | "speed";

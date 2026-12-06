@@ -187,3 +187,46 @@ def test_depo_api_stores_the_transform_on_the_map(client, make_user, sim_robot, 
     assert client.get(f"/api/mapping/maps/{mid}").json()["depo"]["yaw"] == 0.3
     assert client.delete(f"/api/mapping/maps/{mid}/depo").json().get("depo") is None
     assert client.put("/api/mapping/maps/20990101-000000/depo", json=body).status_code == 404
+
+
+def test_tour_that_cannot_return_home_says_so(sim_robot):
+    """Raflar tarandı ama başlangıca yol yok: görev "Tamamlandı" diye geçmez, operatör uyarılır."""
+    from envanter.robot import missions as mod
+
+    rt = sim_robot
+    rack = _first_rack(rt)
+    side_left = rt.camera_side() != "right"
+    px, py, _ = _expected(rack, 1, side_left)
+    yaw = 0.45
+    c, s = math.cos(yaw), math.sin(yaw)
+    rt.haritaci = rt.gezgin.h = FakeHaritaci(rt, (-(c * px - s * py), -(s * px + c * py), yaw))
+    runner = rt.missions
+    real = runner._map_goto
+
+    def goto(goal, yaw, fine=True, tol=mod.BAY_TOL):
+        if tol == mod.HOME_TOL:  # başlangıca ve turun başladığı yere yol yok
+            return False, "Yol bulunamadı"
+        return (yield from real(goal, yaw, fine=fine, tol=tol))
+
+    runner._map_goto = goto
+    m = runner.start("tour", {"racks": [rack.code], "reset": False}, "ayse")
+    run_until(rt, lambda: runner.current() is None, max_s=3000)
+    done = runner.last(m["id"])
+    assert done["status"] == "completed"
+    assert "başlangıca dönülemedi" in done["message"] and "Yol bulunamadı" in done["message"]
+    home = done["result"]["home"]
+    assert home["ok"] is False and home["target"] == "tour_start"
+
+
+def test_completed_message_variants():
+    from envanter.robot.missions import _completed_message
+
+    assert _completed_message({"home": {"ok": True}}) == ("Tamamlandı", "ok")
+    assert _completed_message(None) == ("Tamamlandı", "ok")
+    msg, lvl = _completed_message({"bays": {"skipped": 2}, "home": {"ok": True}})
+    assert msg == "Tamamlandı (2 göz atlandı)" and lvl == "warn"
+    msg, lvl = _completed_message(
+        {"bays": {"skipped": 1}, "home": {"ok": False, "message": "Engel"}}
+    )
+    assert msg.startswith("Raflar tarandı (1 göz atlandı), başlangıca dönülemedi: Engel")
+    assert lvl == "warn"

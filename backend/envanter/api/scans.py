@@ -28,6 +28,7 @@ from ..services.inventory import (
     scan_dict,
     start_scan,
 )
+from ..services.scan_report import build_report
 from .deps import Principal, client_ip, require_admin, require_operator
 
 router = APIRouter(tags=["tarama"])
@@ -114,6 +115,12 @@ def get_scan(scan_id: str, session: Session = Depends(get_session)) -> dict:
         # Hiçbir göze bağlanamayan okumalar: görüntü ve kodlar saklanır, stok kaydına yazılmaz.
         "unassigned": [capture_dict(c) for c in loose],
     }
+
+
+@router.get("/scans/{scan_id}/report")
+def scan_report(scan_id: str, session: Session = Depends(get_session)) -> dict:
+    """Yazdırılabilir tarama raporu: eksik, fazla (kayıt dışı) ve yanlış yerdeki koliler."""
+    return build_report(session, _scan(session, scan_id))
 
 
 @router.post("/scans/{scan_id}/finish", dependencies=[Depends(require_operator)])

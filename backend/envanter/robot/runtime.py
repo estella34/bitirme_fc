@@ -588,9 +588,10 @@ class RobotRuntime:
         return out
 
     def submit_capture(
-        self, scan_id: str | None, hints: dict[str, str] | None = None
+        self, scan_id: str | None, hints: dict[str, str] | None = None, on_stage=None
     ) -> concurrent.futures.Future:
-        """Bütün kameralardan çek-ve-oku işini arka planda başlatır."""
+        """Bütün kameralardan çek-ve-oku işini arka planda başlatır. `on_stage`: okuma aşaması
+        değişince (çekim, çözme, ...) kameraların iş parçacığından çağrılır."""
         coro = capture_and_read(
             self.hub,
             warehouse_id=self.warehouse_id,
@@ -598,6 +599,7 @@ class RobotRuntime:
             hints=hints,
             box_counts=self.sim_box_counts(),
             note="Robot kameralarıyla okuma",
+            on_stage=on_stage,
         )
         if self.loop is not None and self.loop.is_running():
             return asyncio.run_coroutine_threadsafe(coro, self.loop)

@@ -186,6 +186,7 @@ Faydalı komutlar (`cd backend`):
 | Komut | İşi |
 |---|---|
 | `.venv/bin/depogoz ports` | Takılı USB seri aygıtları (sürüş kartı, LiDAR) |
+| `.venv/bin/depogoz doctor` | Robotu denetler: servis, disk, veritabanı, sürüş kartı, LiDAR, RealSense, Pi'ler; ne yapılacağını yazar |
 | `.venv/bin/depogoz print-sheet -o test.pdf` | Yazdırılabilir A4 barkod/QR test sayfası |
 | `.venv/bin/depogoz benchmark --code KL-992104` | Hasarlı QR okuma dayanıklılık testi |
 | `.venv/bin/depogoz demo-world` | Demo deposunu veritabanına ekler |

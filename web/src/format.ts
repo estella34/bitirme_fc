@@ -38,6 +38,14 @@ export const ROBOT_STATE: Record<string, string> = {
   mast: "Kamerayı konumluyor",
 };
 
+/** Süren okumanın aşaması (görevin `reading.stage` alanı). */
+export const READ_STAGE: Record<string, string> = {
+  capturing: "Çekiliyor",
+  decoding: "Çözülüyor",
+  refocusing: "Yeniden odaklanıyor",
+  saving: "Kaydediliyor",
+};
+
 export const MODE: Record<RobotMode, string> = {
   idle: "Hazır",
   manual: "Elle sürüş",

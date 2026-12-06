@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { api } from "../api";
-import { MISSION_KIND, MODE, ROBOT_STATE, ROLE, fmtAgo, fmtNum } from "../format";
+import { MISSION_KIND, MODE, READ_STAGE, ROBOT_STATE, ROLE, fmtAgo, fmtNum } from "../format";
 import { attempt, useStore, type Page } from "../store";
 import type { Role, SessionInfo } from "../types";
 import { Button, Field, Icon, Logo, Modal, Tabs, TextInput, type IconName } from "../ui";
@@ -124,7 +124,13 @@ function TopBar() {
     : !robot?.online
     ? "Robot çevrimdışı"
     : mission && robot.mode !== "manual" && robot.mode !== "estop"
-      ? `${MISSION_KIND[mission.kind].label} · ${mission.status === "paused" ? "duraklatıldı" : (ROBOT_STATE[robot.state] ?? robot.state).toLowerCase()}`
+      ? `${MISSION_KIND[mission.kind].label} · ${
+          mission.status === "paused"
+            ? "duraklatıldı"
+            : mission.reading
+              ? `${(READ_STAGE[mission.reading.stage] ?? mission.reading.stage).toLocaleLowerCase("tr-TR")} (${Math.round(mission.reading.elapsed_s)} sn)`
+              : (ROBOT_STATE[robot.state] ?? robot.state).toLocaleLowerCase("tr-TR")
+        }`
       : robot.mode
         ? MODE[robot.mode]
         : (ROBOT_STATE[robot.state] ?? robot.state);

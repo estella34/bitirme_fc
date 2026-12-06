@@ -128,6 +128,11 @@ class _Active:
     saved_at: float = 0.0
     stats: dict = field(default_factory=dict)
     olcum: Olcum | None = None  # deney kaydı ölçütleri (bitince sonuca "metrics")
+    # Canlı okuma: süren çekimin aşaması {"stage", "since"} ve son biten okuma (operatör
+    # çekim sürerken robotun takıldığını sanmasın, okunan kodu hemen görsün).
+    reading: dict | None = None
+    pending_reads: int = 0
+    last_read: dict | None = None
 
 
 def new_mission_id() -> str:
@@ -303,6 +308,8 @@ class MissionRunner:
                 "codes": a.codes,
                 "errors": a.errors,
                 "created_by": a.actor,
+                "reading": self._reading_live(a),
+                "last_read": a.last_read,
             }
 
     @property
@@ -335,7 +342,8 @@ class MissionRunner:
             try:
                 cmd = next(a.gen)
             except StopIteration as done:
-                self._finish(a, MissionStatus.COMPLETED, "Tamamlandı", done.value)
+                msg, level = _completed_message(done.value)
+                self._finish(a, MissionStatus.COMPLETED, msg, done.value, level=level)
                 return None
             except MissionError as e:
                 self._finish(a, MissionStatus.FAILED, str(e))
@@ -368,7 +376,12 @@ class MissionRunner:
         broker.publish(a.warehouse_id, {"type": "mission", "mission": data})
 
     def _finish(
-        self, a: _Active, status: MissionStatus, message: str, result: dict | None = None
+        self,
+        a: _Active,
+        status: MissionStatus,
+        message: str,
+        result: dict | None = None,
+        level: str | None = None,
     ) -> None:
         self._active = None
         a.gen.close()
@@ -396,7 +409,7 @@ class MissionRunner:
                 session.commit()
                 data = mission_dict(m)
         broker.publish(a.warehouse_id, {"type": "mission", "mission": data})
-        level = {MissionStatus.COMPLETED: "ok", MissionStatus.CANCELLED: "warn"}.get(
+        level = level or {MissionStatus.COMPLETED: "ok", MissionStatus.CANCELLED: "warn"}.get(
             status, "error"
         )
         broker.event(a.warehouse_id, f"{KIND_TR[a.kind]}: {message}", level)
@@ -415,25 +428,27 @@ class MissionRunner:
     ) -> Generator[Cmd, None, dict | None]:
         """Bütün kameralardan çekip okur; iş arka planda sürerken robot durur."""
         t0 = self.rt.now()
-        future = self.rt.submit_capture(a.scan_id, hints)
+        future = self._submit(a, hints)
         while not future.done():
             yield Cmd(0.0, 0.0, "capturing", move)
-        waited = self.rt.now() - t0
-        try:
-            res = future.result()
-        except Exception as e:
-            a.errors += 1
-            if a.olcum is not None:
-                a.olcum.basarisiz_okuma(waited)
-            log.warning("Çekim başarısız (%s): %s", a.id, e)
-            broker.event(a.warehouse_id, f"Çekim başarısız: {e}", "warn")
+        return self._collect(a, future, self.rt.now() - t0)
+
+    def _submit(self, a: _Active, hints: dict[str, str] | None = None):
+        """Çek-ve-oku işini başlatır; aşamaları canlı gösterim için `a.reading`'e yazar."""
+        rt = self.rt
+        a.pending_reads += 1
+        a.reading = {"stage": "capturing", "since": rt.now()}
+
+        def stage(name: str) -> None:  # kameraların iş parçacığından çağrılır
+            a.reading = {"stage": name, "since": rt.now()}
+
+        return rt.submit_capture(a.scan_id, hints, on_stage=stage)
+
+    def _reading_live(self, a: _Active) -> dict | None:
+        r = a.reading
+        if r is None:
             return None
-        if a.olcum is not None:
-            a.olcum.okuma(res, waited)
-        a.captures += 1
-        a.codes += res["total_codes"]
-        a.errors += len(res["failed"])
-        return res
+        return {"stage": r["stage"], "elapsed_s": round(max(0.0, self.rt.now() - r["since"]), 1)}
 
     def _guard(self, v: float, blocked_since: float | None) -> float | None:
         """İleri gitmek isterken engel koruması durdurduysa süreyi sayar; uzun sürerse
@@ -718,7 +733,7 @@ class MissionRunner:
                 px, py = rt.x, rt.y
                 traveled += moved
                 if fut is None and traveled >= goal:
-                    fut, shot_v = rt.submit_capture(a.scan_id), abs(rt.v)
+                    fut, shot_v = self._submit(a), abs(rt.v)
                 w, visible = self._follow(sign, target)
                 lost = 0.0 if visible else lost + moved
                 if lost > 0.8:
@@ -1004,6 +1019,7 @@ class MissionRunner:
                 a.progress = st["done"] / st["total"] * 0.97
 
         a.message = "Haritanın başlangıç noktasına dönüyor"
+        home_res: dict = {"ok": True, "target": "map"}
         if home_map is not None:
             ok, why = yield from self._map_goto(home_map[:2], home_map[2], tol=HOME_TOL)
             if not ok and tour_start is not None:
@@ -1013,10 +1029,13 @@ class MissionRunner:
                     "warn",
                 )
                 a.message = "Turun başladığı yere dönüyor"
+                home_res["target"] = "tour_start"
                 ok, why = yield from self._map_goto(tour_start[:2], tour_start[2], tol=HOME_TOL)
             if not ok:
-                broker.event(a.warehouse_id, f"Başlangıca dönülemedi: {why}", "warn")
+                # Raflar tarandı ama robot yolun ortasında kaldı: "Tamamlandı" denip geçilmesin.
+                home_res = {"ok": False, "target": home_res["target"], "message": why}
         else:
+            home_res["target"] = "tour_start"
             if nav:
                 yield from self._navigate_to(*home)
             else:
@@ -1031,6 +1050,7 @@ class MissionRunner:
         if st["skipped"]:
             out["skipped"] = st["skipped"]
         out["bays"] = {"total": st["total"], "done": st["done"], "skipped": st["skipped"]}
+        out["home"] = home_res
         out.setdefault("mode", "precise")  # gerçekte nasıl yürüdü (ayar "sweep" olsa da tek göz hassas)
         return out
 
@@ -1055,22 +1075,28 @@ class MissionRunner:
                 raise MissionError("Konum kayboldu")
             yield Cmd(0.0, 0.0, "settling")
 
-    def _collect(self, a: _Active, future) -> dict | None:
-        """Biten bir çekim işinin sonucunu sayaçlara işler (`_capture` gibi, beklemeden)."""
+    def _collect(self, a: _Active, future, waited: float | None = None) -> dict | None:
+        """Biten bir çekim işinin sonucunu sayaçlara işler. `waited`: robotun bu çekim için
+        durup beklediği süre (None: robot beklemeden sürdü)."""
+        a.pending_reads = max(0, a.pending_reads - 1)
+        if a.pending_reads == 0:
+            a.reading = None
         try:
             res = future.result()
         except Exception as e:
             a.errors += 1
             if a.olcum is not None:
-                a.olcum.basarisiz_okuma(None)
+                a.olcum.basarisiz_okuma(waited)
+            a.last_read = {"ok": False, "error": str(e)[:120], "codes": [], "at": _now_iso()}
             log.warning("Çekim başarısız (%s): %s", a.id, e)
             broker.event(a.warehouse_id, f"Çekim başarısız: {e}", "warn")
             return None
         if a.olcum is not None:
-            a.olcum.okuma(res, None)  # robot beklemeden sürdü
+            a.olcum.okuma(res, waited)
         a.captures += 1
         a.codes += res["total_codes"]
         a.errors += len(res["failed"])
+        a.last_read = _read_summary(res)
         return res
 
     def _sweep(self, a, stack, tf, xs, heading, hints_at, skip, st) -> Generator[Cmd, None, None]:
@@ -1162,7 +1188,7 @@ class MissionRunner:
             if q >= target - (cfg.bay_tol_m if moving else SWEEP_STOP_EARLY_M):
                 hints = hints_at(stack, xs[i])
                 if moving:
-                    pending.append((rt.submit_capture(a.scan_id, hints), set()))
+                    pending.append((self._submit(a, hints), set()))
                 else:
                     a.message = f"{label(xs[i])}: çekiliyor"
                     yield from self._wait(cfg.settle_ms / 1000)
@@ -1184,7 +1210,7 @@ class MissionRunner:
                     detect = None
                     if new:
                         seen |= new
-                        pending.append((rt.submit_capture(a.scan_id, hints_at(stack, lx)), new))
+                        pending.append((self._submit(a, hints_at(stack, lx)), new))
             # çizgiden çok sapıldıysa ya da ilerlenemiyorsa sıradaki göze dolaşarak git
             if q > best_q + 0.02:
                 best_q, progress_at = q, rt.now()
@@ -1253,6 +1279,48 @@ class MissionRunner:
             "ok" if s["detected"] == s["anomalies"] else "warn",
         )
         return result
+
+
+def _completed_message(result: dict | None) -> tuple[str, str]:
+    """Biten görevin mesajı ve bildirim düzeyi: başlangıca dönülemediyse ya da göz atlandıysa
+    düz "Tamamlandı" denmez, operatör uyarılır."""
+    res = result or {}
+    home = res.get("home") or {}
+    skipped = (res.get("bays") or {}).get("skipped", 0)
+    parts = []
+    if skipped:
+        parts.append(f"{skipped} göz atlandı")
+    if home.get("ok") is False:
+        why = home.get("message") or "yol bulunamadı"
+        head = "Raflar tarandı" + (f" ({', '.join(parts)})" if parts else "")
+        return f"{head}, başlangıca dönülemedi: {why}. Robotu elle geri götürün.", "warn"
+    if parts:
+        return f"Tamamlandı ({', '.join(parts)})", "warn"
+    return "Tamamlandı", "ok"
+
+
+def _now_iso() -> str:
+    return datetime.now(timezone.utc).isoformat(timespec="seconds")
+
+
+def _read_summary(res: dict) -> dict:
+    """Son okumanın operatöre gösterilecek özeti: koli kodları ve hangi göze işlendikleri."""
+    codes, seen = [], set()
+    for cam in res.get("cameras", []):
+        for c in cam.get("codes", []):
+            if c.get("kind") != "item" or c["text"] in seen:
+                continue
+            seen.add(c["text"])
+            codes.append({"text": c["text"], "location": c.get("location_code")})
+    timing = res.get("timing") or {}
+    return {
+        "ok": True,
+        "codes": codes[:8],
+        "more": max(0, len(codes) - 8),
+        "failed": list(res.get("failed", [])),
+        "total_ms": timing.get("total_ms"),
+        "at": _now_iso(),
+    }
 
 
 def _stacks(racks: list[Rack]) -> list[list[Rack]]:

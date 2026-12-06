@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { api } from "../api";
-import { MISSION_KIND, MODE, ROBOT_STATE, fmtNum } from "../format";
+import { MISSION_KIND, MODE, READ_STAGE, ROBOT_STATE, fmtNum } from "../format";
 import { attempt, useStore } from "../store";
 import { DEFAULT_PAD_CONFIG, Teleop, type PadConfig } from "../teleop";
-import type { CameraInfo, MissionKind, TeleopState } from "../types";
+import type { CameraInfo, MissionKind, MissionLive, TeleopState } from "../types";
 import { Badge, Button, Card, Field, NumberInput, Select, Switch, Tabs, useInterval } from "../ui";
 import { KIP_AD, Kabin, KabinYol, ONCAM } from "./drive/Kabin";
 import { SPEED_MODES, readScale, writeScale } from "./drive/prefs";
@@ -354,6 +354,48 @@ function CameraStrip() {
   );
 }
 
+const READ_STEPS = ["capturing", "decoding", "saving"] as const;
+
+/** Turda okuma: süren çekimin aşaması (sayaç 0'da kalınca robot takıldı sanılmasın) ve son
+ * okunan kodlar. */
+function ReadLive({ mission }: { mission: MissionLive }) {
+  const r = mission.reading;
+  const last = mission.last_read;
+  if (!r && !last) return null;
+  const at = r ? (r.stage === "refocusing" ? 1 : READ_STEPS.indexOf(r.stage as (typeof READ_STEPS)[number])) : -1;
+  return (
+    <div className="read-live" aria-live="polite">
+      {r && (
+        <p className="read-steps">
+          {READ_STEPS.map((s, i) => (
+            <span key={s} className={i < at ? "done" : i === at ? "now" : undefined}>
+              {i === at && r.stage === "refocusing" ? READ_STAGE.refocusing : READ_STAGE[s]}
+              {i === at && <em> {fmtNum(r.elapsed_s)} sn</em>}
+            </span>
+          ))}
+        </p>
+      )}
+      {last && (
+        <p className="read-last">
+          <span>Son okuma</span>
+          {!last.ok ? (
+            <b className="bad">Çekim başarısız{last.error ? `: ${last.error}` : ""}</b>
+          ) : last.codes.length === 0 ? (
+            <b className="muted">kod bulunamadı</b>
+          ) : (
+            <b>
+              {last.codes.map((c) => (c.location ? `${c.text} (${c.location})` : c.text)).join(", ")}
+              {last.more ? ` +${last.more}` : ""}
+            </b>
+          )}
+          {last.total_ms != null && <small>{fmtNum(last.total_ms / 1000)} sn</small>}
+          {last.failed && last.failed.length > 0 && <small className="bad">yanıt vermeyen: {last.failed.join(", ")}</small>}
+        </p>
+      )}
+    </div>
+  );
+}
+
 function MissionPanel({ state }: { state: TeleopState | null }) {
   const can = useStore((s) => s.can);
   const go = useStore((s) => s.go);
@@ -387,6 +429,7 @@ function MissionPanel({ state }: { state: TeleopState | null }) {
         <div className="bar">
           <i style={{ width: `${Math.max(3, mission.progress * 100)}%` }} />
         </div>
+        <ReadLive mission={mission} />
         <dl className="readouts">
           <div>
             <dt>Çekim</dt>

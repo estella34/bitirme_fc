@@ -153,6 +153,7 @@ function gozAyrinti(l: LocationState): string {
 
 function Dikkat() {
   const robot = useStore((s) => s.robot);
+  const lastMission = useStore((s) => s.lastMission);
   const locations = useStore((s) => s.locations);
   const focus = useStore((s) => s.focus);
   const go = useStore((s) => s.go);
@@ -178,6 +179,16 @@ function Dikkat() {
         m.push({ anahtar: "kart", ton: "warn", baslik: "Sürüş kartı bağlı değil", ayrinti: "Robot hareket edemez", eylem: { ad: "Cihazlar", yap: () => go("cihazlar") } });
       if (mission?.status === "paused")
         m.push({ anahtar: "gorev", ton: "warn", baslik: "Tarama duraklatıldı", ayrinti: mission.pause_reason ?? "", eylem: { ad: "Sürüş ve görev", yap: () => go("surus") } });
+      // Son tur raflarla bitti ama robot başlangıca dönemedi: yolun ortasında kalmış olabilir.
+      if (!mission && lastMission?.result?.home?.ok === false)
+        m.push({
+          anahtar: "eve-donus",
+          ton: "warn",
+          baslik: "Son tur başlangıca dönemedi",
+          ayrinti: lastMission.message,
+          zaman: lastMission.finished_at ?? undefined,
+          eylem: { ad: "Sürüş", yap: () => go("surus") },
+        });
     }
     const kopuk = (devices ?? []).filter((d) => d.state === "offline");
     if (kopuk.length)
@@ -207,7 +218,7 @@ function Dikkat() {
         },
       });
     return m;
-  }, [robot, locations, devices, focus, go]);
+  }, [robot, lastMission, locations, devices, focus, go]);
 
   const GOSTER = 10;
   const gozSayisi = maddeler.filter((x) => x.anahtar.startsWith("goz-")).length;

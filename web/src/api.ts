@@ -28,6 +28,7 @@ import type {
   SavedMap,
   Scan,
   ScanDetail,
+  ScanReportData,
   SessionInfo,
   SettingsBundle,
   StockList,
@@ -157,6 +158,7 @@ export const api = {
   // --- taramalar ve görevler ---
   scans: (warehouseId: number, limit = 100) => request<Scan[]>(`/api/scans${q({ warehouse_id: warehouseId, limit })}`),
   scan: (id: string) => request<ScanDetail>(`/api/scans/${encodeURIComponent(id)}`),
+  scanReport: (id: string) => request<ScanReportData>(`/api/scans/${encodeURIComponent(id)}/report`),
   deleteScan: (id: string) => request<{ ok: boolean }>(`/api/scans/${encodeURIComponent(id)}`, send("DELETE")),
   exportUrl: (scanId: string) => `/api/scans/${encodeURIComponent(scanId)}/export.csv`,
   missions: (warehouseId: number) => request<Mission[]>(`/api/missions${q({ warehouse_id: warehouseId })}`),

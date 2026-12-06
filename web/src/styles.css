@@ -2338,6 +2338,60 @@ button.loctag:hover {
   font-size: 13px;
 }
 
+/* Turda canlı okuma: aşamalar ve son okunan kodlar */
+.read-live {
+  display: grid;
+  gap: 6px;
+  margin: 8px 0 2px;
+  font-size: 13px;
+}
+.read-steps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 0;
+}
+.read-steps span {
+  padding: 2px 8px;
+  border-radius: 99px;
+  background: var(--panel-2);
+  color: var(--muted);
+}
+.read-steps span.done {
+  color: var(--ok);
+}
+.read-steps span.now {
+  background: var(--panel-3);
+  color: var(--text);
+  font-weight: 500;
+  animation: cell-pulse 1.4s ease-in-out infinite;
+}
+.read-steps em {
+  font: 500 12px var(--mono);
+  font-style: normal;
+}
+.read-last {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px;
+  margin: 0;
+}
+.read-last > span {
+  color: var(--muted);
+}
+.read-last b {
+  font: 500 12px var(--mono);
+  word-break: break-word;
+}
+.read-last .bad {
+  color: var(--bad-text);
+}
+.read-last .muted,
+.read-last small {
+  color: var(--muted);
+}
+
 /* --- kameralar ------------------------------------------------------------------------------- */
 .cam-layout {
   display: grid;
@@ -4663,4 +4717,179 @@ button.loctag:hover {
 }
 .harita-oto {
   margin: 0 0 12px;
+}
+
+/* --- tarama raporu (yazdırılabilir; PDF olarak kaydedilir) --------------------------------- */
+.print-report-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  overflow: auto;
+  padding: 0 16px 40px;
+  background: rgba(10, 14, 20, 0.94);
+}
+.print-report-bar {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  margin: 0 -16px 16px;
+  padding: 10px max(16px, calc((100% - 210mm) / 2 + 16px));
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  background: #111821;
+  color: #e4ecf5;
+  font-size: 13px;
+}
+.print-report-bar span {
+  margin-right: auto;
+}
+.print-report-bar .btn-ghost {
+  color: #e4ecf5;
+}
+.print-report-bar .btn-ghost:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.1);
+}
+.print-report {
+  box-sizing: border-box;
+  max-width: 210mm;
+  min-height: 297mm;
+  margin: 0 auto;
+  padding: 16mm 14mm;
+  background: #fff;
+  color: #111a26;
+  font-size: 12px;
+  line-height: 1.45;
+}
+.print-report header {
+  display: flex;
+  justify-content: space-between;
+  gap: 24px;
+  padding-bottom: 10px;
+  border-bottom: 2px solid #111a26;
+}
+.print-report header small {
+  color: #5b6878;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.print-report h1 {
+  margin: 2px 0;
+  font-size: 22px;
+}
+.print-report header p {
+  margin: 0;
+  color: #3b4756;
+}
+.print-report header dl {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  text-align: right;
+}
+.print-report header dt {
+  display: inline;
+  color: #5b6878;
+}
+.print-report header dt::after {
+  content: ": ";
+}
+.print-report header dd {
+  display: inline;
+  margin: 0;
+}
+.rr-tiles {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 6px;
+  margin: 14px 0;
+}
+.rr-tiles > div {
+  display: grid;
+  padding: 8px;
+  border: 1px solid #d5dbe3;
+  border-radius: 6px;
+}
+.rr-tiles b {
+  font-size: 20px;
+}
+.rr-tiles span {
+  color: #3b4756;
+}
+.rr-tiles small {
+  color: #5b6878;
+}
+.rr-tiles .bad {
+  border-color: #c0392b;
+}
+.rr-tiles .bad b {
+  color: #b02a1c;
+}
+.rr-tiles .warn {
+  border-color: #c98a12;
+}
+.rr-note {
+  margin: 0 0 12px;
+  color: #3b4756;
+}
+.rr-ok {
+  padding: 10px;
+  border: 1px solid #2e8b57;
+  border-radius: 6px;
+  color: #1d6b40;
+}
+.print-report h2 {
+  margin: 16px 0 6px;
+  font-size: 14px;
+}
+.print-report table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.print-report th,
+.print-report td {
+  padding: 4px 6px;
+  border-bottom: 1px solid #e2e6ec;
+  text-align: left;
+}
+.print-report th {
+  color: #5b6878;
+  font-weight: 500;
+}
+.print-report .mono {
+  font-family: var(--mono);
+}
+.print-report section {
+  break-inside: avoid;
+}
+.print-report footer {
+  margin-top: 18px;
+  padding-top: 8px;
+  border-top: 1px solid #d5dbe3;
+  color: #5b6878;
+  font-size: 10.5px;
+}
+@media print {
+  @page {
+    size: A4;
+    margin: 0;
+  }
+  body > *:not(.print-report-layer) {
+    display: none !important;
+  }
+  .print-report-layer {
+    position: static;
+    padding: 0;
+    overflow: visible;
+    background: none;
+  }
+  .no-print {
+    display: none !important;
+  }
+  .print-report {
+    max-width: none;
+    min-height: 0;
+  }
 }

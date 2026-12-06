@@ -111,6 +111,22 @@ def _pi_kapat(only_on_poweroff: bool, listen_s: float) -> None:
         print(f"{target.cam_id:<8} {target.url:<28} {'tamam' if ok else 'HATA':<6} {msg}")
 
 
+def _doctor(url: str, listen_s: float, as_json: bool) -> None:
+    import json
+    import warnings
+
+    from .services import doctor
+
+    warnings.filterwarnings("ignore")  # verify=False uyarısı (kendinden imzalı HTTPS)
+    checks = doctor.run_all(url=url, listen_s=listen_s)
+    if as_json:
+        print(json.dumps(doctor.as_json(checks), ensure_ascii=False, indent=2))
+    else:
+        print(doctor.render(checks))
+    if any(c.level == "fail" for c in checks):
+        raise SystemExit(1)
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(prog="depogoz", description="DepoGöz depo envanter sistemi")
     sub = parser.add_subparsers(dest="cmd", required=True)
@@ -144,6 +160,14 @@ def main() -> None:
 
     sub.add_parser("users", help="Kullanıcıları listele")
     sub.add_parser("ports", help="Takılı USB seri aygıtları listele (sürüş kartı, LiDAR)")
+
+    doc = sub.add_parser(
+        "doctor",
+        help="Robotu denetle: servis, disk, veritabanı, sürüş kartı, LiDAR, RealSense, Pi'ler",
+    )
+    doc.add_argument("--url", default="http://127.0.0.1:8000", help="sunucunun adresi")
+    doc.add_argument("--dinle", type=float, default=4.0, help="Pi duyurularını dinleme süresi, sn")
+    doc.add_argument("--json", action="store_true", help="sonucu JSON olarak yaz")
 
     sheet = sub.add_parser("print-sheet", help="Yazdırılabilir A4 test şablonu oluştur (PDF/PNG)")
     sheet.add_argument(
@@ -200,6 +224,8 @@ def main() -> None:
             print("USB seri aygıt bulunamadı.")
         for p in found:
             print(f"{p.device:<28} {p.vid:04x}:{p.pid:04x}  {p.hint or '?':<8} {p.description}")
+    elif args.cmd == "doctor":
+        _doctor(args.url, args.dinle, args.json)
     elif args.cmd == "print-sheet":
         from .services.test_sheet import save_test_sheet
 
