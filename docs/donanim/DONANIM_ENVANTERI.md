@@ -23,7 +23,7 @@ Eldeki her parçanın model kodunu, elektrik değerlerini ve durumunu burada tut
 
 | Parça | Model / parça kodu | Arayüz | Durum | Fotoğraf | Not |
 |---|---|---|---|---|---|
-| Raf kamerası × 4 | Arducam IMX519, 16 MP, otomatik odak (B0388 kiti) | CSI → CamArray HAT → Pi 4 | 1'i takılı ve çalışıyor | | Kamera 1: sağ yan, ~1,86 m, HAT'in RX2 kanalı; otomatik odak `imx519_af.json` ile. Kamera 2–4 bağlı değil. Kit kameraları HAT'siz çalışmıyor (S-006, kesinleşti) |
+| Raf kamerası × 4 | Arducam IMX519, 16 MP, otomatik odak (B0388 kiti) | CSI → CamArray HAT → Pi 4 | 1'i takılı ve çalışıyor | | Kamera 1: sağ yan, ~1,86 m, HAT'in RX3 kanalı (7 Aralık'a kadar RX2; RX2 kamerası/kablosu bozuk, RX1 kablosu değiştirildi); otomatik odak `imx519_af.json` ile. Kamera 2–4 bağlı değil. Kit kameraları HAT'siz çalışmıyor (S-006, kesinleşti) |
 | Çoklu kamera kartı | Arducam CamArray HAT UC-512 Rev D2 | CSI + I2C → Pi 4 | takılı, çalışıyor | | 22 Kasım'dan beri Pi 4'te (tek kanal kipi). Jetson'a bağlıyken 13 Ekim'den beri algılanmıyordu (S-004). Boş kanal seçilirse HAT donar, yalnız güç kesip vermek düzeltir |
 | 2B LiDAR | **Hokuyo UTM-30LX** (seri H1304463, firmware 1.20.02; etiket CODE UUTM001) | USB (veri) + **ayrı 12 V DC** besleme | takılı (önde), çalışıyor | | 270°, 0,1–30 m. 19 Kasım'da Jetson'da bağlandı (`/dev/ttyACM0`). Robotun kendi gövdesini ~5 cm'de engel görüyor: montaj/yakın mesafe ayarı yapılacak |
 | Derinlik kamerası | Intel RealSense D435 | USB 3 (USB-A girişi) | takılı (önde), çalışıyor | | 40 cm yükseklik, 14,4° aşağı. Engel koruması, alçak engeller, otonom gidişte şart; ön görüş |

@@ -71,6 +71,10 @@ window.DEPOGOZ = {
   ],
 
   gunluk: [
+    { tarih: "2026-12-07", tur: "sorun", kisi: "Ömerhan", asama: "C",
+      baslik: "Raf kamerası cevap vermez oldu: sebep bozuk kamera kabloları, robot artık RX3'ü kullanıyor",
+      metin: "Robotta Jetson'a takılıyken kameradan cevap alınamadı. Pi dizüstüne bağlanıp incelendi: SD kart, güç ve Pi sağlamdı, kamera I2C'den tanınıyordu ama hiçbir kanaldan kare gelmiyordu (Camera frontend has timed out). Başta hem RX1 hem RX2 bozuktu; ajan RX2'ye ayarlı olduğu için kare alamıyor, Orin kamerayı bulamıyordu. Şerit kablo ve iki ayrı Pi 4 denendi, değişmedi; dördüncü kamera takılınca dördü bir arada kare geldi ve iki çeyreğin siyah olduğu görüldü. RX1'in kablosu değiştirilince düzeldi; yalnız RX2 bozuk kaldı (kamera mı kablo mu belli değil, yedek kablo yok), söküldü. RX0, RX1, RX3 tek tek 16 MP kare veriyor. Pi'deki ajan RX3'e alındı, açılışta kendiliğinden başlıyor; canlı yayın dizüstünden izlendi. Ayrıca Pi'nin Ethernet'ine sabit 192.168.137.11 eklendi: DHCP yokken bağlantı 45 sn'de bir düşüyordu. Orin'e robotta RX3 ile bağlanması denenmedi.",
+      etiketler: ["kamera", "pi", "donanım", "ağ"] },
     { tarih: "2026-12-06", tur: "karar", kisi: "Ömerhan", asama: "F",
       baslik: "KL numarası ürünü gösterir; ürün adedi robot konumu ve kamera geometrisiyle sayılıyor (K-026)",
       metin: "Her kolide tek ürün var ve KL numarası ürünü gösteriyor: aynı üründen 32 koli varsa taramada o koddan 32 ayrı koli görülmeli. Aynı kod birkaç kez okunabildiği için (yan yana iki koli, aynı koli iki karede, komşu gözün kolisi) yerine bakılıyor: robotun haritadaki yeri, kameranın yüksekliği, baktığı yan ve görüş açısıyla görüntüdeki her kodun raf yüzündeki noktası hesaplanıyor. Nokta hangi göze düşüyorsa kod o göze yazılıyor; aynı kodun 15 cm'den yakın okumaları aynı koli, uzakları ayrı koli sayılıyor. Gözdeki adet stoktaki adetle karşılaştırılıyor; PDF raporda Ürün sayımı ve Adet farkları, CSV'de sayılan adet var. Çözücü yan yana aynı kodlu kolileri artık tek saymıyor. Testlerle ve simülasyonda doğrulandı (aynı kodlu 3 koli 3 sayılıyor, ikinci çekimde 6 olmuyor); robotta denenmedi, kamera ölçüleri robotta girilmeli.",

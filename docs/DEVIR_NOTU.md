@@ -27,6 +27,8 @@
 
 ## Robot başındaki günler (27 Kasım – 6 Aralık, tarih sırasıyla)
 
+**7 Aralık (Ömerhan), raf kamerası RX3'e alındı:** Robotta kamera cevap vermez olmuştu. Sebep: başta hem RX1'in hem RX2'nin kablosu/kamerası bozuktu (I2C'den tanınıyor, kare gelmiyor); ajan RX2'ye ayarlı olduğu için hiç görüntü alınamadı, iki bozuk giriş HAT'i de kilitliyordu. RX1'in kablosu değiştirildi, düzeldi; yalnız RX2 bozuk kaldı, söküldü. RX0, RX1, RX3 tek tek kare veriyor. Pi'de yapıldı (7 Aralık): `DEPOGOZ_HAT_CHANNEL=3`, servis yeniden etkin (`enabled`, açık; `/api/status` → `hat_channel: 3`, 22 kare/sn). Pi 4 kartı değişti, SD kart aynı (`depogoz-pi1`, MAC `dc:a6:32:ae:72:f4`). Ethernet'e sabit `192.168.137.11/24` eklendi (DHCP de açık). Jetson tarafında değişiklik yok; **Cihazlar**'da `cam1` görünmeli. **Doğrulanmadı:** Orin'in robotta kamerayı RX3 ile bulması; RX2'nin kamera mı kablo mu olduğu (yedek kablo yok).
+
 **27 Kasım, kalınan yer:** Jetson `main`'de (27 Kasım 14:10 gönderildi, arayüz `web/dist` Mac'ten kopyalandı; Jetson'da Node yok). Servis yeniden başlatılmalı: `sudo systemctl restart depogoz`. Robotta denenecekler, sırayla:
 1. Başlangıca dön: ekranda "fark x cm" yazmalı; yere bant + metreyle gerçek farkı ölç. Son yarım metrede robot kıpırdamıyorsa (0,035 m/s, `min_pwm` 45) `FINE_V_MIN` yükseltilir.
 2. Haritalama → kayıtlı harita → Raflar → iki köşeyle yerleştir → Kaydet (Ayarlar → Depo düzeni'ndeki raflar laboratuvardaki gerçek nesnelere göre girilmiş olmalı).
