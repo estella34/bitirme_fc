@@ -1,6 +1,22 @@
 // Bu dosya araclar/commitleri_guncelle.py tarafından üretilir; elle düzenlemeyin.
 window.DEPOGOZ_COMMITLER = [
   {
+    "kisa": "ef99daf",
+    "hash": "ef99daf68f0e049b3b1a70767a7c94eab6ebd510",
+    "yazar": "Ömerhan Sancak",
+    "tarih": "2026-12-08T00:10:50+03:00",
+    "mesaj": "belge: raf kamerası RX3'e alındı, RX1/RX2 kablo arızası ve Pi ağ ayarı",
+    "dosya": 5
+  },
+  {
+    "kisa": "8932c5e",
+    "hash": "8932c5e6019fee63fd3b84b0eb668b8c9cec58a2",
+    "yazar": "Ömerhan Sancak",
+    "tarih": "2026-12-06T17:29:20+03:00",
+    "mesaj": "belge: commit listesi güncellendi",
+    "dosya": 1
+  },
+  {
     "kisa": "959b466",
     "hash": "959b466b31457db334b2c9da7f83bc815e7e2c13",
     "yazar": "Ömerhan Sancak",
@@ -1583,21 +1599,5 @@ window.DEPOGOZ_COMMITLER = [
     "tarih": "2026-11-22T00:41:14+03:00",
     "mesaj": "docs: ileri + dönüş yayı ve main'e alma devir notuna ve günlüğe işlendi",
     "dosya": 2
-  },
-  {
-    "kisa": "80e9250",
-    "hash": "80e925075df8da28877aae6c7c414aa8e2d4a4a3",
-    "yazar": "estella34",
-    "tarih": "2026-11-22T00:38:40+03:00",
-    "mesaj": "sürüş: ileri + dönüş birlikte yay çizer, ikisi aynı anda başlar",
-    "dosya": 5
-  },
-  {
-    "kisa": "3685e05",
-    "hash": "3685e05c8895b8255a5700ebdc60b831df64c34d",
-    "yazar": "estella34",
-    "tarih": "2026-11-22T00:29:54+03:00",
-    "mesaj": "docs: commit listesi güncellendi",
-    "dosya": 1
   }
 ];
