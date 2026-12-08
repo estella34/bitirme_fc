@@ -409,6 +409,10 @@ function MissionPanel({ state }: { state: TeleopState | null }) {
   const [side, setSide] = useState<"auto" | "left" | "right">("auto");
   const [aisleMode, setAisleMode] = useState<"targeted" | "step">("targeted");
   const [reset, setReset] = useState(true);
+  // Tam turda gezilecek raflar (boş: hepsi)
+  const rafKodlari = (useStore((s) => s.twin)?.racks ?? []).map((r) => r.code);
+  const [turRaflar, setTurRaflar] = useState<string[]>([]);
+  const seciliRaflar = turRaflar.filter((k) => rafKodlari.includes(k));
   const [spacing, setSpacing] = useState(1);
   const [saveSpeed, setSaveSpeed] = useState(true);
   const operator = can("operator");
@@ -482,7 +486,7 @@ function MissionPanel({ state }: { state: TeleopState | null }) {
         ? { mode: aisleMode, ...(side === "auto" ? {} : { side }) }
         : kind === "speed"
           ? { spacing_m: spacing, save: saveSpeed }
-          : { reset };
+          : { reset, ...(kind === "tour" && seciliRaflar.length ? { racks: seciliRaflar } : {}) };
   const sideName = state?.scan_side === "right" ? "sağ" : "sol";
   const speedResult = lastMission?.kind === "speed" ? lastMission.result : null;
   const tourBlocked = kind === "tour" && !state?.pose_reliable;
@@ -535,6 +539,24 @@ function MissionPanel({ state }: { state: TeleopState | null }) {
       {kind === "tour" && (
         <div className="form form-tight">
           <Switch checked={reset} onChange={setReset} label="Temiz başla" hint="Harita ve önceki göz sonuçları silinir." />
+          {rafKodlari.length > 1 && (
+            <Field label="Gezilecek raflar" hint={seciliRaflar.length ? `Yalnız işaretli ${seciliRaflar.length} raf gezilir.` : "Hiçbiri işaretli değilse bütün raflar gezilir."}>
+              {() => (
+                <div className="tur-raflar">
+                  {rafKodlari.map((k) => (
+                    <label key={k}>
+                      <input
+                        type="checkbox"
+                        checked={seciliRaflar.includes(k)}
+                        onChange={(e) => setTurRaflar((v) => (e.target.checked ? [...v.filter((x) => x !== k), k] : v.filter((x) => x !== k)))}
+                      />
+                      {k}
+                    </label>
+                  ))}
+                </div>
+              )}
+            </Field>
+          )}
         </div>
       )}
       {tourBlocked && (

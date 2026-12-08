@@ -4898,3 +4898,15 @@ button.loctag:hover {
     min-height: 0;
   }
 }
+
+.tur-raflar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+}
+.tur-raflar label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-variant-numeric: tabular-nums;
+}

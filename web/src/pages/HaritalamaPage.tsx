@@ -123,6 +123,20 @@ export function HaritalamaPage() {
     setRafForm({ ...bosForm, kod: yeniKod(), goz: r.positions, derinlik: r.depth_m, katYuk: r.level_height_m, taban, etiketAlt: taban, etiketUst: taban + r.level_height_m });
     setCiz({ p1: haritaya(t, k1), p2: haritaya(t, k2) });
   };
+  // Rafın önü yanlış tarafa çizilmişse: ön çizgi yerinde kalır, gövde ve ön öbür yana döner
+  // (sol ön köşe = eski sağ ön köşe, yön + 180°). Köşeler ters sırayla seçilince raf duvara
+  // dönük oluyor, robotun duracağı nokta duvarın arkasına düşüyordu.
+  const rafCevir = async (r: RackBase) => {
+    if (warehouseId == null) return;
+    const boy = r.positions * r.bay_width_m;
+    const a = (r.yaw_deg * Math.PI) / 180;
+    const yon = ((((r.yaw_deg + 360) % 360) + 360) % 360) - 180;
+    await yap(async () => {
+      await api.updateRack(r.id, { x: r.x + Math.cos(a) * boy, y: r.y + Math.sin(a) * boy, yaw_deg: yon });
+      await loadWarehouse(warehouseId);
+      kapsamaTazele();
+    }, `${r.code} rafı ters çevrildi`);
+  };
   const duzenleKaydet = async () => {
     if (!duzenle || warehouseId == null) return;
     const d = duzenle;
@@ -575,6 +589,7 @@ export function HaritalamaPage() {
                       operator={operator}
                       ustune={yerlesim ? ustuneBaslat : undefined}
                       sil={operator ? setRafSil : undefined}
+                      cevir={operator && yerlesim ? (r) => void rafCevir(r) : undefined}
                       duzenle={duzenle}
                       setDuzenle={setDuzenle}
                       kaydet={() => void duzenleKaydet()}
@@ -831,6 +846,7 @@ function RafKapsama({
   operator,
   ustune,
   sil,
+  cevir,
   duzenle,
   setDuzenle,
   kaydet,
@@ -841,6 +857,7 @@ function RafKapsama({
   operator: boolean;
   ustune?: (r: RackBase) => void;
   sil?: (r: RackBase) => void;
+  cevir?: (r: RackBase) => void;
   duzenle: { id: number; katYuk: number; etiketHepsi: boolean; etiketAlt: number; etiketUst: number } | null;
   setDuzenle: (d: { id: number; katYuk: number; etiketHepsi: boolean; etiketAlt: number; etiketUst: number } | null) => void;
   kaydet: () => void;
@@ -933,6 +950,11 @@ function RafKapsama({
                     {ustune && (
                       <Button size="sm" onClick={() => ustune(r)}>
                         Üstüne raf ekle
+                      </Button>
+                    )}
+                    {cevir && (
+                      <Button size="sm" onClick={() => cevir(r)} title="Rafın önü duvara dönükse: ön çizgi yerinde kalır, ön öbür yana döner">
+                        Ters çevir
                       </Button>
                     )}
                     {sil && (
