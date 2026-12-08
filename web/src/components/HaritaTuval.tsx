@@ -19,7 +19,7 @@ export interface HaritaVeri {
   /** Başlangıç işareti (haritanın sıfırı) gösterilsin mi */
   baslangic?: boolean;
   /** Depo düzenindeki raflar (harita ekseninde köşeler) ve yerleştirmede seçilen noktalar. */
-  raflar?: { kod: string; kose: [number, number][] }[];
+  raflar?: { kod: string; kose: [number, number][]; durus?: { p: [number, number]; tamam: boolean } }[];
   /** Raflar yalnız bilgi için (soluk) mı, yoksa yerleştiriliyor mu (belirgin). */
   rafSoluk?: boolean;
   isaretler?: { p: [number, number]; renk: string; etiket?: string }[];
@@ -177,6 +177,54 @@ export function HaritaTuval({
               c.arc(x, y, 4 / ppm, 0, Math.PI * 2);
               c.stroke();
             }
+          }
+          // Ön yüz (köşe 0 → 1; etiketlerin olduğu, robotun önünden geçtiği yüz): kalın turuncu
+          // çizgi ve dışa doğru ok. Gövde öbür yanda.
+          if (r.kose.length === 4) {
+            const [a, b, , d] = r.kose;
+            const mx = (a[0] + b[0]) / 2;
+            const my = (a[1] + b[1]) / 2;
+            const l = Math.hypot(a[0] - d[0], a[1] - d[1]) || 1;
+            const ux = (a[0] - d[0]) / l;
+            const uy = (a[1] - d[1]) / l;
+            const ok = 0.35;
+            const uc = 0.1;
+            c.save();
+            c.strokeStyle = "#f2a23a";
+            c.fillStyle = "#f2a23a";
+            c.lineWidth = (v.rafSoluk ? 3 : 4.5) / ppm;
+            c.lineCap = "round";
+            c.beginPath();
+            c.moveTo(a[0], a[1]);
+            c.lineTo(b[0], b[1]);
+            c.stroke();
+            c.lineWidth = 2 / ppm;
+            c.beginPath();
+            c.moveTo(mx, my);
+            c.lineTo(mx + ux * ok, my + uy * ok);
+            c.stroke();
+            c.beginPath();
+            c.moveTo(mx + ux * (ok + uc), my + uy * (ok + uc));
+            c.lineTo(mx + ux * ok - uy * uc * 0.7, my + uy * ok + ux * uc * 0.7);
+            c.lineTo(mx + ux * ok + uy * uc * 0.7, my + uy * ok - ux * uc * 0.7);
+            c.closePath();
+            c.fill();
+            if (r.durus) {
+              const renk = r.durus.tamam ? "#22c55e" : "#ef4444";
+              c.strokeStyle = renk;
+              c.setLineDash([4 / ppm, 3 / ppm]);
+              c.beginPath();
+              c.moveTo(mx + ux * (ok + uc), my + uy * (ok + uc));
+              c.lineTo(r.durus.p[0], r.durus.p[1]);
+              c.stroke();
+              c.setLineDash([]);
+              c.lineWidth = 2.5 / ppm;
+              c.beginPath();
+              c.arc(r.durus.p[0], r.durus.p[1], 7 / ppm, 0, Math.PI * 2);
+              c.stroke();
+              if (!r.durus.tamam) etiketler.push({ x: r.durus.p[0] + 10 / ppm, y: r.durus.p[1] + 10 / ppm, t: "robot buraya gidemez", renk });
+            }
+            c.restore();
           }
           const ox = r.kose.reduce((a, p) => a + p[0], 0) / r.kose.length;
           const oy = r.kose.reduce((a, p) => a + p[1], 0) / r.kose.length;

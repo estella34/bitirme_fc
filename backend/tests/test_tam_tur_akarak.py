@@ -338,3 +338,44 @@ def test_speed_test_finds_the_fastest_speed_that_still_reads_everything(sim_robo
     run_until(rt, lambda: rt.missions.current() is None, max_s=60)
     assert "Denenecek hız yok" in rt.missions.last(m["id"])["message"]
     store.update("cameras", {"nodes": nodes})
+
+
+def test_sweep_lead_in_is_shortened_next_to_an_obstacle(on_map, monkeypatch):
+    """Rafa giriş noktası (ilk gözün 0,5 m gerisi) başka bir rafa / duvara çok yakınsa kısaltılır:
+    robot oraya burnu engele dönük varıp engel korumasına takılmasın (8 Aralık, robotta R3'ün
+    girişi R2'nin 0,4 m önüne düştü)."""
+    from envanter.robot.hizalama import to_map
+
+    rt = on_map
+    store.update("scan", {"tour_mode": "sweep"})
+    rack = _first_rack(rt)
+    left = rt.camera_side() != "right"
+    first = 1 if left else rack.positions
+    bay = to_map(T, *_expected(rack, first, left)[:2])
+    goals = []
+    real = rt.gezgin.start
+
+    def start(goal, *a, **k):
+        goals.append(tuple(goal))
+        return real(goal, *a, **k)
+
+    monkeypatch.setattr(rt.gezgin, "start", start)
+
+    def first_goal(clearance):
+        goals.clear()
+        monkeypatch.setattr(rt.gezgin, "clearance", clearance)
+        rt.missions.start("tour", {"racks": [rack.code], "reset": False}, "ayse")
+        while not goals and rt.missions.current() is not None:
+            rt.step(0.05)
+        rt.missions.stop("ayse")
+        while rt.missions.current() is not None:
+            rt.step(0.05)
+        return math.dist(goals[0], bay)
+
+    # Yer varsa 0,5 m geriden girilir.
+    assert first_goal(lambda p, reach=1.5: reach) == pytest.approx(0.5, abs=0.01)
+    # 0,15 m'den uzağı bir engele dar: giriş kısalır.
+    tight = lambda p, reach=1.5: 0.2 if math.dist(p, bay) > 0.2 else reach  # noqa: E731
+    assert first_goal(tight) == pytest.approx(0.15, abs=0.01)
+    # Hiçbir yerde yer yoksa doğrudan ilk göze gidilir.
+    assert first_goal(lambda p, reach=1.5: 0.1) == pytest.approx(0.0, abs=0.01)

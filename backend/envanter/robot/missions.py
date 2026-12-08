@@ -69,6 +69,11 @@ PAUSED_MSG = "Görev duraklatıldı"
 # Akarak tarama (tam tur, kayıtlı haritayla)
 V_SWEEP_MAX = 0.30  # gezginin haritadaki en yüksek hızı (ISO 3691-4 kısıtlı hız)
 SWEEP_LEAD_M = 0.5  # ilk gözden bu kadar önce çizgiye girilir (yan sapma düzelsin)
+# Giriş noktası başka bir rafa / duvara bu kadar yakınsa (gövde yarı boyu + durma mesafesi + bu
+# pay) kısaltılır: robot oraya hangi yönden gelirse gelsin engel korumasına takılmasın (8 Aralık:
+# R3'ün girişi R2'nin 0,4 m önüne düştü, robot R2'ye burnunu dayayıp sağa sola döndü).
+SWEEP_LEAD_STEPS = (SWEEP_LEAD_M, 0.3, 0.15)
+SWEEP_LEAD_CLEAR_M = 0.05
 SWEEP_STOP_EARLY_M = 0.01  # dur-çek kipinde göz ortasına bu kadar kala durulur
 SWEEP_V_MIN = 0.04
 SWEEP_LAT_GAIN = 3.0
@@ -1128,6 +1133,17 @@ class MissionRunner:
         def label(lx: float) -> str:
             return f"{name}-{int(lx // r0.bay_width_m) + 1}"
 
+        def lead_in() -> tuple[float, float]:
+            """Çizgiye giriş noktası: ilk gözün `SWEEP_LEAD_M` gerisi; orası başka bir engele çok
+            yakınsa daha kısa bir geri, hiçbiri olmazsa ilk gözün kendisi."""
+            need = rt.gezgin.dims()[0] + store.safety.stop_distance_m + SWEEP_LEAD_CLEAR_M
+            for lead in SWEEP_LEAD_STEPS:
+                p = point(xs[0] - sdir * lead)
+                room = rt.gezgin.clearance(p)
+                if room is None or room >= need:
+                    return p
+            return point(xs[0])
+
         moving = cfg.read_speed_mps > 0
         v_travel = min(rc.auto_speed_mps, V_SWEEP_MAX)
         v_scan = min(cfg.read_speed_mps, v_travel) if moving else v_travel
@@ -1138,9 +1154,7 @@ class MissionRunner:
             nonlocal i
             a.message = f"{name} rafına gidiliyor" if k == 0 else f"{label(xs[k])}: dolaşılıyor"
             if k == 0:
-                ok, _ = yield from self._map_goto(
-                    point(xs[0] - sdir * SWEEP_LEAD_M), head, fine=False
-                )
+                ok, _ = yield from self._map_goto(lead_in(), head, fine=False)
                 if ok:
                     return True
             ok, why = yield from self._map_goto(point(xs[k]), head, fine=False)

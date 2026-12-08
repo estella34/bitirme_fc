@@ -4910,3 +4910,12 @@ button.loctag:hover {
   gap: 6px;
   font-variant-numeric: tabular-nums;
 }
+
+.raf-uyari {
+  margin: 4px 0 6px;
+  padding: 6px 10px;
+  border-left: 3px solid var(--bad, #ef4444);
+  background: color-mix(in srgb, var(--bad, #ef4444) 10%, transparent);
+  border-radius: 4px;
+  font-size: 13px;
+}

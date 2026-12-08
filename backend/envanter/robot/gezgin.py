@@ -522,6 +522,21 @@ class Gezgin:
             raise GezginError("Robotun konumu bilinmiyor")
         return snap
 
+    def clearance(self, point, reach: float = 1.5) -> float | None:
+        """Noktanın haritadaki en yakın duvara, rafa ya da bilinmeyen alana uzaklığı (m, en çok
+        `reach`). Harita yoksa None. Geçici engellere bakılmaz."""
+        snap = self.h.snapshot()
+        if snap is None:
+            return None
+        cm = self._costmap(snap)
+        r, c = np.nonzero(cm.static)
+        if not len(r):
+            return reach
+        x = cm.origin[0] + (c + 0.5) * CELL - float(point[0])
+        y = cm.origin[1] + (r + 0.5) * CELL - float(point[1])
+        d = float(np.hypot(x, y).min()) - CELL / 2
+        return min(reach, max(0.0, d))
+
     def preview(self, goal, near: bool = False) -> Plan:
         """Yolu hesaplar, robotu yürütmez. `near`: hedefe yol yoksa bakış noktasına giden yol
         (`Plan.near`, `Plan.why`)."""

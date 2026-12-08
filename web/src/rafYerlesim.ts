@@ -35,7 +35,8 @@ export const cizimKoseleri = (p1: Nokta, p2: Nokta, derinlik: number): Nokta[] =
   return [p1, p2, [p2[0] + nx, p2[1] + ny], [p1[0] + nx, p1[1] + ny]];
 };
 
-const yerel = (r: RackBase, lx: number, ly: number): Nokta => {
+/** Rafın yerel ekseninden (x boyunca, y gövdeye doğru; ön yüz y = 0) depo eksenine. */
+export const yerel = (r: RackBase, lx: number, ly: number): Nokta => {
   const a = (r.yaw_deg * Math.PI) / 180;
   return [r.x + Math.cos(a) * lx - Math.sin(a) * ly, r.y + Math.sin(a) * lx + Math.cos(a) * ly];
 };

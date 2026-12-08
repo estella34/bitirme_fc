@@ -71,6 +71,10 @@ window.DEPOGOZ = {
   ],
 
   gunluk: [
+    { tarih: "2026-12-09", tur: "ilerleme", kisi: "Emre", asama: "I",
+      baslik: "Okuma 20 sn'den 2,9 sn'ye indi (robotta); rafın önü haritada görünüyor, R3'te sağa sola dönme düzeltildi",
+      metin: "PNG düzeltmesinden sonra robotta okuma 2,9 sn (kayıt 0,5 sn). R3'e giderken robot sağa sola dönüyordu: akarak taramanın giriş noktası R2'nin 0,4 m önüne düşüyor, robot R2'ye burnunu dönüp engel korumasına takılıyordu. Giriş noktası artık engellere yakınsa kısalıyor. Haritada rafın önü turuncu çizgi ve okla, robotun duracağı yer yeşil / kırmızı halkayla gösteriliyor; duramayacağı raf için Raflar kartında uyarı var.",
+      etiketler: ["tarama", "gezinme", "arayüz", "performans"] },
     { tarih: "2026-12-08", tur: "sorun", kisi: "Emre", asama: "I",
       baslik: "Okumanın 18 sn'si her karenin PNG'ye çevrilmesiymiş; tam turda raf seçimi ve rafı ters çevirme",
       metin: "Tam tur hemen bitiyordu: üç rafın ön yüzü duvara dönük çizilmişti. Raflar kartına Ters çevir, tam tura Gezilecek raflar eklendi. Robottaki okuma günlüğünde toplam ~20 sn'nin 18–19 sn'si kayıttı: görüntü biçimi exif_transpose'dan sonra okunduğu için (Pillow 12 kopyayı biçimsiz verir) her 16 MP JPEG kare PNG olarak yeniden sıkıştırılıyordu (14 MB). Düzeltildi. Kamera döndürme ayarı artık canlı görüntüye de uygulanıyor. Yerinde dönüşün takılması: robotta kayıtlı en az dönüş gücü 0,35, robot o güçle dönemiyor; 0,5 önerildi.",

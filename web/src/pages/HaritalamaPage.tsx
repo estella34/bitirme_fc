@@ -6,8 +6,8 @@ import { useEffect, useState } from "react";
 import { api } from "../api";
 import { DEGISIM_RENK, HaritaTuval, type HaritaVeri } from "../components/HaritaTuval";
 import { fmtNum } from "../format";
-import { KAYNAK, degisimCizimi, gidiyor, haritaBoya, haritaTazele, islenecekVar, sureYaz, useDegisimHucreleri, useHaritalama } from "../haritalama";
-import { cizimKoseleri, depoya, haritaya, rafKoseleri, useRafYerlesim } from "../rafYerlesim";
+import { KAYNAK, bolgeDurumu, degisimCizimi, gidiyor, haritaBoya, haritaTazele, islenecekVar, sureYaz, useDegisimHucreleri, useHaritalama, type BolgeDurumu } from "../haritalama";
+import { cizimKoseleri, depoya, haritaya, rafKoseleri, useRafYerlesim, yerel } from "../rafYerlesim";
 import { useStore } from "../store";
 import type { Coverage, MappingSource, RackBase, SavedMap } from "../types";
 import { Badge, Button, Card, Confirm, Empty, Field, Icon, NumberInput, PageHead, Switch, TextInput, useLoad } from "../ui";
@@ -260,7 +260,27 @@ export function HaritalamaPage() {
           isaretler: cizIsaret,
         }
       : rafCizimTemel;
-  const veriRaf: HaritaVeri = rafCizim ? { ...veriTemel, raflar: rafCizim.raflar, isaretler: rafCizim.isaretler, rafSoluk: !ry.acik && ciz === null } : veriTemel;
+  // Robotun her rafın önünde duracağı nokta (gözlerin ortası, ön yüzden "rafa uzaklık" kadar
+  // önde) haritada boş mu? Değilse rafın önü büyük olasılıkla duvara dönük (Ters çevir).
+  const duruslar = new Map<number, Durus>();
+  if (yerlesim && kapsama && !ry.acik) {
+    const t: [number, number, number] = [yerlesim.x, yerlesim.y, yerlesim.yaw];
+    for (const r of raflar) {
+      const boy = r.positions * r.bay_width_m;
+      const p = haritaya(t, yerel(r, boy / 2, -kapsama.distance_m));
+      const q = haritaya(t, yerel(r, boy / 2, kapsama.distance_m));
+      const durum = bolgeDurumu(veriTemel.resim, veriTemel.kare, p[0], p[1], DURUS_PAYI);
+      if (durum) duruslar.set(r.id, { p, durum, tersBos: bolgeDurumu(veriTemel.resim, veriTemel.kare, q[0], q[1], DURUS_PAYI) === "bos" });
+    }
+  }
+  const rafDurus = (kod: string) => {
+    const r = raflar.find((x) => x.code === kod);
+    const d = r ? duruslar.get(r.id) : undefined;
+    return d ? { p: d.p, tamam: d.durum === "bos" } : undefined;
+  };
+  const veriRaf: HaritaVeri = rafCizim
+    ? { ...veriTemel, raflar: rafCizim.raflar.map((x) => ({ ...x, durus: rafDurus(x.kod) })), isaretler: rafCizim.isaretler, rafSoluk: !ry.acik && ciz === null }
+    : veriTemel;
   // Hedefe yol yoksa robotun gidip bakacağı nokta
   const bakis = izliyor ? (yolda ? nav?.near?.point : taslak?.near) : undefined;
   const veri = bakis
@@ -485,7 +505,7 @@ export function HaritalamaPage() {
                       <p className="muted">
                         {ustune
                           ? `${ustune.code} rafının üstüne: ön kenar aynı, alt kat ${fmtNum(rafForm.taban, 2)} m'den başlar.`
-                          : `Ön kenar ${fmtNum(cizBoy, 2)} m. Turuncu dikdörtgen rafın kendisi; ters taraftaysa “Ters çevir”.`}
+                          : `Ön kenar ${fmtNum(cizBoy, 2)} m. Turuncu kalın çizgi ve ok rafın önü (etiketler, robot bu yandan geçer); ters taraftaysa “Ters çevir”.`}
                       </p>
                       <div className="raf-form">
                         <Field label="Raf kodu">{(id) => <TextInput id={id} value={rafForm.kod} maxLength={12} onChange={(e) => setRafForm({ ...rafForm, kod: e.target.value })} />}</Field>
@@ -590,6 +610,7 @@ export function HaritalamaPage() {
                       ustune={yerlesim ? ustuneBaslat : undefined}
                       sil={operator ? setRafSil : undefined}
                       cevir={operator && yerlesim ? (r) => void rafCevir(r) : undefined}
+                      duruslar={duruslar}
                       duzenle={duzenle}
                       setDuzenle={setDuzenle}
                       kaydet={() => void duzenleKaydet()}
@@ -840,6 +861,10 @@ function EtiketBolgesi({
 }
 
 /** Her raf için kat kat hangi kameranın gördüğü; direk varsa durak yükseklikleri. */
+/** Robotun rafın önündeki duruş noktası (gövde yarı genişliği kadar çevresi boş olmalı). */
+const DURUS_PAYI = 0.25;
+type Durus = { p: [number, number]; durum: BolgeDurumu; tersBos: boolean };
+
 function RafKapsama({
   kapsama,
   raflar,
@@ -847,6 +872,7 @@ function RafKapsama({
   ustune,
   sil,
   cevir,
+  duruslar,
   duzenle,
   setDuzenle,
   kaydet,
@@ -858,6 +884,7 @@ function RafKapsama({
   ustune?: (r: RackBase) => void;
   sil?: (r: RackBase) => void;
   cevir?: (r: RackBase) => void;
+  duruslar: Map<number, Durus>;
   duzenle: { id: number; katYuk: number; etiketHepsi: boolean; etiketAlt: number; etiketUst: number } | null;
   setDuzenle: (d: { id: number; katYuk: number; etiketHepsi: boolean; etiketAlt: number; etiketUst: number } | null) => void;
   kaydet: () => void;
@@ -872,7 +899,8 @@ function RafKapsama({
         {kapsama.cameras.length
           ? kapsama.cameras.map((c) => `${c.name} ${fmtNum(c.band[0], 2)}–${fmtNum(c.band[1], 2)} m arasını görür`).join(", ") + "."
           : "Bu yana bakan etkin kamera yok (Ayarlar → Kameralar)."}
-        {kapsama.mast_travel_m > 0 ? ` Direk ${fmtNum(kapsama.mast_travel_m, 2)} m kalkar.` : ""}
+        {kapsama.mast_travel_m > 0 ? ` Direk ${fmtNum(kapsama.mast_travel_m, 2)} m kalkar.` : ""} Haritada turuncu kalın çizgi ve ok rafın
+        önü (etiketlerin olduğu, robotun önünden geçtiği yüz); yeşil halka robotun durduğu yer, kırmızıysa robot oraya gidemez.
       </p>
       <ul>
         {kapsama.racks.map((k) => {
@@ -881,6 +909,7 @@ function RafKapsama({
           const gorulmeyen = k.levels.filter((l) => l.state === "yok").length;
           const kismi = k.levels.filter((l) => l.state === "kismi").length;
           const acik = duzenle?.id === r.id;
+          const durus = duruslar.get(r.id);
           return (
             <li key={k.rack_id}>
               <div className="raf-kapsama-bas">
@@ -889,7 +918,14 @@ function RafKapsama({
                   {r.levels} kat × {r.positions} göz · {fmtNum(r.base_height_m ?? 0, 2)}–{fmtNum((r.base_height_m ?? 0) + r.levels * r.level_height_m, 2)} m
                 </small>
                 <Badge tone={gorulmeyen ? "bad" : kismi ? "warn" : "ok"}>{gorulmeyen ? `${gorulmeyen} kat görülmüyor` : kismi ? `${kismi} kat kısmen` : "Hepsi görülüyor"}</Badge>
+                {durus && durus.durum !== "bos" && <Badge tone="bad">Önüne gidilemez</Badge>}
               </div>
+              {durus && durus.durum !== "bos" && (
+                <p className="raf-uyari">
+                  Robotun bu rafın önünde duracağı yer {durus.durum === "dolu" ? "bir duvara ya da rafa çok yakın" : "haritalanmamış alanda (duvarın arkasında)"}.{" "}
+                  {durus.tersBos ? "Rafın önü ters yana bakıyor olmalı: “Ters çevir”e basın." : "Rafı haritada doğru yere oturtun ya da rafa uzaklığı azaltın."}
+                </p>
+              )}
               <ol className="raf-katlar" aria-label={`${k.code} katları`}>
                 {[...k.levels].reverse().map((l) => (
                   <li

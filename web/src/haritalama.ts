@@ -26,6 +26,34 @@ const rgb = (color: string): [number, number, number] => {
   return [d[0], d[1], d[2]];
 };
 
+/** Boyanmış haritanın hücreleri (0 boş, 1 dolu, 2 bilinmiyor), satır 0 haritanın üstü. */
+const izgaralar = new WeakMap<HTMLCanvasElement, Uint8Array>();
+
+export type BolgeDurumu = "bos" | "dolu" | "bilinmiyor";
+
+/**
+ * Harita ekseninde (x, y) noktası ve `r` metre çevresi: içinde dolu hücre varsa "dolu", noktanın
+ * kendisi bilinmeyen alandaysa "bilinmiyor", değilse "bos". Harita yoksa null.
+ */
+export function bolgeDurumu(resim: HTMLCanvasElement | null, kare: MapFrame | null, x: number, y: number, r: number): BolgeDurumu | null {
+  const g = resim ? izgaralar.get(resim) : undefined;
+  if (!g || !kare || !resim) return null;
+  const w = resim.width;
+  const h = resim.height;
+  const hucre = (cx: number, cy: number) => {
+    const c = Math.floor((cx - kare.x) / kare.res);
+    const s = h - 1 - Math.floor((cy - kare.y) / kare.res);
+    return c < 0 || s < 0 || c >= w || s >= h ? 2 : g[s * w + c];
+  };
+  const n = Math.ceil(r / kare.res);
+  for (let i = -n; i <= n; i++)
+    for (let j = -n; j <= n; j++) {
+      if (Math.hypot(i, j) * kare.res > r) continue;
+      if (hucre(x + i * kare.res, y + j * kare.res) === 1) return "dolu";
+    }
+  return hucre(x, y) === 2 ? "bilinmiyor" : "bos";
+}
+
 /** Sunucunun gri harita görüntüsünü (254 boş, 0 dolu, 205 bilinmiyor) arayüz renklerine boyar. */
 export async function haritaBoya(blob: Blob): Promise<HTMLCanvasElement> {
   const bmp = await createImageBitmap(blob);
@@ -40,8 +68,10 @@ export async function haritaBoya(blob: Blob): Promise<HTMLCanvasElement> {
   const bos = rgb(P.floor);
   const dolu = rgb(P.wall);
   const d = img.data;
+  const g = new Uint8Array(el.width * el.height);
   for (let i = 0; i < d.length; i += 4) {
     const v = d[i];
+    g[i >> 2] = v > 230 ? 0 : v < 60 ? 1 : 2;
     const k = v > 230 ? bos : v < 60 ? dolu : null;
     if (k) {
       d[i] = k[0];
@@ -50,6 +80,7 @@ export async function haritaBoya(blob: Blob): Promise<HTMLCanvasElement> {
     } else d[i + 3] = 0;
   }
   c.putImageData(img, 0, 0);
+  izgaralar.set(el, g);
   return el;
 }
 
