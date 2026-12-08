@@ -1,6 +1,22 @@
 // Bu dosya araclar/commitleri_guncelle.py tarafından üretilir; elle düzenlemeyin.
 window.DEPOGOZ_COMMITLER = [
   {
+    "kisa": "05fd863",
+    "hash": "05fd8632586f3386a145ecbbf4147469651a7357",
+    "yazar": "estella34",
+    "tarih": "2026-12-09T01:41:10+03:00",
+    "mesaj": "harita: rafın önü ve duruş noktası görünür, rafa giriş engele yakınsa kısalır",
+    "dosya": 10
+  },
+  {
+    "kisa": "aa379f5",
+    "hash": "aa379f51deb56e323532237811d979601b9825d9",
+    "yazar": "estella34",
+    "tarih": "2026-12-09T00:12:54+03:00",
+    "mesaj": "belge: commit listesi güncellendi",
+    "dosya": 1
+  },
+  {
     "kisa": "b67d3cf",
     "hash": "b67d3cf4a7496d8a1ae42c8eeced6b0f2e48d49d",
     "yazar": "estella34",
@@ -1582,22 +1598,6 @@ window.DEPOGOZ_COMMITLER = [
     "yazar": "estella34",
     "tarih": "2026-11-22T15:57:11+03:00",
     "mesaj": "kimlik: saat sıçrayınca oturumlar düşmesin",
-    "dosya": 2
-  },
-  {
-    "kisa": "2495e44",
-    "hash": "2495e44b2b80c24d2b7c39c851edb13a7b34cbb3",
-    "yazar": "estella34",
-    "tarih": "2026-11-22T02:09:16+03:00",
-    "mesaj": "docs: commit listesi güncellendi",
-    "dosya": 1
-  },
-  {
-    "kisa": "2ee6c3d",
-    "hash": "2ee6c3d621fd49c21cd88c9bd8c5bd3711c0bd59",
-    "yazar": "estella34",
-    "tarih": "2026-11-22T02:09:16+03:00",
-    "mesaj": "docs: kolun yeni tuş düzeni devir notuna ve günlüğe işlendi",
     "dosya": 2
   }
 ];
