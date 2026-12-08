@@ -1,6 +1,22 @@
 // Bu dosya araclar/commitleri_guncelle.py tarafından üretilir; elle düzenlemeyin.
 window.DEPOGOZ_COMMITLER = [
   {
+    "kisa": "2648c22",
+    "hash": "2648c222c2a5668b86bc3148fd7162dd9971f886",
+    "yazar": "estella34",
+    "tarih": "2026-12-08T23:46:06+03:00",
+    "mesaj": "web: mevcut rafı ters çevir ve tam turda raf seçimi",
+    "dosya": 3
+  },
+  {
+    "kisa": "0ad1007",
+    "hash": "0ad1007cf16b2a72340a609ae138ef554dd78f72",
+    "yazar": "Ömerhan Sancak",
+    "tarih": "2026-12-08T00:10:50+03:00",
+    "mesaj": "belge: commit listesi güncellendi",
+    "dosya": 1
+  },
+  {
     "kisa": "ef99daf",
     "hash": "ef99daf68f0e049b3b1a70767a7c94eab6ebd510",
     "yazar": "Ömerhan Sancak",
@@ -1583,21 +1599,5 @@ window.DEPOGOZ_COMMITLER = [
     "tarih": "2026-11-22T01:14:20+03:00",
     "mesaj": "kol: yeni tuş düzeni; yön, hız ve görüntü kabinle ortak",
     "dosya": 14
-  },
-  {
-    "kisa": "fa0fca9",
-    "hash": "fa0fca905aef1a96725dd752e1df5d923456e64d",
-    "yazar": "estella34",
-    "tarih": "2026-11-22T00:41:14+03:00",
-    "mesaj": "docs: commit listesi güncellendi",
-    "dosya": 1
-  },
-  {
-    "kisa": "0200ffd",
-    "hash": "0200ffd4fb086256f29ca0b567a35e6a3381abd2",
-    "yazar": "estella34",
-    "tarih": "2026-11-22T00:41:14+03:00",
-    "mesaj": "docs: ileri + dönüş yayı ve main'e alma devir notuna ve günlüğe işlendi",
-    "dosya": 2
   }
 ];
