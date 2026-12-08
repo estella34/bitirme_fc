@@ -1,6 +1,22 @@
 // Bu dosya araclar/commitleri_guncelle.py tarafından üretilir; elle düzenlemeyin.
 window.DEPOGOZ_COMMITLER = [
   {
+    "kisa": "b67d3cf",
+    "hash": "b67d3cf4a7496d8a1ae42c8eeced6b0f2e48d49d",
+    "yazar": "estella34",
+    "tarih": "2026-12-09T00:12:53+03:00",
+    "mesaj": "tarama: çekim PNG'ye çevrilmeden saklanır, kamera dönüşü canlı görüntüde de",
+    "dosya": 6
+  },
+  {
+    "kisa": "e282b3d",
+    "hash": "e282b3d55fbd1a8cf469474b95dc23203475bf65",
+    "yazar": "estella34",
+    "tarih": "2026-12-08T23:46:06+03:00",
+    "mesaj": "belge: commit listesi güncellendi",
+    "dosya": 1
+  },
+  {
     "kisa": "2648c22",
     "hash": "2648c222c2a5668b86bc3148fd7162dd9971f886",
     "yazar": "estella34",
@@ -1583,21 +1599,5 @@ window.DEPOGOZ_COMMITLER = [
     "tarih": "2026-11-22T02:09:16+03:00",
     "mesaj": "docs: kolun yeni tuş düzeni devir notuna ve günlüğe işlendi",
     "dosya": 2
-  },
-  {
-    "kisa": "a0500d0",
-    "hash": "a0500d0d6d492f00c57742fd89d62b3e60b09c8c",
-    "yazar": "estella34",
-    "tarih": "2026-11-22T01:21:46+03:00",
-    "mesaj": "kol: R2 hafif basılınca ya da bırakılırken titreyince acil dur sayılmaz",
-    "dosya": 2
-  },
-  {
-    "kisa": "0224936",
-    "hash": "0224936d99046ce220e35fdd216cb6be1b80fb52",
-    "yazar": "estella34",
-    "tarih": "2026-11-22T01:14:20+03:00",
-    "mesaj": "kol: yeni tuş düzeni; yön, hız ve görüntü kabinle ortak",
-    "dosya": 14
   }
 ];
