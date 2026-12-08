@@ -15,7 +15,7 @@
 
 **Açık sorunlar, önem sırasıyla:**
 1. **Motor rölesi yerinde dönüşte düşüyor (S-012):** akım 5,6 A'ya fırlıyor, röle kapanıyor, sürüş kartı ve LiDAR'ın USB'si kopuyor. Donanımda çözülmeli (ayrı besleme ya da 1000–2200 µF kondansatör, topraklama). Ayrıntı aşağıda "30 Kasım (6)".
-2. **Okuma yavaş:** göz başına 24–30 sn. Süre parçaları artık ölçülüyor (5 Aralık); robotta ölçülüp darboğaz bulunmalı.
+2. **Okuma yavaş:** göz başına 20–30 sn. 8 Aralık'ta bulundu: 18–19 sn'si her karenin PNG'ye çevrilmesiydi, düzeltildi; robotta yeniden ölçülmeli.
 3. **Acil stop rölesi yazılımdan görülmüyor (S-011):** yardımcı kontak `ESTOP_PIN`'e bağlanmalı.
 4. **En alt raf (R1) kameranın altında;** Kamera 2–4 bağlı değil (ayarlarda devre dışı bırakılmalı, yoksa robot rafa yanlış yanını döner).
 
@@ -26,6 +26,8 @@
 **Sıradaki işler:** [DURUM_VE_PLAN.md](DURUM_VE_PLAN.md) §5 (araç eldeyken / kod tarafında / ekip kararları). Kısaca: röle → Jetson'ı güncelle + `depogoz doctor` → KL etiketlerini basıp tam turda okuma oranı ve süre → izdüşüm için kamera ölçüleri (yükseklik, görüş açısı, bakış sapması; K-026), "bu göze git", direk hız zarfı. Final raporu 15 Ocak 2027; deney ölçümleri Taramalar sayfasının altında.
 
 ## Robot başındaki günler (27 Kasım – 6 Aralık, tarih sırasıyla)
+
+**8–9 Aralık (Emre), tam turda raf seçimi; okumadaki 18 sn bulundu:** Tam tur hemen bitiyordu: üç rafın ön yüzü de duvara dönük çizilmişti, duruş noktaları kapının arkasına ya da bilinmeyen alana düşüyordu. Haritalama → Raflar kartına **Ters çevir** (raf yerinde kalır, ön yüzü döner), tam tur formuna **Gezilecek raflar** (işaretsizse hepsi) eklendi. Robotta okuma günlüğü: toplam ~20 sn, bunun 18–19 sn'si "kayıt". Sebep: `_store_image` görüntü biçimine `exif_transpose`'dan sonra bakıyordu; Pillow 12'de bu kopya döndürür ve kopyanın biçimi yoktur. Her 16 MP JPEG kare **PNG olarak yeniden sıkıştırılıyordu** (çekim başına ~18 sn, 14 MB). Düzeltildi: özgün JPEG baytları saklanıyor, küçük resim JPEG küçültülerek çözülüyor. Kameranın **döndürme ayarı** yalnız kaydedilen çekime uygulanıyordu; artık canlı görüntü ve anlık karede de uygulanıyor. Yerinde dönüş R3'e giderken "takıldı" diye durdu: sürüş kaydında 0,8 rad/s istenirken güç ±0,35'te kalmış, robot 2 sn'de 4° dönmüş. Robotta kayıtlı **Yerinde dönüşte en az güç = 0,35** (kodun varsayılanı 0,45); Ayarlar → Robot ve sürüş'ten 0,5'e çıkarılması önerildi. Testler: `tests/test_cameras.py` (+2). **Doğrulanmadı:** robotta yeni okuma süresi, ters çevrilmiş raflarla tam tur, 0,5 güçte dönüş (röle düşmesi S-012 ile birlikte izlenmeli).
 
 **7 Aralık (Ömerhan), raf kamerası RX3'e alındı:** Robotta kamera cevap vermez olmuştu. Sebep: başta hem RX1'in hem RX2'nin kablosu/kamerası bozuktu (I2C'den tanınıyor, kare gelmiyor); ajan RX2'ye ayarlı olduğu için hiç görüntü alınamadı, iki bozuk giriş HAT'i de kilitliyordu. RX1'in kablosu değiştirildi, düzeldi; yalnız RX2 bozuk kaldı, söküldü. RX0, RX1, RX3 tek tek kare veriyor. Pi'de yapıldı (7 Aralık): `DEPOGOZ_HAT_CHANNEL=3`, servis yeniden etkin (`enabled`, açık; `/api/status` → `hat_channel: 3`, 22 kare/sn). Pi 4 kartı değişti, SD kart aynı (`depogoz-pi1`, MAC `dc:a6:32:ae:72:f4`). Ethernet'e sabit `192.168.137.11/24` eklendi (DHCP de açık). Jetson tarafında değişiklik yok; **Cihazlar**'da `cam1` görünmeli. **Doğrulanmadı:** Orin'in robotta kamerayı RX3 ile bulması; RX2'nin kamera mı kablo mu olduğu (yedek kablo yok).
 

@@ -34,6 +34,16 @@ _ROTATE = {
 }
 
 
+def rotate_jpeg(data: bytes, rotation: int, quality: int = 85) -> bytes:
+    """Ters/yan takılı kameranın canlı karesini düz gösterir (çekimde `_decode` aynısını yapar)."""
+    if rotation not in _ROTATE:
+        return data
+    img = Image.open(io.BytesIO(data)).transpose(_ROTATE[rotation])
+    buf = io.BytesIO()
+    img.convert("RGB").save(buf, format="JPEG", quality=quality)
+    return buf.getvalue()
+
+
 def open_manual_scan(
     warehouse_id: int, scan_id: str | None, note: str = "Kamerayla elle okuma"
 ) -> str:

@@ -224,6 +224,37 @@ def test_end_to_end_agent_to_inventory(client, agent):
         and detail["captures"][0]["vertical_position_mm"] == 750
     )
     assert detail["captures"][0]["width"] == 1600
+    # Ajanın JPEG'i olduğu gibi saklanır (8 Aralık: her kare PNG'ye çevriliyordu, ~18 sn).
+    assert detail["captures"][0]["image_url"].endswith(".jpg")
+
+
+def test_store_image_keeps_jpeg_bytes(tmp_path, monkeypatch):
+    from envanter.config import get_settings
+    from envanter.services import inventory
+
+    monkeypatch.setattr(get_settings(), "data_dir", tmp_path)
+    buf = io.BytesIO()
+    Image.new("RGB", (1600, 1200), (200, 120, 40)).save(buf, "JPEG", quality=90)
+    data = buf.getvalue()
+    rel, thumb_rel, _ = inventory._store_image("S1", data)
+    assert rel.endswith(".jpg") and (tmp_path / rel).read_bytes() == data
+    thumb = Image.open(tmp_path / thumb_rel)
+    assert max(thumb.size) <= get_settings().thumbnail_px and thumb.size[0] > thumb.size[1]
+
+
+def test_rotate_jpeg_turns_upside_down_camera():
+    from envanter.services.capture import rotate_jpeg
+
+    img = Image.new("RGB", (40, 20), (0, 0, 0))
+    img.paste((255, 255, 255), (0, 0, 20, 10))  # sol üst beyaz
+    buf = io.BytesIO()
+    img.save(buf, "JPEG", quality=95)
+    data = buf.getvalue()
+    assert rotate_jpeg(data, 0) is data
+    out = Image.open(io.BytesIO(rotate_jpeg(data, 180))).convert("L")
+    assert out.size == (40, 20)
+    assert out.getpixel((35, 15)) > 200 and out.getpixel((5, 5)) < 50  # sağ alta geçti
+    assert Image.open(io.BytesIO(rotate_jpeg(data, 90))).size == (20, 40)
 
 
 def test_one_failing_camera_does_not_block_the_others(client, agent):

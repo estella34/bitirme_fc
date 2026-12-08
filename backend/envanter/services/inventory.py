@@ -195,14 +195,20 @@ def scan_counts(session: Session, scan_id: str) -> dict[str, int]:
 def _store_image(scan_id: str, data: bytes) -> tuple[str, str, Image.Image]:
     s = get_settings()
     img = Image.open(io.BytesIO(data))
+    # Biçim döndürmeden önce okunur: `exif_transpose` kopya verir, kopyanın biçimi yoktur. Önceden
+    # sonra okunuyordu; her JPEG kare 16 MP PNG olarak yeniden sıkıştırılıyordu (Jetson'da çekim
+    # başına ~18 sn, 14 MB; 8 Aralık tam turda "kayıt" süresi).
+    fmt = (img.format or "").upper()
+    ext = {"JPEG": "jpg", "PNG": "png", "WEBP": "webp"}.get(fmt)
+    if ext:
+        # Yalnız küçük resim gerekiyor: JPEG küçültülerek çözülür (tam çözmenin ~1/8'i).
+        img.draft("RGB", (s.thumbnail_px * 2, s.thumbnail_px * 2))
     img.load()
     img = ImageOps.exif_transpose(img)
     folder = Path("captures") / scan_id
     (s.data_dir / folder).mkdir(parents=True, exist_ok=True)
     stem = uuid.uuid4().hex[:12]
 
-    fmt = (img.format or "").upper()
-    ext = {"JPEG": "jpg", "PNG": "png", "WEBP": "webp"}.get(fmt)
     if ext:  # özgün baytları aynen sakla (kanıt görüntüsü yeniden sıkıştırılmasın)
         rel = folder / f"{stem}.{ext}"
         (s.data_dir / rel).write_bytes(data)

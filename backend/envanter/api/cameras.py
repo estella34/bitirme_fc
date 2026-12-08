@@ -5,13 +5,14 @@ from __future__ import annotations
 import asyncio
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Response
+from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 
 from ..robot.cameras import get_hub
 from ..robot.cameras.hub import CameraDevice, CameraHub, CameraUnavailable
 from ..robot.runtime import get_runtime
-from ..services.capture import capture_and_read
+from ..services.capture import capture_and_read, rotate_jpeg
 from ..services.settings_store import store
 from .deps import require_operator
 
@@ -49,8 +50,15 @@ async def stream(cam_id: str, fps: float = Query(8, gt=0, le=20)) -> StreamingRe
     """Canlı görüntü: <img src="/api/cameras/cam1/stream"> ile gösterilir."""
     dev = _device(cam_id)
     period = 1 / fps
+
+    async def frame() -> bytes:
+        # Ayardaki dönüş (ters takılı kamera) canlı görüntüde de uygulanır.
+        data = await dev.preview(period)
+        rot = dev.node.rotation
+        return await run_in_threadpool(rotate_jpeg, data, rot) if rot else data
+
     try:
-        first = await dev.preview(period)
+        first = await frame()
     except CameraUnavailable as e:
         raise HTTPException(503, str(e)) from e
 
@@ -67,7 +75,7 @@ async def stream(cam_id: str, fps: float = Query(8, gt=0, le=20)) -> StreamingRe
         while misses < 5:
             await asyncio.sleep(period)
             try:
-                yield part(await dev.preview(period))
+                yield part(await frame())
                 misses = 0
             except CameraUnavailable:
                 misses += 1  # kısa kesintide akışı kapatma; kamera dönmezse arayüz yeniden bağlanır
@@ -83,10 +91,13 @@ async def stream(cam_id: str, fps: float = Query(8, gt=0, le=20)) -> StreamingRe
 
 @router.get("/{cam_id}/snapshot")
 async def snapshot(cam_id: str, full: bool = False) -> Response:
+    dev = _device(cam_id)
     try:
-        data = await _device(cam_id).snapshot(full)
+        data = await dev.snapshot(full)
     except CameraUnavailable as e:
         raise HTTPException(503, str(e)) from e
+    if dev.node.rotation:
+        data = await run_in_threadpool(rotate_jpeg, data, dev.node.rotation, 92 if full else 85)
     return Response(data, media_type="image/jpeg", headers={"Cache-Control": "no-store"})
 
 

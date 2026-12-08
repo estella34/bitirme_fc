@@ -24,7 +24,7 @@ window.DEPOGOZ = {
     ekip: ["Emre Erçin", "Ömerhan Sancak"],
     // GitHub deposu "kullanici/depo" biçiminde. Boş bırakılırsa bağlantılar gizlenir.
     github: "estella34/bitirme_fc",
-    sonGuncelleme: "2026-12-06"
+    sonGuncelleme: "2026-12-09"
   },
 
   asamalar: [
@@ -71,6 +71,10 @@ window.DEPOGOZ = {
   ],
 
   gunluk: [
+    { tarih: "2026-12-08", tur: "sorun", kisi: "Emre", asama: "I",
+      baslik: "Okumanın 18 sn'si her karenin PNG'ye çevrilmesiymiş; tam turda raf seçimi ve rafı ters çevirme",
+      metin: "Tam tur hemen bitiyordu: üç rafın ön yüzü duvara dönük çizilmişti. Raflar kartına Ters çevir, tam tura Gezilecek raflar eklendi. Robottaki okuma günlüğünde toplam ~20 sn'nin 18–19 sn'si kayıttı: görüntü biçimi exif_transpose'dan sonra okunduğu için (Pillow 12 kopyayı biçimsiz verir) her 16 MP JPEG kare PNG olarak yeniden sıkıştırılıyordu (14 MB). Düzeltildi. Kamera döndürme ayarı artık canlı görüntüye de uygulanıyor. Yerinde dönüşün takılması: robotta kayıtlı en az dönüş gücü 0,35, robot o güçle dönemiyor; 0,5 önerildi.",
+      etiketler: ["tarama", "kamera", "sürüş", "performans"] },
     { tarih: "2026-12-07", tur: "sorun", kisi: "Ömerhan", asama: "C",
       baslik: "Raf kamerası cevap vermez oldu: sebep bozuk kamera kabloları, robot artık RX3'ü kullanıyor",
       metin: "Robotta Jetson'a takılıyken kameradan cevap alınamadı. Pi dizüstüne bağlanıp incelendi: SD kart, güç ve Pi sağlamdı, kamera I2C'den tanınıyordu ama hiçbir kanaldan kare gelmiyordu (Camera frontend has timed out). Başta hem RX1 hem RX2 bozuktu; ajan RX2'ye ayarlı olduğu için kare alamıyor, Orin kamerayı bulamıyordu. Şerit kablo ve iki ayrı Pi 4 denendi, değişmedi; dördüncü kamera takılınca dördü bir arada kare geldi ve iki çeyreğin siyah olduğu görüldü. RX1'in kablosu değiştirilince düzeldi; yalnız RX2 bozuk kaldı (kamera mı kablo mu belli değil, yedek kablo yok), söküldü. RX0, RX1, RX3 tek tek 16 MP kare veriyor. Pi'deki ajan RX3'e alındı, açılışta kendiliğinden başlıyor; canlı yayın dizüstünden izlendi. Ayrıca Pi'nin Ethernet'ine sabit 192.168.137.11 eklendi: DHCP yokken bağlantı 45 sn'de bir düşüyordu. Orin'e robotta RX3 ile bağlanması denenmedi.",
