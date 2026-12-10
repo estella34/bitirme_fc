@@ -1,6 +1,30 @@
 // Bu dosya araclar/commitleri_guncelle.py tarafından üretilir; elle düzenlemeyin.
 window.DEPOGOZ_COMMITLER = [
   {
+    "kisa": "d32932b",
+    "hash": "d32932b3a086d14046ec8fb45d3336abf8f15e8e",
+    "yazar": "estella34",
+    "tarih": "2026-12-10T18:48:13+03:00",
+    "mesaj": "arayüz: QR kamerası sürüş sayfasında ve kabinde büyütülebiliyor",
+    "dosya": 7
+  },
+  {
+    "kisa": "034b40f",
+    "hash": "034b40f3f166daa79d3f009fb603c63e15d9608c",
+    "yazar": "estella34",
+    "tarih": "2026-12-10T18:42:19+03:00",
+    "mesaj": "belge: elle gezinti, konum bulma, RealSense ve salınım için araştırma istemi",
+    "dosya": 1
+  },
+  {
+    "kisa": "de20ca2",
+    "hash": "de20ca24272ec707b232a9ce5b5449771305fe31",
+    "yazar": "estella34",
+    "tarih": "2026-12-10T17:52:35+03:00",
+    "mesaj": "belge: commit listesi güncellendi",
+    "dosya": 1
+  },
+  {
     "kisa": "4496014",
     "hash": "4496014dfb94b155ce5baccc4d197c92e3584c2c",
     "yazar": "estella34",
@@ -1575,29 +1599,5 @@ window.DEPOGOZ_COMMITLER = [
     "tarih": "2026-11-22T16:08:26+03:00",
     "mesaj": "kabin: joystick kapağı dolu, plaka kenarı sabit, yön düğmesinde siyah uç yok",
     "dosya": 6
-  },
-  {
-    "kisa": "2ec437b",
-    "hash": "2ec437b7896dc3e6076192711bd24f71a88bbe71",
-    "yazar": "estella34",
-    "tarih": "2026-11-22T15:57:51+03:00",
-    "mesaj": "docs: commit listesi güncellendi",
-    "dosya": 1
-  },
-  {
-    "kisa": "ea9b9ec",
-    "hash": "ea9b9ec94568aaa4a799d73cc78b384472d0552b",
-    "yazar": "estella34",
-    "tarih": "2026-11-22T15:57:51+03:00",
-    "mesaj": "docs: saat sıçraması, ana sayfa ön görüşü ve kaldırılan panel devir notuna işlendi",
-    "dosya": 2
-  },
-  {
-    "kisa": "25661a4",
-    "hash": "25661a4b6ebf983d18995cd8c887b131d38e1828",
-    "yazar": "estella34",
-    "tarih": "2026-11-22T15:57:11+03:00",
-    "mesaj": "sürüş: ön görüş kabin ön camı gibi; eski panel ve dokunmatik kollar kaldırıldı",
-    "dosya": 8
   }
 ];
