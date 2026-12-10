@@ -1,6 +1,22 @@
 // Bu dosya araclar/commitleri_guncelle.py tarafından üretilir; elle düzenlemeyin.
 window.DEPOGOZ_COMMITLER = [
   {
+    "kisa": "7e7ad1e",
+    "hash": "7e7ad1e9a770a850ad87506a5125773550405192",
+    "yazar": "estella34",
+    "tarih": "2026-12-10T19:22:12+03:00",
+    "mesaj": "arayüz: kabinde raf kamerası ön camda dijital ekran olarak açılıyor, camlara gerçek yansıma",
+    "dosya": 6
+  },
+  {
+    "kisa": "c0a62c0",
+    "hash": "c0a62c024e02bb77d7ec0cbfbd86ea7796fe5bd5",
+    "yazar": "estella34",
+    "tarih": "2026-12-10T19:09:35+03:00",
+    "mesaj": "belge: commit listesi güncellendi",
+    "dosya": 1
+  },
+  {
     "kisa": "eeb529d",
     "hash": "eeb529d6f219c15b62bd5ea71c03482d40a75ea3",
     "yazar": "estella34",
@@ -1583,21 +1599,5 @@ window.DEPOGOZ_COMMITLER = [
     "tarih": "2026-11-22T16:31:25+03:00",
     "mesaj": "docs: 80. port yönlendirmesi Jetson'da kuruldu",
     "dosya": 1
-  },
-  {
-    "kisa": "6d3af57",
-    "hash": "6d3af57f10523b9f2fb478df8bb633aa401f8aca",
-    "yazar": "estella34",
-    "tarih": "2026-11-22T16:24:26+03:00",
-    "mesaj": "docs: commit listesi güncellendi",
-    "dosya": 1
-  },
-  {
-    "kisa": "844c5e5",
-    "hash": "844c5e59359967e325f537f9bbea9af3485b0ac8",
-    "yazar": "estella34",
-    "tarih": "2026-11-22T16:24:26+03:00",
-    "mesaj": "arayüz: kabin görselleri önbellekten eski gelmesin; 80 → 8000 yönlendirme birimi",
-    "dosya": 6
   }
 ];
