@@ -198,6 +198,10 @@ yer["hiz_tus"] = [
 ]
 yer["lambalar"] = [{"cx": cx, "cy": 861, "r": 16} for cx in (1171, 1253, 1335, 1417, 1499, 1581)]
 
+# Yan camlar: arayüz ön kameranın aynalanmış, sönük yansımasını buraya düşürür.
+SOL_CAM = [[0, 34], [140, 62], [196, 92], [236, 160], [398, 800], [0, 972]]
+yer["yan_cam"] = [SOL_CAM, [[W - x, y] for x, y in SOL_CAM]]
+
 # ---------------------------------------------------------------- yaz
 Image.fromarray(np.clip(ZEMIN, 0, 255).astype(np.uint8)).save(CIKTI / "zemin.jpg", quality=88, optimize=True, progressive=True)
 WEB = BURASI.parents[1] / "web"

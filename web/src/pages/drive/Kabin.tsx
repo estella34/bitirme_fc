@@ -2,11 +2,12 @@
  * Kabin görünümü: araç kabininden sürüyormuş gibi tam ekran sürüş.
  *
  * Kabin görselinin (prototipler/kokpit, katmanlar3.py) parçaları gerçek birer işe bağlıdır:
+ *   yan camlar    ön görüntünün sönük yansıması (süs)
  *   ön cam        robotun ön kamerası (RealSense), dönüşe göre bükülen renkli yol çizgileri,
  *                 ekran bilgileri
  *   sol ekran     radar ya da harita; tuşları ekranın altında
- *   orta ekran    QR okuyan raf kamerası (Pi), canlı. Dokununca ya da BÜYÜT (K) ile ön camla
- *                 yer değiştirir: raf kamerası ön cama, ön görüş bu ekrana geçer
+ *   orta ekran    QR okuyan raf kamerası (Pi), canlı. Dokununca ya da BÜYÜT (K) ile
+ *                 ön camın önünde dijital ekran olarak açılır, ön görüş de bu ekrana geçer
  *   joystick      sürükle ya da W/A/S/D: yukarı seçili yöne, aşağı tersine gider; yanlar dönüş
  *                 (İLERİ'de aşağı = geri, GERİ'de aşağı = ileri; tek çubuk)
  *   üst üç tuş    GERİ · N · İLERİ (Q/E). N'de robot yürümez
@@ -146,6 +147,17 @@ const QR_MATRIS = oturt(EKR_W, EKR_H, Y.qr);
 // Ekran altı tuş şeritleri ve sağ paneldeki altı tuş: yazı ve ışık, görseldeki boş tuşun üstüne.
 const TUS_W = 960;
 const TUS_H = 75;
+/** Yan camların kutusu ve kutu içindeki kırpma yolu. */
+const YAN_CAM = Y.yan_cam.map((n) => {
+  const xs = n.map((p) => p[0]);
+  const ys = n.map((p) => p[1]);
+  const x = Math.min(...xs);
+  const y = Math.min(...ys);
+  return {
+    kutu: { left: x, top: y, width: Math.max(...xs) - x, height: Math.max(...ys) - y },
+    yol: `polygon(${n.map((p) => `${p[0] - x}px ${p[1] - y}px`).join(",")})`,
+  };
+});
 const RADAR_TUS_MATRIS = oturt(TUS_W, TUS_H, Y.radar_tus);
 const QR_TUS_MATRIS = oturt(TUS_W, TUS_H, Y.qr_tus);
 const PANEL_W = 120;
@@ -933,11 +945,17 @@ export function Kabin({
           <div className="kb-tuval" ref={tuval} style={{ width: FW, height: FH }}>
             <img className="kb-zemin" src={`${IMG}zemin.jpg${V}`} alt="" style={{ width: FW, height: FH }} draggable={false} />
 
-            {/* ön cam = ön kamera ekranı (BÜYÜT: raf kamerası) */}
+            {/* yan camlarda ön görüntünün sönük, ters yansıması */}
+            {goruntuVar &&
+              YAN_CAM.map((c, i) => (
+                <div key={i} className={`kb-yan-cam${i ? " is-sag" : ""}`} style={{ ...c.kutu, clipPath: c.yol }} aria-hidden="true">
+                  <img src={src} alt="" />
+                </div>
+              ))}
+
+            {/* ön cam = ön kamera ekranı; BÜYÜT: önünde raf kamerasının dijital ekranı açılır */}
             <div className={`kb-oncam${qrBuyuk ? " is-raf" : ""}${dar ? " is-dar" : ""}`} style={{ ...kutu(ONCAM), ...ONCAM_MASKE }}>
-              {qrBuyuk ? (
-                rafGoruntu ?? <p className="kb-sinyal">RAF KAMERASI · SİNYAL YOK</p>
-              ) : goruntuVar ? (
+              {goruntuVar ? (
                 <>
                   <img src={src} alt={derinlik ? "Robotun önü, derinlik görüntüsü" : "Robotun önü, renkli kamera"} />
                   <KabinYol state={state} safety={safety} yon={yon} kol={kol} durdu={estop} intr={intr} derinlik={derinlik} />
@@ -949,13 +967,26 @@ export function Kabin({
               )}
               <i className="kb-tarama" />
               <i className="kb-yansima" />
+              {qrBuyuk && (
+                <div className="kb-dijital">
+                  <div className="kb-dijital-ust">
+                    <span>
+                      <i className={qrCam?.online ? "kb-rec" : "kb-rec is-off"} />
+                      {(qrCam?.name ?? "RAF KAMERASI").toLocaleUpperCase("tr")}
+                    </span>
+                    <span>{qrCam?.looking_at ?? ""}</span>
+                  </div>
+                  <div className="kb-dijital-cam">
+                    {rafGoruntu ?? <p className="kb-sinyal">SİNYAL YOK</p>}
+                    <i className="kb-tarama" />
+                  </div>
+                </div>
+              )}
               <div className="kb-osd">
                 <div className="kb-osd-ust">
                   <span className="kb-canli">
-                    <i className={(qrBuyuk ? qrCam?.online : goruntuVar) ? "kb-rec" : "kb-rec is-off"} />
-                    {qrBuyuk
-                      ? `${(qrCam?.name ?? "RAF KAMERASI").toLocaleUpperCase("tr")}${qrCam?.looking_at ? ` · ${qrCam.looking_at}` : ""}`
-                      : `${derinlik ? "DERİNLİK" : "ÖN KAMERA"} · ${goruntuVar ? `${fps || "…"} FPS` : "YOK"}`}
+                    <i className={goruntuVar ? "kb-rec" : "kb-rec is-off"} />
+                    {derinlik ? "DERİNLİK" : "ÖN KAMERA"} · {goruntuVar ? `${fps || "…"} FPS` : "YOK"}
                   </span>
                   <span className={`kb-etiket${estop ? " is-bad" : ""}`}>{MODE[mode].toLocaleUpperCase("tr")}</span>
                   <span className="kb-etiket is-dim">KUMANDA: {kaynak}</span>
@@ -1137,6 +1168,7 @@ export function Kabin({
               ) : (
                 rafGoruntu ?? <p>{qrCam ? "SİNYAL YOK" : "KAMERA YOK"}</p>
               )}
+              <i className="kb-tarama" />
               <div className="kb-ekran-osd">
                 <b>{qrBuyuk ? "ÖN GÖRÜŞ" : (qrCam?.name ?? "RAF KAMERASI")}</b>
                 <span className="kb-ekran-saat">{saat}</span>
