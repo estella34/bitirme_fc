@@ -38,9 +38,29 @@ backend/.venv/bin/python prototipler/kokpit/katmanlar.py && backend/.venv/bin/py
 
 Yalnız `sablon.html` değiştiyse `paketle.py` yeterli.
 
-## Canlı kabin (üçüncü görsel, 10 Aralık)
+## Canlı kabin (dördüncü görsel, 10 Aralık)
 
-Sürüş sayfasındaki kabin `kaynak-kabin-4.jpg` ve `kaynak-kabin-4-parcasiz.jpg`'den `katmanlar3.py` ile üretilir:
+Sürüş sayfasındaki kabin altı görselden `katmanlar4.py` ile üretilir:
+
+```bash
+backend/.venv/bin/python prototipler/kokpit/katmanlar4.py
+```
+
+| Görsel | Ne için |
+|---|---|
+| `kaynak-kabin-5.jpg` | Ana görsel; düğmeler ortada, lambalar ve şerit sönük |
+| `kaynak-kabin-5-parcasiz.jpg` | Joystick kolu ve mantar yok: parça oynayınca arkasında görünen yer |
+| `kaynak-kabin-5-lamba.jpg` | Altı lamba yanık |
+| `kaynak-kabin-5-led.jpg` | Işık şeridi beyaz yanık; ana görselden farkı maske olur, arayüz istediği renge boyar |
+| `kaynak-kabin-5-sol.jpg`, `-sag.jpg` | Döner düğmeler solda / sağda |
+
+- Altı görsel piksel piksel üst üste oturmalı (2720×1530 üretildi, çalışma boyutu 2752×1548). Yeni görsel gelirse önce kayma ölçülmeli.
+- Betik `web/public/kabin/` içini kendi listesine göre yeniler, koordinatları `kabin-yerlesim.json`'a yazar.
+- Ekran ve düğme yazıları görselde yoktur, arayüz çizer.
+
+## Önceki kabin (üçüncü görsel, 10 Aralık, birkaç saat)
+
+`kaynak-kabin-4.jpg` ve `kaynak-kabin-4-parcasiz.jpg`'den `katmanlar3.py` ile üretilir:
 
 ```bash
 backend/.venv/bin/python prototipler/kokpit/katmanlar3.py
