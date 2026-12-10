@@ -57,6 +57,7 @@ backend/.venv/bin/python prototipler/kokpit/katmanlar4.py
 - Altı görsel piksel piksel üst üste oturmalı (2720×1530 üretildi, çalışma boyutu 2752×1548). Yeni görsel gelirse önce kayma ölçülmeli.
 - Betik `web/public/kabin/` içini kendi listesine göre yeniler, koordinatları `kabin-yerlesim.json`'a yazar.
 - Ekran ve düğme yazıları görselde yoktur, arayüz çizer.
+- DERİNLİK anahtarının basılı hâli için ayrı görsel yok: betik kapağı yuvasına 7 piksel indirir (`anahtar-basili.png`).
 
 ## Önceki kabin (üçüncü görsel, 10 Aralık, birkaç saat)
 

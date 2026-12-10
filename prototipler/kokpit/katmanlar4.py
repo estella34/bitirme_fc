@@ -203,8 +203,29 @@ yer["qr_tus"] = [
     [[810, 1145], [858, 1135], [863, 1163], [815, 1174]],
     [[871, 1132], [918, 1122], [923, 1150], [876, 1160]],
 ]
-# Acil stopun üstündeki üç yedek anahtar: henüz işleri yok, yerleri hazır dursun.
-yer["yedek_tus"] = [[[x, 1202], [x + 38, 1202], [x + 64, 1246], [x + 24, 1247]] for x in (2036, 2104, 2172)]
+# Acil stopun üstündeki üç anahtar (üst yüzleri). İlki DERİNLİK, öbür ikisinin henüz işi yok.
+yer["anahtar_tus"] = [[[x, y], [x + 38, y - 1], [x + 64, y + 35], [x + 23, y + 36]] for x, y in ((2036, 1203), (2105, 1201), (2172, 1199))]
+# İlk anahtarın basılı hâli: ayrı görsel gerekmez. Kapağın kendisi gövdedeki yuvaya DUS piksel
+# indirilir, yuvadan taşan altı kesilir; arkada açılan yere gövdenin kenarı ve yuvanın karanlığı gelir.
+DUS = 7
+KAPAK = [(2036.4, 1202.9), (2040, 1202), (2073.9, 1201.9), (2080, 1210), (2099.3, 1236.7), (2101, 1247), (2059.6, 1248.3),
+         (2058.6, 1237.9), (2045.7, 1222.9), (2041, 1213)]
+YUVA = [(2032.5, 1209), (2075, 1207.5), (2101.4, 1246.6), (2059.4, 1248)]
+KENAR = [(2026, 1206), (2030, 1205.2), (2075, 1203.6), (2077.5, 1204.5), (2105, 1243), (2105, 1248.5), (2058, 1249.5)]
+basili = ZEMIN.copy()
+km = cokgen(KAPAK)
+# Kapağın arkadaki ucu gövdenin gerisine taşıyordu: oraya üstündeki metal, sonra gövdenin kenarı.
+m = np.clip(yumusat(K.genislet(km > 0, 2).astype(np.float32), 0.6), 0, 1)[..., None]
+metal = m * cokgen([(2026, 1196), (2084, 1196), (2084, 1206), (2026, 1208)])[..., None]
+basili = basili * (1 - metal) + np.roll(ZEMIN, 10, axis=0) * metal
+kenar = cokgen(KENAR)[..., None] * m
+basili = basili * (1 - kenar) + np.array([56, 59, 64], np.float32) * kenar
+y = yumusat(cokgen(YUVA), 0.5)[..., None]
+basili = basili * (1 - y) + np.array([8, 9, 11], np.float32) * y
+in_ = (yumusat(np.roll(km, DUS, axis=0), 0.4) * cokgen([(2033.5, 1209), (2075, 1207.5), (2101, 1246.2), (2060, 1247.6)]))[..., None]
+basili = basili * (1 - in_) + np.roll(ZEMIN, DUS, axis=0) * 0.86 * in_
+kutu = (2018, 1194, 2116, 1264)
+yer["anahtar"] = kaydet("anahtar-basili", basili, np.clip(yumusat(K.genislet(km > 0, 4).astype(np.float32), 1.0), 0, 1), kutu)
 
 # ---------------------------------------------------------------- yaz
 Image.fromarray(np.clip(ZEMIN, 0, 255).astype(np.uint8)).save(CIKTI / "zemin.jpg", quality=90, optimize=True, progressive=True)
@@ -212,7 +233,7 @@ WEB = BURASI.parents[1] / "web"
 HEDEF = WEB / "public" / "kabin"
 ozet = hashlib.sha256()
 adlar = ["zemin.jpg", "oncam-maske.png", "joystick.png", "stop.png", "led.png", "led-cekirdek.png"]
-adlar += [f"dugme{i}-{y}.png" for i in (1, 2) for y in ("sol", "sag")] + [f"lamba-{i}.png" for i in range(6)]
+adlar += [f"dugme{i}-{y}.png" for i in (1, 2) for y in ("sol", "sag")] + [f"lamba-{i}.png" for i in range(6)] + ["anahtar-basili.png"]
 for eski in HEDEF.glob("*"):
     if eski.name not in adlar:
         eski.unlink()

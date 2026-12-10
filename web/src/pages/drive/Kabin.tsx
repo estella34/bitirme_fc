@@ -16,7 +16,7 @@
  *   mantar        acil dur; acil duruştayken basmak kaldırır (operatör)
  *   lambalar      STOP, ENGEL, YAVAŞ, LiDAR, HAZIR, BAĞLANTI (yalnız gösterge)
  *   ışık şeridi   rengi ve temposu robotun durumunu söyler (LED tablosu aşağıda)
- *   üç anahtar    yedek; şimdilik bir işe bağlı değil
+ *   üç anahtar    ilki DERİNLİK (L): ön cam renkli / derinlik; öbür ikisi yedek
  *
  * Komutlar teleop'un ekran kumandası girişinden gider: basılı tutulmadıkça (sürükleme ya da
  * tuş) ölü adam anahtarı bırakılmış sayılır ve robot durur. Sürüş tuşlarıyla tarayıcının tam
@@ -136,10 +136,14 @@ function TusYazilari({ ad, tuslar }: { ad: string; tuslar: Tus[] }) {
   );
 }
 
-/** Ekranın altındaki dört gerçek tuş: gövdesi görselde, burada dokunma alanı ve küçük ışık. */
+/**
+ * Ekranın altındaki dört gerçek tuş: gövdesi görselde, burada dokunma alanı ve küçük ışık.
+ * Yazılar ekranın altını eşit böler; her tuş üstüne düşen yazının işini yapar (iki iş varsa
+ * soldaki iki tuş birincinin, sağdaki iki tuş ikincinin).
+ */
 function AltTuslar({ matrisler, tuslar }: { matrisler: string[]; tuslar: Tus[] }) {
   return matrisler.map((m, i) => {
-    const t = tuslar[i];
+    const t = tuslar[Math.floor(((i + 0.5) / matrisler.length) * tuslar.length)];
     return (
       <button key={i} type="button" className="kb-alt-tus" tabIndex={-1} aria-hidden="true" title={t.ad || undefined} disabled={t.kapali || !t.ad} onClick={t.is} style={{ transform: m, width: TUS_W, height: TUS_H }}>
         <i className={t.isik ? `is-${t.isik}` : undefined} />
@@ -185,6 +189,27 @@ function DonerDugme({ no, konum, yazilar, grup, onSec }: { no: 0 | 1; konum: num
           </button>
         ))}
       </div>
+    </>
+  );
+}
+
+/**
+ * Üç anahtarın ilki: DERİNLİK (L). Basılı hâli, kapağın yuvaya çökmüş görselidir; açıkken içeride
+ * kalır ve kapağın üstündeki ince çizgi yanar. Öbür iki anahtar yedek.
+ */
+const ANAHTAR_W = 120;
+const ANAHTAR_H = 120;
+const ANAHTAR_MATRIS = oturt(ANAHTAR_W, ANAHTAR_H, Y.anahtar_tus[0]);
+function Anahtar({ ad, acik, kapali, onClick }: { ad: string; acik: boolean; kapali: boolean; onClick: () => void }) {
+  return (
+    <>
+      <img className={`kb-anahtar-basili${acik ? " is-acik" : ""}`} src={`${IMG}anahtar-basili.png${V}`} alt="" draggable={false} style={kutu(Y.anahtar)} />
+      <button type="button" role="switch" className="kb-anahtar" aria-checked={acik} aria-disabled={kapali} aria-label={ad} title={`${ad} (L)`} style={{ transform: ANAHTAR_MATRIS, width: ANAHTAR_W, height: ANAHTAR_H }} onClick={onClick}>
+        <i />
+      </button>
+      <span className="kb-anahtar-yazi" aria-hidden="true" style={{ left: 2049, top: 1190 }}>
+        {ad}
+      </span>
     </>
   );
 }
@@ -653,30 +678,24 @@ export function Kabin({
     setSecim(false);
     setRadarMod("harita");
   } };
-  const BOS: Tus = { ad: "" };
   const tuslarListe: Tus[] = isleSor
     ? [
         { ad: "İŞLE", ton: "yesil", isik: "yesil", is: () => void haritaYap(() => api.mapChangesApply(hDurum!.map!.id), "Haritaya işlendi") },
         { ad: "VAZGEÇ", is: () => setIsleSor(false) },
-        BOS,
-        BOS,
       ]
     : hBitirSor
     ? [
         { ad: "KAYDET", ton: "yesil", isik: "yesil", is: () => void haritaYap(() => api.mappingFinish(), "Harita kaydediliyor") },
         { ad: "DEVAM", is: () => setHBitirSor(false) },
         { ad: "SİL", ton: "kirmizi", is: () => void haritaYap(() => api.mappingCancel(), "Çizilen harita silindi") },
-        BOS,
       ]
     : hedefTaslak
       ? [
           { ad: "GİT", ton: "yesil", isik: "yesil", is: () => void haritaYap(() => api.mappingGoto(...hedefTaslak.hedef, hedefTaslak.yaw), "Otonom gidiş başladı") },
           { ad: "VAZGEÇ", is: () => (setHedefTaslak(null), setHedefArmed(false)) },
-          BOS,
-          BOS,
         ]
       : yolda
-        ? [radarTus, haritaTus, BOS, { ad: "DUR", ton: "kirmizi", isik: "kirmizi", kapali: !oper, is: () => void haritaYap(() => api.mappingStop(), "Otonom gidiş durduruldu") }]
+        ? [radarTus, haritaTus, { ad: "DUR", ton: "kirmizi", isik: "kirmizi", kapali: !oper, is: () => void haritaYap(() => api.mappingStop(), "Otonom gidiş durduruldu") }]
         : hedefModu
           ? [radarTus, haritaTus, { ad: "BAŞA DÖN", is: () => void hedefSec(0, 0, 0) }, { ad: "VAZGEÇ", is: () => setHedefArmed(false) }]
         : [
@@ -1057,8 +1076,6 @@ export function Kabin({
   const qrTuslar: Tus[] = [
     { ad: "KAMERA", kapali: cams.length < 2, is: () => qrSonraki() },
     { ad: "BÜYÜT", basili: qrBuyuk, isik: qrBuyuk ? "kehribar" : undefined, kapali: !cams.length, is: qrBuyut },
-    { ad: "DERİNLİK", basili: derinlik, isik: derinlik ? "kehribar" : undefined, kapali: !hasDepth, is: gorunumDegistir },
-    BOS,
   ];
 
   return (
@@ -1315,6 +1332,8 @@ export function Kabin({
 
             <DonerDugme no={0} konum={yon} yazilar={["GERİ", "N", "İLERİ"]} grup="Yön" onSec={yonDegistir} />
             <DonerDugme no={1} konum={kip - 1} yazilar={KIP_AD} grup="Hız kademesi" onSec={(a) => (a ? kipDegistir(a) : tik(ses, 0.15, 900))} />
+
+            <Anahtar ad="DERİNLİK" acik={derinlik} kapali={!hasDepth} onClick={gorunumDegistir} />
 
             {/* hareketli parçalar */}
             <img

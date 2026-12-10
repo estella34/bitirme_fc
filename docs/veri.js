@@ -73,7 +73,7 @@ window.DEPOGOZ = {
   gunluk: [
     { tarih: "2026-12-10", tur: "ilerleme", kisi: "Emre", asama: "I",
       baslik: "Kabin yeniden kuruldu: ortada büyük radar, döner düğmeler, duruma göre renk değiştiren ışık şeridi",
-      metin: "Önceki kabin forklift havasını kaybetmişti ve yapay duruyordu. Altı yeni görselden metalik, sürücüyü saran bir konsol kuruldu. Ortada büyük radar/harita, solda raf kamerası (QR) ekranı var; BÜYÜT tuşu ikisini animasyonla yer değiştiriyor, tuşlar da birlikte taşınıyor. Yön ve hız yeniden döner düğme. Konsolu saran ışık şeridi robotun durumunu söylüyor: boşta beyaz, ileri yeşil, engel görünce turuncu, engelden durunca ve geri giderken kırmızı, otonomda mavi, haritalarken turkuaz. Üç yedek anahtar ileride eklenecek işlere ayrıldı. Simülasyonda denendi, robotta denenmedi.",
+      metin: "Önceki kabin forklift havasını kaybetmişti ve yapay duruyordu. Altı yeni görselden metalik, sürücüyü saran bir konsol kuruldu. Ortada büyük radar/harita, solda raf kamerası (QR) ekranı var; BÜYÜT tuşu ikisini animasyonla yer değiştiriyor, tuşlar da birlikte taşınıyor. Yön ve hız yeniden döner düğme. Konsolu saran ışık şeridi robotun durumunu söylüyor: boşta beyaz, ileri yeşil, engel görünce turuncu, engelden durunca ve geri giderken kırmızı, otonomda mavi, haritalarken turkuaz. Üç anahtardan ilki derinlik görüntüsünü açıyor ve basınca içeri çöküyor, öbür ikisi ileride eklenecek işlere ayrıldı. Simülasyonda denendi, robotta denenmedi.",
       etiketler: ["arayüz", "kamera", "sürüş"] },
     { tarih: "2026-12-10", tur: "ilerleme", kisi: "Emre", asama: "I",
       baslik: "Kabin baştan çizildi: ortada kalıcı büyük QR ekranı",

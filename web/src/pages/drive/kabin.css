@@ -524,6 +524,63 @@
   box-shadow: 0 0 0 2px #ffd27a;
 }
 
+/* ---------- anahtar: DERİNLİK ---------- */
+.kb-anahtar-basili {
+  opacity: 0;
+  transition: opacity 0.07s linear;
+}
+.kb-anahtar-basili.is-acik {
+  opacity: 1;
+}
+.kb-anahtar {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform-origin: 0 0;
+  padding: 0;
+  border: 0;
+  border-radius: 14px;
+  background: none;
+  cursor: pointer;
+  outline: none;
+}
+/* dokunma alanı anahtarın gövdesi kadar; yandaki yedeğe taşmaz */
+.kb-anahtar::after {
+  content: "";
+  position: absolute;
+  inset: -44px -30px -40px -56px;
+}
+.kb-anahtar i {
+  position: absolute;
+  left: 34px;
+  right: 34px;
+  top: 26px;
+  height: 11px;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.13);
+  transition: background 0.1s, transform 0.07s;
+}
+.kb-anahtar[aria-checked="true"] i {
+  background: #ffae4f;
+  box-shadow: 0 0 22px 5px rgba(255, 155, 50, 0.75);
+  transform: translate(-8px, 18px);
+}
+.kb-anahtar:active {
+  background: rgba(0, 0, 0, 0.28);
+}
+.kb-anahtar:focus-visible {
+  box-shadow: 0 0 0 7px rgba(255, 210, 122, 0.85);
+}
+.kb-anahtar-yazi {
+  position: absolute;
+  transform: translate(-50%, -50%) rotate(-1.5deg) scaleX(0.85);
+  color: #14181a;
+  font: 700 17px/1 "DIN Alternate", "Bahnschrift", "Roboto Condensed", "Arial Narrow", sans-serif;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.25);
+  white-space: nowrap;
+  pointer-events: none;
+}
+
 /* ---------- hareketli parçalar ---------- */
 .kb-parca {
   will-change: transform;
