@@ -1,6 +1,22 @@
 // Bu dosya araclar/commitleri_guncelle.py tarafından üretilir; elle düzenlemeyin.
 window.DEPOGOZ_COMMITLER = [
   {
+    "kisa": "1323b50",
+    "hash": "1323b50278040e5c48dc2af9fd9baff517d35662",
+    "yazar": "estella34",
+    "tarih": "2026-12-10T22:39:13+03:00",
+    "mesaj": "arayüz: kabin altı yeni görselle yeniden kuruldu, duruma göre renk değiştiren ışık şeridi",
+    "dosya": 30
+  },
+  {
+    "kisa": "36ffcd4",
+    "hash": "36ffcd4d4663413754f7169a6faeb625f7dbd9b5",
+    "yazar": "estella34",
+    "tarih": "2026-12-10T19:22:12+03:00",
+    "mesaj": "belge: commit listesi güncellendi",
+    "dosya": 1
+  },
+  {
     "kisa": "7e7ad1e",
     "hash": "7e7ad1e9a770a850ad87506a5125773550405192",
     "yazar": "estella34",
@@ -1582,22 +1598,6 @@ window.DEPOGOZ_COMMITLER = [
     "yazar": "estella34",
     "tarih": "2026-11-22T16:31:58+03:00",
     "mesaj": "docs: depogoz.fc modemde tanımlandı",
-    "dosya": 1
-  },
-  {
-    "kisa": "7458fa8",
-    "hash": "7458fa888a4ec3d10d9e62c3448a1a0632679ce3",
-    "yazar": "estella34",
-    "tarih": "2026-11-22T16:31:26+03:00",
-    "mesaj": "docs: commit listesi güncellendi",
-    "dosya": 1
-  },
-  {
-    "kisa": "61e8eba",
-    "hash": "61e8ebaed63eb31f56928bc01b3894a2d8bf07b9",
-    "yazar": "estella34",
-    "tarih": "2026-11-22T16:31:25+03:00",
-    "mesaj": "docs: 80. port yönlendirmesi Jetson'da kuruldu",
     "dosya": 1
   }
 ];
