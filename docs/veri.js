@@ -24,7 +24,7 @@ window.DEPOGOZ = {
     ekip: ["Emre Erçin", "Ömerhan Sancak"],
     // GitHub deposu "kullanici/depo" biçiminde. Boş bırakılırsa bağlantılar gizlenir.
     github: "estella34/bitirme_fc",
-    sonGuncelleme: "2026-12-09"
+    sonGuncelleme: "2026-12-10"
   },
 
   asamalar: [
@@ -71,6 +71,10 @@ window.DEPOGOZ = {
   ],
 
   gunluk: [
+    { tarih: "2026-12-10", tur: "ilerleme", kisi: "Emre", asama: "I",
+      baslik: "Engelin önünde sağa sola salınım (osilasyon): sebebi simülasyonda bulundu, kodda düzeltildi",
+      metin: "Hocaya gösterirken robot engelin önünde sağa sola dönüp durdu. Simülasyonda konuma gecikme ve gürültü eklenince aynı hareket çıktı: engel koruması ileri hızı kesince geriye kalan küçük dönüş payını en az dönüş gücü tam güçte yerinde dönüşe çeviriyordu. Hocanın önerdiği gibi parametreler denendi; tek etkili olan en az dönüş gücünü sıfırlamaktı, o da gerçek robotta kullanılamıyor (robot dönemiyor). Artık ileri hız kısılınca dönüş payı da kısılıyor, hedefin dibinde önü kapalı kalan robot varmış sayılıyor, salınan robot hedefi bırakıyor. Simülasyonda 240 denemede yerinde salınan 15'ten 0'a indi. Robotta denenmedi.",
+      etiketler: ["gezinme", "sürüş", "engel koruması"] },
     { tarih: "2026-12-09", tur: "ilerleme", kisi: "Emre", asama: "I",
       baslik: "Okuma 20 sn'den 2,9 sn'ye indi (robotta); rafın önü haritada görünüyor, R3'te sağa sola dönme düzeltildi",
       metin: "PNG düzeltmesinden sonra robotta okuma 2,9 sn (kayıt 0,5 sn). R3'e giderken robot sağa sola dönüyordu: akarak taramanın giriş noktası R2'nin 0,4 m önüne düşüyor, robot R2'ye burnunu dönüp engel korumasına takılıyordu. Giriş noktası artık engellere yakınsa kısalıyor. Haritada rafın önü turuncu çizgi ve okla, robotun duracağı yer yeşil / kırmızı halkayla gösteriliyor; duramayacağı raf için Raflar kartında uyarı var.",

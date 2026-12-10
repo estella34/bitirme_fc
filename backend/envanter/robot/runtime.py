@@ -953,6 +953,12 @@ class RobotRuntime:
                     # Yoksa ileri hız kısılıp dönüş kalınca robot yerinde döner gibi olurdu
                     # (20 Kasım: önde hep ~0,5 m engel görülürken ileri+sağ = iç teker duruyor).
                     tw *= safety.scale
+                elif mode == "auto" and abs(tv) > 1e-3:
+                    # Otonomda dur düzeyinde de: ileri hız kesilip dönüş payı kalırsa en az dönüş
+                    # gücü (`spin_min_duty`) onu tam güçte yerinde dönüşe çeviriyor, robot engelin
+                    # önünde sağa sola salınıyordu (10 Aralık). Bilerek istenen yerinde dönüş
+                    # (tv = 0) kısılmaz.
+                    tw *= safety.scale
                 tv *= safety.scale
             elif safety.level == "blind":  # sensörlerin görmediği yöne yalnız yavaşça
                 tv = clamp(tv, -sc.blind_speed_mps, sc.blind_speed_mps)

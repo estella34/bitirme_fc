@@ -79,6 +79,13 @@ WAIT_S = 30.0  # yol kapalıysa bu kadar beklenir
 CLEAR_AFTER_S = 3.0  # yol bu kadar kapalı kalınca geçici engeller silinip yeniden denenir
 CLEAR_MAX = 2  # bir hedefte en çok bu kadar (gerçek engel sensörlerle hemen yeniden görülür)
 STUCK_S = 20.0
+# Salınım (osilasyon): önü kapalıyken yerinde dönüş bu açıda başlar (TURN_IN_PLACE yerine), hedefe
+# bu kadar yakında önü bu süre kapalı kalan robot varmış sayılır (hassas varış dışında).
+TURN_BLOCKED = math.radians(25)
+BLOCKED_TOL, BLOCKED_TOL_S = 0.30, 2.0
+# Son SWING_S içinde SWING_M'den az yer değiştirip en az SWING_N kez yön değiştiren (her biri
+# SWING_MIN'den büyük dönüş) robot salınıyordur: hedef bırakılır.
+SWING_S, SWING_M, SWING_N, SWING_MIN = 15.0, 0.25, 5, math.radians(8)
 LOST_S = 8.0
 POSE_STALE_S = 0.8
 NEW_OBSTACLE_M = 0.25  # haritadaki yüzeye bundan uzak nokta "yeni engel"
@@ -727,9 +734,38 @@ class Gezgin:
         run = self._run
         if cmd is not None and run is not None:
             self._watch_turn(run, cmd, time.monotonic())
+            self._watch_swing(run, time.monotonic())
             if self._run is None:
                 return None
         return cmd
+
+    def _watch_swing(self, run: _Run, now: float) -> None:
+        """Robot yerinde sağa sola salınıyorsa hedefi bırakır. Dönmek ilerleme sayıldığı için
+        STUCK_S bunu yakalamaz."""
+        pose = run.extra.get("pose")
+        if pose is None:
+            return
+        hist = run.extra.setdefault("swing_hist", [])
+        hist.append((now, *pose))
+        while now - hist[0][0] > SWING_S:
+            hist.pop(0)
+        if len(hist) < 3 or any(math.dist(h[1:3], pose[:2]) > SWING_M for h in hist[::10]):
+            return
+        # Uç noktalar: yön, son uçtan SWING_MIN'den çok geri dönünce değişmiş sayılır (gürültü değil).
+        turned = end = 0.0
+        sign, flips = 0.0, 0
+        for a, b in pairwise(hist):
+            turned += wrap_angle(b[3] - a[3])
+            if sign == 0.0:
+                if abs(turned) > SWING_MIN:
+                    sign, end = math.copysign(1.0, turned), turned
+            elif (turned - end) * sign > 0:
+                end = turned
+            elif abs(turned - end) > SWING_MIN:
+                sign, end, flips = -sign, turned, flips + 1
+        if flips >= SWING_N:
+            log.warning("Salınım: %.0f sn'de %d yön değiştirme", now - hist[0][0], flips)
+            self.stop("Yerinde sağa sola dönüp ilerleyemedi (salınım); hedef bırakıldı")
 
     def _watch_turn(self, run: _Run, cmd, now: float) -> None:
         pose = run.extra.get("pose")
@@ -838,6 +874,12 @@ class Gezgin:
                 run.remaining = 0.0
             if near["phase"] != "yol":
                 return self._inspect(run, near, pose, obst, w_limit, now)
+        if level != "stop":
+            run.extra.pop("stopped_at", None)
+        elif fine is None and near is None and dist < BLOCKED_TOL:
+            # Önü kapalı, hedef burnunun dibinde: yaklaşmaya çalışmak yalnız salınım doğurur.
+            if now - run.extra.setdefault("stopped_at", now) > BLOCKED_TOL_S:
+                run.extra["arrived"] = True
         if dist < GOAL_TOL or run.extra.get("arrived"):
             # Bir kez varılınca dönüş sırasındaki küçük kaymada yeniden yürümesin.
             turn = None if run.yaw is None else wrap_angle(run.yaw - pose[2])
@@ -898,7 +940,9 @@ class Gezgin:
         if now - run.moved_at > STUCK_S:
             self.stop("Robot ilerleyemiyor (önünde engel ya da güç yetmiyor)")
             return None
-        return self._follow(run, pose, obst, dist, min(v_limit, V_MAX), w_limit, rear_visible, now)
+        return self._follow(
+            run, pose, obst, dist, min(v_limit, V_MAX), w_limit, rear_visible, level, now
+        )
 
     def _observe(self, run: _Run, pose, lidar_xy, depth_xyz, now: float) -> None:
         if now - run.extra.get("seen", 0.0) < 0.2:
@@ -946,7 +990,7 @@ class Gezgin:
             run.planning = False
 
     def _follow(
-        self, run: _Run, pose, obst, dist, v_max, w_max, rear_visible, now
+        self, run: _Run, pose, obst, dist, v_max, w_max, rear_visible, level, now
     ) -> tuple[float, float]:
         plan = run.plan
         if plan is None or not plan.path:
@@ -965,7 +1009,9 @@ class Gezgin:
         reach = max(0.15, math.hypot(tx - pose[0], ty - pose[1]))
         turning = run.extra.get("turning", False)
         # Yerinde dönüş: geniş açıda başlar, hizalanınca biter (sınırda gidip gelmesin).
-        if abs(alpha) > (math.radians(12) if turning else TURN_IN_PLACE):
+        # Önü kapalıyken yay çizilemez (engel koruması keser), daha küçük açıda da dönülür.
+        begin = TURN_BLOCKED if level == "stop" else TURN_IN_PLACE
+        if abs(alpha) > (math.radians(12) if turning else begin):
             run.extra["turning"] = True
             moving = self._shuffling(run, pose, now)
             if moving is not None:
