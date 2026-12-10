@@ -72,6 +72,10 @@ window.DEPOGOZ = {
 
   gunluk: [
     { tarih: "2026-12-10", tur: "ilerleme", kisi: "Emre", asama: "I",
+      baslik: "Kabin baştan çizildi: ortada kalıcı büyük QR ekranı",
+      metin: "Kabinin görseli yenisiyle değişti. Ön cam genişledi; solda radar/harita, ortada raf kamerası (QR) ekranı, sağda yön ve hız tuşları, joystick ve acil stop var. BÜYÜT tuşu raf kamerasını ön cama alıyor, ön görüş orta ekrana geçiyor. Aynı gün denenen mafsallı yan monitör kötü durduğu için kaldırıldı. Geniş camda ön kamera görüntüsünün üstünden ve altından daha çok kırpılıyor. Simülasyonda denendi, robotta denenmedi.",
+      etiketler: ["arayüz", "kamera", "sürüş"] },
+    { tarih: "2026-12-10", tur: "ilerleme", kisi: "Emre", asama: "I",
       baslik: "QR kamerası büyütülebiliyor: sürüş sayfasında ve kabinde",
       metin: "Raf kamerasının küçük karesinde etiketi görmek zordu. Sürüş sayfasında kareye dokununca kamera kartın içinde canlı ve büyük açılıyor. Kabinde küçük ekrana dokununca (ya da K tuşu) sağ yan camın önüne mafsallı kola bağlı bir monitör açılıyor; ön görüşü ve kumandaları kapatmıyor. Akış yalnız büyütülen tek kamerada açılıyor. Simülasyonda denendi, robotta denenmedi.",
       etiketler: ["arayüz", "kamera", "sürüş"] },

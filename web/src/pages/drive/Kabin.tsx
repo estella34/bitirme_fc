@@ -1,25 +1,19 @@
 /**
- * Kabin görünümü: forklift kabininden sürüyormuş gibi tam ekran sürüş.
+ * Kabin görünümü: araç kabininden sürüyormuş gibi tam ekran sürüş.
  *
- * Kabin fotoğrafının (prototipler/kokpit) hareketli parçaları ayrı katmanlardır; her biri
- * gerçek bir işe bağlıdır:
+ * Kabin görselinin (prototipler/kokpit, katmanlar3.py) parçaları gerçek birer işe bağlıdır:
  *   ön cam        robotun ön kamerası (RealSense), dönüşe göre bükülen renkli yol çizgileri,
  *                 ekran bilgileri
- *   yan camlar    koyu film: yanlara bakan canlı görüntü yok (katmanlar.py zemine işler)
- *   büyük ekran   radar: LiDAR çevre görünümü (sürüş sayfasındaki "Çevre" ile aynı)
- *   küçük ekran   QR okuyan raf kameraları (Pi); dokununca (K) görüntü sağdaki mafsallı
- *                 monitörde büyür, alt şeridine dokununca sıradaki kameraya geçer. Açılışta
- *                 sinyali olan ilkinden başlar; sinyal yoksa "SİNYAL YOK"
- *   sağ monitör   seçili raf kamerasının canlı akışı; yan camın önüne açılır, ön görüşü ve
- *                 kumandaları kapatmaz
+ *   sol ekran     radar ya da harita; tuşları ekranın altında
+ *   orta ekran    QR okuyan raf kamerası (Pi), canlı. Dokununca ya da BÜYÜT (K) ile ön camla
+ *                 yer değiştirir: raf kamerası ön cama, ön görüş bu ekrana geçer
  *   joystick      sürükle ya da W/A/S/D: yukarı seçili yöne, aşağı tersine gider; yanlar dönüş
  *                 (İLERİ'de aşağı = geri, GERİ'de aşağı = ileri; tek çubuk)
- *   yön seçici    GERİ · N · İLERİ (Q/E). N'de robot yürümez; hareket hâlinde ya da kol
- *                 tutulurken yalnız N'e geçilir
- *   hız düğmesi   HASSAS · NORMAL · HIZLI (V): elle sürüş hızının 1/3, 2/3, tamamı
- *   anahtar       ön camda renkli / derinlik görüntüsü
+ *   üst üç tuş    GERİ · N · İLERİ (Q/E). N'de robot yürümez
+ *   alt üç tuş    HASSAS · NORMAL · HIZLI (V): elle sürüş hızının 1/3, 2/3, tamamı
  *   mantar        acil dur; acil duruştayken basmak kaldırır (operatör)
- *   lambalar      STOP, ENGEL, YAVAŞ, LiDAR, HAZIR, BAĞLANTI (yalnız gösterge)
+ *   gösterge      STOP, ENGEL, YAVAŞ, LiDAR, HAZIR, BAĞLANTI lambaları (yalnız gösterge)
+ * Tuşların yazıları ve ışıkları, lambaların yanık hâli görselde yoktur; burada çizilir.
  *
  * Komutlar teleop'un ekran kumandası girişinden gider: basılı tutulmadıkça (sürükleme ya da
  * tuş) ölü adam anahtarı bırakılmış sayılır ve robot durur. Sürüş tuşlarıyla tarayıcının tam
@@ -49,12 +43,6 @@ const FW = Y.foto.w;
 const FH = Y.foto.h;
 const SES_KEY = "depogoz.drive.kabinSes";
 
-// Döner düğmelerin çentik açıları (0 = yukarı, saat yönü +); fotoğraftaki baskılara göre
-// (yerleşim dosyasında: GERİ/N/İLERİ ve HASSAS/NORMAL/HIZLI sırasıyla).
-const YON_ACI: Record<string, number> = { "-1": Y.yon.acilar[0], "0": Y.yon.acilar[1], "1": Y.yon.acilar[2] };
-const HIZ_ACI = Y.hiz.acilar;
-/** Panele basılı yazılar: [x, y, yazı, boy, basıklık, tür, değer] (fotoğraftaki bozuk baskının yerine). */
-const YAZILAR = Y.yazilar as unknown as [number, number, string, number, number, "yon" | "hiz", number][];
 const YON_AD: Record<string, string> = { "-1": "GERİ", "0": "BOŞ", "1": "İLERİ" };
 export const KIP_AD = ["HASSAS", "NORMAL", "HIZLI"];
 
@@ -116,6 +104,9 @@ const CAM_YOLU = (() => {
   return `${d}Z`;
 })();
 
+/** Sürüş sayfasındaki "Ön görüş" kutusu: kabinin camı daha geniş, sayfada kare az kırpılsın. */
+export const SAYFA_CAM: Kutu = { x: 0, y: 0, w: 1557, h: 837 };
+
 type Kutu = { x: number; y: number; w: number; h: number };
 const kutu = (b: Kutu) => ({ left: b.x, top: b.y, width: b.w, height: b.h });
 
@@ -146,92 +137,53 @@ function oturt(w: number, h: number, q: number[][]): string {
   const n = t.map((x) => x / t[8]);
   return `matrix3d(${[n[0], n[3], 0, n[6], n[1], n[4], 0, n[7], 0, 0, 1, 0, n[2], n[5], 0, n[8]].join(",")})`;
 }
-// Büyük ekran: radar (LiDAR çevre görünümü). Küçük ekran: QR okuyan raf kameraları.
-// İç boyutlar camın oranından: görüntü çekiştirilmeden oturur.
-const oran = (q: number[][]) => Math.hypot(q[3][0] - q[0][0], q[3][1] - q[0][1]) / Math.hypot(q[1][0] - q[0][0], q[1][1] - q[0][1]);
-// Monitörün alt çerçevesindeki tuş şeridi: fotoğraftaki çerçevenin eğimine oturur.
-const TUS_W = 900;
-const TUS_H = 48;
-const TUS_MATRIS = oturt(TUS_W, TUS_H, [
-  [Y.radar[3][0] + 34, Y.radar[3][1] + 5],
-  [Y.radar[2][0] - 66, Y.radar[2][1] + 5],
-  [Y.radar[2][0] - 66, Y.radar[2][1] + 37],
-  [Y.radar[3][0] + 30, Y.radar[3][1] + 37],
-]);
-const RADAR_W = 900;
-const RADAR_H = Math.round(RADAR_W * oran(Y.radar));
-const RADAR_MATRIS = oturt(RADAR_W, RADAR_H, Y.radar);
-const QR_W = 400;
-const QR_H = Math.round(QR_W * oran(Y.qr));
-const QR_MATRIS = oturt(QR_W, QR_H, Y.qr);
-/**
- * Sağdaki mafsallı monitör (büyütülmüş QR kamerası). Koyu yan camın önünde, sürücüye dönük durur:
- * sağ kenarı yakın olduğu için biraz büyüktür. Ön camın göstergelerine ve yön seçiciye değmez.
- * Küçük ekranda sahne yanlardan kırpıldığı için (bkz. olcekle) monitör daha dardır.
- */
-const MON_W = 900;
-const MON_H = 750;
-const MON_MATRIS = oturt(MON_W, MON_H, [[1968, 212], [2712, 180], [2712, 812], [1968, 786]]);
-const MON_MATRIS_DAR = oturt(MON_W, MON_H, [[1950, 306], [2560, 284], [2560, 802], [1950, 776]]);
-const kapsa = (q: number[][]) => {
-  const xs = q.map((p) => p[0]);
-  const ys = q.map((p) => p[1]);
-  return { x: Math.min(...xs), y: Math.min(...ys), w: Math.max(...xs) - Math.min(...xs), h: Math.max(...ys) - Math.min(...ys) };
-};
+// Ekranların iç ölçüsü. Konsol yatık durduğu için ekranlar görselde basık görünür; yükseklik buna
+// göre seçildi (4:3 raf kamerası ekranı neredeyse doldurur).
+const EKR_W = 900;
+const EKR_H = 620;
+const RADAR_MATRIS = oturt(EKR_W, EKR_H, Y.radar);
+const QR_MATRIS = oturt(EKR_W, EKR_H, Y.qr);
+// Ekran altı tuş şeritleri ve sağ paneldeki altı tuş: yazı ve ışık, görseldeki boş tuşun üstüne.
+const TUS_W = 960;
+const TUS_H = 75;
+const RADAR_TUS_MATRIS = oturt(TUS_W, TUS_H, Y.radar_tus);
+const QR_TUS_MATRIS = oturt(TUS_W, TUS_H, Y.qr_tus);
+const PANEL_W = 120;
+const PANEL_H = 84;
+const YON_TUS = Y.yon_tus.map((q) => oturt(PANEL_W, PANEL_H, q));
+const HIZ_TUS = Y.hiz_tus.map((q) => oturt(PANEL_W, PANEL_H, q));
+type Tus = { ad: string; is?: () => void; basili?: boolean; kapali?: boolean; ton?: string; isik?: string };
 
-/** Küçük ekranın altında, sıradaki kameraya geçiren şeridin yüksekliği (fotoğraf pikseli). */
-const QR_SERIT = 62;
-
-/** Ekranın köşesindeki büyüt / küçült işareti. */
-function BuyutIsareti({ kucult }: { kucult: boolean }) {
+/** Ekranın altındaki dört basmalı tuş. */
+function TusSeridi({ ad, matris, tuslar }: { ad: string; matris: string; tuslar: Tus[] }) {
   return (
-    <svg className="kb-buyut" viewBox="0 0 24 24" aria-hidden="true">
-      <path d={kucult ? "M20 4l-6 6M14 5v5h5M4 20l6-6M10 19v-5H5" : "M14 10l6-6M15 4h5v5M10 14l-6 6M9 20H4v-5"} />
-    </svg>
-  );
-}
-
-/** Monitörü yan duvara bağlayan mafsallı kol (fotoğraf koordinatı): duvar flanşı, boru, bilye. */
-function MonitorKolu({ dar }: { dar: boolean }) {
-  const x = dar ? 2330 : 2400;
-  const ust = dar ? 780 : 790;
-  return (
-    <svg className="kb-mon-kol" viewBox={`0 0 ${FW} ${FH}`} aria-hidden="true">
-      <defs>
-        <linearGradient id="kb-kol-boru" x1="0" x2="1" y1="0" y2="0">
-          <stop offset="0" stopColor="#0c0f0e" />
-          <stop offset="0.32" stopColor="#59625e" />
-          <stop offset="0.55" stopColor="#2c3230" />
-          <stop offset="1" stopColor="#080a0a" />
-        </linearGradient>
-        <radialGradient id="kb-kol-bilye" cx="0.36" cy="0.3" r="0.8">
-          <stop offset="0" stopColor="#6d7772" />
-          <stop offset="0.45" stopColor="#2a302e" />
-          <stop offset="1" stopColor="#070908" />
-        </radialGradient>
-      </defs>
-      <ellipse cx={x + 34} cy={958} rx={74} ry={26} fill="rgba(0,0,0,.45)" />
-      <ellipse cx={x + 28} cy={946} rx={60} ry={21} fill="#171b1a" stroke="#4a534f" strokeWidth={2} />
-      {[-40, -14, 14, 40].map((d, i) => (
-        <circle key={d} cx={x + 28 + d} cy={i % 3 === 0 ? 946 : 958} r={4} fill="#79847e" stroke="#0a0c0b" strokeWidth={1.5} />
+    <div className="kb-tuslar" role="toolbar" aria-label={ad} style={{ transform: matris, width: TUS_W, height: TUS_H }}>
+      {tuslar.map((t, i) => (
+        <button key={i} type="button" className={t.ton ? `is-${t.ton}` : undefined} aria-pressed={t.basili} disabled={t.kapali || !t.ad} onClick={t.is} aria-label={t.ad || "boş tuş"}>
+          <span>{t.ad}</span>
+          {t.ad && <i className={t.isik ? `is-${t.isik}` : undefined} />}
+        </button>
       ))}
-      <path d={`M${x - 17} ${ust}L${x + 11} 940L${x + 45} 940L${x + 17} ${ust}Z`} fill="url(#kb-kol-boru)" />
-      <circle cx={x + 28} cy={932} r={25} fill="url(#kb-kol-bilye)" />
-      <circle cx={x + 1} cy={ust + 34} r={24} fill="url(#kb-kol-bilye)" />
-    </svg>
+    </div>
   );
 }
 
-/** Döner düğme eğik panelde: dikeyi aç, döndür, yeniden bastır. */
-const dondur = (b: { k: number; aci0: number }, aci: number) =>
-  `scaleY(${b.k}) rotate(${aci - b.aci0}deg) scaleY(${1 / b.k})`;
+/** Sağ paneldeki kare tuş: seçiliyken yazısı ve alt çizgisi yanar. */
+function PanelTusu({ matris, ad, secili, etiket, onClick }: { matris: string; ad: string; secili: boolean; etiket: string; onClick: () => void }) {
+  return (
+    <button type="button" className="kb-panel-tus" aria-pressed={secili} aria-label={etiket} style={{ transform: matris, width: PANEL_W, height: PANEL_H }} onClick={onClick}>
+      <span>{ad}</span>
+      <i />
+    </button>
+  );
+}
 
 /**
  * Ön camdaki yol çizgileri (prototiptekiyle aynı görünüm): alttan kırmızı → sarı → yeşil iki
  * kalın çizgi; üç çift kısa mesafe çizgisi; dönüşe göre bükülür. Mesafe çizgileri ve renk
  * geçişleri yerdeki gerçek mesafelerin görüntüdeki yerinde (23 Kasım).
  * Hareket varsa bükülme gerçek dönüş hızından, yerinde dururken kolun yatayından gelir.
- * Kamera önde olduğu için yalnız ileri giderken çizilir.
+ * Kamera önde olduğu için yalnız ileri giderken çizilir. `cam`: görüntünün oturduğu kutu.
  *
  * Sürüş sayfasındaki "Ön görüş" kartı da bunu kullanır (`wdenBuk`: orada joystick yok, bükülme
  * her zaman gerçek dönüş hızından gelir).
@@ -245,6 +197,7 @@ export function KabinYol({
   wdenBuk = false,
   intr = null,
   derinlik = false,
+  cam = ONCAM,
 }: {
   state: TeleopState | null;
   safety: SafetyCfg;
@@ -254,6 +207,7 @@ export function KabinYol({
   wdenBuk?: boolean;
   intr?: FrameIntr | null;
   derinlik?: boolean;
+  cam?: Kutu;
 }) {
   const v = state?.v ?? 0;
   const w = state?.w ?? 0;
@@ -267,16 +221,16 @@ export function KabinYol({
   const wMax = state?.limits?.turn || 1;
   const kabindenSurus = Math.abs(kol.x) > 0.01 || Math.abs(kol.y) > 0.01;
   const bukum = Math.max(-1.5, Math.min(1.5, kabindenSurus ? kol.x * 1.2 : state?.source === "kol" || wdenBuk ? (-w / wMax) * 1.5 : 0));
-  // fotoğraf koordinatları (ön camın kaybolma noktası 1376, 418)
-  const VX = 1376;
-  const TABAN = 895;
-  const T_YARI = 300;
-  const U_YARI = 95;
+  const k = cam.w / SAYFA_CAM.w;
+  const VX = cam.x + cam.w / 2;
+  const TABAN = cam.y + cam.h + 47;
+  const T_YARI = 300 * k;
+  const U_YARI = 95 * k;
   // Eşik çizgileri ve metreleri: kırmızı = dur, sarı = yavaşla (engel korumasının gerçek
   // eşikleri), yeşil = 2 m; tampondan itibaren. Yükseklikleri gerçek: yerdeki o mesafe kameranın
   // yeri, eğimi (Robot sayfası) ve iç parametreleriyle görüntüye izdüşürülür. Kameranın
   // göremediği kadar yakındaki eşik çizilmez. (Önce sabit yüksekliklerdeydi, 23 Kasım.)
-  const proj = projector(safety, intr, derinlik);
+  const proj = projector(safety, intr, derinlik, cam);
   const front = safety.robot_length_m / 2;
   const yAt = (d: number) => proj(front + d, 0)?.[1] ?? null;
   const ham = [
@@ -284,10 +238,10 @@ export function KabinYol({
     { renk: "rgba(255,200,70,.8)", d: safety.slow_distance_m },
     { renk: "rgba(90,230,130,.75)", d: 2 },
   ].map((m) => ({ ...m, y: yAt(m.d) }));
-  const ust = ONCAM.y + 40;
+  const ust = cam.y + 40;
   const gorunen = ham.filter((m): m is typeof m & { y: number } => m.y != null && m.y < TABAN - 4 && m.y > ust);
   // Çizgiler en uzak işarete kadar uzar (ufuk), yoksa eski yüksekliğinde biter.
-  const UFUK = Math.max(ust, Math.min(594, ...gorunen.map((m) => m.y - 24)));
+  const UFUK = Math.max(ust, Math.min(cam.y + cam.h * 0.697, ...gorunen.map((m) => m.y - 24)));
   const uOf = (y: number | null) => (y == null ? null : (TABAN - y) / (TABAN - UFUK));
   const kenar = (taraf: number) => {
     const x0 = VX + taraf * T_YARI;
@@ -304,7 +258,7 @@ export function KabinYol({
     {!ileri && <span className="kb-yol-not">GERİ · ARKA GÖRÜNTÜ YOK</span>}
     <svg
       className="kb-yol"
-      viewBox={`${ONCAM.x} ${ONCAM.y} ${ONCAM.w} ${ONCAM.h}`}
+      viewBox={`${cam.x} ${cam.y} ${cam.w} ${cam.h}`}
       preserveAspectRatio="none"
       aria-hidden="true"
     >
@@ -348,7 +302,7 @@ export function KabinYol({
  * Kameranın yeri ve eğimi ayarlardan, iç parametreleri gelen kareden; kare `object-fit: cover`
  * ile ön cama yerleştiği için aynı kırpma uygulanır. Kamera görmüyorsa (arkasında) null.
  */
-export function projector(safety: SafetyCfg, intr: FrameIntr | null, derinlik: boolean) {
+export function projector(safety: SafetyCfg, intr: FrameIntr | null, derinlik: boolean, kutu: Kutu = ONCAM) {
   const cam = safety.cam ?? { x: 0.2, y: 0, z: 0.3, pitch: 0 };
   // Kareden bilgi gelmezse D435'in kâğıt üstündeki görüş açıları (renkli 69°×42°, derinlik 87°×58°)
   const [hf, vf] = derinlik ? [87, 58] : [69, 42];
@@ -360,9 +314,9 @@ export function projector(safety: SafetyCfg, intr: FrameIntr | null, derinlik: b
     w: 16,
     h: 9,
   };
-  const sc = Math.max(ONCAM.w / I.w, ONCAM.h / I.h);
-  const ox = ONCAM.x + (ONCAM.w - I.w * sc) / 2;
-  const oy = ONCAM.y + (ONCAM.h - I.h * sc) / 2;
+  const sc = Math.max(kutu.w / I.w, kutu.h / I.h);
+  const ox = kutu.x + (kutu.w - I.w * sc) / 2;
+  const oy = kutu.y + (kutu.h - I.h * sc) / 2;
   const p = (cam.pitch * Math.PI) / 180;
   const cp = Math.cos(p);
   const sp = Math.sin(p);
@@ -453,11 +407,12 @@ export function Kabin({
   const [cams, setCams] = useState<CameraInfo[]>([]);
   const [kare, setKare] = useState(0);
   const [qrSira, setQrSira] = useState<number | null>(null); // küçük ekrandaki kamera
-  const [qrBuyuk, setQrBuyuk] = useState(false); // sağdaki mafsallı monitör açık mı
+  const [qrBuyuk, setQrBuyuk] = useState(false); // raf kamerası ön camda, ön görüş küçük ekranda
   const [dar, setDar] = useState(false); // sahne küçük ekran için kırpıldı
   const [cevir, setCevir] = useState(false);
   const [kol, setKol] = useState({ x: 0, y: 0 });
 
+  const qrCam = qrSira != null ? cams[qrSira] : undefined;
   const view = derinlik ? "depth" : "color";
   const hasDepth = !!state?.depth;
   const { src, lost, fps, intr } = useFrontFrame(view, hasDepth, 1280);
@@ -582,7 +537,6 @@ export function Kabin({
                 : hedefModu
                   ? { metin: "Haritada hedefe dokunun ya da BAŞA DÖN", ton: "warn" }
                   : null;
-  type Tus = { ad: string; is?: () => void; basili?: boolean; kapali?: boolean; ton?: string; isik?: string };
   const oper = can("operator");
   const radarTus: Tus = { ad: "RADAR", basili: radarMod === "radar", isik: radarMod === "radar" ? "kehribar" : undefined, is: () => (setSecim(false), setRadarMod("radar")) };
   const haritaTus: Tus = { ad: "HARİTA", basili: radarMod === "harita", isik: radarMod === "harita" ? "kehribar" : undefined, is: () => {
@@ -652,7 +606,7 @@ export function Kabin({
   }, [mesaj]);
 
 
-  /* ---------- ölçek: fotoğrafı alana sığdır; kısa ekranda koltuğu ve kenarları kırp ---------- */
+  /* ---------- ölçek: fotoğrafı alana sığdır; kısa ekranda kenarları kırp ---------- */
   useEffect(() => {
     const el = kap.current;
     if (!el) return;
@@ -660,7 +614,9 @@ export function Kabin({
       const w = el.clientWidth;
       const h = el.clientHeight;
       setDar(h < 520);
-      const g = h < 520 ? { x: 420, y: 150, w: 2160, h: 1220 } : { x: 0, y: 0, w: FW, h: FH };
+      // Kısa ekranda üst ve alt kırpılır; ekran genişse yanlarda boşluk kalmasın diye kenarlar açılır.
+      const gw = Math.min(FW, Math.max(2292, (w / h) * 1375));
+      const g = h < 520 ? { x: (FW - gw) / 2, y: 70, w: gw, h: 1375 } : { x: 0, y: 0, w: FW, h: FH };
       const f = Math.min(w / g.w, h / g.h);
       if (sahne.current) {
         sahne.current.style.width = `${Math.round(g.w * f)}px`;
@@ -795,17 +751,18 @@ export function Kabin({
       void attempt(() => api.estopReset());
     }, 300);
   };
-  const qrSonraki = (adim = 1) => {
+  const qrSonraki = () => {
     if (!cams.length) return goster("TANIMLI RAF KAMERASI YOK");
-    const i = ((qrSira ?? -adim) + adim + cams.length) % cams.length;
+    const i = ((qrSira ?? -1) + 1) % cams.length;
     setQrSira(i);
     tik(ses, 0.4, 2800);
-    goster(`${cams[i].name}${cams[i].online ? "" : " · SİNYAL YOK"}`);
+    goster(`${cams[i].name.toLocaleUpperCase("tr")}${cams[i].online ? "" : " · SİNYAL YOK"}`);
   };
   const qrBuyut = () => {
     if (!cams.length) return goster("TANIMLI RAF KAMERASI YOK");
     setQrBuyuk(!qrBuyuk);
     tik(ses, 0.6, qrBuyuk ? 1500 : 2000);
+    goster(qrBuyuk ? "ÖN CAM · ÖN KAMERA" : `ÖN CAM · ${(qrCam?.name ?? "RAF KAMERASI").toLocaleUpperCase("tr")}`);
   };
   const tamEkran = () => {
     if (document.fullscreenElement) void document.exitFullscreen().catch(() => {});
@@ -834,7 +791,7 @@ export function Kabin({
       if (e.repeat) return;
       const a = eylem.current;
       if (e.key === "Escape") {
-        // Esc önce büyütülmüş kamerayı kapatır, sonra kabinden çıkar.
+        // Esc önce ekranları eski yerine alır, sonra kabinden çıkar.
         if (a.qrBuyuk) a.qrBuyut();
         else closeRef.current();
       } else if (e.code === "KeyK") a.qrBuyut();
@@ -893,8 +850,9 @@ export function Kabin({
   }, 1000);
 
   /* ---------- joystick sürükleme ---------- */
-  const JOY_G = 150;
-  const joyAlan = { x: Y.joystick.px - JOY_G / 2, y: Y.joystick.y - 12, w: JOY_G, h: Y.joystick.py - Y.joystick.y + 100 };
+  // Dokunma alanı: altta tablanın tamamı, üstte yalnız topuz (komşu tuşlar açıkta kalır).
+  const JOY_G = 184;
+  const joyAlan = { x: 1884, y: Y.joystick.y - 6, w: JOY_G, h: 1386 - Y.joystick.y };
   const joyDown = (e: ReactPointerEvent<HTMLButtonElement>) => {
     if (blocked) return goster(estop ? "ACİL DURUŞ ETKİN" : !canDrive ? "Sürmek için operatör yetkisi gerekir" : "ROBOT BAĞLANTISI YOK");
     try {
@@ -958,23 +916,28 @@ export function Kabin({
   const w = state?.w ?? 0;
   const kaynak = state?.mode === "auto" ? "OTONOM" : state?.source === "kol" ? "ROBOTTAKİ KOL" : state?.source === "web" ? "ARAYÜZ" : "—";
   const goruntuVar = hasDepth && !!src && !lost;
-  const qrCam = qrSira != null ? cams[qrSira] : undefined;
-  // Küçük ekranın dokunma alanı: üstü büyütür, birden çok kamera varsa alt şeridi sıradakine geçer.
-  const qrKutu = kapsa(Y.qr);
-  const qrAlan = cams.length > 1 ? { ...qrKutu, h: qrKutu.h - QR_SERIT } : qrKutu;
+  const rafGoruntu = qrCam?.online ? (
+    <CanliKamera key={`${qrCam.id}-${qrBuyuk}`} id={qrCam.id} ad={qrCam.name} fps={qrBuyuk ? 8 : 5} />
+  ) : null;
+  const qrTuslar: Tus[] = [
+    { ad: "KAMERA", kapali: cams.length < 2, is: () => qrSonraki() },
+    { ad: "BÜYÜT", basili: qrBuyuk, isik: qrBuyuk ? "kehribar" : undefined, kapali: !cams.length, is: qrBuyut },
+    { ad: "DERİNLİK", basili: derinlik, isik: derinlik ? "kehribar" : undefined, kapali: !hasDepth, is: gorunumDegistir },
+    BOS,
+  ];
 
   return (
     <div className="kabin" role="dialog" aria-modal="true" aria-label="Kabin görünümü: tam ekran sürüş">
       <div className="kb-kap" ref={kap}>
         <div className="kb-sahne" ref={sahne}>
-          <div className="kb-tuval" ref={tuval}>
-            <img className="kb-zemin" src={`${IMG}zemin.jpg${V}`} alt="" draggable={false} />
+          <div className="kb-tuval" ref={tuval} style={{ width: FW, height: FH }}>
+            <img className="kb-zemin" src={`${IMG}zemin.jpg${V}`} alt="" style={{ width: FW, height: FH }} draggable={false} />
 
-            {/* ön cam = ön kamera ekranı */}
-            {/* Cam şekli fotoğraftaki yeşilden çıkarılmış yumuşak kenarlı maske: yuvarlak alt
-                köşelere oturur, silecekler de görüntünün altında kalır. */}
-            <div className="kb-oncam" style={{ ...kutu(ONCAM), ...ONCAM_MASKE }}>
-              {goruntuVar ? (
+            {/* ön cam = ön kamera ekranı (BÜYÜT: raf kamerası) */}
+            <div className={`kb-oncam${qrBuyuk ? " is-raf" : ""}${dar ? " is-dar" : ""}`} style={{ ...kutu(ONCAM), ...ONCAM_MASKE }}>
+              {qrBuyuk ? (
+                rafGoruntu ?? <p className="kb-sinyal">RAF KAMERASI · SİNYAL YOK</p>
+              ) : goruntuVar ? (
                 <>
                   <img src={src} alt={derinlik ? "Robotun önü, derinlik görüntüsü" : "Robotun önü, renkli kamera"} />
                   <KabinYol state={state} safety={safety} yon={yon} kol={kol} durdu={estop} intr={intr} derinlik={derinlik} />
@@ -989,8 +952,10 @@ export function Kabin({
               <div className="kb-osd">
                 <div className="kb-osd-ust">
                   <span className="kb-canli">
-                    <i className={goruntuVar ? "kb-rec" : "kb-rec is-off"} />
-                    {derinlik ? "DERİNLİK" : "ÖN KAMERA"} · {goruntuVar ? `${fps || "…"} FPS` : "YOK"}
+                    <i className={(qrBuyuk ? qrCam?.online : goruntuVar) ? "kb-rec" : "kb-rec is-off"} />
+                    {qrBuyuk
+                      ? `${(qrCam?.name ?? "RAF KAMERASI").toLocaleUpperCase("tr")}${qrCam?.looking_at ? ` · ${qrCam.looking_at}` : ""}`
+                      : `${derinlik ? "DERİNLİK" : "ÖN KAMERA"} · ${goruntuVar ? `${fps || "…"} FPS` : "YOK"}`}
                   </span>
                   <span className={`kb-etiket${estop ? " is-bad" : ""}`}>{MODE[mode].toLocaleUpperCase("tr")}</span>
                   <span className="kb-etiket is-dim">KUMANDA: {kaynak}</span>
@@ -1066,8 +1031,8 @@ export function Kabin({
               </div>
             </div>
 
-            {/* büyük ekran: radar ya da harita; tuşları ekranın altındaki çerçevede */}
-            <div className="kb-ekran kb-radar" style={{ transform: RADAR_MATRIS, width: RADAR_W, height: RADAR_H }}>
+            {/* sol ekran: radar ya da harita */}
+            <div className="kb-ekran kb-radar" style={{ transform: RADAR_MATRIS, width: EKR_W, height: EKR_H }}>
               {radarMod === "radar" ? (
                 <SurroundView className="kb-radar-tuval" scan={scan} state={state} safety={safety} lidar={lidar} range={2.5} originY={0.7} compact />
               ) : (
@@ -1146,7 +1111,7 @@ export function Kabin({
                         </button>
                       </li>
                     )}
-                    {kayitli?.slice(0, 4).map((m) => (
+                    {kayitli?.slice(0, 8).map((m) => (
                       <li key={m.id}>
                         <button type="button" disabled={!!aciliyor || !oper} aria-current={hDurum?.map?.id === m.id} onClick={() => void haritaAc(m.id)}>
                           <span>{aciliyor === m.id ? "Açılıyor…" : m.name}</span>
@@ -1163,123 +1128,66 @@ export function Kabin({
               <i className="kb-parlama" />
             </div>
 
-            {/* monitörün alt çerçevesindeki basmalı tuşlar (fotoğraftaki çerçeveye oturur) */}
-            <div className="kb-tuslar" role="toolbar" aria-label="Ekran tuşları" style={{ transform: TUS_MATRIS, width: TUS_W, height: TUS_H }}>
-              {tuslarListe.map((t, i) => (
-                <button key={i} type="button" className={t.ton ? `is-${t.ton}` : undefined} aria-pressed={t.basili} disabled={t.kapali || !t.ad} onClick={t.is} aria-label={t.ad || "boş tuş"}>
-                  <i className={t.isik ? `is-${t.isik}` : undefined} />
-                  <span>{t.ad}</span>
-                </button>
-              ))}
-            </div>
+            <TusSeridi ad="Harita ekranı tuşları" matris={RADAR_TUS_MATRIS} tuslar={tuslarListe} />
 
-            {/* küçük ekran: QR okuyan raf kameraları; dokununca sağdaki monitörde büyür */}
-            {(() => {
-              const c = qrCam;
-              return (
-                <div className="kb-ekran kb-qr" style={{ transform: QR_MATRIS, width: QR_W, height: QR_H }}>
-                  {qrBuyuk && c ? (
-                    <p className="is-buyuk">SAĞ EKRANDA</p>
-                  ) : c?.online ? (
-                    <img src={api.cameraSnapshotUrl(c.id, kare)} alt={`${c.name} görüntüsü`} />
-                  ) : (
-                    <p>{c ? "SİNYAL YOK" : "KAMERA YOK"}</p>
-                  )}
-                  <i className="kb-tarama" />
-                  <div className="kb-ekran-osd">
-                    <b>{c?.name ?? "QR"}</b>
-                    <span className="kb-ekran-saat">{saat}</span>
-                    <span className="kb-ekran-durum">
-                      {c?.online && <i />}
-                      {cams.length ? `${(qrSira ?? 0) + 1}/${cams.length}` : "—"}
-                      {c?.looking_at ? ` · ${c.looking_at}` : ""}
-                    </span>
-                    {c && <BuyutIsareti kucult={qrBuyuk} />}
-                  </div>
-                  <i className="kb-parlama" />
-                </div>
-              );
-            })()}
-
-            {/* lambalar: sönük hâl zeminde, yanık hâl ayrı katman */}
-            {Y.lambalar.map((b, i) => {
-              const R = b.r * 2.6;
-              const cls = `${lamba[i].acik ? " is-acik" : ""}${lamba[i].acik && lamba[i].yanson ? " is-yanson" : ""}`;
-              return (
-                <span key={i}>
-                  <span
-                    className={`kb-hale${cls}`}
-                    style={{
-                      left: b.cx - R,
-                      top: b.cy - R,
-                      width: 2 * R,
-                      height: 2 * R,
-                      background: `radial-gradient(circle, rgba(${LAMBA_RENK[i]},.75) 0, rgba(${LAMBA_RENK[i]},.18) 34%, transparent 66%)`,
-                    }}
-                  />
-                  <img className={`kb-lamba${cls}`} src={`${IMG}lamba-${i}.png${V}`} alt="" style={kutu(b)} draggable={false} />
+            {/* orta ekran: raf kamerası (BÜYÜT: ön görüş) */}
+            <div className={`kb-ekran kb-qr${qrBuyuk ? " is-on" : ""}`} style={{ transform: QR_MATRIS, width: EKR_W, height: EKR_H }}>
+              {qrBuyuk ? (
+                goruntuVar ? <img src={src} alt="Robotun önü" /> : <p>ÖN GÖRÜNTÜ YOK</p>
+              ) : (
+                rafGoruntu ?? <p>{qrCam ? "SİNYAL YOK" : "KAMERA YOK"}</p>
+              )}
+              <div className="kb-ekran-osd">
+                <b>{qrBuyuk ? "ÖN GÖRÜŞ" : (qrCam?.name ?? "RAF KAMERASI")}</b>
+                <span className="kb-ekran-saat">{saat}</span>
+                <span className="kb-ekran-durum">
+                  {(qrBuyuk ? goruntuVar : qrCam?.online) && <i />}
+                  {qrBuyuk
+                    ? level === "stop"
+                      ? "ENGEL · DUR"
+                      : level === "slow"
+                        ? "ENGEL · YAVAŞ"
+                        : "CANLI"
+                    : `${qrCam?.online ? "CANLI" : "KAPALI"}${cams.length > 1 ? ` · ${(qrSira ?? 0) + 1}/${cams.length}` : ""}${qrCam?.looking_at ? ` · ${qrCam.looking_at}` : ""}`}
                 </span>
-              );
-            })}
+              </div>
+              <i className="kb-parlama" />
+              <button
+                type="button"
+                className="kb-ekran-dokun"
+                aria-pressed={qrBuyuk}
+                aria-label={qrBuyuk ? "Ön görüşü ön cama geri al" : `${qrCam?.name ?? "Raf kamerası"}: ön camda büyüt`}
+                title={qrBuyuk ? "Geri al (K)" : "Ön camda büyüt (K)"}
+                onClick={qrBuyut}
+              />
+            </div>
+            <TusSeridi ad="Raf kamerası tuşları" matris={QR_TUS_MATRIS} tuslar={qrTuslar} />
 
-            <span className={`kb-anahtar-isik${derinlik ? " is-acik" : ""}`} style={kutu({ x: Y.anahtar_isik.x - 12, y: Y.anahtar_isik.y - 10, w: Y.anahtar_isik.w + 24, h: Y.anahtar_isik.h + 20 })} />
+            {/* gösterge şeridi: sönük camlar görselde, yanık hâl burada */}
+            {Y.lambalar.map((b, i) => (
+              <button
+                key={i}
+                type="button"
+                className={`kb-lamba${lamba[i].acik ? " is-acik" : ""}${lamba[i].acik && lamba[i].yanson ? " is-yanson" : ""}`}
+                style={{ left: b.cx - b.r, top: b.cy - b.r, width: 2 * b.r, height: 2 * b.r, ["--renk" as string]: LAMBA_RENK[i] }}
+                title={`${LAMBA_AD[i]}: ${lamba[i].deger}`}
+                aria-label={`${LAMBA_AD[i]}: ${lamba[i].deger}`}
+                onClick={() => {
+                  tik(ses, 0.35, 2600);
+                  goster(`${LAMBA_AD[i]} · ${lamba[i].deger.toLocaleUpperCase("tr")}`);
+                }}
+              />
+            ))}
 
-            {/* panele basılı yazılar (fotoğraftaki bozuk baskının yerine) */}
-            <svg className="kb-baski" viewBox={`0 0 ${FW} ${FH}`} aria-hidden="true">
-              {YAZILAR.map(([x, y, t, boy, basik, tur, deger]) => {
-                const secili = tur === "yon" ? yon === deger : kip === deger;
-                return (
-                  <text
-                    key={t}
-                    x={x}
-                    y={y}
-                    textAnchor="middle"
-                    fontSize={boy}
-                    className={secili ? "is-secili" : undefined}
-                    transform={`translate(${x} ${y}) scale(1 ${basik}) translate(${-x} ${-y})`}
-                  >
-                    {t}
-                  </text>
-                );
-              })}
-              {Y.yon.acilar.map((a) => {
-                const r = (a * Math.PI) / 180;
-                const b = Y.yon;
-                return (
-                  <line
-                    key={a}
-                    className="kb-cizik"
-                    x1={b.px + Math.sin(r) * (b.r - 2)}
-                    y1={b.py - Math.cos(r) * (b.r - 2) * b.k}
-                    x2={b.px + Math.sin(r) * (b.r + 6)}
-                    y2={b.py - Math.cos(r) * (b.r + 6) * b.k}
-                  />
-                );
-              })}
-            </svg>
+            {/* sağ panel: yön ve hız tuşları */}
+            {YON_TUS.map((m, i) => (
+              <PanelTusu key={i} matris={m} ad={["GERİ", "N", "İLERİ"][i]} secili={yon === i - 1} etiket={`Yön: ${YON_AD[String(i - 1)]}`} onClick={() => yonDegistir(i - 1 - yon)} />
+            ))}
+            {HIZ_TUS.map((m, i) => (
+              <PanelTusu key={i} matris={m} ad={KIP_AD[i]} secili={kip === i} etiket={`Hız kademesi: ${KIP_AD[i]}`} onClick={() => (i === kip ? tik(ses, 0.15, 900) : kipDegistir(i - kip))} />
+            ))}
 
             {/* hareketli parçalar */}
-            <img
-              className="kb-parca kb-yay"
-              src={`${IMG}anahtar.png${V}`}
-              alt=""
-              draggable={false}
-              style={{ ...kutu(Y.anahtar), transform: derinlik ? `translate(${Y.anahtar.dx}px,${Y.anahtar.dy}px)` : undefined }}
-            />
-            <img
-              className="kb-parca kb-dugme"
-              src={`${IMG}yon.png${V}`}
-              alt=""
-              draggable={false}
-              style={{ ...kutu(Y.yon), transformOrigin: `${Y.yon.px - Y.yon.x}px ${Y.yon.py - Y.yon.y}px`, transform: dondur(Y.yon, YON_ACI[String(yon)]) }}
-            />
-            <img
-              className="kb-parca kb-dugme"
-              src={`${IMG}hiz.png${V}`}
-              alt=""
-              draggable={false}
-              style={{ ...kutu(Y.hiz), transformOrigin: `${Y.hiz.px - Y.hiz.x}px ${Y.hiz.py - Y.hiz.y}px`, transform: dondur(Y.hiz, HIZ_ACI[kip]) }}
-            />
             <img
               ref={joyImg}
               className="kb-parca kb-joy"
@@ -1296,7 +1204,7 @@ export function Kabin({
               style={kutu(Y.stop)}
             />
 
-            {/* dokunma alanları (görünmez; odakta belirir). Joystick önce: komşuları üstte kalsın */}
+            {/* dokunma alanları (görünmez; odakta belirir) */}
             <button
               type="button"
               className="kb-alan is-kare is-joy"
@@ -1310,113 +1218,12 @@ export function Kabin({
             />
             <button
               type="button"
-              className="kb-alan is-kare"
-              style={kutu(qrAlan)}
-              aria-label={`QR kamera ekranı: ${qrCam?.name ?? "kamera yok"}; ${qrBuyuk ? "küçült" : "büyüt"}`}
-              title={qrBuyuk ? "Küçült (K)" : "Büyüt (K)"}
-              aria-pressed={qrBuyuk}
-              onClick={qrBuyut}
-            />
-            {cams.length > 1 && (
-              <button
-                type="button"
-                className="kb-alan is-kare"
-                style={kutu({ ...qrAlan, y: qrAlan.y + qrAlan.h, h: QR_SERIT })}
-                aria-label="Sıradaki raf kamerası"
-                title="Sıradaki kamera"
-                onClick={() => qrSonraki()}
-              />
-            )}
-            {Y.lambalar.map((b, i) => (
-              <button
-                key={i}
-                type="button"
-                className="kb-alan kb-lamba-alan"
-                style={{ left: b.cx - b.r - 4, top: b.cy - b.r - 4, width: 2 * b.r + 8, height: 2 * b.r + 8 }}
-                aria-label={`${LAMBA_AD[i]}: ${lamba[i].deger}`}
-                onClick={() => {
-                  tik(ses, 0.35, 2600);
-                  goster(`${LAMBA_AD[i]} · ${lamba[i].deger.toLocaleUpperCase("tr")}`);
-                }}
-              />
-            ))}
-            <button
-              type="button"
               className="kb-alan"
-              style={{ left: Y.yon.px - Y.yon.r, top: Y.yon.py - Y.yon.r, width: 2 * Y.yon.r, height: 2 * Y.yon.r }}
-              aria-label={`Yön seçici, şu an ${YON_AD[String(yon)]}: sol yarıya dokun geri, sağ yarıya dokun ileri`}
-              onClick={(e) => {
-                const r = e.currentTarget.getBoundingClientRect();
-                yonDegistir(e.detail === 0 ? 1 : e.clientX < r.left + r.width / 2 ? -1 : 1);
-              }}
-            />
-            <button
-              type="button"
-              className="kb-alan"
-              style={{ left: Y.hiz.px - Y.hiz.r, top: Y.hiz.py - Y.hiz.r, width: 2 * Y.hiz.r, height: 2 * Y.hiz.r }}
-              aria-label={`Hız kademesi, şu an ${KIP_AD[kip]}: sol yarıya dokun azalt, sağ yarıya dokun artır`}
-              onClick={(e) => {
-                const r = e.currentTarget.getBoundingClientRect();
-                kipDegistir(e.detail === 0 ? 1 : e.clientX < r.left + r.width / 2 ? -1 : 1);
-              }}
-            />
-            <button
-              type="button"
-              className="kb-alan is-kare"
-              style={kutu(Y.anahtar_alan)}
-              aria-label={`Ön cam görüntüsü anahtarı, şu an ${derinlik ? "derinlik" : "renkli"}`}
-              onClick={gorunumDegistir}
-            />
-            <button
-              type="button"
-              className="kb-alan"
-              style={{ left: Y.stop.x - 12, top: Y.stop.y - 12, width: Y.stop.w + 24, height: Y.stop.h + 70 }}
+              style={kutu({ x: 2236, y: 1206, w: 166, h: 172 })}
               aria-label={estop ? "Acil duruşu kaldır" : "Acil dur"}
               onClick={mantar}
             />
 
-            {/* sağdaki mafsallı monitör: büyütülmüş QR kamerası */}
-            <div className={`kb-monitor${qrBuyuk ? " is-acik" : ""}`} role="group" aria-label="Büyütülmüş QR kamerası" aria-hidden={!qrBuyuk}>
-              <MonitorKolu dar={dar} />
-              <div className="kb-mon-yer" style={{ transform: dar ? MON_MATRIS_DAR : MON_MATRIS, width: MON_W, height: MON_H }}>
-                <div className="kb-mon-govde">
-                  <i className="kb-vida" />
-                  <i className="kb-vida" />
-                  <i className="kb-vida" />
-                  <i className="kb-vida" />
-                  <div className="kb-mon-cam">
-                    {qrCam?.online ? (
-                      qrBuyuk && <CanliKamera key={qrCam.id} id={qrCam.id} ad={qrCam.name} />
-                    ) : (
-                      <p>{qrCam ? "SİNYAL YOK" : "KAMERA YOK"}</p>
-                    )}
-                    <div className="kb-ekran-osd">
-                      <b>{qrCam?.name ?? "QR"}</b>
-                      <span className="kb-ekran-saat">{saat}</span>
-                      <span className="kb-ekran-durum">
-                        {qrCam?.online && <i />}
-                        {qrCam?.online ? "CANLI" : "KAPALI"}
-                        {cams.length > 1 ? ` · ${(qrSira ?? 0) + 1}/${cams.length}` : ""}
-                        {qrCam?.looking_at ? ` · ${qrCam.looking_at}` : ""}
-                      </span>
-                    </div>
-                    <i className="kb-parlama" />
-                  </div>
-                  <div className="kb-tuslar kb-mon-tuslar" role="toolbar" aria-label="Kamera ekranı tuşları">
-                    <button type="button" disabled={cams.length < 2} onClick={() => qrSonraki(-1)} aria-label="Önceki kamera">
-                      <span>◀ ÖNCEKİ</span>
-                    </button>
-                    <button type="button" disabled={cams.length < 2} onClick={() => qrSonraki()} aria-label="Sonraki kamera">
-                      <span>SONRAKİ ▶</span>
-                    </button>
-                    <button type="button" onClick={qrBuyut} title="Küçült (K)">
-                      <i className="is-kehribar" />
-                      <span>KÜÇÜLT</span>
-                    </button>
-                  </div>
-                </div>
-              </div>
-            </div>
           </div>
         </div>
       </div>

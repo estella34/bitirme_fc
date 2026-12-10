@@ -6,7 +6,7 @@ import { attempt, useStore } from "../store";
 import { DEFAULT_PAD_CONFIG, Teleop, type PadConfig } from "../teleop";
 import type { CameraInfo, MissionKind, MissionLive, TeleopState } from "../types";
 import { Badge, Button, Card, Field, NumberInput, Select, Switch, Tabs, useInterval } from "../ui";
-import { KIP_AD, Kabin, KabinYol, ONCAM } from "./drive/Kabin";
+import { KIP_AD, Kabin, KabinYol, SAYFA_CAM } from "./drive/Kabin";
 import { SPEED_MODES, readScale, writeScale } from "./drive/prefs";
 import { SurroundView } from "./drive/SurroundView";
 import { SAFETY_DEFAULT, type SafetyCfg } from "./drive/surroundings";
@@ -243,11 +243,11 @@ function FrontView({
         />
       }
     >
-      <div className="viewport is-oncam" style={{ aspectRatio: `${ONCAM.w} / ${ONCAM.h}` }}>
+      <div className="viewport is-oncam" style={{ aspectRatio: `${SAYFA_CAM.w} / ${SAYFA_CAM.h}` }}>
         {goruntu ? (
           <>
             <img src={src} alt={view === "depth" ? "Robotun önü, derinlik görüntüsü" : "Robotun önü, renkli kamera"} />
-            <KabinYol state={state} safety={safety} yon={yon} kol={{ x: 0, y: 0 }} durdu={estop} wdenBuk intr={intr} derinlik={view === "depth"} />
+            <KabinYol state={state} safety={safety} yon={yon} kol={{ x: 0, y: 0 }} durdu={estop} wdenBuk cam={SAYFA_CAM} intr={intr} derinlik={view === "depth"} />
           </>
         ) : (
           <p className="viewport-msg">
