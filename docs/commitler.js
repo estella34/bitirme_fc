@@ -1,6 +1,22 @@
 // Bu dosya araclar/commitleri_guncelle.py tarafından üretilir; elle düzenlemeyin.
 window.DEPOGOZ_COMMITLER = [
   {
+    "kisa": "eeb529d",
+    "hash": "eeb529d6f219c15b62bd5ea71c03482d40a75ea3",
+    "yazar": "estella34",
+    "tarih": "2026-12-10T19:09:35+03:00",
+    "mesaj": "arayüz: kabin yeni görselle baştan kuruldu, ortada kalıcı QR ekranı",
+    "dosya": 24
+  },
+  {
+    "kisa": "f080e51",
+    "hash": "f080e51864e404d4f14bf0781d1778871f4d388d",
+    "yazar": "estella34",
+    "tarih": "2026-12-10T18:48:13+03:00",
+    "mesaj": "belge: commit listesi güncellendi",
+    "dosya": 1
+  },
+  {
     "kisa": "d32932b",
     "hash": "d32932b3a086d14046ec8fb45d3336abf8f15e8e",
     "yazar": "estella34",
@@ -1582,22 +1598,6 @@ window.DEPOGOZ_COMMITLER = [
     "yazar": "estella34",
     "tarih": "2026-11-22T16:24:26+03:00",
     "mesaj": "arayüz: kabin görselleri önbellekten eski gelmesin; 80 → 8000 yönlendirme birimi",
-    "dosya": 6
-  },
-  {
-    "kisa": "107842f",
-    "hash": "107842f34909fe5afa7af4cc003256dcd4ead0d7",
-    "yazar": "estella34",
-    "tarih": "2026-11-22T16:08:26+03:00",
-    "mesaj": "docs: commit listesi güncellendi",
-    "dosya": 1
-  },
-  {
-    "kisa": "dc66681",
-    "hash": "dc66681cae89c1d1748004b45a83c384b2005cd3",
-    "yazar": "estella34",
-    "tarih": "2026-11-22T16:08:26+03:00",
-    "mesaj": "kabin: joystick kapağı dolu, plaka kenarı sabit, yön düğmesinde siyah uç yok",
     "dosya": 6
   }
 ];
