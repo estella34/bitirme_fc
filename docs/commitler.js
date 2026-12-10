@@ -1,6 +1,22 @@
 // Bu dosya araclar/commitleri_guncelle.py tarafından üretilir; elle düzenlemeyin.
 window.DEPOGOZ_COMMITLER = [
   {
+    "kisa": "61c9362",
+    "hash": "61c9362c633bf2c1613eb8baa16b9dd54c0b3649",
+    "yazar": "estella34",
+    "tarih": "2026-12-10T22:40:52+03:00",
+    "mesaj": "arayüz: kabinde ekran değişimi kararıp açılarak oluyor, içerik konsolun üstünden kaymıyor",
+    "dosya": 2
+  },
+  {
+    "kisa": "31f2109",
+    "hash": "31f2109c8dd6ea9f5ac5f5d755aa4d314379f456",
+    "yazar": "estella34",
+    "tarih": "2026-12-10T22:39:13+03:00",
+    "mesaj": "belge: commit listesi güncellendi",
+    "dosya": 1
+  },
+  {
     "kisa": "1323b50",
     "hash": "1323b50278040e5c48dc2af9fd9baff517d35662",
     "yazar": "estella34",
@@ -1583,21 +1599,5 @@ window.DEPOGOZ_COMMITLER = [
     "tarih": "2026-11-22T17:39:09+03:00",
     "mesaj": "pi: CamArray HAT kanal seçimi, odak algoritması yoksa doğru uyarı",
     "dosya": 6
-  },
-  {
-    "kisa": "738a142",
-    "hash": "738a142a965c13fa70befc0799b5585888bfd65d",
-    "yazar": "estella34",
-    "tarih": "2026-11-22T16:31:58+03:00",
-    "mesaj": "docs: commit listesi güncellendi",
-    "dosya": 1
-  },
-  {
-    "kisa": "71ba1b9",
-    "hash": "71ba1b965cd3be73259e7190a7220b8f05b5db94",
-    "yazar": "estella34",
-    "tarih": "2026-11-22T16:31:58+03:00",
-    "mesaj": "docs: depogoz.fc modemde tanımlandı",
-    "dosya": 1
   }
 ];
