@@ -1,6 +1,22 @@
 // Bu dosya araclar/commitleri_guncelle.py tarafından üretilir; elle düzenlemeyin.
 window.DEPOGOZ_COMMITLER = [
   {
+    "kisa": "e834f0f",
+    "hash": "e834f0ff89b1c2b5bca8634e0cc36eb3924f6629",
+    "yazar": "estella34",
+    "tarih": "2026-12-10T22:46:41+03:00",
+    "mesaj": "arayüz: kabinde derinlik içeri çöken anahtara taşındı, ekran tuşları alanı eşit bölüyor",
+    "dosya": 8
+  },
+  {
+    "kisa": "362caef",
+    "hash": "362caef692f81ae20b4f6365e9a3f83f652c236e",
+    "yazar": "estella34",
+    "tarih": "2026-12-10T22:40:53+03:00",
+    "mesaj": "belge: commit listesi güncellendi",
+    "dosya": 1
+  },
+  {
     "kisa": "61c9362",
     "hash": "61c9362c633bf2c1613eb8baa16b9dd54c0b3649",
     "yazar": "estella34",
@@ -1583,21 +1599,5 @@ window.DEPOGOZ_COMMITLER = [
     "tarih": "2026-11-22T18:24:42+03:00",
     "mesaj": "docs: Pi 4 + HAT son durumu, robotta 5 V besleme önerisi",
     "dosya": 1
-  },
-  {
-    "kisa": "4e7b5d8",
-    "hash": "4e7b5d8518cc4ddc947947cc3d9e56d5e65a9705",
-    "yazar": "Ömerhan Sancak",
-    "tarih": "2026-11-22T17:39:13+03:00",
-    "mesaj": "docs: commit listesi güncellendi",
-    "dosya": 1
-  },
-  {
-    "kisa": "31279e9",
-    "hash": "31279e9dce41da0d40791face6b5137bf79b3e12",
-    "yazar": "Ömerhan Sancak",
-    "tarih": "2026-11-22T17:39:09+03:00",
-    "mesaj": "pi: CamArray HAT kanal seçimi, odak algoritması yoksa doğru uyarı",
-    "dosya": 6
   }
 ];
