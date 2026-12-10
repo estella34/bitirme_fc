@@ -6,8 +6,8 @@
  *                 ekran bilgileri
  *   orta ekran    radar ya da harita
  *   sol ekran     QR okuyan raf kamerası (Pi), canlı. Dokununca ya da BÜYÜT (K) ile iki ekran
- *                 yer değiştirir: raf kamerası ortaya, radar / harita sola kayar; tuşları da
- *                 içerikle birlikte taşınır. Ön cam hep ön kamera kalır
+ *                 yer değiştirir: raf kamerası ortaya, radar / harita sola geçer (ekranlar kararıp
+ *                 yeni içerikle açılır); tuşları da birlikte taşınır. Ön cam hep ön kamera kalır
  *   ekran tuşları ne yaptığı ekranın alt kenarında yazar; yazıya da altındaki tuşa da basılır
  *   joystick      sürükle ya da W/A/S/D: yukarı seçili yöne, aşağı tersine gider; yanlar dönüş
  *                 (İLERİ'de aşağı = geri, GERİ'de aşağı = ileri; tek çubuk)
@@ -112,9 +112,11 @@ const QR_W = 480;
 const QR_H = 296;
 const RADAR_MATRIS = oturt(RADAR_W, RADAR_H, Y.radar);
 const QR_MATRIS = oturt(QR_W, QR_H, Y.qr);
-/** İki ekran camı arasında ara yer (t: 0 = kendi yeri, 1 = öbür ekran). */
-const ara = (a: number[][], b: number[][], t: number) => a.map((p, i) => [p[0] + (b[i][0] - p[0]) * t, p[1] + (b[i][1] - p[1]) * t]);
-const GECIS_MS = 460;
+// BÜYÜT geçişi (ms): iki ekran da kararır, karanlıkta içerik değişir, yenisi aynı camın içinde açılır.
+const KAPAN_MS = 170;
+const KARA_MS = 70;
+const ACIL_MS = 300;
+const SOL_GECIKME_MS = 70;
 const TUS_W = 124;
 const TUS_H = 70;
 const RADAR_TUS = Y.radar_tus.map((q) => oturt(TUS_W, TUS_H, q));
@@ -466,31 +468,50 @@ export function Kabin({
   const [qrBuyuk, setQrBuyuk] = useState(false); // raf kamerası ortada, radar / harita solda
   const radarEkran = useRef<HTMLDivElement>(null);
   const qrEkran = useRef<HTMLDivElement>(null);
-  const gecis = useRef(0);
-  // İki ekranın içeriği yer değiştirirken konsolun üstünden kayar; yarıda basılırsa olduğu
-  // yerden geri döner.
+  // İçeriğin o an durduğu yer: `qrBuyuk` basılınca, bu ise ekranlar karanlıkken değişir.
+  const [ortada, setOrtada] = useState(false);
+  const gecis = useRef({ ortada: false, orta: 1, sol: 1 }); // orta / sol: ekranın açıklığı, 0–1
   useEffect(() => {
-    const son = qrBuyuk ? 1 : 0;
-    const bas = gecis.current;
-    const ciz = (t: number) => {
-      gecis.current = t;
-      const orta = Math.sin(Math.PI * t);
-      for (const [el, w, h, a, b] of [
-        [radarEkran.current, RADAR_W, RADAR_H, Y.radar, Y.qr],
-        [qrEkran.current, QR_W, QR_H, Y.qr, Y.radar],
+    const g = gecis.current;
+    const ciz = () => {
+      for (const [el, w, h, yeri] of [
+        [radarEkran.current, RADAR_W, RADAR_H, g.ortada ? "sol" : "orta"],
+        [qrEkran.current, QR_W, QR_H, g.ortada ? "orta" : "sol"],
       ] as const) {
         if (!el) continue;
-        el.style.transform = oturt(w, h, ara(a, b, t));
-        el.style.opacity = String(1 - 0.45 * orta);
-        el.style.boxShadow = orta > 0.01 ? `0 0 ${Math.round(50 * orta)}px rgba(130,200,255,${(0.6 * orta).toFixed(2)})` : "";
+        const a = g[yeri];
+        const k = 0.94 + 0.06 * a; // kapanırken hafif içeri çekilir; camın dışına hiç taşmaz
+        el.style.transform = `${oturt(w, h, yeri === "orta" ? Y.radar : Y.qr)} translate(${w / 2}px,${h / 2}px) scale(${k}) translate(${-w / 2}px,${-h / 2}px)`;
+        el.style.opacity = String(a);
       }
     };
-    if (bas === son || window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return ciz(son);
+    const yerles = () => {
+      g.ortada = qrBuyuk;
+      setOrtada(qrBuyuk);
+    };
+    if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) {
+      yerles();
+      g.orta = g.sol = 1;
+      return ciz();
+    }
+    if (g.ortada === qrBuyuk && g.orta === 1 && g.sol === 1) return ciz();
     const t0 = performance.now();
-    let raf = requestAnimationFrame(function adim(t) {
-      const u = Math.max(0, Math.min(1, (t - t0) / GECIS_MS));
-      ciz(bas + (son - bas) * (u < 0.5 ? 4 * u ** 3 : 1 - (2 - 2 * u) ** 3 / 2));
-      if (u < 1) raf = requestAnimationFrame(adim);
+    const [orta0, sol0] = [g.orta, g.sol];
+    const ac = (t: number) => 1 - (1 - Math.max(0, Math.min(1, t / ACIL_MS))) ** 3;
+    let raf = requestAnimationFrame(function adim(now) {
+      const t = now - t0;
+      const kapali = KAPAN_MS + KARA_MS;
+      if (t < kapali) {
+        const u = Math.max(0, Math.min(1, t / KAPAN_MS)) ** 2;
+        g.orta = orta0 * (1 - u);
+        g.sol = sol0 * (1 - u);
+      } else {
+        if (g.ortada !== qrBuyuk) yerles();
+        g.orta = ac(t - kapali);
+        g.sol = ac(t - kapali - SOL_GECIKME_MS);
+      }
+      ciz();
+      if (t < kapali || g.orta < 1 || g.sol < 1) raf = requestAnimationFrame(adim);
     });
     return () => cancelAnimationFrame(raf);
   }, [qrBuyuk]);
@@ -1142,7 +1163,7 @@ export function Kabin({
             </div>
 
             {/* orta ekran: radar ya da harita (BÜYÜT'te solda) */}
-            <div ref={radarEkran} className={`kb-ekran kb-radar${qrBuyuk ? " is-solda" : ""}`} style={{ transform: RADAR_MATRIS, width: RADAR_W, height: RADAR_H }}>
+            <div ref={radarEkran} className={`kb-ekran kb-radar${ortada ? " is-solda" : ""}`} style={{ transform: RADAR_MATRIS, width: RADAR_W, height: RADAR_H }}>
               {radarMod === "radar" ? (
                 <SurroundView className="kb-radar-tuval" scan={scan} state={state} safety={safety} lidar={lidar} range={2.5} originY={0.7} compact />
               ) : (
@@ -1238,10 +1259,10 @@ export function Kabin({
               <TusYazilari ad="Harita ekranı tuşları" tuslar={tuslarListe} />
               <i className="kb-parlama" />
             </div>
-            <AltTuslar matrisler={qrBuyuk ? QR_TUS : RADAR_TUS} tuslar={tuslarListe} />
+            <AltTuslar matrisler={ortada ? QR_TUS : RADAR_TUS} tuslar={tuslarListe} />
 
             {/* sol ekran: raf kamerası (BÜYÜT'te ortada) */}
-            <div ref={qrEkran} className={`kb-ekran kb-qr${qrBuyuk ? " is-ortada" : ""}`} style={{ transform: QR_MATRIS, width: QR_W, height: QR_H }}>
+            <div ref={qrEkran} className={`kb-ekran kb-qr${ortada ? " is-ortada" : ""}`} style={{ transform: QR_MATRIS, width: QR_W, height: QR_H }}>
               {rafGoruntu ?? <p>{qrCam ? "SİNYAL YOK" : "KAMERA YOK"}</p>}
               <i className="kb-tarama" />
               <div className="kb-ekran-osd">
@@ -1262,7 +1283,7 @@ export function Kabin({
               />
               <TusYazilari ad="Raf kamerası tuşları" tuslar={qrTuslar} />
             </div>
-            <AltTuslar matrisler={qrBuyuk ? RADAR_TUS : QR_TUS} tuslar={qrTuslar} />
+            <AltTuslar matrisler={ortada ? RADAR_TUS : QR_TUS} tuslar={qrTuslar} />
 
             <LedSerit durum={led} okundu={sonOkuma !== ilkOkuma.current ? sonOkuma : null} />
 
