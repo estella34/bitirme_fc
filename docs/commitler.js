@@ -1,6 +1,22 @@
 // Bu dosya araclar/commitleri_guncelle.py tarafından üretilir; elle düzenlemeyin.
 window.DEPOGOZ_COMMITLER = [
   {
+    "kisa": "4496014",
+    "hash": "4496014dfb94b155ce5baccc4d197c92e3584c2c",
+    "yazar": "estella34",
+    "tarih": "2026-12-10T17:52:35+03:00",
+    "mesaj": "gezinme: engelin önünde sağa sola salınım giderildi",
+    "dosya": 5
+  },
+  {
+    "kisa": "8cdb21b",
+    "hash": "8cdb21b9052e96104e6209b63db781557acdacd9",
+    "yazar": "estella34",
+    "tarih": "2026-12-09T01:41:10+03:00",
+    "mesaj": "belge: commit listesi güncellendi",
+    "dosya": 1
+  },
+  {
     "kisa": "05fd863",
     "hash": "05fd8632586f3386a145ecbbf4147469651a7357",
     "yazar": "estella34",
@@ -1583,21 +1599,5 @@ window.DEPOGOZ_COMMITLER = [
     "tarih": "2026-11-22T15:57:11+03:00",
     "mesaj": "sürüş: ön görüş kabin ön camı gibi; eski panel ve dokunmatik kollar kaldırıldı",
     "dosya": 8
-  },
-  {
-    "kisa": "b76458d",
-    "hash": "b76458dd6d695833dd6e945da9f5d945cfea1e2e",
-    "yazar": "estella34",
-    "tarih": "2026-11-22T15:57:11+03:00",
-    "mesaj": "kabin: joystick geri çekilince kısalır, anahtar yuvası koyu",
-    "dosya": 3
-  },
-  {
-    "kisa": "7bc7f1e",
-    "hash": "7bc7f1e893b4bc008b205ca82807a329d9d0a8a7",
-    "yazar": "estella34",
-    "tarih": "2026-11-22T15:57:11+03:00",
-    "mesaj": "kimlik: saat sıçrayınca oturumlar düşmesin",
-    "dosya": 2
   }
 ];
