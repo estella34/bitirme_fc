@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { api } from "../api";
+import { CanliKamera } from "../components/CanliKamera";
 import { MISSION_KIND, MODE, READ_STAGE, ROBOT_STATE, fmtNum } from "../format";
 import { attempt, useStore } from "../store";
 import { DEFAULT_PAD_CONFIG, Teleop, type PadConfig } from "../teleop";
@@ -148,7 +149,7 @@ export function DrivePage() {
             scale={scale}
             canDrive={canDrive}
           />
-          <CameraStrip />
+          <CameraStrip canli={!fullView} />
         </div>
         <div className="drive-side">
           <Card className="lidar-card" title="Çevre" aside={<SafetyBadge state={state} />}>
@@ -305,8 +306,15 @@ function FrontView({
   );
 }
 
-function CameraStrip() {
+/** Raf kameraları: küçük kareler; birine dokununca üstünde canlı ve büyük açılır, yeniden
+ * dokununca küçülür. `canli`: kabin açıkken akış kapatılır. */
+function CameraStrip({ canli }: { canli: boolean }) {
   const go = useStore((s) => s.go);
+  const [buyuk, setBuyuk] = useState<string | null>(null);
+  const sahne = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (buyuk) sahne.current?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+  }, [buyuk]);
   const [cams, setCams] = useState<CameraInfo[]>([]);
   const [tick, setTick] = useState(0);
   const load = () =>
@@ -321,6 +329,7 @@ function CameraStrip() {
     setTick((t) => t + 1);
     if (tick % 4 === 3) load();
   }, 1200);
+  const acik = cams.find((c) => c.id === buyuk);
   return (
     <Card
       className="strip-card"
@@ -334,9 +343,22 @@ function CameraStrip() {
       {cams.length === 0 ? (
         <p className="muted">Etkin kamera yok (Ayarlar → Kameralar).</p>
       ) : (
+        <>
+        {acik && (
+          <figure className="strip-buyuk" ref={sahne}>
+            {acik.online && canli ? <CanliKamera key={acik.id} id={acik.id} ad={acik.name} /> : <p>{acik.error ?? "Bağlı değil"}</p>}
+            <figcaption>
+              {acik.name}
+              <small>{acik.looking_at ? acik.looking_at : `${Math.round(acik.height_mm / 10)} cm`}</small>
+            </figcaption>
+            <Button size="sm" className="strip-kucult" onClick={() => setBuyuk(null)}>
+              Küçült
+            </Button>
+          </figure>
+        )}
         <div className="strip">
           {cams.map((c) => (
-            <figure key={c.id} className={c.online ? undefined : "is-off"}>
+            <figure key={c.id} className={`${c.online ? "" : "is-off"}${c.id === buyuk ? " is-secili" : ""}`}>
               {c.online ? (
                 <img src={api.cameraSnapshotUrl(c.id, tick)} alt={`${c.name} görüntüsü`} />
               ) : (
@@ -346,9 +368,21 @@ function CameraStrip() {
                 {c.name}
                 <small>{c.looking_at ? c.looking_at : `${Math.round(c.height_mm / 10)} cm`}</small>
               </figcaption>
+              <button
+                type="button"
+                aria-pressed={c.id === buyuk}
+                aria-label={`${c.name}: ${c.id === buyuk ? "küçült" : "büyüt"}`}
+                title={c.id === buyuk ? "Küçült" : "Büyüt"}
+                onClick={() => setBuyuk(c.id === buyuk ? null : c.id)}
+              >
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d={c.id === buyuk ? "M20 4l-6 6M14 5v5h5M4 20l6-6M10 19v-5H5" : "M14 10l6-6M15 4h5v5M10 14l-6 6M9 20H4v-5"} />
+                </svg>
+              </button>
             </figure>
           ))}
         </div>
+        </>
       )}
     </Card>
   );

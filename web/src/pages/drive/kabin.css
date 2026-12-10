@@ -871,3 +871,141 @@
   font-size: 22px;
   color: #93a39b;
 }
+
+/* ---------- sağdaki mafsallı monitör: büyütülmüş QR kamerası ---------- */
+.kb-buyut {
+  position: absolute;
+  right: 12px;
+  bottom: 10px;
+  width: 40px;
+  height: 40px;
+  padding: 5px;
+  border-radius: 5px;
+  background: rgba(6, 9, 8, 0.72);
+  fill: none;
+  stroke: #ffcf86;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.kb-ekran > p.is-buyuk {
+  color: #ffcf86;
+}
+/* Kapalıyken yan duvara katlanmış sayılır: görünmez, dokunulmaz, odaklanılmaz. */
+.kb-monitor {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  visibility: hidden;
+  opacity: 0;
+  transition:
+    opacity 0.16s ease 0.14s,
+    visibility 0s linear 0.3s;
+}
+.kb-monitor.is-acik {
+  visibility: visible;
+  opacity: 1;
+  transition: opacity 0.12s ease;
+}
+.kb-mon-kol {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.kb-mon-yer {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform-origin: 0 0;
+}
+.kb-mon-govde {
+  position: absolute;
+  inset: 0;
+  border-radius: 26px;
+  background: linear-gradient(165deg, #3b4441 0%, #262d2b 22%, #1a1f1e 60%, #121615 100%);
+  box-shadow:
+    0 34px 60px 6px rgba(0, 0, 0, 0.62),
+    0 6px 14px rgba(0, 0, 0, 0.55),
+    inset 0 3px 2px rgba(205, 222, 214, 0.22),
+    inset 3px 0 2px rgba(205, 222, 214, 0.08),
+    inset 0 -6px 8px rgba(0, 0, 0, 0.6);
+  transform: perspective(1700px) rotateY(-64deg);
+  transform-origin: 100% 50%;
+  transition: transform 0.3s cubic-bezier(0.5, 0, 0.75, 0.4);
+}
+.kb-monitor.is-acik .kb-mon-govde {
+  pointer-events: auto;
+  transform: none;
+  transition: transform 0.42s cubic-bezier(0.2, 0.85, 0.3, 1);
+}
+.kb-mon-cam {
+  position: absolute;
+  left: 34px;
+  top: 34px;
+  width: 832px;
+  height: 624px;
+  overflow: hidden;
+  border-radius: 7px;
+  background: #030404;
+  box-shadow:
+    0 0 0 4px #070909,
+    0 2px 0 5px rgba(150, 170, 162, 0.14);
+}
+/* Kare kırpılmaz: kenardaki etiket de görünsün. */
+.kabin .kb-mon-cam > img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.kb-mon-cam > p {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  display: grid;
+  place-items: center;
+  font: 700 40px/1 "DIN Alternate", "Bahnschrift", "Arial Narrow", sans-serif;
+  letter-spacing: 0.1em;
+  color: #6f7f74;
+}
+.kb-mon-cam .kb-parlama {
+  opacity: 0.4;
+}
+.kabin .kb-mon-tuslar {
+  left: 78px;
+  right: 78px;
+  top: auto;
+  bottom: 19px;
+  height: 54px;
+}
+.kabin .kb-mon-tuslar button::after {
+  inset: -14px -8px -18px;
+}
+.kb-vida {
+  position: absolute;
+  width: 19px;
+  height: 19px;
+  border-radius: 50%;
+  background:
+    linear-gradient(38deg, transparent 44%, #0a0c0b 45% 55%, transparent 56%),
+    radial-gradient(circle at 35% 30%, #8b9690, #39413e 62%, #1a1e1d);
+  box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.55);
+}
+.kb-vida:nth-of-type(1) {
+  left: 9px;
+  top: 9px;
+}
+.kb-vida:nth-of-type(2) {
+  right: 9px;
+  top: 9px;
+}
+.kb-vida:nth-of-type(3) {
+  left: 26px;
+  bottom: 36px;
+}
+.kb-vida:nth-of-type(4) {
+  right: 26px;
+  bottom: 36px;
+}

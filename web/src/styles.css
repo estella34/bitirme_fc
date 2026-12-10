@@ -2333,6 +2333,89 @@ button.loctag:hover {
   font: 700 12.5px/1.3 var(--display);
   letter-spacing: 0.05em;
 }
+/* Karenin tamamı düğmedir; köşesindeki işaret büyütüleceğini söyler. */
+.strip figure button {
+  position: absolute;
+  inset: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  cursor: pointer;
+}
+.strip figure button:focus-visible {
+  outline: 2px solid var(--beam);
+  outline-offset: -2px;
+}
+.strip figure button svg {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  width: 24px;
+  height: 24px;
+  padding: 4px;
+  border-radius: 5px;
+  background: rgba(5, 9, 15, 0.72);
+  fill: none;
+  stroke: #e4ecf5;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.strip figure button:hover svg {
+  stroke: var(--beam);
+}
+.strip figure.is-secili {
+  box-shadow: 0 0 0 2px var(--beam);
+}
+.strip-buyuk {
+  position: relative;
+  margin: 0 0 8px;
+  aspect-ratio: 4 / 3;
+  max-height: calc(100vh - 160px);
+  width: 100%;
+  border-radius: 8px;
+  background: #05090f;
+  overflow: hidden;
+  scroll-margin: 72px 0 16px;
+}
+.strip-buyuk img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.strip-buyuk > p {
+  display: grid;
+  place-items: center;
+  height: 100%;
+  padding: 16px;
+  color: #8ea3bb;
+  text-align: center;
+}
+.strip-buyuk figcaption {
+  position: absolute;
+  left: 10px;
+  bottom: 10px;
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 5px 9px;
+  border-radius: 6px;
+  background: rgba(5, 9, 15, 0.78);
+  color: #e4ecf5;
+  font-size: 13px;
+  font-weight: 500;
+}
+.strip-buyuk figcaption small {
+  color: var(--loc-tag);
+  font: 700 14px/1.2 var(--display);
+  letter-spacing: 0.05em;
+}
+.strip-kucult {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+}
 .mission-msg {
   color: var(--muted);
   font-size: 13px;

@@ -72,6 +72,10 @@ window.DEPOGOZ = {
 
   gunluk: [
     { tarih: "2026-12-10", tur: "ilerleme", kisi: "Emre", asama: "I",
+      baslik: "QR kamerası büyütülebiliyor: sürüş sayfasında ve kabinde",
+      metin: "Raf kamerasının küçük karesinde etiketi görmek zordu. Sürüş sayfasında kareye dokununca kamera kartın içinde canlı ve büyük açılıyor. Kabinde küçük ekrana dokununca (ya da K tuşu) sağ yan camın önüne mafsallı kola bağlı bir monitör açılıyor; ön görüşü ve kumandaları kapatmıyor. Akış yalnız büyütülen tek kamerada açılıyor. Simülasyonda denendi, robotta denenmedi.",
+      etiketler: ["arayüz", "kamera", "sürüş"] },
+    { tarih: "2026-12-10", tur: "ilerleme", kisi: "Emre", asama: "I",
       baslik: "Engelin önünde sağa sola salınım (osilasyon): sebebi simülasyonda bulundu, kodda düzeltildi",
       metin: "Hocaya gösterirken robot engelin önünde sağa sola dönüp durdu. Simülasyonda konuma gecikme ve gürültü eklenince aynı hareket çıktı: engel koruması ileri hızı kesince geriye kalan küçük dönüş payını en az dönüş gücü tam güçte yerinde dönüşe çeviriyordu. Hocanın önerdiği gibi parametreler denendi; tek etkili olan en az dönüş gücünü sıfırlamaktı, o da gerçek robotta kullanılamıyor (robot dönemiyor). Artık ileri hız kısılınca dönüş payı da kısılıyor, hedefin dibinde önü kapalı kalan robot varmış sayılıyor, salınan robot hedefi bırakıyor. Simülasyonda 240 denemede yerinde salınan 15'ten 0'a indi. Robotta denenmedi.",
       etiketler: ["gezinme", "sürüş", "engel koruması"] },
