@@ -1,6 +1,22 @@
 // Bu dosya araclar/commitleri_guncelle.py tarafından üretilir; elle düzenlemeyin.
 window.DEPOGOZ_COMMITLER = [
   {
+    "kisa": "e5b3619",
+    "hash": "e5b36191184c0e62ddfdab98fa9b662303e86af8",
+    "yazar": "Ömerhan Sancak",
+    "tarih": "2026-12-12T21:50:13+03:00",
+    "mesaj": "donanım: direk motoru JGY-370 12 V 6 RPM ve BTS7960 alındı",
+    "dosya": 6
+  },
+  {
+    "kisa": "3e5cb09",
+    "hash": "3e5cb0965554e28b47b8737be842d9e01f2e52b5",
+    "yazar": "estella34",
+    "tarih": "2026-12-10T22:46:41+03:00",
+    "mesaj": "belge: commit listesi güncellendi",
+    "dosya": 1
+  },
+  {
     "kisa": "e834f0f",
     "hash": "e834f0ff89b1c2b5bca8634e0cc36eb3924f6629",
     "yazar": "estella34",
@@ -1583,21 +1599,5 @@ window.DEPOGOZ_COMMITLER = [
     "tarih": "2026-11-22T20:18:41+03:00",
     "mesaj": "pi: IMX519 otomatik odak ayar dosyası; kur.sh kuruyor",
     "dosya": 5
-  },
-  {
-    "kisa": "07f189f",
-    "hash": "07f189fd7fc02077df50cf4da978d0cb0490d4b8",
-    "yazar": "Ömerhan Sancak",
-    "tarih": "2026-11-22T18:24:42+03:00",
-    "mesaj": "docs: commit listesi güncellendi",
-    "dosya": 1
-  },
-  {
-    "kisa": "8e97074",
-    "hash": "8e970749862387c67c222a5831607e8d1f368a17",
-    "yazar": "Ömerhan Sancak",
-    "tarih": "2026-11-22T18:24:42+03:00",
-    "mesaj": "docs: Pi 4 + HAT son durumu, robotta 5 V besleme önerisi",
-    "dosya": 1
   }
 ];
