@@ -24,7 +24,7 @@ window.DEPOGOZ = {
     ekip: ["Emre Erçin", "Ömerhan Sancak"],
     // GitHub deposu "kullanici/depo" biçiminde. Boş bırakılırsa bağlantılar gizlenir.
     github: "estella34/bitirme_fc",
-    sonGuncelleme: "2026-12-10"
+    sonGuncelleme: "2026-12-12"
   },
 
   asamalar: [
@@ -71,6 +71,10 @@ window.DEPOGOZ = {
   ],
 
   gunluk: [
+    { tarih: "2026-12-12", tur: "karar", kisi: "Ömerhan", asama: "F",
+      baslik: "Direk motoru alındı: JGY-370 12 V 6 RPM sonsuz vidalı motor ve BTS7960 sürücü",
+      metin: "Tasarımdaki 5840-31ZY Türkiye'de stokta yoktu. Sigma direğin hareketli kısmı (2 × 140 cm ve 2 × 50 cm 20x20 profil ve parçalar) yaklaşık 3 kg tahmin edildi; ip düzeni yüzünden motora 4–5 kg kuvvet, tamburda sürtünmeyle ~6,5 kg·cm tork düşüyor. Robotistan'daki JGY-370 6 RPM'in çalışma torku 10–15 kg·cm, yani yaklaşık iki kat pay var; bedeli yavaşlık (2 m çıkış ~2,5 dk). Sonsuz vida kendini kilitlediği için güç kesilince direk düşmüyor, NEMA 17 bu yüzden elendi. Yön değişimini BTS7960 yapıyor, kabloyu elle değiştirmek gerekmiyor. Motor 12 V dönüştürücüden beslenecek. Henüz denenmedi; tamburun yuvası motorun 6 mm miline göre değişmeli.",
+      etiketler: ["direk", "donanım", "motor"] },
     { tarih: "2026-12-10", tur: "ilerleme", kisi: "Emre", asama: "I",
       baslik: "Kabin yeniden kuruldu: ortada büyük radar, döner düğmeler, duruma göre renk değiştiren ışık şeridi",
       metin: "Önceki kabin forklift havasını kaybetmişti ve yapay duruyordu. Altı yeni görselden metalik, sürücüyü saran bir konsol kuruldu. Ortada büyük radar/harita, solda raf kamerası (QR) ekranı var; BÜYÜT tuşu ikisini animasyonla yer değiştiriyor, tuşlar da birlikte taşınıyor. Yön ve hız yeniden döner düğme. Konsolu saran ışık şeridi robotun durumunu söylüyor: boşta beyaz, ileri yeşil, engel görünce turuncu, engelden durunca ve geri giderken kırmızı, otonomda mavi, haritalarken turkuaz. Üç anahtardan ilki derinlik görüntüsünü açıyor ve basınca içeri çöküyor, öbür ikisi ileride eklenecek işlere ayrıldı. Simülasyonda denendi, robotta denenmedi.",

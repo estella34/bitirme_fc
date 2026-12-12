@@ -31,6 +31,9 @@
     ! Naylon misina, pamuk/polyester ip, çelik halat ALMAYIN.
 
 4) MOTOR VE KONTROL
+    >>> 12 Aralık: ALINDI. JGY-370 L tipi 12 V 6 RPM (sonsuz vidalı, enkodersiz,
+        mil 6 mm D) + BTS7960B, ikisi de Robotistan. 5840-31ZY Türkiye'de stokta
+        yoktu. Aşağıdaki 5840 bilgisi yedek seçenek olarak duruyor.
 - Sonsuz vidalı redüktörlü DC motor, ENKODERLİ ............ 1 adet
     Model: 5840-31ZY enkoderli (5840-31ZY-EN), 12 V, 40 RPM
     - Kendini kilitler, metal dişli, Hall enkoder (2 kanal)

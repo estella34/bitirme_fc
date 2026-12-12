@@ -399,6 +399,8 @@ Karar öncesi durum:
 
 **Elenen:** 2+2 kamera düzeni ve tek kızaklı lift; makas (lazy-tongs) mekanizması (3 Ekim'de konuşuldu, depoya hiç girmedi); direkte plastik profil (alüminyumdan ~20 kat esnek).
 
+**Güncelleme (12 Aralık 2026):** Motor **JGY-370 L tipi 12 V 6 RPM** oldu (sonsuz vidalı, kendini kilitler, enkodersiz). 5840-31ZY Türkiye'de stokta yoktu. Direk artık sigma profilli (`ozellik/direk-sigma`), hareketli kütle ~3 kg tahmini; gereken tork ~6,5 kg·cm, motorun çalışma torku 10–15 kg·cm (satıcı). Bedeli yavaşlık: 2 m çıkış ~2,5 dk. Yetmezse yedek: 5840-31ZY 12 V 27–40 RPM (yurt dışı) ya da silecek motoru KRL-5039 (12 V 45 RPM, 2,5 N·m, Keskinler). Düz ya da planet redüktörlü step motor (NEMA 17) elendi: güç kesilince direği tutmaz.
+
 **Ayrıntı:** `docs/TELESKOPIK_DIREK.md`, `mekanik/direk_3m/README.md`, `docs/donanim/ALISVERIS_LISTESI.md`.
 
 ## K-005 — Geliştirme ortamı iCloud dışında

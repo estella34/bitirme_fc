@@ -94,7 +94,7 @@ Servis, API, disk, veritabanı, kameralar, sürüş kartı, LiDAR, RealSense ve 
 - **Kamera bağlantısı:** her kamera bir Pi'de, kare Jetson'a Ethernet/Wi-Fi ile; kod çözme Jetson'da (K-009, K-011). Kit kameraları HAT ister.
 - **Kod okuma:** zxing-cpp; okunacak türler ayardan (Code 128), koli kodu biçimi `KL-\d+`, raf adres etiketleri göz adını taşır (K-015, K-022, K-025, K-026).
 - **Gezinme:** sunucunun içinde LiDAR haritası + konum izleme + A* (K-018, K-019, K-020, K-023). ROS 2 + Nav2 köprüsü yedek olarak depoda.
-- **Direk:** hedef 4 kademeli teleskopik alüminyum direk, 5840-31ZY motor + BTS7960, Dyneema ip (K-006); kontrolcüsü açık (K-010). Şimdilik sabit.
+- **Direk:** hedef 4 kademeli teleskopik alüminyum direk, motor JGY-370 12 V 6 RPM (12 Aralık alındı; ilk seçim 5840-31ZY stokta yoktu) + BTS7960, Dyneema ip (K-006); kontrolcüsü açık (K-010). Şimdilik sabit.
 - **Kamera görüşü:** rafa 0,8–1,1 m (yazılımda varsayılan 0,90 m); Code 128 X ≈ 1,0 mm ile 0,9 m'den okunması hesaplandı, basılı etiketle doğrulanmadı.
 
 ## Kronoloji (özet)

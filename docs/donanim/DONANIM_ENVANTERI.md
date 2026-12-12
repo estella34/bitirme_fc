@@ -52,9 +52,9 @@ Direk 15 Kasım itibarıyla **sabit** kullanılıyor; kameralar sabit yükseklik
 | Parça | Model / parça kodu | Elektrik değerleri | Durum | Fotoğraf | Not |
 |---|---|---|---|---|---|
 | Sabit direk | ? | — | takılı | | Boyu ve kameraların yerden yükseklikleri yazılacak (Ayarlar → Kameralar) |
-| Teleskopik direk motoru | 5840-31ZY, enkoderli, sonsuz vidalı | 12 V, 40 RPM | planlanan | | Kendini kilitler (K-006) |
-| Motor sürücüsü (direk) | BTS7960 | | planlanan | | |
-| Direk kontrolcüsü | ? | | planlanan | | ESP32 ya da ikinci Arduino (K-010) |
+| Teleskopik direk motoru | **JGY-370 L tipi, 12 V 6 RPM**, sonsuz vidalı, enkodersiz ([Robotistan](https://www.robotistan.com/l-tipi-12v-6-rpm-reduktorlu-dc-motor)) | 12 V; satıcıya göre çalışma torku 10–15 kg·cm, zorlama 25 kg·cm, boşta 60 mA; mil 6 mm D, montaj M3 | alındı (12 Aralık), denenmedi | | Kendini kilitler (K-006). 5840-31ZY Türkiye'de stokta yoktu. Sigma direk (2 × 140 cm + 2 × 50 cm 20x20 profil) için tahmini ihtiyaç ~6,5 kg·cm (tartılmadı). Tamburun yuvası 8 mm D: 6 mm'ye çevrilmeli ya da adaptör. 2 m çıkış ~2,5 dk (hesap) |
+| Motor sürücüsü (direk) | BTS7960B 40 A ([Robotistan](https://www.robotistan.com/bts7960b-20-amper-motor-surucu-karti)) | B+ en çok ~27 V; mantık VCC 3,3–5 V | alındı (12 Aralık), denenmedi | | Motor gücü 12 V dönüştürücüden (akü 6S, 22–25 V; doğrudan bağlanmaz). Kontrolcü 3,3 V ise VCC'yi de 3,3 V'tan besleyin |
+| Direk kontrolcüsü | ? | | planlanan | | Pico (`ozellik/direk-sigma` README'si, envanterde boşta Pico var) ya da Arduino Nano (alışveriş listesi); karar açık (K-010) |
 | Alüminyum kare borular | 60 / 45 / 30 / 15 mm, ~90 cm | — | planlanan | | [ALISVERIS_LISTESI.md](ALISVERIS_LISTESI.md) |
 | Plastik parçalar | PLA (yaka, pabuç, makara, taban) | — | elde | | Çoğu basıldı (`mekanik/direk_3m`) |
 | İp | 1,2 mm Dyneema | — | planlanan | | |
