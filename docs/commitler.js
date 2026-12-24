@@ -1,6 +1,22 @@
 // Bu dosya araclar/commitleri_guncelle.py tarafından üretilir; elle düzenlemeyin.
 window.DEPOGOZ_COMMITLER = [
   {
+    "kisa": "ddebdbb",
+    "hash": "ddebdbb58514a516ec01dbd9b96c3574dee7e83b",
+    "yazar": "estella34",
+    "tarih": "2026-12-25T01:05:35+03:00",
+    "mesaj": "belge: final raporu tarihi 28 Aralık 2026 olarak düzeltildi",
+    "dosya": 1
+  },
+  {
+    "kisa": "c9c7b90",
+    "hash": "c9c7b903adf05821fcb4af41dd515458bf135f98",
+    "yazar": "Ömerhan Sancak",
+    "tarih": "2026-12-12T21:50:16+03:00",
+    "mesaj": "belge: commit listesi güncellendi",
+    "dosya": 1
+  },
+  {
     "kisa": "e5b3619",
     "hash": "e5b36191184c0e62ddfdab98fa9b662303e86af8",
     "yazar": "Ömerhan Sancak",
@@ -1583,21 +1599,5 @@ window.DEPOGOZ_COMMITLER = [
     "tarih": "2026-11-22T20:25:42+03:00",
     "mesaj": "pi: Jetson kapanırken kamera Pi'leri de kapanır",
     "dosya": 9
-  },
-  {
-    "kisa": "70bac8d",
-    "hash": "70bac8d710bacef878ebda2c9db57a7fffd36ed5",
-    "yazar": "estella34",
-    "tarih": "2026-11-22T20:18:41+03:00",
-    "mesaj": "docs: commit listesi güncellendi",
-    "dosya": 1
-  },
-  {
-    "kisa": "a213867",
-    "hash": "a2138671f4a26c48b691a10bed129c724f400d47",
-    "yazar": "estella34",
-    "tarih": "2026-11-22T20:18:41+03:00",
-    "mesaj": "pi: IMX519 otomatik odak ayar dosyası; kur.sh kuruyor",
-    "dosya": 5
   }
 ];
