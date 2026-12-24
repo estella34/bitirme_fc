@@ -24,7 +24,7 @@ Proje: rafları kamerayla tarayıp koli etiketlerini (barkod / QR) okuyan, eksik
 | ROS 2 + Nav2 (K-008 / K-013) | ⏸ Köprü ve paket depoda (`ros2/`), yalnız WSL'de sanal robotla denendi. **Robotta çalışan yol ROS'suz** (sunucunun kendi haritalama, konum ve gezinmesi). Bkz. K-013 "Fiilî durum" |
 | Direk | 🟡 Sabit kullanılıyor. Teleskopik direk (K-006) `ozellik/direk-sigma` dalında, ayrı yürüyor. En alt raf (R1, 0–1,48 m) kameranın altında kalıyor |
 | Testler | ✅ 357 test; her push'ta GitHub Actions (Ubuntu, Python 3.10) testleri, ruff'u ve arayüz derlemesini çalıştırıyor |
-| Raporlar | ✅ Ara Rapor 1 ve Ara Rapor 2 teslim edildi. Final: 15 Ocak 2027 |
+| Raporlar | ✅ Ara Rapor 1 ve Ara Rapor 2 teslim edildi. Final: Turnitin son teslim 28 Aralık 2026 15:10 (duyuru; eski tarih 15 Ocak 2027 idi) |
 
 ## En önemli açık sorunlar
 
