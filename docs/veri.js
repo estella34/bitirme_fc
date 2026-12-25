@@ -73,7 +73,7 @@ window.DEPOGOZ = {
   gunluk: [
     { tarih: "2026-12-26", tur: "ilerleme", kisi: "Emre", asama: "J",
       baslik: "Video çekimi: arayüz mp4 kaydı ve robotun ham görüntüsü; kabinde OKUNDU göstergesi",
-      metin: "Tanıtım videosu için tek tuşla iki kayıt eklendi: arayüz yüksek çözünürlüklü mp4 olarak tarayıcıda, robotun kameraları ve sürüş verisi Jetson'da saklanıyor. Kabindeki QR ekranı okunan kodu çerçeveleyip OKUNDU yazıyor. Simülasyonda ve testlerle doğrulandı, robotta denenmedi." },
+      metin: "Tanıtım videosu için tek tuşla iki kayıt eklendi: arayüz yüksek çözünürlüklü mp4 olarak tarayıcıda, robotun kameraları ve sürüş verisi Jetson'da saklanıyor. Kabindeki QR ekranı okunan kodu çerçeveleyip OKUNDU yazıyor. Kaydedilen sürüş, robot olmadan Haritalama ve Dijital ikiz sayfalarında yeniden oynatılabiliyor. Simülasyonda ve testlerle doğrulandı, robotta denenmedi." },
     { tarih: "2026-12-26", tur: "ilerleme", kisi: "Emre", asama: "F",
       baslik: "Direk motoru arayüzden döndü, kabine düğmeleri eklendi",
       metin: "Jetson'a ikinci Arduino'nun CH340 sürücüsü kuruldu ve direk kodu karta yüklendi; düğmeler gerçek motoru döndürdü. Yön ters çıktı, düzeltildi. Sürüş kabinindeki iki boş anahtar YUKARI (Ğ) ve AŞAĞI (Ü) oldu, basılı tutuldukça çalışıyor; Boşluk direği de durduruyor. Yeni yön ve kabin düğmeleri simülasyonda denendi; robotta ve ipli deneme bekliyor." },

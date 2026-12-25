@@ -209,6 +209,11 @@ class _Base:
         return seq, data
 
 
+    def record_depth(self) -> tuple[int, np.ndarray] | None:
+        """Video çekimi için son derinlik görüntüsü (m)."""
+        with self._lock:
+            return None if self._depth is None else (self._seq["depth"], self._depth)
+
     def record_frame(self, view: str, max_w: int, quality: int) -> tuple[int, bytes] | None:
         """Video çekimi için son kare: yüksek kaliteli, canlı görüntünün önbelleğine dokunmaz."""
         with self._lock:

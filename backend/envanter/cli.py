@@ -6,6 +6,7 @@ import argparse
 import getpass
 import os
 import sys
+from pathlib import Path
 
 
 def _password(prompt: str = "Parola") -> str:
@@ -160,6 +161,9 @@ def main() -> None:
 
     sub.add_parser("users", help="Kullanıcıları listele")
     sub.add_parser("robot-bilgi", help="Ölçüleri, kalibrasyonu ve ayarları JSON olarak yaz")
+    oynat = sub.add_parser("oynat", help="Bir video çekimini arayüzde yeniden oynat")
+    oynat.add_argument("klasor", type=Path, help="indirilmiş çekim klasörü")
+    oynat.add_argument("--port", type=int, default=8030)
     sub.add_parser("ports", help="Takılı USB seri aygıtları listele (sürüş kartı, LiDAR)")
 
     doc = sub.add_parser(
@@ -212,6 +216,18 @@ def main() -> None:
         from .services.cekim import robot_bilgisi
 
         print(json.dumps(asyncio.run(robot_bilgisi(None, None)), ensure_ascii=False, indent=1))
+    elif args.cmd == "oynat":
+        import uvicorn
+
+        from .config import get_settings
+        from .oynatici import oynatici_app
+
+        try:
+            app = oynatici_app(args.klasor, get_settings().web_dist)
+        except FileNotFoundError as e:
+            parser.error(str(e))
+        print(f"Çekim oynatılıyor: http://localhost:{args.port}  (sayfayı yenileyince başa döner)")
+        uvicorn.run(app, host="127.0.0.1", port=args.port, log_level="warning")
     elif args.cmd == "demo-world":
         from .db import init_db
         from .services.demo import ensure_demo_world

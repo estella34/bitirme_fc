@@ -4,7 +4,8 @@ from __future__ import annotations
 
 import json
 
-from fastapi import APIRouter, Depends, HTTPException, Response
+import httpx
+from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from fastapi.concurrency import run_in_threadpool
 from pydantic import BaseModel, Field
 
@@ -36,9 +37,21 @@ async def durum(_: Principal = Depends(require_operator)) -> dict:
 
 
 @router.post("/basla", status_code=201)
-async def basla(body: BaslaIn, who: Principal = Depends(require_operator)) -> dict:
+async def basla(
+    body: BaslaIn, request: Request, who: Principal = Depends(require_operator)
+) -> dict:
+    # Kayıt, arayüzün okuduğu verileri aynı uçlardan ve aynı kullanıcı olarak okur (ağa çıkmadan).
+    yetki = {
+        a: v for a, v in request.headers.items() if a in ("cookie", "authorization", "x-api-key")
+    }
+    tasima = httpx.ASGITransport(app=request.app)
+
+    async def oku(yol: str) -> httpx.Response:
+        async with httpx.AsyncClient(transport=tasima, base_url="http://localhost") as c:
+            return await c.get(yol, headers=yetki)
+
     try:
-        return await kayitci.basla(_hub(), get_runtime, body.ad.strip(), who.username)
+        return await kayitci.basla(_hub(), get_runtime, body.ad.strip(), who.username, oku)
     except CekimHatasi as e:
         raise HTTPException(409, str(e)) from e
 

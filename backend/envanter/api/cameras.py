@@ -127,7 +127,7 @@ async def kare(cam_id: str) -> Response:
         for c in (out.codes if out else [])
     ]
     if kodlar:
-        kayitci.olay("kod", kamera=cam_id, kodlar=[k["text"] for k in kodlar])
+        kayitci.olay("kod", kamera=cam_id, kodlar=[k["text"] for k in kodlar], ayrinti=kodlar)
     return Response(
         data,
         media_type="image/jpeg",

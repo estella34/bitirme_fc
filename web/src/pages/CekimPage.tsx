@@ -6,7 +6,7 @@ import { useStore } from "../store";
 import type { CekimBilgisi } from "../types";
 import { Badge, Button, Card, Field, PageHead, Switch, TextInput, useInterval } from "../ui";
 
-const KAYNAK: Record<string, string> = { on_kamera: "Ön kamera", derinlik: "Derinlik" };
+const KAYNAK: Record<string, string> = { on_kamera: "Ön kamera", derinlik: "Derinlik", derinlik_ham: "3B derinlik" };
 const sure = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
 
 /** Video çekimi: arayüzü mp4'e, robotun kameralarını ve sürüş verisini Jetson'a kaydeder. */

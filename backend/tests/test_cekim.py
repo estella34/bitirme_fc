@@ -41,7 +41,7 @@ def test_recording_has_frames_telemetry_and_reads(kayit, sim_robot):
         assert im.width > store.cameras.preview_width  # ilk kare de yüksek çözünürlükte
     # dizindeki her kare tek başına açılan bir JPEG, zaman artıyor
     for ad in ozet["akislar"]:
-        ham = (yol / f"{ad}.mjpeg").read_bytes()
+        ham = (yol / f"{ad}.{'png16' if ad == 'derinlik_ham' else 'mjpeg'}").read_bytes()
         satirlar = list(csv.DictReader((yol / f"{ad}.csv").open(encoding="utf-8")))
         assert len(satirlar) == ozet["akislar"][ad]["kare"] > 0
         zaman = [float(s["t"]) for s in satirlar]
@@ -107,3 +107,62 @@ def test_live_frame_returns_codes_on_the_same_frame(client, sim_robot):
     kodlar = json.loads(unquote(r.headers["X-Kodlar"]))
     assert kodlar and all(0 <= x <= 1 and 0 <= y <= 1 for k in kodlar for x, y in k["polygon"])
     assert client.get("/api/cameras/yok/kare").status_code == 404
+
+
+def _metre(png: bytes):
+    import numpy as np
+
+    return np.asarray(Image.open(io.BytesIO(png))).astype(float) / 1000
+
+
+def test_recording_plays_back_in_the_ui(kayit, sim_robot, tmp_path):
+    """Çekim, arayüzün istediği uçlardan geri verilir: ikiz, harita, büyüyen harita, kameralar."""
+    from fastapi.testclient import TestClient
+
+    from envanter.oynatici import oynatici_app
+
+    assert kayit.post("/api/mapping/start", json={"source": "birlikte"}).status_code == 201
+    try:
+        kimlik = kayit.post("/api/cekim/basla", json={}).json()["id"]
+        son = time.monotonic() + 12
+        while time.monotonic() < son:
+            sim_robot.step(0.1) if hasattr(sim_robot, "step") else None
+            sim_robot.publish(force=True)
+            kayit.get("/api/cameras/cam1/kare")
+            time.sleep(0.05)
+            a = cekim.kayitci.aktif
+            if a.sure > 2 and a.akislar.get("derinlik_ham") and a.akislar.get("cam1"):
+                break
+        kayit.post("/api/cekim/bitir")
+    finally:
+        kayit.post("/api/mapping/cancel")
+    yol = cekim._klasor() / kimlik
+    ham = (yol / "derinlik_ham.png16").read_bytes()
+    ilk = next(csv.DictReader((yol / "derinlik_ham.csv").open(encoding="utf-8")))
+    assert 0.1 < _metre(ham[: int(ilk["boy"])]).max() < 66
+    sayfalar = "".join(p.read_text("utf-8") for p in (yol / "sayfalar").glob("*[!g]"))
+    assert "shared_key" not in sayfalar and "password_hash" not in sayfalar
+
+    app = oynatici_app(yol, tmp_path)
+    with TestClient(app) as o:
+        app.state.saat.t0 -= 1e4  # sona atla
+        depo = o.get("/api/robot/state").json()["warehouse_id"]
+        assert o.get(f"/api/warehouses/{depo}/twin").json()["racks"]
+        assert o.get(f"/api/warehouses/{depo}/map").json()["resolution"] > 0
+        h = o.get("/api/mapping/status?trail_from=0").json()
+        assert h["state"] == "calisiyor" and h["nav"]
+        n = len(h["trail"])
+        assert o.get(f"/api/mapping/status?trail_from={n}").json()["trail"] == []
+        k = o.get("/api/cameras/cam1/kare")
+        Image.open(io.BytesIO(k.content)).load()
+        assert "X-Kodlar" in k.headers
+        assert o.post("/api/robot/estop").status_code == 409  # robota komut gitmez
+        assert o.get("/api/settings").status_code == 404
+        with o.websocket_connect(f"/api/ws?warehouse_id={depo}") as ws:
+            assert app.state.saat.t < 1  # sayfa açılınca baştan
+            ilkler = [ws.receive_json()["type"] for _ in range(2)]
+            assert "robot" in ilkler or "map" in ilkler
+            o.post("/api/cekim/basla")
+            while ws.receive_json()["type"] != "reset":
+                pass
+            assert ws.receive_json()["type"] == "map"

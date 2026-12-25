@@ -16,6 +16,7 @@
 
 - Tanıtım videosu için kayıt eklendi: **Shift + R** ya da **Sistem → Video çekimi**. Arayüz mp4'ü tarayıcıda, robotun ham görüntüsü ve verisi Jetson'da (`<veri>/cekimler/`). Kullanım: [VIDEO_CEKIMI.md](VIDEO_CEKIMI.md). Kod: `web/src/cekim.ts`, `services/cekim.py`, `araclar/cekim_indir.py`.
 - Kabindeki QR ekranı artık okunan kodu çerçeveler, **OKUNDU** yazar, sayar (`GET /api/cameras/{id}/kare`; stoğa yazmaz).
+- Çekim, arayüze giden bütün veriyi de saklar; `depogoz oynat <çekim>` aynı sürüşü Haritalama ve Dijital ikiz sayfalarında robotsuz yeniden oynatır (`oynatici.py`). Dijital ikizin görünümü video için ayrıca güzelleştirilecek.
 - **Doğrulandı:** simülasyonda, Chrome'da 3840 piksel genişlikte H.264 mp4; ham kayıt ve mp4'e çevirme; testler. **Doğrulanmadı:** robotta hiçbiri; Pi ve RealSense yüksek çözünürlükteyken sürüş gecikmesi; dal Jetson'a henüz gönderilmedi.
 
 ## DİREK VE KAMERA DEĞİŞTİ (25 Aralık 2026, Ömerhan)

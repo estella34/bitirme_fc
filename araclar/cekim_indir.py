@@ -158,6 +158,8 @@ def main() -> None:
     rsync(f"{UZAK_VERI}/cekimler/{kimlik}", HEDEF)
     cevir(HEDEF / kimlik)
     print(f"Hazır: {HEDEF / kimlik}")
+    print("Harita ve dijital ikizi bu çekimle yeniden oynatmak için:")
+    print(f"  backend/.venv/bin/depogoz oynat {(HEDEF / kimlik).relative_to(HEDEF.parents[1])}")
     return None
 
 

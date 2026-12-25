@@ -43,6 +43,30 @@ Son çekimi indirir, her kaynağı ayrı mp4 yapar (`var.nosync/video/`). Robotu
 python3 araclar/cekim_indir.py --bilgi
 ```
 
-## 4. Doğru anlatım
+## 4. Haritayı ve dijital ikizi sonradan çekme
+
+Robotu **bir kez** sürün; kayıt arayüzün gördüğü her şeyi saklar. Sonra aynı sürüşü istediğiniz sayfada yeniden oynatın:
+
+```bash
+backend/.venv/bin/depogoz oynat var.nosync/video/<çekim>
+```
+
+Chrome'da `http://localhost:8030` açılır; robot gerekmez.
+
+- Sayfayı yenileyince sürüş başa döner. **Shift + R** başa alır ve o sayfanın mp4'ünü çeker; bitirmek için yine Shift + R.
+- Haritalama, Dijital ikiz (Perspektif, Üstten, Robotu izle), Genel bakış ve Kameralar çalışır. Kabin çalışmaz; onu çekim sırasında kaydedin.
+- Haritanın çizilişini çekmek için kayıttan **önce** Haritalama → Başlat deyin. Hazır haritada gezinmeyi çekecekseniz önce haritayı açın.
+
+Kendi 3B canlandırmanız için dosyalar (çekim klasöründe):
+
+| Dosya | İçinde |
+|---|---|
+| `veri.jsonl` | Konum, yön, hız, direk (15 Hz) ve her LiDAR turunun bütün noktaları (robot ekseni, m) |
+| `derinlik_ham.png16` + `.csv` | Derinlik görüntüsü, 16 bit, mm; iç parametreler `bilgi.json`'da |
+| `olaylar.jsonl` | Okunan kod, anı, kamerası, karedeki köşeleri |
+| `sayfalar/` | Raflar, gözler, koliler (`twin`), LiDAR haritası (`map`), kayıtlı haritalar |
+| `bilgi.json` | Robotun ölçüleri, sensör ve kamera yerleri |
+
+## 5. Doğru anlatım
 
 Kabinden sürülen çekim **elle sürüştür**; ekranda da "ELLE SÜRÜŞ · KUMANDA: ARAYÜZ" yazar ve `veri.jsonl` bunu kaydeder. Filmde "otonom" denecek sahne için gerçek otonom gidişi çekin (Harita → OTONOM); o zaman ekranda "OTONOM" yazar ve şerit mavi yanar.
