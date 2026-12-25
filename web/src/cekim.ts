@@ -167,4 +167,9 @@ export function indir(d: ArayuzDosyasi): void {
   a.click();
 }
 
-export const cekimDegistir = (): void => void (useCekim.getState().basladi != null ? cekimBitir() : cekimBasla());
+/** Kayıt açılırken bir an tepki gelmez; sabırsız ikinci basış yeni başlayan kaydı bitirmesin. */
+export function cekimDegistir(): void {
+  const { basladi } = useCekim.getState();
+  if (basladi == null) void cekimBasla();
+  else if (Date.now() - basladi > 1500) void cekimBitir();
+}
