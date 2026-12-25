@@ -1,6 +1,22 @@
 // Bu dosya araclar/commitleri_guncelle.py tarafından üretilir; elle düzenlemeyin.
 window.DEPOGOZ_COMMITLER = [
   {
+    "kisa": "c6e6bcb",
+    "hash": "c6e6bcbbef174404463340b72990db624e7fd4fa",
+    "yazar": "estella34",
+    "tarih": "2026-12-25T03:09:14+03:00",
+    "mesaj": "belge: kod ve arayüz inceleme notu, sıradaki oturum için devir",
+    "dosya": 3
+  },
+  {
+    "kisa": "057f8ad",
+    "hash": "057f8ad982d6973c48c7ea13b217dd4a1f465104",
+    "yazar": "estella34",
+    "tarih": "2026-12-25T01:05:36+03:00",
+    "mesaj": "belge: commit listesi güncellendi",
+    "dosya": 1
+  },
+  {
     "kisa": "ddebdbb",
     "hash": "ddebdbb58514a516ec01dbd9b96c3574dee7e83b",
     "yazar": "estella34",
@@ -1583,21 +1599,5 @@ window.DEPOGOZ_COMMITLER = [
     "tarih": "2026-11-22T20:29:16+03:00",
     "mesaj": "docs: CamArray HAT Pi'nin 1–6. pinlerine oturuyor (35–40 değil)",
     "dosya": 2
-  },
-  {
-    "kisa": "fcccf91",
-    "hash": "fcccf91854415d2b593f67765a0cf092dd3eba42",
-    "yazar": "estella34",
-    "tarih": "2026-11-22T20:25:43+03:00",
-    "mesaj": "docs: commit listesi güncellendi",
-    "dosya": 1
-  },
-  {
-    "kisa": "b2d28b4",
-    "hash": "b2d28b492a36c454162c218f73c27b1817687669",
-    "yazar": "estella34",
-    "tarih": "2026-11-22T20:25:42+03:00",
-    "mesaj": "pi: Jetson kapanırken kamera Pi'leri de kapanır",
-    "dosya": 9
   }
 ];
