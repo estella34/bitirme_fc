@@ -1,6 +1,22 @@
 // Bu dosya araclar/commitleri_guncelle.py tarafından üretilir; elle düzenlemeyin.
 window.DEPOGOZ_COMMITLER = [
   {
+    "kisa": "d5aab02",
+    "hash": "d5aab02747c6f84dd6e39414280f5abce3355603",
+    "yazar": "Ömerhan Sancak",
+    "tarih": "2026-12-25T23:42:13+03:00",
+    "mesaj": "belge: devir notu, direğin üst katı çıkarıldı ve Pi taşındı",
+    "dosya": 4
+  },
+  {
+    "kisa": "5dff839",
+    "hash": "5dff8398380648a3b110a923c68bdde601f229e8",
+    "yazar": "Ömerhan Sancak",
+    "tarih": "2026-12-25T23:41:25+03:00",
+    "mesaj": "belge: commit listesi güncellendi",
+    "dosya": 1
+  },
+  {
     "kisa": "a334cdf",
     "hash": "a334cdf511a93b60845ad05eafca3723f2081431",
     "yazar": "Ömerhan Sancak",
@@ -1582,22 +1598,6 @@ window.DEPOGOZ_COMMITLER = [
     "yazar": "estella34",
     "tarih": "2026-11-22T22:21:48+03:00",
     "mesaj": "docs: sürüş sayfası, koridor taraması denemesi devir notuna işlendi",
-    "dosya": 1
-  },
-  {
-    "kisa": "6effd3e",
-    "hash": "6effd3eb64fae544c911ae0c180003dde7ead2ad",
-    "yazar": "estella34",
-    "tarih": "2026-11-22T22:21:31+03:00",
-    "mesaj": "sürüş: ana sayfada tek acil dur (mantar), sürüş yalnız kabinde, çift Hazır yok",
-    "dosya": 6
-  },
-  {
-    "kisa": "d6273a7",
-    "hash": "d6273a7b7ba8b9287f4dd0c4155bbd7633d0b32f",
-    "yazar": "estella34",
-    "tarih": "2026-11-22T22:19:31+03:00",
-    "mesaj": "test: duyuru dinleme testi ayrı portta (Jetson'da sunucu 45454'ü dinliyor)",
     "dosya": 1
   }
 ];
