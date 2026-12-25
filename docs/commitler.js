@@ -1,6 +1,22 @@
 // Bu dosya araclar/commitleri_guncelle.py tarafından üretilir; elle düzenlemeyin.
 window.DEPOGOZ_COMMITLER = [
   {
+    "kisa": "a334cdf",
+    "hash": "a334cdf511a93b60845ad05eafca3723f2081431",
+    "yazar": "Ömerhan Sancak",
+    "tarih": "2026-12-25T23:41:25+03:00",
+    "mesaj": "direk: firmware Jetson'dan yüklenir, yalnız direk kartına",
+    "dosya": 4
+  },
+  {
+    "kisa": "29633a3",
+    "hash": "29633a32046bed8b3b8998b6bf37fa35913c8689",
+    "yazar": "Ömerhan Sancak",
+    "tarih": "2026-12-25T23:38:00+03:00",
+    "mesaj": "belge: commit listesi güncellendi",
+    "dosya": 1
+  },
+  {
     "kisa": "4eb3333",
     "hash": "4eb33335678943c897dc8c5eb8fce3e552600738",
     "yazar": "Ömerhan Sancak",
@@ -1583,21 +1599,5 @@ window.DEPOGOZ_COMMITLER = [
     "tarih": "2026-11-22T22:19:31+03:00",
     "mesaj": "test: duyuru dinleme testi ayrı portta (Jetson'da sunucu 45454'ü dinliyor)",
     "dosya": 1
-  },
-  {
-    "kisa": "9f8141f",
-    "hash": "9f8141f7c20e98fc225503607bf48e9ff9c1f7db",
-    "yazar": "Ömerhan Sancak",
-    "tarih": "2026-11-22T20:34:06+03:00",
-    "mesaj": "docs: commit listesi güncellendi",
-    "dosya": 1
-  },
-  {
-    "kisa": "867fb30",
-    "hash": "867fb30415c0e33759f5b623a3b4f8f72fbc839b",
-    "yazar": "Ömerhan Sancak",
-    "tarih": "2026-11-22T20:34:06+03:00",
-    "mesaj": "docs: HAT'in USB-C girişi Pi'yi de besliyor (denendi)",
-    "dosya": 2
   }
 ];
