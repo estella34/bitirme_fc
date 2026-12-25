@@ -1,9 +1,16 @@
-# Devir notu (son güncelleme 12 Aralık 2026)
+# Devir notu (son güncelleme 25 Aralık 2026)
 
 > Bu not, işi devralacak kişi ya da yapay zekâ içindir. **Önce bunu okuyun.**
 > Yazılım ve donanım doğrudan **`main`**'de ilerler (26 Kasım kararı); mekanik (direk) `ozellik/direk-sigma` dalında, ayrı yürür. Aşağıda önce bugünkü durum, sonra robot başındaki günlerin tarih sırasıyla kaydı (27 Kasım → 6 Aralık), en altta 15–19 Kasım'daki ilk kurulumun ekleri var. Eklerdeki "doğrulanmadı" notları yazıldıkları güne aittir; bugünkü doğru durum bu ilk bölümde ve [DURUM_VE_PLAN.md](DURUM_VE_PLAN.md)'dedir.
 
 **Tek cümleyle:** Robot laboratuvarda elle sürülüyor, LiDAR ile harita çıkarıyor, haritada yerini bulup hedefe gidiyor ve **30 Kasım'da ilk tam turu yaptı**; şimdiki engeller donanımda (motor rölesinin düşmesi, yavaş okuma, tek bağlı kamera) ve 4–6 Aralık yazılımı henüz Jetson'a gönderilmedi.
+
+## SIRADAKİ OTURUM BURADAN (25 Aralık 2026)
+
+- **Ayrıntılı not: [INCELEME_2026-12-25.md](INCELEME_2026-12-25.md).** Kod ve arayüz baştan sona incelendi, sorunlar simülasyonda ve tarayıcıda denendi. **Hiçbiri henüz düzeltilmedi, hiçbiri gerçek robotta denenmedi.**
+- **En önemlisi:** ekrandaki STOP düğmesi başka depo seçiliyken, veritabanı kilitliyken ya da disk doluyken robotu durdurmuyor ya da geç durduruyor. Fiziksel acil stop bundan etkilenmez.
+- **Yarım kalan:** benzer ürünlerin arayüz araştırması, önce/sonra taslağı ve düzeltmeler. Sıradaki adımlar notun §8'inde.
+- **Teslim:** 28 Aralık 2026 15:10 (Turnitin); rapor, poster ve video.
 
 ## ŞU AN (6 Aralık): nerede kaldık
 
@@ -23,7 +30,7 @@
 
 **Son kararlar:** kolilerde Code 128 (K-022); yalnız `KL-` + rakam koli sayılır, kargo / üretici barkodları "yok sayılan" (K-025); **KL numarası ürünü gösterir**, aynı koddan kaç ayrı koli görüldüyse o kadar adet; kodun hangi göze ait olduğu ve aynı kolinin iki kez sayılmaması robotun konumu + kamera geometrisiyle (izdüşüm) bulunuyor (K-026, S-002 kapandı; robotta denenmedi). Enkoder ilk aşamada takılmıyor (K-016). Robotta çalışan gezinme ROS'suz; ROS 2 köprüsü depoda yedek (K-013 "Fiilî durum").
 
-**Sıradaki işler:** [DURUM_VE_PLAN.md](DURUM_VE_PLAN.md) §5 (araç eldeyken / kod tarafında / ekip kararları). Kısaca: röle → Jetson'ı güncelle + `depogoz doctor` → KL etiketlerini basıp tam turda okuma oranı ve süre → izdüşüm için kamera ölçüleri (yükseklik, görüş açısı, bakış sapması; K-026), "bu göze git", direk hız zarfı. Final raporu 15 Ocak 2027; deney ölçümleri Taramalar sayfasının altında.
+**Sıradaki işler:** [DURUM_VE_PLAN.md](DURUM_VE_PLAN.md) §5 (araç eldeyken / kod tarafında / ekip kararları). Kısaca: röle → Jetson'ı güncelle + `depogoz doctor` → KL etiketlerini basıp tam turda okuma oranı ve süre → izdüşüm için kamera ölçüleri (yükseklik, görüş açısı, bakış sapması; K-026), "bu göze git", direk hız zarfı. Final raporu 28 Aralık 2026 15:10; deney ölçümleri Taramalar sayfasının altında.
 
 ## Robot başındaki günler (27 Kasım – 6 Aralık, tarih sırasıyla)
 

@@ -24,7 +24,7 @@ window.DEPOGOZ = {
     ekip: ["Emre Erçin", "Ömerhan Sancak"],
     // GitHub deposu "kullanici/depo" biçiminde. Boş bırakılırsa bağlantılar gizlenir.
     github: "estella34/bitirme_fc",
-    sonGuncelleme: "2026-12-12"
+    sonGuncelleme: "2026-12-25"
   },
 
   asamalar: [
@@ -71,6 +71,10 @@ window.DEPOGOZ = {
   ],
 
   gunluk: [
+    { tarih: "2026-12-25", tur: "not", kisi: "Emre", asama: "J",
+      baslik: "Kod ve arayüz baştan sona incelendi, sorunlar tek tek denendi",
+      metin: "Sunucu, Arduino, Pi ve arayüz kodu okundu; kuşkulanılan her yer simülasyonda, tarayıcıda ya da betikle denendi. Tam tur 24 durağın 24'ünde durdu ve içine konan 7 hatanın 7'sini buldu. Öne çıkan sorunlar: ekrandaki STOP düğmesinin üç durumda işlememesi, yanlış stok dosyasının bütün stoğu uyarısız silmesi, kameralar kopukken turun yeşil bitmesi, adet farkının envanterde görünmemesi. Henüz hiçbiri düzeltilmedi ve gerçek robotta denenmedi. Ayrıntı ve sıradaki adımlar: docs/INCELEME_2026-12-25.md",
+      etiketler: ["inceleme", "güvenlik", "arayüz", "test"] },
     { tarih: "2026-12-12", tur: "karar", kisi: "Ömerhan", asama: "F",
       baslik: "Direk motoru alındı: JGY-370 12 V 6 RPM sonsuz vidalı motor ve BTS7960 sürücü",
       metin: "Tasarımdaki 5840-31ZY Türkiye'de stokta yoktu. Sigma direğin hareketli kısmı (2 × 140 cm ve 2 × 50 cm 20x20 profil ve parçalar) yaklaşık 3 kg tahmin edildi; ip düzeni yüzünden motora 4–5 kg kuvvet, tamburda sürtünmeyle ~6,5 kg·cm tork düşüyor. Robotistan'daki JGY-370 6 RPM'in çalışma torku 10–15 kg·cm, yani yaklaşık iki kat pay var; bedeli yavaşlık (2 m çıkış ~2,5 dk). Sonsuz vida kendini kilitlediği için güç kesilince direk düşmüyor, NEMA 17 bu yüzden elendi. Yön değişimini BTS7960 yapıyor, kabloyu elle değiştirmek gerekmiyor. Motor 12 V dönüştürücüden beslenecek. Henüz denenmedi; tamburun yuvası motorun 6 mm miline göre değişmeli.",
