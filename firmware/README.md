@@ -160,8 +160,12 @@ Protokolün Jetson tarafı: [backend/envanter/robot/protocol.py](../backend/enva
 
 Direğin vinç motoru **ayrı bir Uno**'dadır (BTS7960: D7 `R_EN`, D8 `L_EN`, D9 `RPWM`, D10 `LPWM`). Aynı seri biçimi kullanır: `M <-255..255>` (+ yukarı; 0,6 sn'de bir yinelenmezse durur), `S`, `I`; yanıtlar `ID depogoz-direk <sürüm>` ve `D <ms> <güç> <bekçi>`. **Limit anahtarı yok; motor uçta kendiliğinden durmaz.**
 
+Yükleme **Jetson'dan**, 12 V kapalıyken. Betik kartların kimliğine bakar ve yalnız direk kartına yükler; sürüş kartına yazmaz. İnternet gerekmez (`arduino-cli` Jetson'da kurulu). Kartları yalnız listelemek için sona `--bak` ekleyin.
+
 ```bash
-arduino-cli compile --upload -p <port> --fqbn arduino:avr:uno firmware/direk
+sudo systemctl stop depogoz
+sudo -u depogoz_fc -g dialout -H ~/bitirme/backend/.venv/bin/python ~/bitirme/jetson/scripts/direk_yukle.py
+sudo systemctl start depogoz
 ```
 
 Düğmeler: **Cihazlar → Direk motoru denemesi**. Kart yalnız bu panel açıkken aranır. Yön tersse **Ayarlar → Robot ve sürüş → Direk yönünü ters çevir**. `firmware/direk_test` yalnız Seri Monitör'den elle deneme içindir, Jetson onu tanımaz.
