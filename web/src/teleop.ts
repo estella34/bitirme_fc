@@ -144,6 +144,8 @@ export class Teleop {
   onSpeedStep: (step: number) => void = () => {};
   /** Koldan acil duruşu kaldırma isteği (R1+R2 ya da OPTIONS). */
   onEstopReset: () => void = () => {};
+  /** Canlı bağlantı kopukken acil dur: komut HTTP ile gönderilir. */
+  onEstopOffline: () => void = () => {};
   /** Sunucudan gelen son durum (yön, görüntü türü). */
   last: TeleopState | null = null;
   private estopAt = 0;
@@ -202,6 +204,7 @@ export class Teleop {
   estop(): void {
     this.estopAt = performance.now();
     if (this.ws?.readyState === WebSocket.OPEN) this.ws.send(JSON.stringify({ t: "estop" }));
+    else this.onEstopOffline();
   }
 
   /** Yön seçici (-1 GERİ, 0 N, 1 İLERİ): sunucuda tutulur, robottaki kolla ortaktır. */

@@ -168,7 +168,7 @@ sudo -u depogoz_fc -g dialout -H ~/bitirme/backend/.venv/bin/python ~/bitirme/je
 sudo systemctl start depogoz
 ```
 
-Düğmeler: **Cihazlar → Direk motoru denemesi**. Kart yalnız bu panel açıkken aranır. Yön tersse **Ayarlar → Robot ve sürüş → Direk yönünü ters çevir**. `firmware/direk_test` yalnız Seri Monitör'den elle deneme içindir, Jetson onu tanımaz.
+Düğmeler: **Cihazlar → Direk motoru denemesi** ve sürüş kabinindeki YUKARI (Ğ) / AŞAĞI (Ü) anahtarları. Kart yalnız bunlardan biri açıkken aranır. Klon Uno'nun CH340 sürücüsü Jetson'a elle kuruldu (`~/surucu-ch341/kur.sh`); çekirdek güncellenirse yeniden derlenmeli. Yön tersse **Ayarlar → Robot ve sürüş → Direk yönünü ters çevir**. `firmware/direk_test` yalnız Seri Monitör'den elle deneme içindir, Jetson onu tanımaz.
 
 ## 7. Kartsız test
 

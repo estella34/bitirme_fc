@@ -33,6 +33,7 @@ export function DrivePage() {
     };
     teleop.onStatus = (ok, error) => setLink({ ok, error });
     teleop.onEstopReset = () => void attempt(() => api.estopReset());
+    teleop.onEstopOffline = () => void attempt(() => api.estop("Sürüş ekranından acil dur"));
     teleop.onSpeedStep = (step) => {
       const i = SPEED_MODES.findIndex((m) => Math.abs(m.scale - scaleRef.current) < 1e-6);
       const k = Math.max(0, Math.min(SPEED_MODES.length - 1, (i < 0 ? 1 : i) + step));

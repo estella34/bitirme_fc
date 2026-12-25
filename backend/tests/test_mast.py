@@ -100,7 +100,7 @@ def test_runs_until_stopped(make, invert, sign):
 def test_stops_when_screen_goes_silent(make, monkeypatch):
     monkeypatch.setattr(mast, "KEEPALIVE_S", 0.4)
     board = FakeBoard()
-    m = make(board)
+    m = make(board, mast_invert=False)
     m.touch()
     assert wait(lambda: m.state().connected)
     m.move(1)

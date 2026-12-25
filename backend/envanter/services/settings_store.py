@@ -165,7 +165,8 @@ class RobotSettings(_Section):
     mast_travel_m: float = Field(0.0, ge=0, le=6.0)
     # Direk motorunun kartı (sürüş kartından ayrı Arduino, firmware/direk).
     mast_port: str = "auto"
-    mast_invert: bool = False  # "Yukarı" direği indiriyorsa
+    # Motorun kablo yönü. Robotta "Yukarı" direği indiriyordu, o yüzden açık (25 Aralık).
+    mast_invert: bool = True
 
 
 class SafetySettings(_Section):

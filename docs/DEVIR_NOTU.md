@@ -1,4 +1,4 @@
-# Devir notu (son güncelleme 25 Aralık 2026)
+# Devir notu (son güncelleme 26 Aralık 2026)
 
 > Bu not, işi devralacak kişi ya da yapay zekâ içindir. **Önce bunu okuyun.**
 > Yazılım ve donanım doğrudan **`main`**'de ilerler (26 Kasım kararı); mekanik (direk) `ozellik/direk-sigma` dalında, ayrı yürür. Aşağıda önce bugünkü durum, sonra robot başındaki günlerin tarih sırasıyla kaydı (27 Kasım → 6 Aralık), en altta 15–19 Kasım'daki ilk kurulumun ekleri var. Eklerdeki "doğrulanmadı" notları yazıldıkları güne aittir; bugünkü doğru durum bu ilk bölümde ve [DURUM_VE_PLAN.md](DURUM_VE_PLAN.md)'dedir.
@@ -14,7 +14,15 @@
 
 ## DİREK VE KAMERA DEĞİŞTİ (25 Aralık 2026, Ömerhan)
 
-**Dal:** `ozellik/direk-dugmeleri` (GitHub'da; `main`'in 25 Aralık hâlinin üstünde, `main`'e alınmadı). Bu notun yazıldığı an Jetson'a gönderildiği doğrulanmadı.
+**Dal:** `ozellik/direk-dugmeleri` (GitHub'da; `main`'in 25 Aralık hâlinin üstünde, `main`'e alınmadı).
+
+**26 Aralık gecesi, robot başında (Emre):**
+- Jetson ikinci Arduino'yu (CH340) görmüyordu: çekirdekte `ch341` sürücüsü yoktu, kartı da `brltty` tutuyordu. Sürücü derlenip kuruldu, `brltty` kapatıldı. Betik ve kaynak Jetson'da `~/surucu-ch341/` (`kur.sh`, geri almak için `--kaldir`). **Çekirdek güncellenirse sürücü yeniden derlenmeli.**
+- `firmware/direk` 1.0.0 `direk_yukle.py` ile gerçek karta yüklendi; sunucu karta bağlandı, **düğmeler gerçek motoru döndürdü.**
+- "Yukarı" direği indiriyordu: `mast_invert` varsayılanı açık yapıldı. Düzeltilmiş yön robotta henüz denenmedi.
+- Kabindeki iki boş anahtar direğe bağlandı: **YUKARI (Ğ)**, **AŞAĞI (Ü)**. Panel ile aynı kod: `web/src/direk.ts`. Yeniden basmak ya da kabinden çıkmak durdurur.
+- **Boşluk** Cihazlar sayfasında da acil dur; kabinde canlı bağlantı kopuksa acil dur HTTP ile gider. Bunlar simülasyonda denendi, robotta denenmedi.
+- Motor zaten tam güçte (PWM 255/255, ~0,5 sn rampa); daha hızlısı yazılımla olmaz.
 
 **Donanımda yapılanlar (kullanıcının anlattığı, ölçü alınmadı):**
 - Direğin **en üstteki kısa katı çıkarıldı.** Eskiden ortada olan kat artık en üst kat.
@@ -40,7 +48,7 @@
 
 **Doğrulandı:** testler (Windows), düğmeler simülasyonda, firmware Uno için derlendi ve bilgisayarda sahte pinlerle sınandı. 24 Aralık'ta eski deneme koduyla (`firmware/direk_test`, bilgisayardan) motor boştaki tamburu son hızda döndürdü.
 
-**Doğrulanmadı:** yeni firmware gerçek kartta; yükleme betiği Jetson'da; düğmelerle gerçek motor; "Yukarı"nın gerçekten yukarı olması; ipli ve yüklü çalışma; Pi'nin yeni yerinde kamera görüntüsü ve kod okuma.
+**Doğrulanmadı:** düzeltilmiş yön, kabin düğmeleri, Ğ / Ü ve Boşluk gerçek motorda; ipli ve yüklü çalışma; Pi'nin yeni yerinde kamera görüntüsü ve kod okuma.
 
 **Dikkat:**
 - **Limit anahtarı yok:** direk uca gelince motor durmaz, ipi ya da kaplini kırabilir. Hesapta motorun zorlanma torku baskı kaplinin sınırında. Elinizi 12 V'ta tutun.
