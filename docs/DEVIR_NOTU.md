@@ -19,7 +19,7 @@
 **26 Aralık gecesi, robot başında (Emre):**
 - Jetson ikinci Arduino'yu (CH340) görmüyordu: çekirdekte `ch341` sürücüsü yoktu, kartı da `brltty` tutuyordu. Sürücü derlenip kuruldu, `brltty` kapatıldı. Betik ve kaynak Jetson'da `~/surucu-ch341/` (`kur.sh`, geri almak için `--kaldir`). **Çekirdek güncellenirse sürücü yeniden derlenmeli.**
 - `firmware/direk` 1.0.0 `direk_yukle.py` ile gerçek karta yüklendi; sunucu karta bağlandı, **düğmeler gerçek motoru döndürdü.**
-- "Yukarı" direği indiriyordu: `mast_invert` varsayılanı açık yapıldı. Sunucu yeniden başlatılmadan geçerli olmaz; düzeltilmiş yön robotta henüz denenmedi.
+- "Yukarı" direği indiriyordu: `mast_invert` varsayılanı açık yapıldı. Emre robotta denedi: Yukarı artık direği kaldırıyor. İp tamamen boşalıp ters sarılırsa yön yine ters görünür; ayarı değil ipi düzeltin.
 - Kabindeki iki boş anahtar direğe bağlandı: **YUKARI (Ğ)**, **AŞAĞI (Ü)**. Panel ile aynı kod: `web/src/direk.ts`. Kabinde **yalnız basılı tutuldukça** döner (Emre'nin isteği); bırakmak, pencere değiştirmek ya da kabinden çıkmak durdurur. Cihazlar panelinde ise bir kez basınca Dur'a kadar sürer.
 - **Boşluk** Cihazlar sayfasında da acil dur; kabinde canlı bağlantı kopuksa acil dur HTTP ile gider. Bunlar simülasyonda denendi, robotta denenmedi.
 - Motor zaten tam güçte (PWM 255/255, ~0,5 sn rampa); daha hızlısı yazılımla olmaz.
@@ -48,7 +48,7 @@
 
 **Doğrulandı:** testler (Windows), düğmeler simülasyonda, firmware Uno için derlendi ve bilgisayarda sahte pinlerle sınandı. 24 Aralık'ta eski deneme koduyla (`firmware/direk_test`, bilgisayardan) motor boştaki tamburu son hızda döndürdü.
 
-**Doğrulanmadı:** düzeltilmiş yön, kabin düğmeleri, Ğ / Ü ve Boşluk gerçek motorda; ipli ve yüklü çalışma; Pi'nin yeni yerinde kamera görüntüsü ve kod okuma.
+**Doğrulanmadı:** Boşluk ve STOP'un gerçek motoru durdurması; ipli ve yüklü çalışma; Pi'nin yeni yerinde kamera görüntüsü ve kod okuma.
 
 **Dikkat:**
 - **Limit anahtarı yok:** direk uca gelince motor durmaz, ipi ya da kaplini kırabilir. Hesapta motorun zorlanma torku baskı kaplinin sınırında. Elinizi 12 V'ta tutun.
