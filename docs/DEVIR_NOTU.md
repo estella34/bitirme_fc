@@ -12,6 +12,44 @@
 - **Yarım kalan:** benzer ürünlerin arayüz araştırması, önce/sonra taslağı ve düzeltmeler. Sıradaki adımlar notun §8'inde.
 - **Teslim:** 28 Aralık 2026 15:10 (Turnitin); rapor, poster ve video.
 
+## DİREK VE KAMERA DEĞİŞTİ (25 Aralık 2026, Ömerhan)
+
+**Dal:** `ozellik/direk-dugmeleri` (GitHub'da; `main`'in 25 Aralık hâlinin üstünde, `main`'e alınmadı). Bu notun yazıldığı an Jetson'a gönderildiği doğrulanmadı.
+
+**Donanımda yapılanlar (kullanıcının anlattığı, ölçü alınmadı):**
+- Direğin **en üstteki kısa katı çıkarıldı.** Eskiden ortada olan kat artık en üst kat.
+- **Raspberry Pi bu yeni en üst kata taşındı.**
+- Yeni vinç basıldı ve takılıyor: taban, oluklu tambur, ayrı motor plakası, baskı kaplin. Motor tarafında 6 pimli kaplin; öbür uçta 608 rulman, M8×25 cıvata ve tamburun içindeki M8 somun. Kaplin pimi olarak takılan vidaların başları plakaya sürtüyordu, başlar kesilecekti (kesildiği doğrulanmadı).
+- Motor JGY-370 (12 V 6 RPM) + BTS7960 + **ayrı bir Arduino Uno** (CH340). Tekerleri süren Uno'dan ayrıdır. Bağlantı: D7 R_EN, D8 L_EN, D9 RPWM, D10 LPWM; motor gücü modeme giden 12 V hattından.
+
+**Bu yüzden eskiyen bilgiler, robotta ölçülüp düzeltilecek:**
+
+| Ne | Nerede |
+|---|---|
+| Kamera 1'in yerden yüksekliği (belgelerdeki ~1,86 m eski) | Ayarlar → Kameralar. Adet izdüşümü (K-026) ve kapsama planı bunu kullanır |
+| Kameranın yanı (sağ/sol) ve bakış sapması, Pi taşınırken değiştiyse | Ayarlar → Kameralar |
+| Direğin kapalı ve açık boyu, vincin kaldırdığı yol | Ayarlar → Robot (`mast_travel_m`, şu an 0 = sabit) |
+| Hangi rafların görüldüğü (R1 eskiden kameranın altındaydı) | Ölçüler girilince kapsama planı |
+| Direk çizimleri: üst kat çıkınca çizimdeki kat ve ip düzeni robottakiyle aynı değil | Ömerhan'ın bilgisayarında `direk_50lik/` (depoda değil) |
+
+**Kodda yapılanlar:**
+- **Cihazlar → Direk motoru denemesi** (operatör): Yukarı / Aşağı bir kez basılınca Dur'a ya da aynı düğmeye basılana kadar sürer. Uçlar: `GET/POST /api/robot/mast`; sunucu `robot/mast.py`, firmware `firmware/direk`.
+- Motoru durduranlar: Dur; ekrandaki STOP ve öbür acil duruşlar; ekranın 3 sn susması (sayfadan çıkmak, sekmeyi gizlemek, ağ kopması); kartın 0,6 sn'lik bekçisi.
+- Ayarlar → Robot ve sürüş: direk kartının portu ve "Direk yönünü ters çevir".
+- Firmware Jetson'dan yüklenir: `jetson/scripts/direk_yukle.py`. Kartların kimliğine bakar, sürüş kartına yazmaz ([firmware/README.md](../firmware/README.md) "Direk kartı").
+
+**Doğrulandı:** testler (Windows), düğmeler simülasyonda, firmware Uno için derlendi ve bilgisayarda sahte pinlerle sınandı. 24 Aralık'ta eski deneme koduyla (`firmware/direk_test`, bilgisayardan) motor boştaki tamburu son hızda döndürdü.
+
+**Doğrulanmadı:** yeni firmware gerçek kartta; yükleme betiği Jetson'da; düğmelerle gerçek motor; "Yukarı"nın gerçekten yukarı olması; ipli ve yüklü çalışma; Pi'nin yeni yerinde kamera görüntüsü ve kod okuma.
+
+**Dikkat:**
+- **Limit anahtarı yok:** direk uca gelince motor durmaz, ipi ya da kaplini kırabilir. Hesapta motorun zorlanma torku baskı kaplinin sınırında. Elinizi 12 V'ta tutun.
+- Motor modemle aynı 12 V'u kullanıyor; zorlanınca gerilim düşerse modem kapanıp Wi-Fi kopabilir.
+- Jetson'daki eski sürüm güncellenince Aralık'ın robotta denenmemiş öteki değişiklikleri de gelir: ilk sürüş tekerler havada.
+- INCELEME notundaki STOP sorunları düzeltilmedi; STOP direk motorunu da durdurduğu için orada da geçerli.
+
+**Sıradaki:** Jetson'a gönder ve firmware'i yükle → ipsiz Yukarı/Aşağı/Dur/STOP denemesi → limit anahtarları (öneri: D4 alt, D5 üst; NC, GND'ye) → ipli, sonra yüklü deneme → yukarıdaki ölçüler → K-010'u yazmak (kontrolcü fiilen ikinci Arduino oldu).
+
 ## ŞU AN (6 Aralık): nerede kaldık
 
 **Robotta çalışanlar** (Jetson'daki 30 Kasım sürümüyle):
@@ -34,7 +72,7 @@
 
 ## Robot başındaki günler (27 Kasım – 6 Aralık, tarih sırasıyla)
 
-**25 Aralık (Ömerhan), direk motoru düğmeleri:** Cihazlar sayfasına **Direk motoru denemesi** eklendi (operatör): Yukarı / Aşağı bir kez basılınca Dur'a kadar sürer. Kontrolcü Pico değil **ayrı bir Arduino Uno** (`firmware/direk`, sunucuda `robot/mast.py`). Limit anahtarı yok. Motoru durduranlar: Dur, acil duruş, ekranın 3 sn susması (sayfadan çıkmak, sekmeyi gizlemek, ağ kopması), kartın 0,6 sn'lik bekçisi. 24 Aralık'ta motor boştaki tamburu iki yönde de döndürdü (`firmware/direk_test` ile, bilgisayardan; ipsiz). Firmware Jetson'dan yüklenir: `jetson/scripts/direk_yukle.py` ([firmware/README.md](../firmware/README.md) "Direk kartı"). **Doğrulanmadı:** yükleme betiği Jetson'da, yeni firmware gerçek kartta, Jetson'dan sürme, "Yukarı"nın gerçekten yukarı olması, ipli ve yüklü çalışma. **Yapılacak:** limit anahtarları.
+**25 Aralık (Ömerhan), direk motoru düğmeleri, üst katın çıkarılması ve Pi'nin taşınması:** yukarıdaki "Direk ve kamera değişti" bölümünde.
 
 **12 Aralık (Ömerhan), direk motoru ve sürücüsü alındı:** Robotistan'dan **JGY-370 L tipi 12 V 6 RPM** sonsuz vidalı motor ve **BTS7960B** sürücü alındı (5840-31ZY Türkiye'de stokta yoktu). Seçim hesabı: hareketli kısım 2 × 140 cm + 2 × 50 cm 20x20 sigma profil + parçalar ≈ 3 kg (tahmin, tartılmadı); orta çift 2 kat yol aldığı için ip kuvveti ≈ 4–5 kg, Ø20 tamburda sürtünmeyle ~6,5 kg·cm; motorun çalışma torku 10–15 kg·cm (satıcı). **Bağlantı:** akü (6S, 22–25 V) doğrudan değil, eldeki 12 V dönüştürücüden BTS7960'ın B+/B−'sine; motor M+/M−'ye (bir kez bağlanır, yönü RPWM/LPWM seçer); Pico GP2 → RPWM (yukarı), GP3 → LPWM (aşağı), GP4 → R_EN + L_EN, Pico 3V3 → VCC, GND'ler ortak. Kontrolcü Arduino Nano olursa VCC 5 V. RPWM ile LPWM aynı anda verilmez. **Yapılacak:** tamburun 8 mm yuvası motorun 6 mm D miline göre (ya da adaptör) ve motorun M3 yuvası (`ozellik/direk-sigma`, ayrı sohbet); ip bağlı değilken yön denemesi; motor ipine el kantarı takıp gerçek kuvveti ölçmek. **Doğrulanmadı:** motorun direği kaldırması, kendini kilitlemesi (tambura ~6 kg asıp güç kesilecek), kontrolcü yazılımı (yazılmadı).
 

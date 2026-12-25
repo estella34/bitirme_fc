@@ -22,7 +22,7 @@ Proje: rafları kamerayla tarayıp koli etiketlerini (barkod / QR) okuyan, eksik
 | Envanter, mutabakat, raporlar | ✅ Yazılımda tamam: stok içe aktarma, göz eşleme (raf etiketi / görev / stok listesi), eksik-fazla-yanlış yer, inceleme kuyruğu, CSV ve PDF tarama raporu, deney ölçümleri |
 | Enkoder | ⏸ Pico ile sayım yazıldı ve masada doğrulandı (K-016) ama **danışman ilk aşamada istemedi, takılmadı**. Robot enkodersiz çalışıyor |
 | ROS 2 + Nav2 (K-008 / K-013) | ⏸ Köprü ve paket depoda (`ros2/`), yalnız WSL'de sanal robotla denendi. **Robotta çalışan yol ROS'suz** (sunucunun kendi haritalama, konum ve gezinmesi). Bkz. K-013 "Fiilî durum" |
-| Direk | 🟡 Sabit kullanılıyor. Teleskopik direk (K-006) `ozellik/direk-sigma` dalında, ayrı yürüyor. En alt raf (R1, 0–1,48 m) kameranın altında kalıyor |
+| Direk | 🟡 25 Aralık: en üstteki kısa kat çıkarıldı, Pi yeni en üst kata taşındı; **ölçüler yenilenecek.** Vinç motoru için Cihazlar sayfasına Yukarı / Aşağı / Dur eklendi (`ozellik/direk-dugmeleri`), gerçek motorda denenmedi, limit anahtarı yok. Ayrıntı: [DEVIR_NOTU.md](DEVIR_NOTU.md). Tasarım `ozellik/direk-sigma` dalında |
 | Testler | ✅ 357 test; her push'ta GitHub Actions (Ubuntu, Python 3.10) testleri, ruff'u ve arayüz derlemesini çalıştırıyor |
 | Raporlar | ✅ Ara Rapor 1 ve Ara Rapor 2 teslim edildi. Final: Turnitin son teslim 28 Aralık 2026 15:10 (duyuru; eski tarih 15 Ocak 2027 idi) |
 

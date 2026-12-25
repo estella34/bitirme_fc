@@ -72,8 +72,8 @@ window.DEPOGOZ = {
 
   gunluk: [
     { tarih: "2026-12-25", tur: "not", kisi: "Ömerhan", asama: "F",
-      baslik: "Direk motoru için arayüze Yukarı, Aşağı ve Dur düğmeleri eklendi",
-      metin: "Cihazlar sayfasındaki deneme paneli, Jetson üzerinden ayrı bir Arduino Uno'ya komut verir; motor Dur'a basılana kadar sürer. Acil duruş, ekranın kapanması ve seri hattın susması da motoru durdurur. Limit anahtarı henüz yok. Simülasyonda denendi; gerçek kartta ve ipli direkte denenmedi.",
+      baslik: "Direğin üst katı çıkarıldı, Pi taşındı; motor için Yukarı, Aşağı ve Dur düğmeleri eklendi",
+      metin: "En üstteki kısa kat çıkarıldı, Raspberry Pi artık en üst olan eski orta kata taşındı; kamera yüksekliği ve direk boyu yeniden ölçülecek. Cihazlar sayfasındaki deneme paneli, Jetson üzerinden ayrı bir Arduino Uno'ya komut verir; motor Dur'a basılana kadar sürer. Acil duruş, ekranın kapanması ve seri hattın susması da motoru durdurur. Limit anahtarı henüz yok. Simülasyonda denendi; gerçek kartta ve ipli direkte denenmedi.",
       etiketler: ["direk", "arduino", "arayüz"] },
     { tarih: "2026-12-25", tur: "not", kisi: "Emre", asama: "J",
       baslik: "Kod ve arayüz baştan sona incelendi, sorunlar tek tek denendi",
