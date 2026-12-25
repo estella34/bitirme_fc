@@ -1,6 +1,22 @@
 // Bu dosya araclar/commitleri_guncelle.py tarafından üretilir; elle düzenlemeyin.
 window.DEPOGOZ_COMMITLER = [
   {
+    "kisa": "4eb3333",
+    "hash": "4eb33335678943c897dc8c5eb8fce3e552600738",
+    "yazar": "Ömerhan Sancak",
+    "tarih": "2026-12-25T23:37:59+03:00",
+    "mesaj": "direk: Cihazlar sayfasına yukarı / aşağı / dur düğmeleri, ayrı Arduino kartı",
+    "dosya": 17
+  },
+  {
+    "kisa": "06e1e7f",
+    "hash": "06e1e7f126839c3609346f47d5e2f8af9850d682",
+    "yazar": "estella34",
+    "tarih": "2026-12-25T03:09:14+03:00",
+    "mesaj": "belge: commit listesi güncellendi",
+    "dosya": 1
+  },
+  {
     "kisa": "c6e6bcb",
     "hash": "c6e6bcbbef174404463340b72990db624e7fd4fa",
     "yazar": "estella34",
@@ -1582,22 +1598,6 @@ window.DEPOGOZ_COMMITLER = [
     "yazar": "Ömerhan Sancak",
     "tarih": "2026-11-22T20:34:06+03:00",
     "mesaj": "docs: HAT'in USB-C girişi Pi'yi de besliyor (denendi)",
-    "dosya": 2
-  },
-  {
-    "kisa": "88c994e",
-    "hash": "88c994e9c184ef7b8bec007fedca27d9ad6c8622",
-    "yazar": "Ömerhan Sancak",
-    "tarih": "2026-11-22T20:29:39+03:00",
-    "mesaj": "docs: commit listesi güncellendi",
-    "dosya": 1
-  },
-  {
-    "kisa": "873b446",
-    "hash": "873b4469aaaccc985d5a59ede479b2c24c19c43b",
-    "yazar": "Ömerhan Sancak",
-    "tarih": "2026-11-22T20:29:16+03:00",
-    "mesaj": "docs: CamArray HAT Pi'nin 1–6. pinlerine oturuyor (35–40 değil)",
     "dosya": 2
   }
 ];
