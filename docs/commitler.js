@@ -1,6 +1,22 @@
 // Bu dosya araclar/commitleri_guncelle.py tarafından üretilir; elle düzenlemeyin.
 window.DEPOGOZ_COMMITLER = [
   {
+    "kisa": "268ac7f",
+    "hash": "268ac7f07aafdce0ac90aa15824dd70cb87252ea",
+    "yazar": "estella34",
+    "tarih": "2026-12-26T01:04:04+03:00",
+    "mesaj": "belge: direğin düzeltilen yönü robotta doğrulandı",
+    "dosya": 1
+  },
+  {
+    "kisa": "7a7ab8f",
+    "hash": "7a7ab8fd60e5b349f1fc03b15cc7124680ea6bb0",
+    "yazar": "estella34",
+    "tarih": "2026-12-26T00:04:46+03:00",
+    "mesaj": "belge: commit listesi güncellendi",
+    "dosya": 1
+  },
+  {
     "kisa": "d3c2a6a",
     "hash": "d3c2a6aa9a4e086abab448a06a5ed5af40f47080",
     "yazar": "estella34",
@@ -1583,21 +1599,5 @@ window.DEPOGOZ_COMMITLER = [
     "tarih": "2026-11-22T22:27:14+03:00",
     "mesaj": "docs: devir notunun başına Pi'de yapılacaklar listesi",
     "dosya": 1
-  },
-  {
-    "kisa": "379d803",
-    "hash": "379d8033c07f61b87508a38788b8a753451c476f",
-    "yazar": "estella34",
-    "tarih": "2026-11-22T22:26:46+03:00",
-    "mesaj": "docs: commit listesi güncellendi",
-    "dosya": 1
-  },
-  {
-    "kisa": "5fd9e41",
-    "hash": "5fd9e41c9077982c1a7854099d2c068a6d7e72ca",
-    "yazar": "estella34",
-    "tarih": "2026-11-22T22:26:46+03:00",
-    "mesaj": "Merge remote-tracking branch 'origin/ozellik/pi-hat-kanal' into ozellik/pi-kapat",
-    "dosya": 0
   }
 ];
