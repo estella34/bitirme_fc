@@ -79,8 +79,8 @@ export function MastPanel() {
         {status}
       </p>
       <p className="muted">
-        Boşluk tuşu acil durdurur. Bu sayfadan çıkınca ya da sekmeyi gizleyince motor durur. Aynı düğmeler sürüş kabininde de
-        var.
+        Boşluk tuşu acil durdurur. Bu sayfadan çıkınca ya da sekmeyi gizleyince motor durur. Sürüş kabininde de iki
+        düğme var (Ğ / Ü); onlar yalnız basılı tutuldukça çalışır.
       </p>
     </Card>
   );

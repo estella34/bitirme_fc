@@ -16,7 +16,8 @@
  *   mantar        acil dur; acil duruştayken basmak kaldırır (operatör)
  *   lambalar      STOP, ENGEL, YAVAŞ, LiDAR, HAZIR, BAĞLANTI (yalnız gösterge)
  *   ışık şeridi   rengi ve temposu robotun durumunu söyler (LED tablosu aşağıda)
- *   üç anahtar    DERİNLİK (L): ön cam renkli / derinlik; DİREK YUKARI (Ğ) ve AŞAĞI (Ü): direk motoru
+ *   üç anahtar    DERİNLİK (L): ön cam renkli / derinlik; DİREK YUKARI (Ğ) ve AŞAĞI (Ü): basılı
+ *                 tutuldukça direk motoru döner, bırakınca durur
  *
  * Komutlar teleop'un ekran kumandası girişinden gider: basılı tutulmadıkça (sürükleme ya da
  * tuş) ölü adam anahtarı bırakılmış sayılır ve robot durur. Sürüş tuşlarıyla tarayıcının tam
@@ -197,18 +198,36 @@ function DonerDugme({ no, konum, yazilar, grup, onSec }: { no: 0 | 1; konum: num
 /**
  * Üç anahtar: DERİNLİK (L), direk YUKARI, direk AŞAĞI. Basılı hâli, kapağın yuvaya çökmüş
  * görselidir (üçünde aynı görsel, aralığı kadar kaydırılır); açıkken içeride kalır ve kapağın
- * üstündeki ince çizgi yanar.
+ * üstündeki ince çizgi yanar. DERİNLİK bas-kal; direk anahtarları yaylı (`bas` / `birak`): yalnız
+ * basılı tutuldukça çalışır.
  */
 const ANAHTAR_W = 120;
 const ANAHTAR_H = 120;
 const ANAHTAR_MATRIS = Y.anahtar_tus.map((q) => oturt(ANAHTAR_W, ANAHTAR_H, q));
 const ANAHTAR_KAY = Y.anahtar_tus.map((q) => ({ x: q[0][0] - Y.anahtar_tus[0][0][0], y: q[0][1] - Y.anahtar_tus[0][0][1] }));
-function Anahtar({ no, ad, tamAd = ad, tus, acik, kapali, onClick }: { no: 0 | 1 | 2; ad: string; tamAd?: string; tus?: string; acik: boolean; kapali: boolean; onClick: () => void }) {
+function Anahtar({ no, ad, tamAd = ad, tus, acik, kapali, onClick, bas, birak }: { no: 0 | 1 | 2; ad: string; tamAd?: string; tus?: string; acik: boolean; kapali: boolean; onClick?: () => void; bas?: () => void; birak?: () => void }) {
   const kay = ANAHTAR_KAY[no];
   return (
     <>
       <img className={`kb-anahtar-basili${acik ? " is-acik" : ""}`} src={`${IMG}anahtar-basili.png${V}`} alt="" draggable={false} style={kutu({ ...Y.anahtar, x: Y.anahtar.x + kay.x, y: Y.anahtar.y + kay.y })} />
-      <button type="button" role="switch" className="kb-anahtar" aria-checked={acik} aria-disabled={kapali} aria-label={tamAd} title={tus ? `${tamAd} (${tus})` : tamAd} style={{ transform: ANAHTAR_MATRIS[no], width: ANAHTAR_W, height: ANAHTAR_H }} onClick={onClick} {...boslukTiklamaz}>
+      <button type="button" className="kb-anahtar" {...(bas ? { "aria-pressed": acik } : { role: "switch", "aria-checked": acik })} aria-disabled={kapali} aria-label={tamAd} title={tus ? `${tamAd} (${tus})` : tamAd} style={{ transform: ANAHTAR_MATRIS[no], width: ANAHTAR_W, height: ANAHTAR_H }} onClick={onClick} {...boslukTiklamaz}
+        onPointerDown={
+          bas &&
+          ((e) => {
+            if (e.button !== 0) return;
+            try {
+              e.currentTarget.setPointerCapture(e.pointerId); // parmak kaysa da bırakma olayı buraya gelir
+            } catch {
+              /* yoksay */
+            }
+            bas();
+          })
+        }
+        onPointerUp={birak}
+        onPointerCancel={birak}
+        onLostPointerCapture={birak}
+        onContextMenu={bas && ((e) => e.preventDefault())}
+      >
         <i />
       </button>
       <span className="kb-anahtar-yazi" aria-hidden="true" style={{ left: 2049 + kay.x, top: 1190 + kay.y }}>
@@ -871,14 +890,22 @@ export function Kabin({
     tik(ses, 0.7, 1800);
     goster(derinlik ? "ÖN CAM · RENKLİ" : "ÖN CAM · DERİNLİK");
   };
+  const direkTut = useRef<DirekYonu | null>(null); // basılı tutulan yön
   const direkBas = (d: DirekYonu) => {
     if (estop) return goster("ACİL DURUŞ ETKİN");
     if (!can("operator")) return goster("Direği oynatmak için operatör yetkisi gerekir");
     if (!direk.ready && direk.direction === 0) return goster(direk.error ? "SUNUCUYA ULAŞILAMIYOR" : "DİREK KARTI BAĞLI DEĞİL");
-    const durdur = direk.direction === d;
-    void direk.toggle(d);
-    tik(ses, 0.7, durdur ? 1500 : 1900);
-    goster(durdur ? "DİREK · DUR" : d === 1 ? "DİREK · YUKARI" : "DİREK · AŞAĞI");
+    direkTut.current = d;
+    void direk.move(d);
+    tik(ses, 0.7, 1900);
+    goster(d === 1 ? "DİREK · YUKARI" : "DİREK · AŞAĞI");
+  };
+  /** Yön verilirse yalnız o yön tutuluyorsa durdurur (Ğ'den Ü'ye geçerken Ğ'yi bırakmak durdurmasın). */
+  const direkBirak = (d?: DirekYonu) => {
+    if (direkTut.current === null || (d && direkTut.current !== d)) return;
+    direkTut.current = null;
+    void direk.stop();
+    tik(ses, 0.4, 1500);
   };
   const mantar = () => {
     if (!estop) {
@@ -915,8 +942,9 @@ export function Kabin({
 
   const kipRef = useRef(kip);
   kipRef.current = kip;
-  const eylem = useRef({ yonDegistir, kipDegistir, gorunumDegistir, tamEkran, qrBuyut, qrBuyuk, direkBas });
-  eylem.current = { yonDegistir, kipDegistir, gorunumDegistir, tamEkran, qrBuyut, qrBuyuk, direkBas };
+  const direkKod = useRef(new Map<string, DirekYonu>()); // basılı direk tuşları
+  const eylem = useRef({ yonDegistir, kipDegistir, gorunumDegistir, tamEkran, qrBuyut, qrBuyuk, direkBas, direkBirak });
+  eylem.current = { yonDegistir, kipDegistir, gorunumDegistir, tamEkran, qrBuyut, qrBuyuk, direkBas, direkBirak };
 
   /* ---------- klavye, odak kaybı, tam ekran, yön ---------- */
   useEffect(() => {
@@ -926,7 +954,10 @@ export function Kabin({
     const down = (e: KeyboardEvent) => {
       const el = e.target as HTMLElement | null;
       if (el && ["INPUT", "TEXTAREA", "SELECT"].includes(el.tagName)) return;
-      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      if (e.metaKey || e.ctrlKey || e.altKey) {
+        eylem.current.direkBirak(); // ⌘ basılıyken tarayıcı tuş bırakma olayını göndermeyebilir
+        return;
+      }
       if (SURUS.has(e.code)) {
         e.preventDefault();
         tuslar.current.add(e.code);
@@ -946,16 +977,28 @@ export function Kabin({
       else if (e.code === "KeyF") a.tamEkran();
       else {
         const d = direkTusu(e);
-        if (d) a.direkBas(d);
+        if (d) {
+          direkKod.current.set(e.code, d);
+          a.direkBas(d);
+        }
       }
     };
-    const up = (e: KeyboardEvent) => tuslar.current.delete(e.code);
+    const up = (e: KeyboardEvent) => {
+      tuslar.current.delete(e.code);
+      const d = direkKod.current.get(e.code);
+      if (d && direkKod.current.delete(e.code)) eylem.current.direkBirak(d);
+    };
     const birak = () => {
       tuslar.current.clear();
+      direkKod.current.clear();
+      eylem.current.direkBirak();
       joy.current.drag = null;
       joy.current.hx = joy.current.hy = 0;
     };
-    const onFs = () => setFs(!!document.fullscreenElement);
+    const onFs = () => {
+      setFs(!!document.fullscreenElement);
+      eylem.current.direkBirak(); // geçiş anında bırakma olayı kaybolabilir
+    };
     const mq = window.matchMedia?.("(orientation: portrait)");
     const onOrient = () => setPortrait(!!mq?.matches);
     window.addEventListener("keydown", down);
@@ -1355,8 +1398,8 @@ export function Kabin({
             <span className="kb-anahtar-yazi" aria-hidden="true" style={{ left: 2150, top: 1168 }}>
               DİREK
             </span>
-            <Anahtar no={1} ad="YUKARI" tus="Ğ" tamAd="Direk yukarı" acik={direk.direction === 1} kapali={!direk.ready} onClick={() => direkBas(1)} />
-            <Anahtar no={2} ad="AŞAĞI" tus="Ü" tamAd="Direk aşağı" acik={direk.direction === -1} kapali={!direk.ready} onClick={() => direkBas(-1)} />
+            <Anahtar no={1} ad="YUKARI" tus="Ğ" tamAd="Direk yukarı" acik={direk.direction === 1} kapali={!direk.ready} bas={() => direkBas(1)} birak={() => direkBirak(1)} />
+            <Anahtar no={2} ad="AŞAĞI" tus="Ü" tamAd="Direk aşağı" acik={direk.direction === -1} kapali={!direk.ready} bas={() => direkBas(-1)} birak={() => direkBirak(-1)} />
 
             {/* hareketli parçalar */}
             <img

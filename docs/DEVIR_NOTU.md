@@ -19,8 +19,8 @@
 **26 Aralık gecesi, robot başında (Emre):**
 - Jetson ikinci Arduino'yu (CH340) görmüyordu: çekirdekte `ch341` sürücüsü yoktu, kartı da `brltty` tutuyordu. Sürücü derlenip kuruldu, `brltty` kapatıldı. Betik ve kaynak Jetson'da `~/surucu-ch341/` (`kur.sh`, geri almak için `--kaldir`). **Çekirdek güncellenirse sürücü yeniden derlenmeli.**
 - `firmware/direk` 1.0.0 `direk_yukle.py` ile gerçek karta yüklendi; sunucu karta bağlandı, **düğmeler gerçek motoru döndürdü.**
-- "Yukarı" direği indiriyordu: `mast_invert` varsayılanı açık yapıldı. Düzeltilmiş yön robotta henüz denenmedi.
-- Kabindeki iki boş anahtar direğe bağlandı: **YUKARI (Ğ)**, **AŞAĞI (Ü)**. Panel ile aynı kod: `web/src/direk.ts`. Yeniden basmak ya da kabinden çıkmak durdurur.
+- "Yukarı" direği indiriyordu: `mast_invert` varsayılanı açık yapıldı. Sunucu yeniden başlatılmadan geçerli olmaz; düzeltilmiş yön robotta henüz denenmedi.
+- Kabindeki iki boş anahtar direğe bağlandı: **YUKARI (Ğ)**, **AŞAĞI (Ü)**. Panel ile aynı kod: `web/src/direk.ts`. Kabinde **yalnız basılı tutuldukça** döner (Emre'nin isteği); bırakmak, pencere değiştirmek ya da kabinden çıkmak durdurur. Cihazlar panelinde ise bir kez basınca Dur'a kadar sürer.
 - **Boşluk** Cihazlar sayfasında da acil dur; kabinde canlı bağlantı kopuksa acil dur HTTP ile gider. Bunlar simülasyonda denendi, robotta denenmedi.
 - Motor zaten tam güçte (PWM 255/255, ~0,5 sn rampa); daha hızlısı yazılımla olmaz.
 

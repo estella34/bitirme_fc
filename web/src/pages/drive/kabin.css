@@ -533,6 +533,9 @@
   opacity: 1;
 }
 .kb-anahtar {
+  touch-action: none;
+  -webkit-touch-callout: none;
+  user-select: none;
   position: absolute;
   left: 0;
   top: 0;
@@ -560,7 +563,8 @@
   background: rgba(255, 255, 255, 0.13);
   transition: background 0.1s, transform 0.07s;
 }
-.kb-anahtar[aria-checked="true"] i {
+.kb-anahtar[aria-checked="true"] i,
+.kb-anahtar[aria-pressed="true"] i {
   background: #ffae4f;
   box-shadow: 0 0 22px 5px rgba(255, 155, 50, 0.75);
   transform: translate(-8px, 18px);

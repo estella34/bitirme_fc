@@ -1,7 +1,7 @@
 /**
  * Direk motoru kumandası: Cihazlar sayfasındaki panel ile kabindeki iki anahtar aynı kodu kullanır.
- * Yön bir kez basılınca "dur"a (ya da aynı düğmeye) basılana kadar sürer. Durum sorgusu aynı
- * zamanda canlılık işaretidir: ekran kapanır, sekme gizlenir ya da ağ koparsa sunucu motoru 3 sn
+ * Panelde yön bir kez basılınca "dur"a (ya da aynı düğmeye) basılana kadar sürer; kabinde yalnız
+ * basılı tutuldukça (move / stop). Durum sorgusu aynı zamanda canlılık işaretidir: ekran kapanır, sekme gizlenir ya da ağ koparsa sunucu motoru 3 sn
  * içinde durdurur (robot/mast.py). Acil duruşların hepsi motoru sunucuda durdurur.
  */
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
@@ -39,7 +39,9 @@ export function useDirek(acik = true) {
   useEffect(() => {
     poll();
     return () => {
-      if (moving.current) void api.mastMove(0).catch(() => undefined);
+      const dur = () => void api.mastMove(0).catch(() => undefined);
+      if (moving.current) dur();
+      pending.current?.then(dur, dur); // yoldaki hareket komutu "dur"dan sonra varmış olabilir
     };
   }, []);
 
@@ -84,6 +86,7 @@ export function useDirek(acik = true) {
     error,
     direction,
     ready: !!state?.connected && !state.estop && !error,
+    move,
     stop,
     /** Dönen yöne yeniden basmak durdurur. */
     toggle: (d: DirekYonu) => (direction === d ? stop() : move(d)),

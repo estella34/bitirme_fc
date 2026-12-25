@@ -73,7 +73,7 @@ window.DEPOGOZ = {
   gunluk: [
     { tarih: "2026-12-26", tur: "ilerleme", kisi: "Emre", asama: "F",
       baslik: "Direk motoru arayüzden döndü, kabine düğmeleri eklendi",
-      metin: "Jetson'a ikinci Arduino'nun CH340 sürücüsü kuruldu ve direk kodu karta yüklendi; düğmeler gerçek motoru döndürdü. Yön ters çıktı, düzeltildi. Sürüş kabinindeki iki boş anahtar YUKARI (Ğ) ve AŞAĞI (Ü) oldu, Boşluk direği de durduruyor. Yeni yön ve kabin düğmeleri simülasyonda denendi; robotta ve ipli deneme bekliyor." },
+      metin: "Jetson'a ikinci Arduino'nun CH340 sürücüsü kuruldu ve direk kodu karta yüklendi; düğmeler gerçek motoru döndürdü. Yön ters çıktı, düzeltildi. Sürüş kabinindeki iki boş anahtar YUKARI (Ğ) ve AŞAĞI (Ü) oldu, basılı tutuldukça çalışıyor; Boşluk direği de durduruyor. Yeni yön ve kabin düğmeleri simülasyonda denendi; robotta ve ipli deneme bekliyor." },
     { tarih: "2026-12-25", tur: "not", kisi: "Ömerhan", asama: "F",
       baslik: "Direğin üst katı çıkarıldı, Pi taşındı; motor için Yukarı, Aşağı ve Dur düğmeleri eklendi",
       metin: "En üstteki kısa kat çıkarıldı, Raspberry Pi artık en üst olan eski orta kata taşındı; kamera yüksekliği ve direk boyu yeniden ölçülecek. Cihazlar sayfasındaki deneme paneli, Jetson üzerinden ayrı bir Arduino Uno'ya komut verir; motor Dur'a basılana kadar sürer. Acil duruş, ekranın kapanması ve seri hattın susması da motoru durdurur. Limit anahtarı henüz yok. Simülasyonda denendi; gerçek kartta ve ipli direkte denenmedi.",
