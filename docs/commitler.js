@@ -1,6 +1,22 @@
 // Bu dosya araclar/commitleri_guncelle.py tarafından üretilir; elle düzenlemeyin.
 window.DEPOGOZ_COMMITLER = [
   {
+    "kisa": "cae4adb",
+    "hash": "cae4adb4978114501bf4f4e7612b88e64fea74c3",
+    "yazar": "estella34",
+    "tarih": "2026-12-26T02:48:41+03:00",
+    "mesaj": "belge: videonun amacı, sahnesi, çekilenler ve kalan işler devir notunda",
+    "dosya": 2
+  },
+  {
+    "kisa": "5e5ce9c",
+    "hash": "5e5ce9c5aa81bc53917fbca744cf88c68ea4ce65",
+    "yazar": "estella34",
+    "tarih": "2026-12-26T02:36:16+03:00",
+    "mesaj": "belge: commit listesi güncellendi",
+    "dosya": 1
+  },
+  {
     "kisa": "ea9bad5",
     "hash": "ea9bad58c704f703cf0469f855b9a8266d9029e5",
     "yazar": "estella34",
@@ -1583,21 +1599,5 @@ window.DEPOGOZ_COMMITLER = [
     "tarih": "2026-11-22T23:36:28+03:00",
     "mesaj": "docs: sade ayarlar dalı devir notuna ve günlüğe işlendi",
     "dosya": 2
-  },
-  {
-    "kisa": "aef015c",
-    "hash": "aef015c4f5dfdd29fe4b180fb2b996c890554110",
-    "yazar": "estella34",
-    "tarih": "2026-11-22T23:35:58+03:00",
-    "mesaj": "tarama: hedefli koridor taraması; önizlemede yeni kod görünce durup okur, kodsuz yerde durmaz",
-    "dosya": 7
-  },
-  {
-    "kisa": "c8b3902",
-    "hash": "c8b3902485fe0e5264c9edcce19a6823341f7ede",
-    "yazar": "estella34",
-    "tarih": "2026-11-22T23:30:09+03:00",
-    "mesaj": "arayüz: Robot sayfası; nokta bulutu robot modeli ve ölçüler tek yerde (cm, °)",
-    "dosya": 7
   }
 ];
