@@ -1,6 +1,22 @@
 // Bu dosya araclar/commitleri_guncelle.py tarafından üretilir; elle düzenlemeyin.
 window.DEPOGOZ_COMMITLER = [
   {
+    "kisa": "ea9bad5",
+    "hash": "ea9bad58c704f703cf0469f855b9a8266d9029e5",
+    "yazar": "estella34",
+    "tarih": "2026-12-26T02:36:15+03:00",
+    "mesaj": "video: donan mp4 düzeltildi, yarım kayıt sahipleniliyor, robota yükleme ve onarma betikleri",
+    "dosya": 8
+  },
+  {
+    "kisa": "65f7549",
+    "hash": "65f754961f446336826d4e929673fd629aed2b68",
+    "yazar": "estella34",
+    "tarih": "2026-12-26T01:50:38+03:00",
+    "mesaj": "belge: commit listesi güncellendi",
+    "dosya": 1
+  },
+  {
     "kisa": "8d9ed94",
     "hash": "8d9ed94752ffc9328ec85eb6c122b6d029b66362",
     "yazar": "estella34",
@@ -1583,21 +1599,5 @@ window.DEPOGOZ_COMMITLER = [
     "tarih": "2026-11-22T23:30:09+03:00",
     "mesaj": "arayüz: Robot sayfası; nokta bulutu robot modeli ve ölçüler tek yerde (cm, °)",
     "dosya": 7
-  },
-  {
-    "kisa": "2c73ebd",
-    "hash": "2c73ebd3755e02d9a70d10700cb133da011467f4",
-    "yazar": "estella34",
-    "tarih": "2026-11-22T23:26:36+03:00",
-    "mesaj": "kol: tuş atamaları ayarlardan; PS4 kolu çizimli atama ekranı",
-    "dosya": 11
-  },
-  {
-    "kisa": "b972c0f",
-    "hash": "b972c0f3736fd24efcce0ca96f760a946f3fe874",
-    "yazar": "estella34",
-    "tarih": "2026-11-22T23:19:12+03:00",
-    "mesaj": "dijital ikiz: serbest kamera; W/A/S/D gezin, Q/E alçal-yüksel, Shift hızlı, sağ tuşla fareyle bak",
-    "dosya": 3
   }
 ];
