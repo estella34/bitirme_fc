@@ -79,14 +79,15 @@ export function CekimPage() {
             </Button>
           )}
         </div>
-        {c.dosya && !kayitta && (
-          <p className="muted">
-            Son arayüz videosu: {c.dosya.w}×{c.dosya.h}, {sure(c.dosya.sure)}, {fmtNum(c.dosya.mb, 0)} MB.{" "}
-            <button type="button" className="link" onClick={() => indir(c.dosya!)}>
-              Yeniden indir
-            </button>
-          </p>
-        )}
+        {!kayitta &&
+          c.dosyalar.map((d) => (
+            <p key={d.url} className="note">
+              Son arayüz videosu: {d.w}×{d.h}, {sure(d.sure)}, {fmtNum(d.mb, 0)} MB.{" "}
+              <button type="button" className="link" onClick={() => indir(d)}>
+                Yeniden indir
+              </button>
+            </p>
+          ))}
       </Card>
 
       <Card title="Robottaki çekimler">

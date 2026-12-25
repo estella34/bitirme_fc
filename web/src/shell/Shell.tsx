@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { api } from "../api";
-import { cekimDegistir } from "../cekim";
+import { cekimDegistir, robotKaydinaBak } from "../cekim";
 import { MISSION_KIND, MODE, READ_STAGE, ROBOT_STATE, ROLE, fmtAgo, fmtNum } from "../format";
 import { attempt, useStore, type Page } from "../store";
 import type { Role, SessionInfo } from "../types";
@@ -51,6 +51,9 @@ const NAV: { group: string; items: NavItem[] }[] = [
 
 export function Shell({ children }: { children: ReactNode }) {
   const error = useStore((s) => s.error);
+  useEffect(() => {
+    if (useStore.getState().can("operator")) void robotKaydinaBak();
+  }, []);
   // Shift + R: video kaydını her sayfada (kabinde de) başlatır / bitirir.
   useEffect(() => {
     const down = (e: KeyboardEvent) => {

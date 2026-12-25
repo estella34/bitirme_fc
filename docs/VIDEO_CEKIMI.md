@@ -2,6 +2,22 @@
 
 Tek düğme iki kayıt yapar: **arayüz** (tarayıcı sekmesi, mp4) ve **robotun ham görüntüsü** (ön kamera, derinlik, raf kameraları, sürüş verisi; Jetson'da). İkisi aynı anda başlar, kurguda eşlenir.
 
+## 0. Robotun ağında, internetsiz
+
+Yeni kodu robota yükler (gerekirse sunucuyu yeniden başlatır):
+
+```bash
+araclar/jetsona_yukle.command
+```
+
+Arayüzü kayıt yapılabilen adreste Chrome'da açar; pencere açık kaldıkça bağlantı kopsa da yeniden kurulur:
+
+```bash
+araclar/cekim_ac.command
+```
+
+İkisi de Finder'da çift tıklanarak da çalışır.
+
 ## 1. Hazırlık
 
 Tarayıcı ekran kaydına yalnız `localhost` ya da https adresinde izin verir. Mac'te bir terminalde açık bırakın:
@@ -26,7 +42,9 @@ En iyi kalite için, çekimden önce:
 
 - **Shift + R** her sayfada başlatır ve bitirir. Kabinde sağ üstte "Kaydet" düğmesi de var; kayıtta gizlenir, üstüne gelince görünür.
 - Chrome "bu sekmeyi paylaş" diye sorar; onaylayın. mp4 bitince İndirilenler'e iner.
-- Kayıt sürerken sayfa değiştirebilirsiniz (harita, dijital ikiz, kabin). **Sayfayı yenilemeyin**, arayüz kaydı kaybolur.
+- Kayıt sürerken sayfa değiştirebilirsiniz (harita, dijital ikiz, kabin). **Sayfayı yenilemeyin**, arayüz kaydı kaybolur (robotun kaydı sürer; "Kaydı bitir" ile kapatın).
+- Kayıt sırasında tam ekrana geçerseniz ya da pencere boyutu değişirse video `-1`, `-2` diye ayrı dosyalara bölünür. Tek dosya için önce **F**, sonra Shift + R.
+- 26 Aralık 02:30'dan önce çekilen ve ilk karede donan videolar: `python3 araclar/video_onar.py <dosya>` (kayıpsız, aslına dokunmaz).
 - Seçenekler ve robottaki çekimler: **Sistem → Video çekimi**.
 
 Kabindeki QR ekranı okunan kodu çerçeveler, **OKUNDU** yazar ve sayar. Yalnız gösterir; stoğa yazmaz.
