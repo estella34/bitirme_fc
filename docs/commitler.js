@@ -1,6 +1,22 @@
 // Bu dosya araclar/commitleri_guncelle.py tarafından üretilir; elle düzenlemeyin.
 window.DEPOGOZ_COMMITLER = [
   {
+    "kisa": "8d9ed94",
+    "hash": "8d9ed94752ffc9328ec85eb6c122b6d029b66362",
+    "yazar": "estella34",
+    "tarih": "2026-12-26T01:50:38+03:00",
+    "mesaj": "video: kayıt başlar başlamaz gelen ikinci basış kaydı bitirmez",
+    "dosya": 1
+  },
+  {
+    "kisa": "2a21660",
+    "hash": "2a21660dde24149a3139c8d0f315354c1be424e0",
+    "yazar": "estella34",
+    "tarih": "2026-12-26T01:32:54+03:00",
+    "mesaj": "belge: commit listesi güncellendi",
+    "dosya": 1
+  },
+  {
     "kisa": "735fab5",
     "hash": "735fab5de3b3d2b695529c9e40eb0df09ae4f33a",
     "yazar": "estella34",
@@ -1583,21 +1599,5 @@ window.DEPOGOZ_COMMITLER = [
     "tarih": "2026-11-22T23:19:12+03:00",
     "mesaj": "dijital ikiz: serbest kamera; W/A/S/D gezin, Q/E alçal-yüksel, Shift hızlı, sağ tuşla fareyle bak",
     "dosya": 3
-  },
-  {
-    "kisa": "7998aaf",
-    "hash": "7998aafd98b286c9586aa35530dd9a9fc653c269",
-    "yazar": "estella34",
-    "tarih": "2026-11-22T23:17:52+03:00",
-    "mesaj": "arayüz: simülasyon denetimleri kaldırıldı (üst çubuk, ayarlar, genel bakış, giriş); dijital ikiz kaldı",
-    "dosya": 7
-  },
-  {
-    "kisa": "962d97f",
-    "hash": "962d97fa22d4bd65eeb529a82fffde4cd997396a",
-    "yazar": "estella34",
-    "tarih": "2026-11-22T23:16:58+03:00",
-    "mesaj": "derinlik: RealSense 30 kare/sn, ön görüş saniyede 30 kareye kadar çekilir",
-    "dosya": 2
   }
 ];
