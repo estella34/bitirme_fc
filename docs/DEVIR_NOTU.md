@@ -14,6 +14,10 @@
 
 ## VİDEO ÇEKİMİ (26 Aralık 2026, Emre)
 
+- **Neden:** teslimde (28 Aralık 15:10) rapor ve posterin yanında İngilizce tanıtım videosu isteniyor. Plan: robotun gerçek çekimleri, arayüz kayıtları ve ElevenLabs seslendirmesiyle sinematik bir film.
+- **Sahne:** üç QR; biri başta, ikincisi ileride, üçüncüsü ikincinin üstünde. Robot kabinden **elle** sürülür, ikinci QR okununca direk yükselir ve üçüncü okunur. Elle sürüş filmde otonom diye gösterilmemeli; otonom sahne ayrıca çekilmeli.
+- **Eldekiler (depoda değil, Emre'nin Mac'inde İndirilenler):** 26 Aralık gecesi robotla çekilen dört arayüz videosu; onarılmış hâlleri `-duzeltildi.mp4` ile biter. En uzunu `021326` (5 dk 51 sn), içinde KL-3 kodunun okunduğu an var. Ham kamera ve sürüş kayıtları Jetson'da `~/depogoz-veri/cekimler/`, Mac'e henüz alınmadı. Robotun ölçüleri ve lab haritası Mac'te `var.nosync/video/robot/`.
+- **Kalan:** yeni kodu robota yüklemek, ham kayıtları indirmek, QR yerlerini dijital ikize raf olarak koymak (yerleri Emre söyleyecek), dijital ikizi güzelleştirmek, kurgu ve seslendirme. Direğin kaldırdığı yol (ayarda 0) ve raf kamerasının yüksekliği (eski değer 185,9 cm) ölçülmeli.
 - Tanıtım videosu için kayıt eklendi: **Shift + R** ya da **Sistem → Video çekimi**. Arayüz mp4'ü tarayıcıda, robotun ham görüntüsü ve verisi Jetson'da (`<veri>/cekimler/`). Kullanım: [VIDEO_CEKIMI.md](VIDEO_CEKIMI.md). Kod: `web/src/cekim.ts`, `services/cekim.py`, `araclar/cekim_indir.py`.
 - Kabindeki QR ekranı artık okunan kodu çerçeveler, **OKUNDU** yazar, sayar (`GET /api/cameras/{id}/kare`; stoğa yazmaz).
 - Çekim, arayüze giden bütün veriyi de saklar; `depogoz oynat <çekim>` aynı sürüşü Haritalama ve Dijital ikiz sayfalarında robotsuz yeniden oynatır (`oynatici.py`). Dijital ikizin görünümü video için ayrıca güzelleştirilecek.
