@@ -4,11 +4,13 @@ import type {
   AuthStatus,
   CameraInfo,
   CameraRead,
+  CekimBilgisi,
   Coverage,
   DataFormat,
   DecodeResult,
   DevicesInfo,
   DiscoveredCamera,
+  KareKodu,
   LocationDetail,
   LocationState,
   LogLine,
@@ -193,6 +195,12 @@ export const api = {
     request<CameraRead>("/api/cameras/read", post(body)),
   cameraStreamUrl: (id: string, fps = 8, key = 0) => `/api/cameras/${id}/stream?fps=${fps}&k=${key}`,
   cameraSnapshotUrl: (id: string, key: number | string = 0) => `/api/cameras/${id}/snapshot?k=${key}`,
+  /** Canlı kare ve üstündeki kodlar (köşeler 0–1 arası). */
+  cameraKare: async (id: string): Promise<{ blob: Blob; kodlar: KareKodu[] }> => {
+    const res = await fetch(`/api/cameras/${id}/kare?k=${Date.now()}`, { credentials: "same-origin", signal: AbortSignal.timeout(6000) });
+    if (!res.ok) throw new ApiError(res.status, "Kamera yanıt vermiyor");
+    return { blob: await res.blob(), kodlar: JSON.parse(decodeURIComponent(res.headers.get("X-Kodlar") ?? "%5B%5D")) as KareKodu[] };
+  },
   cameraSnapshot: async (id: string, full = false): Promise<Blob> => {
     // Pi takılırsa istek asılı kalmasın: canlı okuma kendini toparlayabilsin.
     const res = await fetch(`/api/cameras/${id}/snapshot?full=${full}&k=${Date.now()}`, {
@@ -204,6 +212,11 @@ export const api = {
     if (!res.ok) throw new ApiError(res.status, res.status === 503 ? "Kamera yanıt vermiyor" : res.statusText);
     return res.blob();
   },
+
+  // --- video çekimi (robotun ham kaydı) ---
+  cekim: () => request<CekimBilgisi>("/api/cekim"),
+  cekimBasla: (ad: string) => request<unknown>("/api/cekim/basla", post({ ad })),
+  cekimBitir: () => request<unknown>("/api/cekim/bitir", post()),
 
   // --- stok ve araçlar ---
   stock: (warehouseId: number, params: { q?: string; state?: string; limit?: number; offset?: number } = {}) =>

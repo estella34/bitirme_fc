@@ -68,6 +68,8 @@ class CameraDevice(ABC):
     def __init__(self, node: CameraNode) -> None:
         self.node = node
         self._preview: tuple[float, bytes] | None = None
+        # Video çekimi sürerken canlı görüntünün genişliği (None: ayardaki).
+        self.preview_w: int | None = None
         self._preview_lock = asyncio.Lock()
         # Son tam çekimin süreleri (ms): fetch = isteğin tamamı, camera = kameradaki çekim
         # (Pi bildirir), transfer = fetch − camera (ağ). Okuma süresini parçalara ayırmak için.
@@ -118,6 +120,11 @@ class CameraDevice(ABC):
             forward_m=store.robot.mast_x_m,
             yaw_offset_deg=n.yaw_offset_deg,
         )
+
+    def set_preview_width(self, width: int | None) -> None:
+        """Eski boydaki önbellek karesi atılır: çekimin ilk karesi küçük kalmasın."""
+        self.preview_w = width
+        self._preview = None
 
     async def preview(self, max_age: float) -> bytes:
         """Canlı görüntü için küçük kare. Aynı anda izleyen herkes aynı kareyi paylaşır."""
@@ -171,7 +178,7 @@ class SimCamera(CameraDevice):
         }
 
     async def snapshot(self, full: bool = False) -> bytes:
-        max_w = None if full else store.cameras.preview_width
+        max_w = None if full else (self.preview_w or store.cameras.preview_width)
         t0 = time.monotonic()
         data, _ = await run_in_threadpool(
             self.world.camera_jpeg, self.node.side, self.node.height_mm, max_w
@@ -319,6 +326,8 @@ class PiCamera(CameraDevice):
 
     async def snapshot(self, full: bool = False) -> bytes:
         params = {"full": "1"} if full else {"w": str(store.cameras.preview_width)}
+        if not full and self.preview_w:
+            params = {"w": str(self.preview_w), "q": "92"}
         t0 = time.monotonic()
         r = await self._call("GET", "/snapshot.jpg", params=params, timeout=12.0 if full else 3.0)
         if full:

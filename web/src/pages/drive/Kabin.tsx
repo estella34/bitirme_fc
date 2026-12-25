@@ -5,7 +5,7 @@
  *   ön cam        robotun ön kamerası (RealSense), dönüşe göre bükülen renkli yol çizgileri,
  *                 ekran bilgileri
  *   orta ekran    radar ya da harita
- *   sol ekran     QR okuyan raf kamerası (Pi), canlı. Dokununca ya da BÜYÜT (K) ile iki ekran
+ *   sol ekran     QR okuyan raf kamerası (Pi), canlı; okunan kod çerçevelenir ve OKUNDU yazar. Dokununca ya da BÜYÜT (K) ile iki ekran
  *                 yer değiştirir: raf kamerası ortaya, radar / harita sola geçer (ekranlar kararıp
  *                 yeni içerikle açılır); tuşları da birlikte taşınır. Ön cam hep ön kamera kalır
  *   ekran tuşları ne yaptığı ekranın alt kenarında yazar; yazıya da altındaki tuşa da basılır
@@ -25,7 +25,8 @@
  */
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import { api } from "../../api";
-import { CanliKamera } from "../../components/CanliKamera";
+import { cekimDegistir, useCekim } from "../../cekim";
+import { KodKamera } from "../../components/KodKamera";
 import { HaritaTuval } from "../../components/HaritaTuval";
 import { MODE, fmtNum } from "../../format";
 import { boslukTiklamaz, direkTusu, useDirek, type DirekYonu } from "../../direk";
@@ -499,6 +500,10 @@ export function Kabin({
   // Kabin açıkken gelen, içinde okunmuş kod olan son çekim: şerit bir kez beyaza yakın parlar.
   const sonOkuma = useStore((s) => (s.lastCapture?.reads.length ? s.lastCapture.id : null));
   const ilkOkuma = useRef(sonOkuma);
+  // Raf kamerasının canlı görüntüsünde okunan ayrı kodlar (kabin açıkken).
+  const [okunan] = useState(() => new Set<string>());
+  const [canliOkuma, setCanliOkuma] = useState(0);
+  const kayitta = useCekim((s) => s.basladi != null);
   const kap = useRef<HTMLDivElement>(null);
   const sahne = useRef<HTMLDivElement>(null);
   const tuval = useRef<HTMLDivElement>(null);
@@ -1132,7 +1137,17 @@ export function Kabin({
   const kaynak = state?.mode === "auto" ? "OTONOM" : state?.source === "kol" ? "ROBOTTAKİ KOL" : state?.source === "web" ? "ARAYÜZ" : "—";
   const goruntuVar = hasDepth && !!src && !lost;
   const rafGoruntu = qrCam?.online ? (
-    <CanliKamera key={qrCam.id} id={qrCam.id} ad={qrCam.name} fps={6} />
+    <KodKamera
+      key={qrCam.id}
+      id={qrCam.id}
+      ad={qrCam.name}
+      okunan={okunan}
+      onYeni={(kod, sayi) => {
+        setCanliOkuma(sayi);
+        tik(ses, 0.9, 3200);
+        goster(`KOD OKUNDU · ${kod}`);
+      }}
+    />
   ) : null;
   const qrTuslar: Tus[] = [
     { ad: "KAMERA", kapali: cams.length < 2, is: () => qrSonraki() },
@@ -1363,7 +1378,7 @@ export function Kabin({
             </div>
             <AltTuslar matrisler={ortada ? RADAR_TUS : QR_TUS} tuslar={qrTuslar} />
 
-            <LedSerit durum={led} okundu={sonOkuma !== ilkOkuma.current ? sonOkuma : null} />
+            <LedSerit durum={led} okundu={canliOkuma ? -canliOkuma : sonOkuma !== ilkOkuma.current ? sonOkuma : null} />
 
             {/* lambalar: sönük camlar zeminde, yanık hâlin gerçek fotoğrafı burada üstüne açılır */}
             {Y.lambalar.map((b, i) => (
@@ -1442,7 +1457,12 @@ export function Kabin({
         </div>
       </div>
 
-      <div className="kb-dugmeler">
+      <div className={`kb-dugmeler${kayitta ? " is-kayitta" : ""}`}>
+        {can("operator") && (
+          <button type="button" className={kayitta ? "is-kayit" : undefined} onClick={cekimDegistir} title="Video kaydı (Shift + R)">
+            {kayitta ? "Kaydı bitir" : "Kaydet"}
+          </button>
+        )}
         <button
           type="button"
           aria-pressed={ses}

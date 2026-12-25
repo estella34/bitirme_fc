@@ -209,6 +209,18 @@ class _Base:
         return seq, data
 
 
+    def record_frame(self, view: str, max_w: int, quality: int) -> tuple[int, bytes] | None:
+        """Video çekimi için son kare: yüksek kaliteli, canlı görüntünün önbelleğine dokunmaz."""
+        with self._lock:
+            source = self._source(view)
+            src = self._color if source == "color" else self._depth
+            seq = self._seq[source]
+        if src is None:
+            return None
+        img = src if source == "color" else colorize(src, self.cfg.max_range_m)
+        return seq, encode_jpeg(img, max_w, quality)
+
+
 class SimDepth(_Base):
     kind = "sim"
 

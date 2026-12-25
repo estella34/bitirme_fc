@@ -12,6 +12,7 @@ from . import (
     auth,
     camera,
     cameras,
+    cekim,
     devices,
     haritalama,
     live,
@@ -37,6 +38,7 @@ protected.include_router(haritalama.router)
 protected.include_router(ros.router)
 protected.include_router(cameras.router)
 protected.include_router(camera.router)
+protected.include_router(cekim.router)
 protected.include_router(devices.router)
 protected.include_router(tools.router)
 protected.include_router(live.router)

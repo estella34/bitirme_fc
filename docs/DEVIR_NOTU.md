@@ -12,6 +12,12 @@
 - **Yarım kalan:** benzer ürünlerin arayüz araştırması, önce/sonra taslağı ve düzeltmeler. Sıradaki adımlar notun §8'inde.
 - **Teslim:** 28 Aralık 2026 15:10 (Turnitin); rapor, poster ve video.
 
+## VİDEO ÇEKİMİ (26 Aralık 2026, Emre)
+
+- Tanıtım videosu için kayıt eklendi: **Shift + R** ya da **Sistem → Video çekimi**. Arayüz mp4'ü tarayıcıda, robotun ham görüntüsü ve verisi Jetson'da (`<veri>/cekimler/`). Kullanım: [VIDEO_CEKIMI.md](VIDEO_CEKIMI.md). Kod: `web/src/cekim.ts`, `services/cekim.py`, `araclar/cekim_indir.py`.
+- Kabindeki QR ekranı artık okunan kodu çerçeveler, **OKUNDU** yazar, sayar (`GET /api/cameras/{id}/kare`; stoğa yazmaz).
+- **Doğrulandı:** simülasyonda, Chrome'da 3840 piksel genişlikte H.264 mp4; ham kayıt ve mp4'e çevirme; testler. **Doğrulanmadı:** robotta hiçbiri; Pi ve RealSense yüksek çözünürlükteyken sürüş gecikmesi; dal Jetson'a henüz gönderilmedi.
+
 ## DİREK VE KAMERA DEĞİŞTİ (25 Aralık 2026, Ömerhan)
 
 **Dal:** `ozellik/direk-dugmeleri` (GitHub'da; `main`'in 25 Aralık hâlinin üstünde, `main`'e alınmadı).

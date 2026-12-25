@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { api } from "../api";
+import { cekimDegistir } from "../cekim";
 import { MISSION_KIND, MODE, READ_STAGE, ROBOT_STATE, ROLE, fmtAgo, fmtNum } from "../format";
 import { attempt, useStore, type Page } from "../store";
 import type { Role, SessionInfo } from "../types";
@@ -42,6 +43,7 @@ const NAV: { group: string; items: NavItem[] }[] = [
     group: "Sistem",
     items: [
       { page: "okuma", label: "Okuma testi", icon: "decode" },
+      { page: "cekim", label: "Video çekimi", icon: "video", role: "operator" },
       { page: "ayarlar", label: "Ayarlar", icon: "settings", role: "operator" },
     ],
   },
@@ -49,6 +51,19 @@ const NAV: { group: string; items: NavItem[] }[] = [
 
 export function Shell({ children }: { children: ReactNode }) {
   const error = useStore((s) => s.error);
+  // Shift + R: video kaydını her sayfada (kabinde de) başlatır / bitirir.
+  useEffect(() => {
+    const down = (e: KeyboardEvent) => {
+      const el = e.target as HTMLElement | null;
+      if (e.code !== "KeyR" || !e.shiftKey || e.repeat || e.metaKey || e.ctrlKey || e.altKey) return;
+      if (el && (el.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(el.tagName))) return;
+      if (!useStore.getState().can("operator")) return;
+      e.preventDefault();
+      cekimDegistir();
+    };
+    window.addEventListener("keydown", down);
+    return () => window.removeEventListener("keydown", down);
+  }, []);
   return (
     <div className="shell">
       <Rail />

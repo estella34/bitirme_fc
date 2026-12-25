@@ -159,6 +159,7 @@ def main() -> None:
     reset.add_argument("--password", help="verilmezse sorulur (önerilen)")
 
     sub.add_parser("users", help="Kullanıcıları listele")
+    sub.add_parser("robot-bilgi", help="Ölçüleri, kalibrasyonu ve ayarları JSON olarak yaz")
     sub.add_parser("ports", help="Takılı USB seri aygıtları listele (sürüş kartı, LiDAR)")
 
     doc = sub.add_parser(
@@ -204,6 +205,13 @@ def main() -> None:
             ssl_certfile=args.ssl_certfile,
             ssl_keyfile=args.ssl_keyfile,
         )
+    elif args.cmd == "robot-bilgi":
+        import asyncio
+        import json
+
+        from .services.cekim import robot_bilgisi
+
+        print(json.dumps(asyncio.run(robot_bilgisi(None, None)), ensure_ascii=False, indent=1))
     elif args.cmd == "demo-world":
         from .db import init_db
         from .services.demo import ensure_demo_world

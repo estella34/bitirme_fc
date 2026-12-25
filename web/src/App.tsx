@@ -4,6 +4,7 @@ import { SceneBoundary } from "./components/SceneBoundary";
 import { SceneLabels } from "./components/SceneLabels";
 import { SidePanel } from "./components/SidePanel";
 import { CameraPage } from "./pages/CameraPage";
+import { CekimPage } from "./pages/CekimPage";
 import { DecodePage } from "./pages/DecodePage";
 import { DevicesPage } from "./pages/DevicesPage";
 import { DrivePage } from "./pages/DrivePage";
@@ -55,6 +56,7 @@ export function App() {
         {page === "robot" && <RobotPage />}
         {page === "ayarlar" && <SettingsPage />}
         {page === "okuma" && <DecodePage />}
+        {page === "cekim" && <CekimPage />}
       </Shell>
       <Toasts />
     </>

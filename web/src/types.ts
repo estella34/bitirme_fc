@@ -565,6 +565,25 @@ export interface SerialPort {
 }
 
 /** Direk (vinç) motoru: ayrı Arduino. Sunucu: robot/mast.py */
+/** Canlı karede okunan kod; köşeler görüntü boyutuna bölünmüş (0–1). */
+export interface KareKodu {
+  text: string;
+  symbology: string;
+  polygon: [number, number][];
+}
+
+export interface CekimBilgisi {
+  aktif: { id: string; ad: string; sure_s: number; akislar: Record<string, number>; mb: number; okuma: number; hata: string | null } | null;
+  liste: {
+    id: string;
+    ad: string;
+    yarim?: boolean;
+    sure_s?: number;
+    akislar?: Record<string, { kare: number; fps: number; mb: number }>;
+    hata?: string | null;
+  }[];
+}
+
 export interface MastState {
   connected: boolean;
   direction: -1 | 0 | 1;

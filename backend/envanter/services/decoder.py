@@ -229,14 +229,18 @@ def decode_image(
     return outcome
 
 
-def quick_texts(jpeg: bytes, formats: Sequence[str] | None = None) -> set[str]:
-    """Önizleme karesindeki kod metinleri, yalnız ilk yöntemle (hızlı; hedefli tarama için).
-    Okunamayan kare boş küme döner."""
+def decode_jpeg(jpeg: bytes, formats: Sequence[str] | None = None) -> DecodeOutcome | None:
+    """Canlı karenin hızlı çözümü (yalnız ilk yöntem). Bozuk karede None."""
     import io
 
     try:
-        image = Image.open(io.BytesIO(jpeg))
-        outcome = decode_image(image, fallback=False, formats=formats)
-    except Exception:  # bozuk kare: o turda kod yok say
-        return set()
-    return {c.text for c in outcome.codes}
+        return decode_image(Image.open(io.BytesIO(jpeg)), fallback=False, formats=formats)
+    except Exception:
+        return None
+
+
+def quick_texts(jpeg: bytes, formats: Sequence[str] | None = None) -> set[str]:
+    """Önizleme karesindeki kod metinleri, yalnız ilk yöntemle (hızlı; hedefli tarama için).
+    Okunamayan kare boş küme döner."""
+    out = decode_jpeg(jpeg, formats)
+    return {c.text for c in out.codes} if out else set()  # bozuk kare: o turda kod yok say

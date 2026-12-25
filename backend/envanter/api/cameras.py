@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import asyncio
+import json
+from urllib.parse import quote
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Response
 from fastapi.concurrency import run_in_threadpool
@@ -13,6 +15,8 @@ from ..robot.cameras import get_hub
 from ..robot.cameras.hub import CameraDevice, CameraHub, CameraUnavailable
 from ..robot.runtime import get_runtime
 from ..services.capture import capture_and_read, rotate_jpeg
+from ..services.cekim import kayitci
+from ..services.decoder import decode_jpeg
 from ..services.settings_store import store
 from .deps import require_operator
 
@@ -99,6 +103,39 @@ async def snapshot(cam_id: str, full: bool = False) -> Response:
     if dev.node.rotation:
         data = await run_in_threadpool(rotate_jpeg, data, dev.node.rotation, 92 if full else 85)
     return Response(data, media_type="image/jpeg", headers={"Cache-Control": "no-store"})
+
+
+@router.get("/{cam_id}/kare")
+async def kare(cam_id: str) -> Response:
+    """Canlı kare ve üstündeki kodlar (sürüş kabinindeki QR ekranı). Kodlar `X-Kodlar`
+    başlığındadır (URL kodlu JSON), köşeleri görüntü boyutuna bölünmüştür: çerçeve hep kendi
+    karesinin üstüne çizilir. Yalnız gösterir; taramaya ve stoğa bir şey işlemez."""
+    dev = _device(cam_id)
+    try:
+        data = await dev.preview(1 / 12)
+    except CameraUnavailable as e:
+        raise HTTPException(503, str(e)) from e
+    if dev.node.rotation:
+        data = await run_in_threadpool(rotate_jpeg, data, dev.node.rotation)
+    out = await run_in_threadpool(decode_jpeg, data, store.scan.barcode_formats)
+    kodlar = [
+        {
+            "text": c.text,
+            "symbology": c.symbology,
+            "polygon": [[round(x / out.width, 4), round(y / out.height, 4)] for x, y in c.polygon],
+        }
+        for c in (out.codes if out else [])
+    ]
+    if kodlar:
+        kayitci.olay("kod", kamera=cam_id, kodlar=[k["text"] for k in kodlar])
+    return Response(
+        data,
+        media_type="image/jpeg",
+        headers={
+            "Cache-Control": "no-store",
+            "X-Kodlar": quote(json.dumps(kodlar, ensure_ascii=False)),
+        },
+    )
 
 
 class FocusBody(BaseModel):

@@ -29,7 +29,8 @@ export type Page =
   | "cihazlar"
   | "robot"
   | "ayarlar"
-  | "okuma";
+  | "okuma"
+  | "cekim";
 export const PAGES: Page[] = [
   "genel",
   "ikiz",
@@ -43,6 +44,7 @@ export const PAGES: Page[] = [
   "robot",
   "ayarlar",
   "okuma",
+  "cekim",
 ];
 export interface Route {
   page: Page;

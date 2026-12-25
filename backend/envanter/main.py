@@ -27,6 +27,7 @@ from .robot.runtime import RobotRuntime, set_runtime
 from .security import SESSION_COOKIE
 from .services.audit import setup_logging
 from .services.camera import set_camera
+from .services.cekim import kayitci
 from .services.demo import ensure_demo_world
 from .services.live import broker
 from .services.mapping import get_map_store
@@ -71,6 +72,8 @@ async def lifespan(app: FastAPI):
         settings.data_dir.resolve(),
     )
     yield
+    with contextlib.suppress(Exception):  # süren çekim yarım kalmasın
+        await kayitci.bitir()
     if runtime is not None:
         await asyncio.to_thread(runtime.stop)
         set_runtime(None)

@@ -5026,3 +5026,31 @@ button.loctag:hover {
   border-radius: 4px;
   font-size: 13px;
 }
+
+/* Video çekimi */
+.cekim-form {
+  display: grid;
+  gap: 14px;
+  max-width: 560px;
+}
+.cekim-dugme {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px;
+  margin-top: 18px;
+}
+.cekim-liste {
+  display: grid;
+  gap: 10px;
+  margin: 0 0 14px;
+  padding: 0;
+  list-style: none;
+}
+.cekim-liste li {
+  display: grid;
+  gap: 2px;
+}
+.cekim-liste code {
+  font-size: 12px;
+}
