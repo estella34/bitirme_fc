@@ -163,6 +163,9 @@ class RobotSettings(_Section):
     # Kamera direğinin kaldırabildiği boy (m). 0: direk sabit (kameralar ayardaki yükseklikte).
     # Kapsama planı bununla her rafın hangi direk yüksekliklerinde okunacağını hesaplar.
     mast_travel_m: float = Field(0.0, ge=0, le=6.0)
+    # Direk motorunun kartı (sürüş kartından ayrı Arduino, firmware/direk).
+    mast_port: str = "auto"
+    mast_invert: bool = False  # "Yukarı" direği indiriyorsa
 
 
 class SafetySettings(_Section):

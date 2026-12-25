@@ -26,6 +26,7 @@ DRIVE_HINTS = ("arduino", "ch340", "ftdi", "cp210x", None)
 RPLIDAR_HINTS = ("cp210x", "ftdi", "ch340", None)
 HOKUYO_HINTS = ("hokuyo", None)
 ENCODER_HINTS = ("pico",)
+MAST_HINTS = ("ch340", "arduino")
 
 
 @dataclass(frozen=True)

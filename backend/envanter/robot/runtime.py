@@ -68,6 +68,7 @@ from .kinematics import Chassis, body_velocity, clamp, integrate, mix, shape_axi
 from .lidar import Lidar, open_lidar
 from .lidar.sim import SimLidar
 from .localization import LayoutMap, Localizer, shift_points
+from .mast import SerialMast, SimMast
 from .missions import MissionRunner
 from .ros import RosLink
 from .safety import REAR_VISIBLE_SPAN_DEG, SafetyState, evaluate
@@ -191,6 +192,7 @@ class RobotRuntime:
         self.world: SimWorld | None = None
         self.drive: Drive | None = None
         self.encoder: PicoEncoder | None = None
+        self.mast: SerialMast | SimMast | None = None  # direk motoru (deneme düğmeleri)
         self._encoder_ok = False  # son adımda taze enkoder verisi vardı
         self.lidar: Lidar | None = None
         self.depth: DepthCamera | None = None
@@ -320,11 +322,13 @@ class RobotRuntime:
             self._sim_truth = not lc.sim_realistic
             self.world.set_motion_error(lc.sim_realistic)
             self.drive = SimDrive(self.world, rc)
+            self.mast = SimMast()
             self.lidar = SimLidar(self.world, store.lidar) if store.lidar.driver != "off" else None
             self.depth = SimDepth(self.world, store.depth) if store.depth.enabled else None
             self.x, self.y, self.yaw = self.world.pose()
         elif not simulate:
             self.drive = SerialDrive(rc)
+            self.mast = SerialMast(rc)
             if rc.encoder_ticks_per_rev and rc.encoder_source == "pico":
                 self.encoder = PicoEncoder(rc)
             self.lidar = open_lidar(store.lidar)
@@ -344,7 +348,7 @@ class RobotRuntime:
         self.gamepad = GamepadReader(store.gamepad) if store.gamepad.enabled else None
         self._build_localizer()
         self._encoder_ok = False
-        for dev in (self.drive, self.encoder, self.lidar, self.depth, self.gamepad):
+        for dev in (self.drive, self.mast, self.encoder, self.lidar, self.depth, self.gamepad):
             if dev is not None:
                 dev.start()
         self._enc = None
@@ -376,13 +380,14 @@ class RobotRuntime:
             log.warning("Konumlama kurulamadı: %s", e)
 
     def _teardown(self) -> None:
-        for dev in (self.gamepad, self.depth, self.lidar, self.encoder, self.drive):
+        for dev in (self.mast, self.gamepad, self.depth, self.lidar, self.encoder, self.drive):
             if dev is not None:
                 try:
                     dev.stop()
                 except Exception:
                     log.exception("Aygıt kapatılamadı: %s", type(dev).__name__)
         self.drive = self.encoder = self.lidar = self.depth = self.gamepad = None
+        self.mast = None
         self._save_pose(force=True)
 
     def _run(self) -> None:
@@ -793,6 +798,8 @@ class RobotRuntime:
             self.v = self.w = 0.0
             self.gear = 0  # acil duruşta yön boşa alınır
             self._estop_wall = time.monotonic()
+            if self.mast is not None:
+                self.mast.halt("Acil duruş")
         if self.drive is not None:
             self.drive.halt()
         self.missions.on_estop()
@@ -800,6 +807,21 @@ class RobotRuntime:
         if self.warehouse_id is not None:
             broker.event(self.warehouse_id, f"ACİL DURUŞ: {reason} ({actor})", "error")
         audit(actor, "robot.estop", detail={"reason": reason})
+
+    def move_mast(self, direction: int, actor: str) -> None:
+        """Direği yukarı (1) ya da aşağı (-1) çekmeye başlar; 0 durdurur. Limit anahtarı yok."""
+        with self._lock:  # acil duruşla aynı kilit: arada kalan komut motoru başlatmasın
+            if self.mast is None:
+                raise RobotError("Direk motoru hazır değil")
+            if direction == 0:
+                self.mast.halt()
+            elif self.estop:
+                raise RobotError("Acil duruş etkin: önce kaldırın")
+            elif not self.mast.state().connected:
+                raise RobotError("Direk kartı bağlı değil")
+            else:
+                self.mast.move(direction)
+        log.info("Direk: %s (%s)", {1: "yukarı", -1: "aşağı", 0: "dur"}[direction], actor)
 
     def reset_estop(self, actor: str) -> None:
         if not self.estop:

@@ -148,6 +148,8 @@ export const SECTIONS: SectionDef[] = [
       { type: "text", key: "encoder_port", label: "Enkoder seri portu", placeholder: "auto", hint: "“auto”: Pico USB kimliğinden bulunur." },
       { type: "bool", key: "encoder_invert_left", label: "Sol enkoder ters", hint: "İleri giderken sol sayım azalıyorsa." },
       { type: "bool", key: "encoder_invert_right", label: "Sağ enkoder ters", hint: "İleri giderken sağ sayım azalıyorsa. Sağ motor aynalı durduğu için açık." },
+      { type: "text", key: "mast_port", label: "Direk kartının seri portu", placeholder: "auto", hint: "“auto”: Cihazlar sayfasındaki direk paneli açılınca bulunur." },
+      { type: "bool", key: "mast_invert", label: "Direk yönünü ters çevir", hint: "Yukarı düğmesi direği indiriyorsa." },
       { type: "number", key: "battery_low_v", label: "Batarya uyarı eşiği", unit: "V", hint: "Gerilim ölçümü bağlı değilse 0." },
     ],
   },

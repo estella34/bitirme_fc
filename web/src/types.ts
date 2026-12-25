@@ -564,6 +564,19 @@ export interface SerialPort {
   owner: string | null;
 }
 
+/** Direk (vinç) motoru: ayrı Arduino. Sunucu: robot/mast.py */
+export interface MastState {
+  connected: boolean;
+  direction: -1 | 0 | 1;
+  power: number;
+  firmware: string | null;
+  port: string | null;
+  error: string | null;
+  stopped_by: string | null;
+  simulated: boolean;
+  estop: boolean;
+}
+
 export interface DevicesInfo {
   simulation: boolean;
   robot_enabled: boolean;

@@ -156,6 +156,16 @@ Durdurma güvencesi üç katmanlıdır; herhangi biri tek başına motorları du
 
 Protokolün Jetson tarafı: [backend/envanter/robot/protocol.py](../backend/envanter/robot/protocol.py) ve [drive.py](../backend/envanter/robot/drive.py).
 
+### Direk kartı (`firmware/direk`)
+
+Direğin vinç motoru **ayrı bir Uno**'dadır (BTS7960: D7 `R_EN`, D8 `L_EN`, D9 `RPWM`, D10 `LPWM`). Aynı seri biçimi kullanır: `M <-255..255>` (+ yukarı; 0,6 sn'de bir yinelenmezse durur), `S`, `I`; yanıtlar `ID depogoz-direk <sürüm>` ve `D <ms> <güç> <bekçi>`. **Limit anahtarı yok; motor uçta kendiliğinden durmaz.**
+
+```bash
+arduino-cli compile --upload -p <port> --fqbn arduino:avr:uno firmware/direk
+```
+
+Düğmeler: **Cihazlar → Direk motoru denemesi**. Kart yalnız bu panel açıkken aranır. Yön tersse **Ayarlar → Robot ve sürüş → Direk yönünü ters çevir**. `firmware/direk_test` yalnız Seri Monitör'den elle deneme içindir, Jetson onu tanımaz.
+
 ## 7. Kartsız test
 
 Firmware, küçük bir Arduino benzetimiyle bilgisayarda derlenir ve testler ona gerçek seri sürücüyle bağlanır:

@@ -3,6 +3,7 @@ import { api } from "../api";
 import { fmtNum } from "../format";
 import { attempt, useStore } from "../store";
 import type { Device, DevicesInfo } from "../types";
+import { MastPanel } from "./MastPanel";
 import { Badge, Button, Card, PageHead, useInterval, type IconName, Icon } from "../ui";
 
 const STATE: Record<Device["state"], { label: string; tone: "ok" | "sim" | "bad" | "neutral" }> = {
@@ -83,6 +84,8 @@ export function DevicesPage() {
         <p className="note warn">Robot çalışma zamanı kapalı (ENVANTER_ROBOT_ENABLED=false): yalnız kameralar listelenir.</p>
       )}
 
+      {data?.robot_enabled && can("operator") && <MastPanel />}
+
       <div className="device-grid">
         {data?.devices.map((d) => (
           <DeviceCard key={d.id} device={d} />
@@ -117,7 +120,7 @@ export function DevicesPage() {
                           <code>{p.usb_id}</code>
                         </td>
                         <td className="wrap">{p.description}</td>
-                        <td>{p.owner === "drive" ? "Sürüş kartı" : p.owner === "lidar" ? "LiDAR" : <span className="muted">—</span>}</td>
+                        <td>{p.owner === "drive" ? "Sürüş kartı" : p.owner === "lidar" ? "LiDAR" : p.owner === "mast" ? "Direk kartı" : <span className="muted">—</span>}</td>
                       </tr>
                     ))}
                   </tbody>

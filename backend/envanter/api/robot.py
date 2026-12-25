@@ -7,6 +7,7 @@ import contextlib
 import json
 import secrets
 import time
+from typing import Literal
 
 import numpy as np
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response, WebSocket
@@ -105,6 +106,37 @@ def estop_reset(principal: Principal = Depends(require_operator)) -> dict:
     except RobotError as e:
         raise HTTPException(409, str(e)) from e
     return rt.snapshot()
+
+
+class MastBody(BaseModel):
+    direction: Literal[-1, 0, 1] = Field(description="1 yukarı, -1 aşağı, 0 dur")
+
+
+def _mast_state(rt: RobotRuntime) -> dict:
+    mast = rt.mast  # aygıtlar yeniden kurulurken kısa süre None olur
+    if mast is None:
+        raise HTTPException(503, "Direk motoru hazır değil")
+    return {**mast.state().as_dict(), "simulated": mast.kind == "sim", "estop": rt.estop}
+
+
+@router.get("/robot/mast")
+def mast_state(_: Principal = Depends(require_operator)) -> dict:
+    """Direk motorunun durumu. Panel açıkken yinelenir: istek kesilirse motor durur."""
+    rt = runtime()
+    if rt.mast is not None:
+        rt.mast.touch()
+    return _mast_state(rt)
+
+
+@router.post("/robot/mast")
+def mast_move(body: MastBody, principal: Principal = Depends(require_operator)) -> dict:
+    """Direği yukarı / aşağı çekmeye başlar, 0 durdurur. Dur denene kadar sürer."""
+    rt = runtime()
+    try:
+        rt.move_mast(body.direction, principal.username)
+    except RobotError as e:
+        raise HTTPException(409, str(e)) from e
+    return _mast_state(rt)
 
 
 class PoseBody(BaseModel):

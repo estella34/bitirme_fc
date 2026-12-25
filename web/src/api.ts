@@ -16,6 +16,7 @@ import type {
   MapChanges,
   MappingSource,
   MappingStatus,
+  MastState,
   Mission,
   MissionKind,
   MissionLive,
@@ -177,6 +178,10 @@ export const api = {
   simSpeed: (speed: number) => request<{ sim_speed: number }>("/api/robot/sim", post({ speed })),
   restartRobot: () => request<{ ok: boolean }>("/api/robot/restart", post()),
   devices: () => request<DevicesInfo>("/api/devices"),
+  /** Direk motoru. Durum sorgusu aynı zamanda "ekran açık" işaretidir: kesilirse motor durur. */
+  mast: () => request<MastState>("/api/robot/mast", { signal: AbortSignal.timeout(2000) }),
+  mastMove: (direction: -1 | 0 | 1) =>
+    request<MastState>("/api/robot/mast", { ...post({ direction }), keepalive: true, signal: AbortSignal.timeout(2000) }),
 
   // --- kameralar ---
   cameras: () =>

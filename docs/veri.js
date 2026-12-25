@@ -71,6 +71,10 @@ window.DEPOGOZ = {
   ],
 
   gunluk: [
+    { tarih: "2026-12-25", tur: "not", kisi: "Ömerhan", asama: "F",
+      baslik: "Direk motoru için arayüze Yukarı, Aşağı ve Dur düğmeleri eklendi",
+      metin: "Cihazlar sayfasındaki deneme paneli, Jetson üzerinden ayrı bir Arduino Uno'ya komut verir; motor Dur'a basılana kadar sürer. Acil duruş, ekranın kapanması ve seri hattın susması da motoru durdurur. Limit anahtarı henüz yok. Simülasyonda denendi; gerçek kartta ve ipli direkte denenmedi.",
+      etiketler: ["direk", "arduino", "arayüz"] },
     { tarih: "2026-12-25", tur: "not", kisi: "Emre", asama: "J",
       baslik: "Kod ve arayüz baştan sona incelendi, sorunlar tek tek denendi",
       metin: "Sunucu, Arduino, Pi ve arayüz kodu okundu; kuşkulanılan her yer simülasyonda, tarayıcıda ya da betikle denendi. Tam tur 24 durağın 24'ünde durdu ve içine konan 7 hatanın 7'sini buldu. Öne çıkan sorunlar: ekrandaki STOP düğmesinin üç durumda işlememesi, yanlış stok dosyasının bütün stoğu uyarısız silmesi, kameralar kopukken turun yeşil bitmesi, adet farkının envanterde görünmemesi. Henüz hiçbiri düzeltilmedi ve gerçek robotta denenmedi. Ayrıntı ve sıradaki adımlar: docs/INCELEME_2026-12-25.md",

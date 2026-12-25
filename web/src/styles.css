@@ -2641,6 +2641,30 @@ button.loctag:hover {
 }
 
 /* --- cihazlar -------------------------------------------------------------------------------- */
+.mast-panel {
+  margin-bottom: 20px;
+}
+.mast-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 14px 0 10px;
+}
+.mast-buttons .btn {
+  flex: 1 1 130px;
+  max-width: 220px;
+  min-height: 52px;
+  justify-content: center;
+  touch-action: manipulation;
+}
+@media (max-width: 560px) {
+  .mast-buttons .btn {
+    max-width: none;
+  }
+}
+.mast-status {
+  font-weight: 600;
+}
 .device-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
