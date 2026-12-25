@@ -1,6 +1,22 @@
 // Bu dosya araclar/commitleri_guncelle.py tarafından üretilir; elle düzenlemeyin.
 window.DEPOGOZ_COMMITLER = [
   {
+    "kisa": "d3c2a6a",
+    "hash": "d3c2a6aa9a4e086abab448a06a5ed5af40f47080",
+    "yazar": "estella34",
+    "tarih": "2026-12-26T00:04:46+03:00",
+    "mesaj": "direk: kabindeki yukarı / aşağı yalnız basılı tutuldukça çalışır",
+    "dosya": 6
+  },
+  {
+    "kisa": "4773ca7",
+    "hash": "4773ca7d3125d9f2716468a3956abf32fedeb530",
+    "yazar": "estella34",
+    "tarih": "2026-12-26T00:00:55+03:00",
+    "mesaj": "belge: commit listesi güncellendi",
+    "dosya": 1
+  },
+  {
     "kisa": "e96f54a",
     "hash": "e96f54a77c8dc65c8fd658248f9275fbb5166bdf",
     "yazar": "estella34",
@@ -1583,21 +1599,5 @@ window.DEPOGOZ_COMMITLER = [
     "tarih": "2026-11-22T22:26:46+03:00",
     "mesaj": "Merge remote-tracking branch 'origin/ozellik/pi-hat-kanal' into ozellik/pi-kapat",
     "dosya": 0
-  },
-  {
-    "kisa": "0180e58",
-    "hash": "0180e58b2065ccd8efd119e985cbf48b383b34bb",
-    "yazar": "estella34",
-    "tarih": "2026-11-22T22:22:31+03:00",
-    "mesaj": "docs: commit listesi güncellendi",
-    "dosya": 1
-  },
-  {
-    "kisa": "41d4902",
-    "hash": "41d49025f6d3479ce6ad0ba92362ddeba3d5befa",
-    "yazar": "estella34",
-    "tarih": "2026-11-22T22:22:31+03:00",
-    "mesaj": "docs: Jetson'da pi-kapat birimi kuruldu",
-    "dosya": 1
   }
 ];
