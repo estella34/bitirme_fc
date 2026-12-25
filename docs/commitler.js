@@ -1,6 +1,22 @@
 // Bu dosya araclar/commitleri_guncelle.py tarafından üretilir; elle düzenlemeyin.
 window.DEPOGOZ_COMMITLER = [
   {
+    "kisa": "e96f54a",
+    "hash": "e96f54a77c8dc65c8fd658248f9275fbb5166bdf",
+    "yazar": "estella34",
+    "tarih": "2026-12-26T00:00:55+03:00",
+    "mesaj": "direk: yön düzeltildi, kabine yukarı / aşağı düğmeleri (Ğ / Ü), Boşluk direği de durdurur",
+    "dosya": 10
+  },
+  {
+    "kisa": "e1fb279",
+    "hash": "e1fb2790f3f7926422568279535c644e004b55f2",
+    "yazar": "Ömerhan Sancak",
+    "tarih": "2026-12-25T23:42:14+03:00",
+    "mesaj": "belge: commit listesi güncellendi",
+    "dosya": 1
+  },
+  {
     "kisa": "d5aab02",
     "hash": "d5aab02747c6f84dd6e39414280f5abce3355603",
     "yazar": "Ömerhan Sancak",
@@ -1582,22 +1598,6 @@ window.DEPOGOZ_COMMITLER = [
     "yazar": "estella34",
     "tarih": "2026-11-22T22:22:31+03:00",
     "mesaj": "docs: Jetson'da pi-kapat birimi kuruldu",
-    "dosya": 1
-  },
-  {
-    "kisa": "94d199c",
-    "hash": "94d199cf21d919b0b6d978c6b98c5a3471e1a146",
-    "yazar": "estella34",
-    "tarih": "2026-11-22T22:21:48+03:00",
-    "mesaj": "docs: commit listesi güncellendi",
-    "dosya": 1
-  },
-  {
-    "kisa": "0357645",
-    "hash": "03576453d20192c97a9c72c5a7003684c9b8b8b5",
-    "yazar": "estella34",
-    "tarih": "2026-11-22T22:21:48+03:00",
-    "mesaj": "docs: sürüş sayfası, koridor taraması denemesi devir notuna işlendi",
     "dosya": 1
   }
 ];
