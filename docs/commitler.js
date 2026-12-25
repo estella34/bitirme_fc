@@ -1,6 +1,22 @@
 // Bu dosya araclar/commitleri_guncelle.py tarafından üretilir; elle düzenlemeyin.
 window.DEPOGOZ_COMMITLER = [
   {
+    "kisa": "735fab5",
+    "hash": "735fab5de3b3d2b695529c9e40eb0df09ae4f33a",
+    "yazar": "estella34",
+    "tarih": "2026-12-26T01:32:53+03:00",
+    "mesaj": "video: çekim arayüzün bütün verisini saklar, Haritalama ve ikizde yeniden oynatılır",
+    "dosya": 12
+  },
+  {
+    "kisa": "38fc15d",
+    "hash": "38fc15d03c93006aae76a92555973ca31bd71915",
+    "yazar": "estella34",
+    "tarih": "2026-12-26T01:21:47+03:00",
+    "mesaj": "belge: commit listesi güncellendi",
+    "dosya": 1
+  },
+  {
     "kisa": "add9d4d",
     "hash": "add9d4dc98ed8b8ab601da620285ba25c9dca571",
     "yazar": "estella34",
@@ -1583,21 +1599,5 @@ window.DEPOGOZ_COMMITLER = [
     "tarih": "2026-11-22T23:16:58+03:00",
     "mesaj": "derinlik: RealSense 30 kare/sn, ön görüş saniyede 30 kareye kadar çekilir",
     "dosya": 2
-  },
-  {
-    "kisa": "38ba3a6",
-    "hash": "38ba3a6e037b757b484a33e0e40022202ee5d8ec",
-    "yazar": "estella34",
-    "tarih": "2026-11-22T23:16:35+03:00",
-    "mesaj": "arayüz: üst çubukta tek durum göstergesi; mantar acil stop her sayfada üst çubukta aynı yerde",
-    "dosya": 3
-  },
-  {
-    "kisa": "92f3fbb",
-    "hash": "92f3fbb42d59b9b0c1f20cb591f0f0f9c31b1262",
-    "yazar": "estella34",
-    "tarih": "2026-11-22T23:15:07+03:00",
-    "mesaj": "kimlik: kullanıcı adı serbest, parola yalnız en az 8 karakter, yöneticinin verdiği parola zorla değiştirtilmez",
-    "dosya": 8
   }
 ];
