@@ -1,6 +1,22 @@
 // Bu dosya araclar/commitleri_guncelle.py tarafından üretilir; elle düzenlemeyin.
 window.DEPOGOZ_COMMITLER = [
   {
+    "kisa": "add9d4d",
+    "hash": "add9d4dc98ed8b8ab601da620285ba25c9dca571",
+    "yazar": "estella34",
+    "tarih": "2026-12-26T01:21:47+03:00",
+    "mesaj": "video: arayüz mp4 kaydı ve robotun ham çekimi, kabinde okunan kod göstergesi",
+    "dosya": 26
+  },
+  {
+    "kisa": "62adaa5",
+    "hash": "62adaa5d965793981fd7ca7f228488ef5997524a",
+    "yazar": "estella34",
+    "tarih": "2026-12-26T01:04:04+03:00",
+    "mesaj": "belge: commit listesi güncellendi",
+    "dosya": 1
+  },
+  {
     "kisa": "268ac7f",
     "hash": "268ac7f07aafdce0ac90aa15824dd70cb87252ea",
     "yazar": "estella34",
@@ -1583,21 +1599,5 @@ window.DEPOGOZ_COMMITLER = [
     "tarih": "2026-11-22T23:15:07+03:00",
     "mesaj": "kimlik: kullanıcı adı serbest, parola yalnız en az 8 karakter, yöneticinin verdiği parola zorla değiştirtilmez",
     "dosya": 8
-  },
-  {
-    "kisa": "1e05468",
-    "hash": "1e05468577f14840b6ea406be4a63dd5321df644",
-    "yazar": "estella34",
-    "tarih": "2026-11-22T22:27:14+03:00",
-    "mesaj": "docs: commit listesi güncellendi",
-    "dosya": 1
-  },
-  {
-    "kisa": "7ae07fc",
-    "hash": "7ae07fcad5f172fe44ea1e2bb0ee5abfa480f053",
-    "yazar": "estella34",
-    "tarih": "2026-11-22T22:27:14+03:00",
-    "mesaj": "docs: devir notunun başına Pi'de yapılacaklar listesi",
-    "dosya": 1
   }
 ];
