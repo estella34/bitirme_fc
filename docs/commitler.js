@@ -1,6 +1,22 @@
 // Bu dosya araclar/commitleri_guncelle.py tarafından üretilir; elle düzenlemeyin.
 window.DEPOGOZ_COMMITLER = [
   {
+    "kisa": "721aba6",
+    "hash": "721aba6a2c07126c145774528be4f056c6269b22",
+    "yazar": "estella34",
+    "tarih": "2026-12-26T19:56:51+03:00",
+    "mesaj": "video: gerçek direk çekimi, plakada FÇ açıklaması, sade YTÜ açılışı",
+    "dosya": 6
+  },
+  {
+    "kisa": "dbf8b1b",
+    "hash": "dbf8b1b22644c9bb704c6fdbc3acf63844bb3a51",
+    "yazar": "estella34",
+    "tarih": "2026-12-26T19:39:02+03:00",
+    "mesaj": "belge: commit listesi güncellendi",
+    "dosya": 1
+  },
+  {
     "kisa": "7d19e04",
     "hash": "7d19e04bf0ea68f166fc1d300bc0ae9d76b13755",
     "yazar": "estella34",
@@ -1581,22 +1597,6 @@ window.DEPOGOZ_COMMITLER = [
     "hash": "c62e69bec07063f1811dadd4668256a52071f7c5",
     "yazar": "estella34",
     "tarih": "2026-11-23T12:10:21+03:00",
-    "mesaj": "docs: commit listesi güncellendi",
-    "dosya": 1
-  },
-  {
-    "kisa": "7bed63b",
-    "hash": "7bed63bee8d6eafb5f1a4ca80092c677190c94cc",
-    "yazar": "estella34",
-    "tarih": "2026-11-23T12:10:21+03:00",
-    "mesaj": "arayüz: acil duruşun kırmızı çerçevesi camın şeklini izliyor",
-    "dosya": 2
-  },
-  {
-    "kisa": "beaa344",
-    "hash": "beaa344d30182c29830bc728c256b7525679d010",
-    "yazar": "estella34",
-    "tarih": "2026-11-23T12:07:02+03:00",
     "mesaj": "docs: commit listesi güncellendi",
     "dosya": 1
   }
