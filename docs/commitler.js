@@ -1,6 +1,22 @@
 // Bu dosya araclar/commitleri_guncelle.py tarafından üretilir; elle düzenlemeyin.
 window.DEPOGOZ_COMMITLER = [
   {
+    "kisa": "8a052c5",
+    "hash": "8a052c587115669da85b1a21bf4a115f4872e188",
+    "yazar": "estella34",
+    "tarih": "2026-12-26T17:18:44+03:00",
+    "mesaj": "video: İngilizce tanıtım filmi (2 dk 29 sn): sahneler, ses, altyazı ve kurgu betikleri",
+    "dosya": 61
+  },
+  {
+    "kisa": "19c4a09",
+    "hash": "19c4a09d69886f351f8c853e6ba47930492121cb",
+    "yazar": "estella34",
+    "tarih": "2026-12-26T02:48:42+03:00",
+    "mesaj": "belge: commit listesi güncellendi",
+    "dosya": 1
+  },
+  {
     "kisa": "cae4adb",
     "hash": "cae4adb4978114501bf4f4e7612b88e64fea74c3",
     "yazar": "estella34",
@@ -1583,21 +1599,5 @@ window.DEPOGOZ_COMMITLER = [
     "tarih": "2026-11-23T00:08:38+03:00",
     "mesaj": "sürüş: ön görüş kameranın temposunda akıyor; sistem sayfasında sıcaklık hatası giderildi",
     "dosya": 9
-  },
-  {
-    "kisa": "83bb2c9",
-    "hash": "83bb2c907b1e6e3e66c041ccac0525e5add8df70",
-    "yazar": "estella34",
-    "tarih": "2026-11-22T23:36:28+03:00",
-    "mesaj": "docs: commit listesi güncellendi",
-    "dosya": 1
-  },
-  {
-    "kisa": "16d8a5e",
-    "hash": "16d8a5ec65b28469f73287c2f896ed4935955ea0",
-    "yazar": "estella34",
-    "tarih": "2026-11-22T23:36:28+03:00",
-    "mesaj": "docs: sade ayarlar dalı devir notuna ve günlüğe işlendi",
-    "dosya": 2
   }
 ];
