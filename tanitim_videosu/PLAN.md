@@ -12,8 +12,8 @@
 - **Durma sahnesi** gerçek görüntüdür: karartma, boyama, halka ve raf yoktur; yalnız renk düzeltilir. Solda dışarısı, sağda kokpitin tamamı durur; ikisi tek saate bağlıdır.
 - **Depo gerçek dursun (ikinci tur, 26 Aralık akşamı):** mukavva koliler, çelik raf, üst ışık. Koliler farklı boyda, kimi göz boş, kimi koli iki göz genişliğinde. Etiketlerin ışığı ve kalabalığı kalır.
 - **İlk filmden geri gelenler:** "Depo / Göz" açıklaması ve sanal depodan gerçek koridora geçiş; 3B modelde lazer, kör nokta ve derinlik kamerası çizgileri (turuncusu buz beyazına çevrildi).
-- **Kapanışta iki kişi** karartılmadan, gerçek görüntüyle durur; arkasından gerçek direğin yükselip alçalması gelir. Film YTÜ amblemiyle biter.
-- **İki kişi de var:** kahverengi üstlü Emre, lila tişörtlü kişi büyük olasılıkla Ömerhan (Emre "diğer arkadaşım" dedi). Ekranda kimsenin üstünde isim yazmaz.
+- **Kapanışta yalnız robot** (üçüncü tur): "Two students built it" derken gerçek direk yükselip alçalır, kişiler görünmez. YTÜ amblemi sade açılır: ortada netleşir, üstünden bir ışık geçer, yana süzülür; dönerek ya da süpürerek açılma yok (eski sunum gibi duruyordu).
+- **Durma sahnesinde iki kişi de var:** kahverengi üstlü Emre, lila tişörtlü kişi büyük olasılıkla Ömerhan (Emre "diğer arkadaşım" dedi). Ekranda kimsenin üstünde isim yazmaz.
 
 | Saniye | Sahne | Görüntü | Not |
 |---|---|---|---|
@@ -23,13 +23,13 @@
 | 35,3 | Lazer ve kör nokta çizgileri | Robotun 3B modeli, ilk filmin kareleri `render/w4k` | "3D model, real laser readings" |
 | 48,3 | Derinlik kamerası çizgileri | Aynı model, lazerin altında kalan alçak engel | Aynı yazı |
 | 42,7 | Kör nokta, kuş bakışı | Robotun gerçek haritası ve lazer verisi | "Animation on the robot's own map"; hareket temsilî |
-| 53,2 | Plaka, direk, etiket kamerası | Robotun 3B modeli | "34 = Istanbul", "1911 = our university"; FÇ açıklanmaz |
-| 69 | Çalışırken | Telefon çekimi, sanal raf | Hızlandırılan yerde "N× speed" |
+| 53,2 | Plaka, direk, etiket kamerası | Robotun 3B modeli | Plakada üç açıklama: Istanbul (city code 34), Our advisor (Furkan Çakmak), Our university (founded in 1911) |
+| 69 | Çalışırken | Telefon çekimi olduğu gibi: direk yükselir, okur, iner, okur; cetvel ve ışık huzmesi görüntüye bağlı. "Every reading" sözünde etiketten yayılan halka duvarı sanal rafa çevirir | "Real footage", "30× speed"; yükseliş iniş çekiminin tersidir ve "50× speed, reversed" yazar |
 | 80,5 | Buruşuk etiket | Robotun kamerasının ham görüntüsü | KL-2 iki seferde de okundu (denendi) |
 | 87,6 | Kokpit ve durma | Telefon çekimi + kokpit kaydı, aynı an | Film = kaynak − 156,6 sn (arkadaş), − 231,5 sn (Emre) |
 | 107,2 | Harita | Robotun gerçek haritası ve lazer verisi | "Animation on the robot's own map" |
-| 119,6 | Dijital ikiz, 20 tur | Çizim; tur izleri ve 140 göz gerçek simülasyon dosyalarından. En üst sıra robot kamerasının yüksekliğinde; kuşbakışında dört koridorlu depo | "Simulation. Warehouse drawn larger than simulated." Simülasyonun kendisi 6 raf, 72 gözdü |
-| 136,3 | Kapanış | İki kişi robotun başında, gerçek direk yükselip alçalır, depo koridorunda isim, YTÜ amblemi | "Real footage"; direkte "50× speed" (`klip/ters` saniyede 10 kare, saniyede 500 kare geçilir) |
+| 119,6 | Dijital ikiz, 20 tur | Çizim; tur izleri ve 140 göz gerçek simülasyon dosyalarından. Robot yanlış kolinin tam karşısında durur, kamera ile koli aynı yükseklikte; kuşbakışında dört koridorlu depo | "Simulation. Warehouse drawn larger than simulated." Simülasyonun kendisi 6 raf, 72 gözdü |
+| 136,3 | Kapanış | Gerçek direk yükselip alçalır, depo koridorunda isim, YTÜ amblemi | "Real footage", "25× speed" (`klip/ters` saniyede 10 kare, saniyede 250 kare geçilir; yükselişte "reversed") |
 
 **Dürüstlük:** aşağıdaki çizgi v2'de de geçerli. v2'den "1,7 / 4,2 cm" ve "beş santimetre" iddiaları çıkarıldı, çünkü başka bir ölçüme aitti.
 
