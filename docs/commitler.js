@@ -1,6 +1,22 @@
 // Bu dosya araclar/commitleri_guncelle.py tarafından üretilir; elle düzenlemeyin.
 window.DEPOGOZ_COMMITLER = [
   {
+    "kisa": "d464041",
+    "hash": "d464041d06a83de90fa0d3011113cb7b98a9061c",
+    "yazar": "estella34",
+    "tarih": "2026-12-26T20:11:55+03:00",
+    "mesaj": "belge: video yükleme kuralı ve poster durumu güncellendi",
+    "dosya": 1
+  },
+  {
+    "kisa": "e7df0b9",
+    "hash": "e7df0b94bf40ecc61bb5b8b08e5ac7d074f73e00",
+    "yazar": "estella34",
+    "tarih": "2026-12-26T19:56:51+03:00",
+    "mesaj": "belge: commit listesi güncellendi",
+    "dosya": 1
+  },
+  {
     "kisa": "721aba6",
     "hash": "721aba6a2c07126c145774528be4f056c6269b22",
     "yazar": "estella34",
@@ -1581,22 +1597,6 @@ window.DEPOGOZ_COMMITLER = [
     "hash": "08f2b9916bcbfcf6c49344d8e4326480988956e5",
     "yazar": "estella34",
     "tarih": "2026-11-23T12:30:25+03:00",
-    "mesaj": "docs: commit listesi güncellendi",
-    "dosya": 1
-  },
-  {
-    "kisa": "e45b574",
-    "hash": "e45b57424ee5e070b80ee30e249428514de5c3e6",
-    "yazar": "estella34",
-    "tarih": "2026-11-23T12:30:24+03:00",
-    "mesaj": "arayüz: kabinde eski konsol; geri gidişte kırmızı lamba, mesafe çizgileri kalır",
-    "dosya": 10
-  },
-  {
-    "kisa": "c62e69b",
-    "hash": "c62e69bec07063f1811dadd4668256a52071f7c5",
-    "yazar": "estella34",
-    "tarih": "2026-11-23T12:10:21+03:00",
     "mesaj": "docs: commit listesi güncellendi",
     "dosya": 1
   }
