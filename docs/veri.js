@@ -72,6 +72,10 @@ window.DEPOGOZ = {
 
   gunluk: [
     { tarih: "2026-12-26", tur: "ilerleme", kisi: "Emre", asama: "J",
+      baslik: "Tanıtım videosu kuruldu: 2 dk 29 sn, İngilizce, kadın sesli",
+      metin: "Telefon ve robot çekimleri, robotun kendi haritası ve Blender'da çizilen depo tek filmde birleşti. Film sorunu, robotun parçalarını, etiket okumayı (buruşuk ve yırtık etiket dahil), insan görünce durmayı, haritalamayı ve dijital ikizi anlatıyor. Gerçek görüntülerin arkasına sanal raflar eklendi. Elle sürülen görüntü otonom diye gösterilmiyor; otonomluk 30 Kasım'daki gerçek turla, simülasyon sonuçları 'Simulation' yazısıyla veriliyor. Film taslak, ekip onayı bekliyor. Betikler ve metin tanitim_videosu/ klasöründe; video git'e girmiyor.",
+      etiketler: ["video", "teslim"] },
+    { tarih: "2026-12-26", tur: "ilerleme", kisi: "Emre", asama: "J",
       baslik: "Video çekimi: arayüz mp4 kaydı ve robotun ham görüntüsü; kabinde OKUNDU göstergesi",
       metin: "Tanıtım videosu için tek tuşla iki kayıt eklendi: arayüz yüksek çözünürlüklü mp4 olarak tarayıcıda, robotun kameraları ve sürüş verisi Jetson'da saklanıyor. Kabindeki QR ekranı okunan kodu çerçeveleyip OKUNDU yazıyor. Kaydedilen sürüş, robot olmadan Haritalama ve Dijital ikiz sayfalarında yeniden oynatılabiliyor. Gece robotla ilk çekimler yapıldı; ilk karede donan dört video kayıpsız onarıldı ve nedeni giderildi. Düzeltme simülasyonda doğrulandı, robota henüz yüklenmedi." },
     { tarih: "2026-12-26", tur: "ilerleme", kisi: "Emre", asama: "F",

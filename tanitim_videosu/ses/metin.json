@@ -1,0 +1,23 @@
+{"dil":"en","ses":"Elara - Crisp Pro Narrator","ses_no":"WQP7cQUF5aAS6Axh5yaa","sahneler":[
+{"id":"s1a","sahne":1,"metin":"Every warehouse makes a promise: what the system says is on the shelf, is on the shelf."},
+{"id":"s1b","sahne":1,"metin":"Often, it is not. In one study of three hundred and seventy thousand stock records, sixty-five percent were wrong.","yazi":"Often, it is not. In one study of 370,000 stock records, 65 percent were wrong."},
+{"id":"s2","sahne":2,"metin":"And finding the mistakes still takes a person, a ladder, and one label at a time."},
+{"id":"s3a","sahne":3,"metin":"So we built a robot to do the looking."},
+{"id":"s3b","sahne":3,"metin":"Depo means warehouse. Göz means eye. This is DepoGöz."},
+{"id":"s4a","sahne":4,"metin":"A laser scanner reads the room, two hundred and seventy degrees around.","yazi":"A laser scanner reads the room, 270 degrees around."},
+{"id":"s4b","sahne":4,"metin":"The slice behind the mast is blind. The robot knows, and slows down when it reverses."},
+{"id":"s4c","sahne":4,"metin":"A depth camera watches the floor for anything the laser passes over."},
+{"id":"s4e","sahne":4,"metin":"One computer on board does the thinking. And yes, it has a licence plate."},
+{"id":"s4d","sahne":4,"metin":"The label camera rides on a mast. A motor winds a rope, the rope runs over a pulley, and the camera climbs to three metres."},
+{"id":"s5a","sahne":5,"metin":"Now watch it work. It reads the first label up high, lowers the camera, and reads the one below."},
+{"id":"s5b","sahne":5,"metin":"Then it moves on, and reads the next."},
+{"id":"s5c","sahne":5,"metin":"Every reading is saved with a picture, a place, and a time."},
+{"id":"s6","sahne":6,"metin":"Real labels get bent, creased and crushed. So we crushed ours. It still reads them."},
+{"id":"s7","sahne":7,"metin":"If someone steps in front, it stops. When the path is clear, it moves on."},
+{"id":"s8a","sahne":8,"metin":"As it drives, it draws its own map, and finds its place to within five centimetres."},
+{"id":"s8b","sahne":8,"metin":"Then it plans a route, drives to the shelf, and reads it on its own."},
+{"id":"s9a","sahne":9,"metin":"Every box lands in a digital twin of the warehouse, so a wrong box stands out at once."},
+{"id":"s9b","sahne":9,"metin":"In simulation it finished twenty tours out of twenty without a collision, and caught all hundred and forty bins we changed.","yazi":"In simulation it finished 20 tours out of 20 without a collision, and caught all 140 bins we changed."},
+{"id":"s10a","sahne":10,"metin":"A count that can run every night, while people stay safely on the ground."},
+{"id":"s10b","sahne":10,"metin":"DepoGöz. The eye of the warehouse."}
+]}

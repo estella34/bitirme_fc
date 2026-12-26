@@ -1,0 +1,175 @@
+1
+00:00:01,100 --> 00:00:03,513
+Every warehouse makes a promise:
+
+2
+00:00:03,580 --> 00:00:07,433
+what the system says is on the shelf,
+is on the shelf.
+
+3
+00:00:07,500 --> 00:00:09,273
+Often, it is not.
+
+4
+00:00:09,340 --> 00:00:13,353
+In one study of 370,000 stock records,
+
+5
+00:00:13,420 --> 00:00:16,420
+65 percent were wrong.
+
+6
+00:00:17,350 --> 00:00:20,763
+And finding the mistakes still
+takes a person, a ladder,
+
+7
+00:00:20,830 --> 00:00:23,310
+and one label at a time.
+
+8
+00:00:24,100 --> 00:00:27,500
+So we built a robot to do the looking.
+
+9
+00:00:28,100 --> 00:00:29,953
+Depo means warehouse.
+
+10
+00:00:30,020 --> 00:00:34,180
+Göz means eye. This is DepoGöz.
+
+11
+00:00:37,800 --> 00:00:42,720
+A laser scanner reads the room,
+270 degrees around.
+
+12
+00:00:43,620 --> 00:00:45,993
+The slice behind the mast is blind.
+
+13
+00:00:46,060 --> 00:00:49,980
+The robot knows, and slows
+down when it reverses.
+
+14
+00:00:50,600 --> 00:00:55,240
+A depth camera watches the floor
+for anything the laser passes over.
+
+15
+00:00:56,350 --> 00:00:58,683
+One computer on board does the thinking.
+
+16
+00:00:58,750 --> 00:01:01,110
+And yes, it has a licence plate.
+
+17
+00:01:02,550 --> 00:01:04,923
+The label camera rides on a mast.
+
+18
+00:01:04,990 --> 00:01:08,123
+A motor winds a rope,
+the rope runs over a pulley,
+
+19
+00:01:08,190 --> 00:01:11,310
+and the camera climbs to three metres.
+
+20
+00:01:12,270 --> 00:01:13,803
+Now watch it work.
+
+21
+00:01:13,870 --> 00:01:17,190
+It reads the first label
+up high, lowers the camera,
+
+22
+00:01:17,257 --> 00:01:19,390
+and reads the one below.
+
+23
+00:01:20,300 --> 00:01:23,500
+Then it moves on, and reads the next.
+
+24
+00:01:24,600 --> 00:01:27,413
+Every reading is saved
+with a picture, a place,
+
+25
+00:01:27,480 --> 00:01:29,120
+and a time.
+
+26
+00:01:30,450 --> 00:01:33,863
+Real labels get bent, creased and crushed.
+
+27
+00:01:33,930 --> 00:01:35,503
+So we crushed ours.
+
+28
+00:01:35,570 --> 00:01:37,570
+It still reads them.
+
+29
+00:01:38,950 --> 00:01:41,523
+If someone steps in front, it stops.
+
+30
+00:01:41,590 --> 00:01:44,590
+When the path is clear, it moves on.
+
+31
+00:01:46,000 --> 00:01:48,413
+As it drives, it draws its own map,
+
+32
+00:01:48,480 --> 00:01:51,960
+and finds its place
+to within five centimetres.
+
+33
+00:01:52,700 --> 00:01:55,380
+Then it plans a route,
+drives to the shelf,
+
+34
+00:01:55,447 --> 00:01:57,620
+and reads it on its own.
+
+35
+00:01:58,500 --> 00:02:01,633
+Every box lands in a digital
+twin of the warehouse,
+
+36
+00:02:01,700 --> 00:02:04,660
+so a wrong box stands out at once.
+
+37
+00:02:05,400 --> 00:02:09,680
+In simulation it finished 20 tours
+out of 20 without a collision,
+
+38
+00:02:09,747 --> 00:02:13,280
+and caught all 140 bins we changed.
+
+39
+00:02:14,500 --> 00:02:16,433
+A count that can run every night,
+
+40
+00:02:16,500 --> 00:02:19,420
+while people stay safely on the ground.
+
+41
+00:02:20,300 --> 00:02:23,540
+DepoGöz. The eye of the warehouse.
