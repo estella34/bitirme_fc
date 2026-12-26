@@ -3,9 +3,13 @@
 > Bu not, işi devralacak kişi ya da yapay zekâ içindir. **Önce bunu okuyun.**
 > Yazılım ve donanım doğrudan **`main`**'de ilerler (26 Kasım kararı); mekanik (direk) `ozellik/direk-sigma` dalında, ayrı yürür. Aşağıda önce bugünkü durum, sonra robot başındaki günlerin tarih sırasıyla kaydı (27 Kasım → 6 Aralık), en altta 15–19 Kasım'daki ilk kurulumun ekleri var. Eklerdeki "doğrulanmadı" notları yazıldıkları güne aittir; bugünkü doğru durum bu ilk bölümde ve [DURUM_VE_PLAN.md](DURUM_VE_PLAN.md)'dedir.
 
-**Tek cümleyle:** Robot laboratuvarda elle sürülüyor, LiDAR ile harita çıkarıyor, haritada yerini bulup hedefe gidiyor ve **30 Kasım'da ilk tam turu yaptı**; şimdiki engeller donanımda (motor rölesinin düşmesi, yavaş okuma, tek bağlı kamera) ve 4–6 Aralık yazılımı henüz Jetson'a gönderilmedi.
+**Tek cümleyle:** Robot laboratuvarda elle sürülüyor, LiDAR ile harita çıkarıyor, haritada yerini bulup hedefe gidiyor ve **30 Kasım'da ilk tam turu yaptı**; açık kalanlar: yavaş okuma ve tek bağlı kamera (motor rölesinin çözüldüğünü Emre 26 Aralık'ta söyledi, turla yeniden denenmedi) ve 4–6 Aralık yazılımı henüz Jetson'a gönderilmedi.
 
-## SIRADAKİ OTURUM BURADAN (25 Aralık 2026)
+## ÖNCE TESLİM (son an: 28 Aralık 2026 15:10)
+
+**Video, poster ya da raporla ilgileniyorsanız buradan başlayın: [DEVIR_TESLIM_2026-12-26.md](DEVIR_TESLIM_2026-12-26.md).** Filmin taslağı hazır ve onay bekliyor, postere başlanmadı, rapor eski donanımı anlatıyor. Son işler `ozellik/direk-dugmeleri` dalında, `main`'de değil.
+
+## YAZILIMDA SIRADAKİ (25 Aralık 2026)
 
 - **Ayrıntılı not: [INCELEME_2026-12-25.md](INCELEME_2026-12-25.md).** Kod ve arayüz baştan sona incelendi, sorunlar simülasyonda ve tarayıcıda denendi. **Hiçbiri henüz düzeltilmedi, hiçbiri gerçek robotta denenmedi.**
 - **En önemlisi:** ekrandaki STOP düğmesi başka depo seçiliyken, veritabanı kilitliyken ya da disk doluyken robotu durdurmuyor ya da geç durduruyor. Fiziksel acil stop bundan etkilenmez.
@@ -16,7 +20,7 @@
 
 - **Neden:** teslimde (28 Aralık 15:10) rapor ve posterin yanında İngilizce tanıtım videosu isteniyor. Plan: robotun gerçek çekimleri, arayüz kayıtları ve ElevenLabs seslendirmesiyle sinematik bir film.
 - **Sahne:** üç QR; biri başta, ikincisi ileride, üçüncüsü ikincinin üstünde. Robot kabinden **elle** sürülür, ikinci QR okununca direk yükselir ve üçüncü okunur. Elle sürüş filmde otonom diye gösterilmemeli; otonom sahne ayrıca çekilmeli.
-- **Eldekiler (depoda değil, Emre'nin Mac'inde İndirilenler):** 26 Aralık gecesi robotla çekilen dört arayüz videosu; onarılmış hâlleri `-duzeltildi.mp4` ile biter. En uzunu `021326` (5 dk 51 sn), içinde KL-3 kodunun okunduğu an var. Ham kamera ve sürüş kayıtları Jetson'da `~/depogoz-veri/cekimler/`, Mac'e henüz alınmadı. Robotun ölçüleri ve lab haritası Mac'te `var.nosync/video/robot/`.
+- **Eldekiler (depoda değil, Emre'nin Mac'inde İndirilenler):** 26 Aralık gecesi robotla çekilen dört arayüz videosu; onarılmış hâlleri `-duzeltildi.mp4` ile biter. En uzunu `021326` (5 dk 51 sn), içinde KL-3 kodunun okunduğu an var. Ham kayıtlardan ikisi (`20261226-012327`, `20261226-013340`) Mac'te `var.nosync/video/` altında; uzun sürüşünki hâlâ Jetson'da, `~/depogoz-veri/cekimler/`. Robotun ölçüleri ve lab haritası Mac'te `var.nosync/video/robot/`.
 - **Motor rölesi (S-012) ve kamera:** Emre 26 Aralık'ta rölenin çözüldüğünü ve robotta tek kamera takılı olduğunu söyledi. Rölenin nasıl çözüldüğü yazılmadı; rapora girmeden sorulacak.
 - **Film kuruldu (26 Aralık akşam):** 2 dk 29 sn, 1080p, İngilizce, kadın sesli, altyazılı. Plan, sahneler ve neyin gerçek neyin sanal olduğu: [tanitim_videosu/PLAN.md](../tanitim_videosu/PLAN.md). Video dosyası git'e girmez: Emre'nin Mac'inde `tanitim_videosu/cikti/DepoGoz_Promo_EN.mp4`. Emre'nin onayı bekleniyor. Sıradaki: poster (videoya giden QR şart), sonra rapor.
 - **Kalan (video dışında):** yeni kodu robota yüklemek, ham kayıtları indirmek. Direğin kaldırdığı yol (ayarda 0) ve raf kamerasının yüksekliği (eski değer 185,9 cm) ölçülmeli.

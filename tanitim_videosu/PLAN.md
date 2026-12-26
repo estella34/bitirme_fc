@@ -36,7 +36,9 @@ Zemin `#0b0d10`, kırık beyaz `#f5f2ec`, tek vurgu turuncu `#f58220`. Yeşil ya
 - `ses/`: `metin.json` (metin), `okuma.py` (ElevenLabs ile okutur), `kes.py`, `denetle.py` (sesi yazıya geri çevirip karşılaştırır), `muzik.py`, `efekt.py`, `karistir.py` (son karışım). Anahtar depoda değil, `~/.config/elevenlabs/` altında.
 - `blender/`: robotun 3B modeli, sanal depo ve sahneler.
 - `kurgu/`: `arka_*.py` (gerçek çekimleri işler), `veri_hazirla.py`, `sahne.js` + `video.html` (yazılar ve çizimler), `render.sh` (kareler), `paketle.sh` (son dosya), `altyazi.py` (SRT).
+- `yardimci/`: hizalama, maske ve denetim betiklerinin yedeği; çalışan kopya `var.nosync/tanitim/calisma/`.
 - Ağır ara dosyalar git dışında: `var.nosync/tanitim/`.
+- Kaldığımız yer ve sıradaki işler: [docs/DEVIR_TESLIM_2026-12-26.md](../docs/DEVIR_TESLIM_2026-12-26.md).
 
 ## Yeniden üretmek
 ```bash

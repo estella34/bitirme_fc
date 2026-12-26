@@ -72,6 +72,10 @@ window.DEPOGOZ = {
 
   gunluk: [
     { tarih: "2026-12-26", tur: "ilerleme", kisi: "Emre", asama: "J",
+      baslik: "Teslim devir notu yazıldı: video, poster, rapor",
+      metin: "Videonun nasıl kurulduğu, nasıl değiştirileceği, onay bekleyen yerler, posterin ölçütleri ve rapordaki eksikler docs/DEVIR_TESLIM_2026-12-26.md dosyasında. Filmin yardımcı betikleri tanitim_videosu/yardimci/ altına yedeklendi. Sıradaki: Emre'nin video onayı, sonra poster, sonra rapor.",
+      etiketler: ["teslim", "devir"] },
+    { tarih: "2026-12-26", tur: "ilerleme", kisi: "Emre", asama: "J",
       baslik: "Tanıtım videosu kuruldu: 2 dk 29 sn, İngilizce, kadın sesli",
       metin: "Telefon ve robot çekimleri, robotun kendi haritası ve Blender'da çizilen depo tek filmde birleşti. Film sorunu, robotun parçalarını, etiket okumayı (buruşuk ve yırtık etiket dahil), insan görünce durmayı, haritalamayı ve dijital ikizi anlatıyor. Gerçek görüntülerin arkasına sanal raflar eklendi. Elle sürülen görüntü otonom diye gösterilmiyor; otonomluk 30 Kasım'daki gerçek turla, simülasyon sonuçları 'Simulation' yazısıyla veriliyor. Film taslak, ekip onayı bekliyor. Betikler ve metin tanitim_videosu/ klasöründe; video git'e girmiyor.",
       etiketler: ["video", "teslim"] },
