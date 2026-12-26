@@ -1,6 +1,22 @@
 // Bu dosya araclar/commitleri_guncelle.py tarafından üretilir; elle düzenlemeyin.
 window.DEPOGOZ_COMMITLER = [
   {
+    "kisa": "7d19e04",
+    "hash": "7d19e04bf0ea68f166fc1d300bc0ae9d76b13755",
+    "yazar": "estella34",
+    "tarih": "2026-12-26T19:39:02+03:00",
+    "mesaj": "video: gerçekçi depo, gerçeğe geçiş, lazer çizgileri ve YTÜ kapanışı",
+    "dosya": 19
+  },
+  {
+    "kisa": "98c2823",
+    "hash": "98c282359585a1c1e35c5c197214f35f5543cae4",
+    "yazar": "estella34",
+    "tarih": "2026-12-26T19:10:02+03:00",
+    "mesaj": "belge: commit listesi güncellendi",
+    "dosya": 1
+  },
+  {
     "kisa": "1db973c",
     "hash": "1db973ce66ebe4a9a3e7c99380cbe72d9627ab64",
     "yazar": "estella34",
@@ -1581,22 +1597,6 @@ window.DEPOGOZ_COMMITLER = [
     "hash": "beaa344d30182c29830bc728c256b7525679d010",
     "yazar": "estella34",
     "tarih": "2026-11-23T12:07:02+03:00",
-    "mesaj": "docs: commit listesi güncellendi",
-    "dosya": 1
-  },
-  {
-    "kisa": "c9a1721",
-    "hash": "c9a172145441bcf10d1699f42d7689ae5243b8bd",
-    "yazar": "estella34",
-    "tarih": "2026-11-23T12:07:02+03:00",
-    "mesaj": "arayüz: kabin temiz fotoğrafla; ön cam kenarı geometriyle, ekranlar renkten",
-    "dosya": 20
-  },
-  {
-    "kisa": "c8268a5",
-    "hash": "c8268a504ef2e51797d788e4e4c448ef4fb122d2",
-    "yazar": "estella34",
-    "tarih": "2026-11-23T11:53:37+03:00",
     "mesaj": "docs: commit listesi güncellendi",
     "dosya": 1
   }
