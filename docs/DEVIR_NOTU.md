@@ -7,7 +7,7 @@
 
 ## ÖNCE TESLİM (son an: 28 Aralık 2026 15:10)
 
-**Video, poster ya da raporla ilgileniyorsanız buradan başlayın: [DEVIR_TESLIM_2026-12-26.md](DEVIR_TESLIM_2026-12-26.md).** Film baştan kuruldu (v2) ve onay bekliyor, postere başlanmadı, rapor eski donanımı anlatıyor. Son işler `ozellik/direk-dugmeleri` dalında, `main`'de değil.
+**Video, poster ya da raporla ilgileniyorsanız buradan başlayın: [DEVIR_TESLIM_2026-12-26.md](DEVIR_TESLIM_2026-12-26.md).** Film [YouTube'da](https://youtu.be/Nlo7P7mAObs), poster bitti; kalan iş rapor. Son işler `main`'e alındı.
 
 ## YAZILIMDA SIRADAKİ (25 Aralık 2026)
 
@@ -33,7 +33,7 @@
 
 ## DİREK VE KAMERA DEĞİŞTİ (25 Aralık 2026, Ömerhan)
 
-**Dal:** `ozellik/direk-dugmeleri` (GitHub'da; `main`'in 25 Aralık hâlinin üstünde, `main`'e alınmadı).
+**Dal:** `ozellik/direk-dugmeleri` (26 Aralık'ta `main`'e alındı).
 
 **26 Aralık gecesi, robot başında (Emre):**
 - Jetson ikinci Arduino'yu (CH340) görmüyordu: çekirdekte `ch341` sürücüsü yoktu, kartı da `brltty` tutuyordu. Sürücü derlenip kuruldu, `brltty` kapatıldı. Betik ve kaynak Jetson'da `~/surucu-ch341/` (`kur.sh`, geri almak için `--kaldir`). **Çekirdek güncellenirse sürücü yeniden derlenmeli.**

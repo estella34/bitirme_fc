@@ -108,7 +108,7 @@ Olasılık ve etki kaba öngörüdür (D düşük, O orta, Y yüksek). "Gerçekl
 | # | Sorun | Durum / olasılık | Ne yapılır |
 |---|---|---|---|
 | 21 | **Okuma yavaş: göz başına 24–30 sn** | Gerçekleşti | Süre parçaları ölçülüyor (5 Aralık). Robotta ölçüp darboğaza göre: 8 MP / kırpılmış çekim, çözmeyi kod bölgesine sınırlamak, Wi-Fi yerine kablo |
-| 22 | Basılı Code 128 etiketle okuma oranı bilinmiyor | O–Y / Y | KL- etiketlerini basıp 0,9 m'de, tam turda ölçmek; test sayfası (`depogoz_test_sayfasi.pdf`) |
+| 22 | Basılı Code 128 etiketle okuma oranı bilinmiyor | O–Y / Y | KL- etiketlerini basıp 0,9 m'de, tam turda ölçmek; test sayfası (`docs/test_sayfasi/depogoz_test_sayfasi.pdf`) |
 | 23 | En alt raf (R1, 0–1,48 m) kameranın altında | Kesin | Kamerayı ya da direği alçaltmak; ikinci kamera |
 | 24 | Kod komşu göze ya da aynı koli iki kez sayılır (kamera ölçüleri yanlış) | O / O | İzdüşüm (K-026) kamera yüksekliği, görüş açısı ve bakış sapmasına dayanır: robotta ölçülmeli |
 | 25 | Kolideki kargo / üretici barkodu koli sanılır | Çözüldü (K-025) | Yalnız `KL-` + rakam koli sayılır, kalanlar "yok sayılan" listesinde |

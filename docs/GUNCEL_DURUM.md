@@ -1,4 +1,4 @@
-# DepoGöz: güncel durum (6 Aralık 2026)
+# DepoGöz: güncel durum (26 Aralık 2026)
 
 > Kısa özet. Tarih sırasıyla her şey: [proje günlüğü](index.html) (içerik `docs/veri.js`). Kararlar: [KARARLAR.md](KARARLAR.md). İşi devralan için ayrıntı: [DEVIR_NOTU.md](DEVIR_NOTU.md). Riskler ve yapılacakların tamamı: [DURUM_VE_PLAN.md](DURUM_VE_PLAN.md).
 > İlk sürümü 7 Ekim'de Emre yazdı; 16 Kasım'da yeniden yazıldı; 6 Aralık'ta robotun gerçek durumuna göre baştan güncellendi.
@@ -22,13 +22,13 @@ Proje: rafları kamerayla tarayıp koli etiketlerini (barkod / QR) okuyan, eksik
 | Envanter, mutabakat, raporlar | ✅ Yazılımda tamam: stok içe aktarma, göz eşleme (raf etiketi / görev / stok listesi), eksik-fazla-yanlış yer, inceleme kuyruğu, CSV ve PDF tarama raporu, deney ölçümleri |
 | Enkoder | ⏸ Pico ile sayım yazıldı ve masada doğrulandı (K-016) ama **danışman ilk aşamada istemedi, takılmadı**. Robot enkodersiz çalışıyor |
 | ROS 2 + Nav2 (K-008 / K-013) | ⏸ Köprü ve paket depoda (`ros2/`), yalnız WSL'de sanal robotla denendi. **Robotta çalışan yol ROS'suz** (sunucunun kendi haritalama, konum ve gezinmesi). Bkz. K-013 "Fiilî durum" |
-| Direk | 🟡 25 Aralık: en üstteki kısa kat çıkarıldı, Pi yeni en üst kata taşındı; **ölçüler yenilenecek.** Vinç motoru için Cihazlar sayfasına Yukarı / Aşağı / Dur eklendi (`ozellik/direk-dugmeleri`), gerçek motorda denenmedi, limit anahtarı yok. Ayrıntı: [DEVIR_NOTU.md](DEVIR_NOTU.md). Tasarım `ozellik/direk-sigma` dalında |
-| Testler | ✅ 357 test; her push'ta GitHub Actions (Ubuntu, Python 3.10) testleri, ruff'u ve arayüz derlemesini çalıştırıyor |
+| Direk | 🟡 25 Aralık: en üstteki kısa kat çıkarıldı, Pi yeni en üst kata taşındı; kamera en üstte yaklaşık 3,1 m (videodan tahmin). Vinç motoru için Cihazlar sayfasına Yukarı / Aşağı / Dur eklendi (`ozellik/direk-dugmeleri`), gerçek motorda 26 Aralık'ta denendi; limit anahtarı yok. Ayrıntı: [DEVIR_NOTU.md](DEVIR_NOTU.md). Tasarım `ozellik/direk-sigma` dalında |
+| Testler | ✅ 422 test; her push'ta GitHub Actions (Ubuntu, Python 3.10) testleri, ruff'u ve arayüz derlemesini çalıştırıyor |
 | Raporlar | ✅ Ara Rapor 1 ve Ara Rapor 2 teslim edildi. Final: Turnitin son teslim 28 Aralık 2026 15:10 (duyuru; eski tarih 15 Ocak 2027 idi) |
 
 ## En önemli açık sorunlar
 
-1. **Motor rölesi yerinde dönüşte düşüyor (S-012).** Akım 5,6 A'ya fırlıyor, röle kapanıyor, aynı anda sürüş kartı ve LiDAR'ın USB'si kopuyor. Donanım işi: röle ve USB hub'ı ayrı, kararlı bir hattan beslemek ya da 1000–2200 µF kondansatör, topraklama. Yazılım artık bunu görüp görevi duraklatıyor (4 Aralık; robotta yok).
+1. **Motor rölesi yerinde dönüşte düşüyordu (S-012); ekip 26 Aralık'ta çözüldüğünü bildirdi, tam turla yeniden denenmedi.** Eski kayıt: Akım 5,6 A'ya fırlıyor, röle kapanıyor, aynı anda sürüş kartı ve LiDAR'ın USB'si kopuyor. Donanım işi: röle ve USB hub'ı ayrı, kararlı bir hattan beslemek ya da 1000–2200 µF kondansatör, topraklama. Yazılım artık bunu görüp görevi duraklatıyor (4 Aralık; robotta yok).
 2. **Okuma yavaş (göz başına 24–30 sn).** Süreyi parçalara ayıran ölçüm yazıldı (5 Aralık); robotta ölçülüp darboğaz bulunmalı (çekim, Wi-Fi aktarımı, çözme).
 3. **Acil stop rölesi yazılımdan görülmüyor (S-011).** Rölenin yardımcı kontağı Arduino'ya bağlanmalı (`ESTOP_PIN`, yazılım hazır).
 4. **R1 rafı kameranın altında.** Kamera ya da direk alçaltılmalı.

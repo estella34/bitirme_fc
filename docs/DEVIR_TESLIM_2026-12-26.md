@@ -12,7 +12,7 @@ Bu not, işi buradan sürdürecek yapay zekâ ya da kişi içindir. Yalnız tesl
 |---|---|
 | Son an | **28 Aralık 2026 15:10**. Google Form 15:20'de kapanıyor, slaytta 15:10 yazıyor; 15:10'a göre çalışın |
 | Ne teslim edilecek | Rapor, poster ve video; üçü de İngilizce. Biri eksikse sınava girilemiyor |
-| Turnitin | Yalnız rapor yüklenir, poster yüklenmez. Alıntı en çok %14,99, yapay zekâ en çok %39,99. 24 saatte en çok 2 yükleme. "Single File Upload", başlık `FC_Bitirme_22011095_22011002` |
+| Turnitin | Yalnız rapor yüklenir, poster yüklenmez. Alıntı en çok %14,99, yapay zekâ en çok %39,99. 24 saatte en çok 2 yükleme. "Single File Upload", başlık `FC_Bitirme_<öğrenci no 1>_<öğrenci no 2>` |
 | Video | En çok 3 dakika, 16:9, 1080p, ürün tanıtımı gibi. Kişisel veri, parola ve anahtar görünmeyecek |
 | Video nereye yüklenir | Sunumda YouTube zorunlu yazmıyor; örnekler hem YouTube hem Drive'da. Yükleme adımları Classroom'da ve formda; formun bağlantı mı dosya mı istediği görülmedi |
 | Poster | QR kod şart ve videoya gitmeli. 5 Ocak 2027 15:00'teki sunuma basılı getirilecek, katılım zorunlu |
