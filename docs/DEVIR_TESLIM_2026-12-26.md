@@ -97,6 +97,8 @@ Sahnelerin başladığı saniyeler: 0 · 17 · 23,6 · 35,4 · 71,6 · 89,5 · 9
 
 ## 5. Rapor
 
+**Yazılacak düzeltmeler ve hazır cümleler: [RAPOR_DUZELTMELERI_2026-12-26.md](RAPOR_DUZELTMELERI_2026-12-26.md).** 20 tur deneyi tek kamerayla yeniden koşuldu: 20/20, 140/140; video ve poster değişmedi.
+
 - Kaynak: `final_rapor_overleaf/RDTemplate.tex`. Düzeltme listesi, resimlerin yeri ve sorulacaklar: `rapor_paketi/YAPAY_ZEKA_ISTEMI.md`. **İki klasör de git'te değil**, yalnız Mac'te.
 - **En büyük sorun:** rapor üç kamera, üç Raspberry Pi ve iki hareketli kat anlatıyor. Robotta bir kamera, bir Pi ve bir hareketli kat var. Özetler de böyle.
 - 11 yerde `% GÜNCELLENECEK` satırı var (250, 264, 526, 583, 625, 639, 846, 894, 960, 1090, 1114). 1114 video bağlantısı içindi, artık hazır: `\noindent Demonstration video: \url{https://youtu.be/Nlo7P7mAObs}` (rapora henüz yazılmadı).
