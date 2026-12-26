@@ -73,7 +73,8 @@ window.DEPOGOZ = {
   gunluk: [
     { tarih: "2026-12-26", tur: "ilerleme", kisi: "Emre", asama: "J",
       baslik: "Film yayında, poster bitti, depo teslim için düzenlendi",
-      metin: "Tanıtım filmi YouTube'a yüklendi, posterin QR kodu ona bağlandı. 20 tur simülasyonu robottaki gibi tek kamerayla yeniden koşuldu: 20/20 çarpışmasız, 140/140 değişmiş göz bulundu. README ve belge dizini yenilendi, son işler main dalına alındı." },
+      metin: "Tanıtım filmi YouTube'a yüklendi, posterin QR kodu ona bağlandı. 20 tur simülasyonu robottaki gibi tek kamerayla yeniden koşuldu: 20/20 çarpışmasız, 140/140 değişmiş göz bulundu. README ve belge dizini yenilendi, son işler main dalına alındı.",
+      etiketler: ["teslim", "video", "simülasyon"] },
     { tarih: "2026-12-26", tur: "ilerleme", kisi: "Emre", asama: "J",
       baslik: "Tanıtım videosu Emre'nin izlemesinden sonra düzeltildi (v2, ikinci tur)",
       metin: "Açılıştaki depo gerçekçi oldu (mukavva, farklı boyda koliler, boş gözler, ışıklı koridor). İlk filmin gerçek koridora geçişi ile lazer ve derinlik kamerası çizgileri geri geldi. Dijital ikizde koliler robot kamerasının yüksekliğine çıktı; 20 tur sahnesi dört koridorlu depo oldu (ekranda simüle edilenden büyük çizildiği yazar). Kapanışta gerçek direk yükselip alçalır, film sade açılan YTÜ amblemiyle biter. Plakada FÇ'nin danışman hoca olduğu yazar; 1:09'da direğin gerçek görüntüsü, ölçü cetveli ve ışık huzmesiyle gösterilir. Emre'nin izleyip onaylaması bekleniyor.",
