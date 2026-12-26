@@ -24,8 +24,8 @@ Turnitin'e yüklemeyi ve formu doldurmayı Emre yapar.
 
 | İş | Durum | Kimden ne bekleniyor |
 |---|---|---|
-| Video | v2'nin üçüncü düzeltme turu bitti (2:31) | Emre: YouTube'a "Liste dışı" yükleyip bağlantıyı vermek |
-| Poster | Emre yaptırdı: `poster/` (git dışında), A1, İngilizce. Yalnız QR eksik | Video bağlantısı gelince `poster/` içinde `python uret.py <bağlantı>`. `poster_tr.html` yalnız Emre'nin okuması için, teslim edilmez |
+| Video | Bitti ve yayında: https://youtu.be/Nlo7P7mAObs (herkese açık, 2:31, 1080p) | — |
+| Poster | Bitti: `poster/cikti/DepoGoz_Poster_A1.pdf` (git dışında), A1, İngilizce, QR videoya gidiyor (PDF, PNG ve PPTX'ten geri okundu). `poster_tr.html` yalnız Emre'nin okuması için | Emre: telefonla okutmak, bastırmak |
 | Rapor | Düzeltilmedi | Paket arkadaşına gönderilsin diye hazırlandı (`rapor_paketi.zip`); üzerinde çalışılıp çalışılmadığını Emre'ye sorun |
 
 Sırayı Emre belirledi: önce video, sonra poster, sonra rapor.
@@ -85,7 +85,7 @@ Python: `~/Desktop/şöbiyet/sobiyetech/.venv-demo/bin/python` (OpenCV, SciPy, N
 
 Sahnelerin başladığı saniyeler: 0 · 17 · 23,6 · 35,4 · 71,6 · 89,5 · 97,9 · 105,4 · 117,8 · 133,6 · son 149.
 
-## 4. Poster (tasarımı bitti, QR bekliyor)
+## 4. Poster (bitti)
 
 - **İçinde olması gerekenler:** proje adı, bölüm adı, ekip (Emre Erçin, Ömerhan Sancak), danışman (Asst. Prof. Dr. Furkan Çakmak), problem, çözüm fikri, beklenen etkiler, akış diyagramı, görsel anlatım, QR.
 - **Biçim serbest:** okulun örnek şablonu zorunlu değil. Slaytta "sade ve vurucu" isteniyor. Kâğıt boyu bizde yazılı değil; baskıdan önce Emre'ye sorun.
@@ -99,7 +99,7 @@ Sahnelerin başladığı saniyeler: 0 · 17 · 23,6 · 35,4 · 71,6 · 89,5 · 9
 
 - Kaynak: `final_rapor_overleaf/RDTemplate.tex`. Düzeltme listesi, resimlerin yeri ve sorulacaklar: `rapor_paketi/YAPAY_ZEKA_ISTEMI.md`. **İki klasör de git'te değil**, yalnız Mac'te.
 - **En büyük sorun:** rapor üç kamera, üç Raspberry Pi ve iki hareketli kat anlatıyor. Robotta bir kamera, bir Pi ve bir hareketli kat var. Özetler de böyle.
-- 11 yerde `% GÜNCELLENECEK` satırı var (250, 264, 526, 583, 625, 639, 846, 894, 960, 1090, 1114). 1114 video bağlantısını bekliyor.
+- 11 yerde `% GÜNCELLENECEK` satırı var (250, 264, 526, 583, 625, 639, 846, 894, 960, 1090, 1114). 1114 video bağlantısı içindi, artık hazır: `\noindent Demonstration video: \url{https://youtu.be/Nlo7P7mAObs}` (rapora henüz yazılmadı).
 - Raporda robotun gerçek fotoğrafı yok.
 - Ölçümlü kapsamlı test yapılmadı; kapalı duran tablo açılmasın, sınırlama olarak yazılsın.
 - Raporda GitHub bağlantısı var ama depo **özel**; hoca açamaz. Erişim verilip verilmeyeceğine ekip karar vermeli.
