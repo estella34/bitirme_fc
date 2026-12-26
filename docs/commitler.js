@@ -1,6 +1,22 @@
 // Bu dosya araclar/commitleri_guncelle.py tarafından üretilir; elle düzenlemeyin.
 window.DEPOGOZ_COMMITLER = [
   {
+    "kisa": "931838b",
+    "hash": "931838b688bb010dce31181bf7b7adaeb1433873",
+    "yazar": "estella34",
+    "tarih": "2026-12-26T20:52:41+03:00",
+    "mesaj": "belge: günlük kaydına etiket eklendi",
+    "dosya": 1
+  },
+  {
+    "kisa": "552c048",
+    "hash": "552c048162f3e61eddc4cf7e661c40f52dbf2991",
+    "yazar": "estella34",
+    "tarih": "2026-12-26T20:52:22+03:00",
+    "mesaj": "belge: commit listesi güncellendi",
+    "dosya": 1
+  },
+  {
     "kisa": "77de9ab",
     "hash": "77de9abb5feedcafc8afabde7ba44b5a826ba62f",
     "yazar": "estella34",
@@ -1581,22 +1597,6 @@ window.DEPOGOZ_COMMITLER = [
     "hash": "7b4b38e045ce92ac918773d67ca547c23b1395fc",
     "yazar": "estella34",
     "tarih": "2026-11-23T16:29:22+03:00",
-    "mesaj": "docs: commit listesi güncellendi",
-    "dosya": 1
-  },
-  {
-    "kisa": "7d366ea",
-    "hash": "7d366ea75fcbcd88235d5242832f616dc41d372c",
-    "yazar": "estella34",
-    "tarih": "2026-11-23T16:29:22+03:00",
-    "mesaj": "arayüz: sorun odaklı genel bakış, WMS envanteri, CSV biçimleri, canlı kamera okuma, sürüş tuşları",
-    "dosya": 19
-  },
-  {
-    "kisa": "2d4fd62",
-    "hash": "2d4fd626be9f19b39ee9619b7aa6ee5be2f92000",
-    "yazar": "estella34",
-    "tarih": "2026-11-23T12:50:41+03:00",
     "mesaj": "docs: commit listesi güncellendi",
     "dosya": 1
   }
