@@ -7,7 +7,7 @@
 
 ## ÖNCE TESLİM (son an: 28 Aralık 2026 15:10)
 
-**Video, poster ya da raporla ilgileniyorsanız buradan başlayın: [DEVIR_TESLIM_2026-12-26.md](DEVIR_TESLIM_2026-12-26.md).** Filmin taslağı hazır ve onay bekliyor, postere başlanmadı, rapor eski donanımı anlatıyor. Son işler `ozellik/direk-dugmeleri` dalında, `main`'de değil.
+**Video, poster ya da raporla ilgileniyorsanız buradan başlayın: [DEVIR_TESLIM_2026-12-26.md](DEVIR_TESLIM_2026-12-26.md).** Film baştan kuruldu (v2) ve onay bekliyor, postere başlanmadı, rapor eski donanımı anlatıyor. Son işler `ozellik/direk-dugmeleri` dalında, `main`'de değil.
 
 ## YAZILIMDA SIRADAKİ (25 Aralık 2026)
 
@@ -23,6 +23,7 @@
 - **Eldekiler (depoda değil, Emre'nin Mac'inde İndirilenler):** 26 Aralık gecesi robotla çekilen dört arayüz videosu; onarılmış hâlleri `-duzeltildi.mp4` ile biter. En uzunu `021326` (5 dk 51 sn), içinde KL-3 kodunun okunduğu an var. Ham kayıtlardan ikisi (`20261226-012327`, `20261226-013340`) Mac'te `var.nosync/video/` altında; uzun sürüşünki hâlâ Jetson'da, `~/depogoz-veri/cekimler/`. Robotun ölçüleri ve lab haritası Mac'te `var.nosync/video/robot/`.
 - **Motor rölesi (S-012) ve kamera:** Emre 26 Aralık'ta rölenin çözüldüğünü ve robotta tek kamera takılı olduğunu söyledi. Rölenin nasıl çözüldüğü yazılmadı; rapora girmeden sorulacak.
 - **Film kuruldu (26 Aralık akşam):** 2 dk 29 sn, 1080p, İngilizce, kadın sesli, altyazılı. Plan, sahneler ve neyin gerçek neyin sanal olduğu: [tanitim_videosu/PLAN.md](../tanitim_videosu/PLAN.md). Video dosyası git'e girmez: Emre'nin Mac'inde `tanitim_videosu/cikti/DepoGoz_Promo_EN.mp4`. Emre'nin onayı bekleniyor. Sıradaki: poster (videoya giden QR şart), sonra rapor.
+- **Film yenilendi (26 Aralık, v2):** arayüz görünümünden bağımsız yeni tasarım, iki kişi de var, durma sahnesi gerçek görüntü + kokpit yan yana. Dosya: `tanitim_videosu/cikti/DepoGoz_Promo_EN_v2.mp4` (2:31, git'e girmez), kaynak `tanitim_videosu/kurgu2/`. Teslimde bu sürüm kullanılacak.
 - **Kalan (video dışında):** yeni kodu robota yüklemek, ham kayıtları indirmek. Direğin kaldırdığı yol (ayarda 0) ve raf kamerasının yüksekliği (eski değer 185,9 cm) ölçülmeli.
 - Tanıtım videosu için kayıt eklendi: **Shift + R** ya da **Sistem → Video çekimi**. Arayüz mp4'ü tarayıcıda, robotun ham görüntüsü ve verisi Jetson'da (`<veri>/cekimler/`). Kullanım: [VIDEO_CEKIMI.md](VIDEO_CEKIMI.md). Kod: `web/src/cekim.ts`, `services/cekim.py`, `araclar/cekim_indir.py`.
 - Kabindeki QR ekranı artık okunan kodu çerçeveler, **OKUNDU** yazar, sayar (`GET /api/cameras/{id}/kare`; stoğa yazmaz).

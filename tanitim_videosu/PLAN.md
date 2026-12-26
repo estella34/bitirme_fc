@@ -1,5 +1,46 @@
 # DepoGöz tanıtım videosu
 
+**Teslim edilecek film ikinci sürüm (v2): `cikti/DepoGoz_Promo_EN_v2.mp4`, 2:31.** Altyazısı `cikti/DepoGoz_Promo_EN_v2.srt`. Kaynağı `kurgu2/`. İlk sürüm (2:29) yedek olarak duruyor; onu anlatan bölümler aşağıda, "İlk sürüm" başlığının altında.
+
+## v2: Emre neyi neden değiştirtti (26 Aralık 2026)
+- **Arayüzün görünümü yok:** turuncu, arayüz yazı tipi, kutu ve kart kullanılmaz; altyazı dahil. Yazı tipi Geist, kutusuz.
+- **Tek görsel fikir:** karanlık = görülmemiş, ışık = görülmüş ya da okunmuş. Koyu koliler, parlayan etiketler. Kırmızı yalnız "yanlış".
+- **Galaksi ve uzay sahnesi yok.** Depo hemen karanlık koridorla açılır; ürkütücü QR kalabalığı korunur.
+- **Kör nokta:** "yavaş gider" denmez, "gördüğü yerden gider, yalnız mecbur kalınca geri çıkar" denir.
+- **Etiket kamerası** etikete tam karşıdan, yere paralel bakar.
+- **Buruşuk etiket** tek akış: göster, okur, buruştur, yine göster, yine okur.
+- **Durma sahnesi** gerçek görüntüdür: karartma, boyama, halka ve raf yoktur; yalnız renk düzeltilir. Solda dışarısı, sağda kokpitin tamamı durur; ikisi tek saate bağlıdır.
+- **İki kişi de var:** kahverengi üstlü Emre, lila tişörtlü kişi büyük olasılıkla Ömerhan (Emre "diğer arkadaşım" dedi). Ekranda kimsenin üstünde isim yazmaz.
+
+| Saniye | Sahne | Görüntü | Not |
+|---|---|---|---|
+| 0 | Etiketler | Tek etiket → koridor → yüz binlerce etiket, %65'i kızarır | Kaynak ekranda: DeHoratius ve Raman, 2008 |
+| 16,6 | El feneri | Karanlık depoda elle arama | Çizim |
+| 23,1 | Göz | Kameranın merceği → robot → "Depo / Göz" yazısı direğin arkasında | Çizim |
+| 35,1 | Lazer, derinlik kamerası | Telefon çekimi; ışık ve raf eklendi | Ekranda "Real footage. Shelf and light added." |
+| 42,7 | Kör nokta, kuş bakışı | Robotun gerçek haritası ve lazer verisi | "Animation on the robot's own map"; hareket temsilî |
+| 53,2 | Plaka, direk, etiket kamerası | Robotun 3B modeli | "34 = Istanbul", "1911 = our university"; FÇ açıklanmaz |
+| 69 | Çalışırken | Telefon çekimi, sanal raf | Hızlandırılan yerde "N× speed" |
+| 80,5 | Buruşuk etiket | Robotun kamerasının ham görüntüsü | KL-2 iki seferde de okundu (denendi) |
+| 87,6 | Kokpit ve durma | Telefon çekimi + kokpit kaydı, aynı an | Film = kaynak − 156,6 sn (arkadaş), − 231,5 sn (Emre) |
+| 107,2 | Harita | Robotun gerçek haritası ve lazer verisi | "Animation on the robot's own map" |
+| 119,6 | Dijital ikiz, 20 tur | Çizim; tur izleri ve 140 göz gerçek simülasyon dosyalarından | "Simulation" |
+| 136,3 | Kapanış | İki kişi robotun başında, depo aydınlanır, isimler | |
+
+**Dürüstlük:** aşağıdaki çizgi v2'de de geçerli. v2'den "1,7 / 4,2 cm" ve "beş santimetre" iddiaları çıkarıldı, çünkü başka bir ölçüme aitti.
+
+### v2 nasıl yeniden üretilir
+`kurgu2/` klasöründe (yalnız Emre'nin Mac'inde; ara dosyalar `var.nosync/tanitim/v2/`):
+- `./dene.sh s7 92.8,93.8 deneme` seçilen saniyeleri çizer → `var.nosync/tanitim/v2/dene/deneme.jpg`.
+- `./ciz.sh p09` bir parçayı tam boy çizer (12 parça, `ciz.sh` içinde kare aralıkları; hepsi üç kolda yaklaşık 20–25 dakika).
+- Küçük düzeltmede parçanın tamamı çizilmez: `node cek.js yama 2482-2509 <film/yama>` yalnız o kareleri çizer, `paketle.sh` yamaları doğru yere kendisi yerleştirir. `yama.py` altyazı geçişlerinin aralıklarını listeler.
+- Kaynak görüntüden kare seçerken `Math.round(x * 30 + .25)` kullanılır: sahne başı yarım kareye denk gelince düz yuvarlama aynı kareyi iki kez geçiriyordu.
+- `ezik.py`, ardından `ezik_akis.py`: buruşuk etiket kareleri. İkincisi, etiket kamerası saniyede ~11 kare verdiği için tekleyen buruşturma planının ara karelerini üretir.
+- `ses/karistir.py b` sesi karıştırır, `altyazi.py` SRT'yi yazar, `./paketle.sh` son dosyayı üretir.
+- Sahneler: `s1` (açılış, fener), `s3` (mercek, ad, plaka, direk), `s4` (lazer, derinlik), `s5` (okuma), `s6` (buruşuk), `s7` (durma), `s8` (harita), `s9` (ikiz), `s10` (kapanış). Motor `motor.js`, yazılar `yazi.js`, zamanlar `zaman.json`.
+
+# İlk sürüm
+
 Hocanın istediği: en fazla 3 dakika, 16:9, 1080p, İngilizce, ürün tanıtımı gibi. **Süre 2:29.**
 Teslim: 28 Aralık 2026 15:10. Film: `cikti/DepoGoz_Promo_EN.mp4` (git'e girmez), altyazı: `cikti/DepoGoz_Promo_EN.srt`.
 

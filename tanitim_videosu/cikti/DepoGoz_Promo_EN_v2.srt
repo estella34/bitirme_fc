@@ -1,0 +1,171 @@
+1
+00:00:00,900 --> 00:00:03,880
+Every box in a warehouse has a label.
+
+2
+00:00:03,989 --> 00:00:06,449
+Every label has a record.
+
+3
+00:00:06,676 --> 00:00:12,096
+Researchers checked 370,000 of
+those records against the shelves.
+
+4
+00:00:12,674 --> 00:00:15,294
+65% were wrong.
+
+5
+00:00:17,033 --> 00:00:20,593
+To find out which ones,
+someone has to go and look.
+
+6
+00:00:20,841 --> 00:00:23,001
+Box by box.
+
+7
+00:00:23,739 --> 00:00:26,119
+So we built an eye.
+
+8
+00:00:27,110 --> 00:00:29,060
+Depo means warehouse.
+
+9
+00:00:29,110 --> 00:00:30,840
+Göz means eye.
+
+10
+00:00:30,890 --> 00:00:33,050
+This is DepoGöz.
+
+11
+00:00:35,253 --> 00:00:39,973
+A laser measures the room, 270 degrees around.
+
+12
+00:00:40,352 --> 00:00:42,522
+It can't see behind its own mast.
+
+13
+00:00:42,572 --> 00:00:47,852
+So it drives where it can see, and backs
+up only when there is no other way.
+
+14
+00:00:48,456 --> 00:00:53,016
+A depth camera watches the floor
+for anything the laser passes over.
+
+15
+00:00:53,514 --> 00:00:56,454
+And yes, it has a licence plate.
+
+16
+00:00:57,047 --> 00:00:59,277
+The label camera rides a mast.
+
+17
+00:00:59,327 --> 00:01:03,847
+A motor winds a rope, and up
+it goes, to three metres.
+
+18
+00:01:04,155 --> 00:01:08,135
+It stops level with each label,
+and looks straight at it.
+
+19
+00:01:09,061 --> 00:01:10,351
+Here it is at work.
+
+20
+00:01:10,401 --> 00:01:12,991
+It reads the label up high, comes down,
+
+21
+00:01:13,041 --> 00:01:14,881
+and reads the next one.
+
+22
+00:01:15,498 --> 00:01:19,578
+Every reading keeps a
+picture, a place and a time.
+
+23
+00:01:20,689 --> 00:01:23,038
+Real labels get bent and crushed.
+
+24
+00:01:23,088 --> 00:01:25,309
+So we crushed ours.
+
+25
+00:01:25,765 --> 00:01:27,645
+It still reads them.
+
+26
+00:01:28,879 --> 00:01:31,699
+You can ride along from any browser.
+
+27
+00:01:32,518 --> 00:01:34,978
+Step in front of it, and it stops.
+
+28
+00:01:35,744 --> 00:01:37,674
+Stand there as long as you like.
+
+29
+00:01:37,724 --> 00:01:39,164
+It can wait.
+
+30
+00:01:41,472 --> 00:01:45,412
+It treats everyone the same,
+even the people who built it.
+
+31
+00:01:47,685 --> 00:01:51,785
+As it drives, it draws a
+map, and finds itself on it.
+
+32
+00:01:52,254 --> 00:01:56,624
+On the 30th of November, it drove
+to a shelf on its own and read it,
+
+33
+00:01:56,674 --> 00:01:58,534
+for the first time.
+
+34
+00:01:59,879 --> 00:02:03,449
+Every box it reads takes its
+place in a digital twin.
+
+35
+00:02:03,499 --> 00:02:06,499
+Put one in the wrong place, and it shows.
+
+36
+00:02:07,249 --> 00:02:10,739
+In simulation, it ran 20
+tours without a collision,
+
+37
+00:02:10,789 --> 00:02:14,769
+and found all 140 bins we had changed.
+
+38
+00:02:16,656 --> 00:02:18,656
+Two students built it.
+
+39
+00:02:21,704 --> 00:02:22,674
+DepoGöz.
+
+40
+00:02:22,724 --> 00:02:25,064
+The eye of the warehouse.

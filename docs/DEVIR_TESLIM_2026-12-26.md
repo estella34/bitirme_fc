@@ -2,7 +2,7 @@
 
 Bu not, işi buradan sürdürecek yapay zekâ ya da kişi içindir. Yalnız teslim işlerini anlatır; robotun ve yazılımın durumu [DEVIR_NOTU.md](DEVIR_NOTU.md)'dedir.
 
-**Tek cümleyle:** Tanıtım filminin taslağı hazır, Emre'nin izleyip onaylaması bekleniyor; postere hiç başlanmadı; rapor eski donanımı anlatıyor ve düzeltilmedi.
+**Tek cümleyle:** Tanıtım filmi Emre'nin isteğiyle baştan kuruldu (v2), izleyip onaylaması bekleniyor; postere hiç başlanmadı; rapor eski donanımı anlatıyor ve düzeltilmedi.
 
 **Dal:** `ozellik/direk-dugmeleri` (GitHub'da). `main`'e alınmadı; buradaki dosyalar `main`'de görünmez.
 
@@ -23,13 +23,15 @@ Turnitin'e yüklemeyi ve formu doldurmayı Emre yapar.
 
 | İş | Durum | Kimden ne bekleniyor |
 |---|---|---|
-| Video | Taslak bitti | Emre: sesli izleyip onay vermek, sonra YouTube'a yükleyip bağlantıyı vermek |
+| Video | İkinci sürüm (v2) bitti | Emre: sesli izleyip onay vermek, sonra YouTube'a yükleyip bağlantıyı vermek |
 | Poster | Başlanmadı | Yapay zekâ: tasarım. QR için video bağlantısı gerekli |
 | Rapor | Düzeltilmedi | Paket arkadaşına gönderilsin diye hazırlandı (`rapor_paketi.zip`); üzerinde çalışılıp çalışılmadığını Emre'ye sorun |
 
 Sırayı Emre belirledi: önce video, sonra poster, sonra rapor.
 
 ## 3. Video
+
+> **26 Aralık akşamı film baştan kuruldu: `tanitim_videosu/cikti/DepoGoz_Promo_EN_v2.mp4` (2:31).** Emre'nin yeni istekleri, sahneler ve yeniden üretme adımları [PLAN.md](../tanitim_videosu/PLAN.md)'nin başında; kaynağı `tanitim_videosu/kurgu2/`. YouTube'a ve posterdeki QR'a **v2** gidecek. Bu bölümün devamı ilk sürümü anlatır; istekler ve dürüstlük sınırı v2 için de geçerli, "1.7 and 4.2 cm" cümlesi ise v2'de yok.
 
 ### Ne yapıldı
 2 dakika 29 saniyelik İngilizce film: 1920×1080, 30 kare/sn, H.264, 121 MB, tek kadın sesi (ElevenLabs), gömülü altyazı. Sahne sahne içerik ve neyin sanal olduğu [tanitim_videosu/PLAN.md](../tanitim_videosu/PLAN.md)'de.

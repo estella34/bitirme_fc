@@ -72,6 +72,10 @@ window.DEPOGOZ = {
 
   gunluk: [
     { tarih: "2026-12-26", tur: "ilerleme", kisi: "Emre", asama: "J",
+      baslik: "Tanıtım videosu baştan kuruldu (v2): 2 dk 31 sn, arayüzden bağımsız yeni tasarım",
+      metin: "Emre'nin isteğiyle film yeniden tasarlandı: turuncu ve arayüz kutuları kalktı, karanlık depo ve parlayan etiketler geldi, ekipteki iki kişi de görünüyor. Durma sahnesi boyanmamış gerçek görüntü ile kokpiti aynı anda yan yana gösteriyor. Buruşuk etiket önce sağlam, sonra buruşuk hâlde okunuyor. Kör nokta robotun kendi lazer verisiyle kuş bakışı anlatılıyor. Başka ölçüme ait 1,7 / 4,2 cm iddiası çıkarıldı. Film git'e girmiyor; kaynağı tanitim_videosu/kurgu2/. Emre'nin izleyip onaylaması bekleniyor.",
+      etiketler: ["video", "teslim"] },
+    { tarih: "2026-12-26", tur: "ilerleme", kisi: "Emre", asama: "J",
       baslik: "Teslim devir notu yazıldı: video, poster, rapor",
       metin: "Videonun nasıl kurulduğu, nasıl değiştirileceği, onay bekleyen yerler, posterin ölçütleri ve rapordaki eksikler docs/DEVIR_TESLIM_2026-12-26.md dosyasında. Filmin yardımcı betikleri tanitim_videosu/yardimci/ altına yedeklendi. Sıradaki: Emre'nin video onayı, sonra poster, sonra rapor.",
       etiketler: ["teslim", "devir"] },
