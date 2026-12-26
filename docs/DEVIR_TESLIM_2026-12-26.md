@@ -14,6 +14,7 @@ Bu not, işi buradan sürdürecek yapay zekâ ya da kişi içindir. Yalnız tesl
 | Ne teslim edilecek | Rapor, poster ve video; üçü de İngilizce. Biri eksikse sınava girilemiyor |
 | Turnitin | Yalnız rapor yüklenir, poster yüklenmez. Alıntı en çok %14,99, yapay zekâ en çok %39,99. 24 saatte en çok 2 yükleme. "Single File Upload", başlık `FC_Bitirme_22011095_22011002` |
 | Video | En çok 3 dakika, 16:9, 1080p, ürün tanıtımı gibi. Kişisel veri, parola ve anahtar görünmeyecek |
+| Video nereye yüklenir | Sunumda YouTube zorunlu yazmıyor; örnekler hem YouTube hem Drive'da. Yükleme adımları Classroom'da ve formda; formun bağlantı mı dosya mı istediği görülmedi |
 | Poster | QR kod şart ve videoya gitmeli. 5 Ocak 2027 15:00'teki sunuma basılı getirilecek, katılım zorunlu |
 | Sınava giriş | Furkan Hoca'nın onayı gerekiyor. Alınıp alınmadığını Emre'ye sorun |
 
@@ -23,8 +24,8 @@ Turnitin'e yüklemeyi ve formu doldurmayı Emre yapar.
 
 | İş | Durum | Kimden ne bekleniyor |
 |---|---|---|
-| Video | İkinci sürüm (v2) bitti | Emre: düzeltilmiş hâli (26 Aralık akşamı, ikinci tur) sesli izleyip onay vermek, sonra YouTube'a yükleyip bağlantıyı vermek |
-| Poster | Başlanmadı | Yapay zekâ: tasarım. QR için video bağlantısı gerekli |
+| Video | v2'nin üçüncü düzeltme turu bitti (2:31) | Emre: YouTube'a "Liste dışı" yükleyip bağlantıyı vermek |
+| Poster | Emre yaptırdı: `poster/` (git dışında), A1, İngilizce. Yalnız QR eksik | Video bağlantısı gelince `poster/` içinde `python uret.py <bağlantı>`. `poster_tr.html` yalnız Emre'nin okuması için, teslim edilmez |
 | Rapor | Düzeltilmedi | Paket arkadaşına gönderilsin diye hazırlandı (`rapor_paketi.zip`); üzerinde çalışılıp çalışılmadığını Emre'ye sorun |
 
 Sırayı Emre belirledi: önce video, sonra poster, sonra rapor.
@@ -84,7 +85,7 @@ Python: `~/Desktop/şöbiyet/sobiyetech/.venv-demo/bin/python` (OpenCV, SciPy, N
 
 Sahnelerin başladığı saniyeler: 0 · 17 · 23,6 · 35,4 · 71,6 · 89,5 · 97,9 · 105,4 · 117,8 · 133,6 · son 149.
 
-## 4. Poster (sıradaki iş)
+## 4. Poster (tasarımı bitti, QR bekliyor)
 
 - **İçinde olması gerekenler:** proje adı, bölüm adı, ekip (Emre Erçin, Ömerhan Sancak), danışman (Asst. Prof. Dr. Furkan Çakmak), problem, çözüm fikri, beklenen etkiler, akış diyagramı, görsel anlatım, QR.
 - **Biçim serbest:** okulun örnek şablonu zorunlu değil. Slaytta "sade ve vurucu" isteniyor. Kâğıt boyu bizde yazılı değil; baskıdan önce Emre'ye sorun.
