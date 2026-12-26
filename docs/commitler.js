@@ -1,6 +1,22 @@
 // Bu dosya araclar/commitleri_guncelle.py tarafından üretilir; elle düzenlemeyin.
 window.DEPOGOZ_COMMITLER = [
   {
+    "kisa": "1db973c",
+    "hash": "1db973ce66ebe4a9a3e7c99380cbe72d9627ab64",
+    "yazar": "estella34",
+    "tarih": "2026-12-26T19:10:02+03:00",
+    "mesaj": "video: tanıtım filmi baştan kuruldu (v2)",
+    "dosya": 49
+  },
+  {
+    "kisa": "92081ba",
+    "hash": "92081ba43992a2594420e283e9639d65ca45d872",
+    "yazar": "estella34",
+    "tarih": "2026-12-26T17:28:28+03:00",
+    "mesaj": "belge: commit listesi güncellendi",
+    "dosya": 1
+  },
+  {
     "kisa": "a92ccb2",
     "hash": "a92ccb2dcd771751ba1f6df74e39feac2ca4d108",
     "yazar": "estella34",
@@ -1581,22 +1597,6 @@ window.DEPOGOZ_COMMITLER = [
     "hash": "c8268a504ef2e51797d788e4e4c448ef4fb122d2",
     "yazar": "estella34",
     "tarih": "2026-11-23T11:53:37+03:00",
-    "mesaj": "docs: commit listesi güncellendi",
-    "dosya": 1
-  },
-  {
-    "kisa": "1059e74",
-    "hash": "1059e74c5284cc702098a62b795c9ccefbec411c",
-    "yazar": "estella34",
-    "tarih": "2026-11-23T11:53:37+03:00",
-    "mesaj": "arayüz: kabin yeni fotoğrafla; büyük ekranda radar, küçük ekranda QR kameraları",
-    "dosya": 25
-  },
-  {
-    "kisa": "3cbbd20",
-    "hash": "3cbbd20803b8114d3ddf56d381b55b8e4216a977",
-    "yazar": "estella34",
-    "tarih": "2026-11-23T11:27:43+03:00",
     "mesaj": "docs: commit listesi güncellendi",
     "dosya": 1
   }
