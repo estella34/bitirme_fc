@@ -17,7 +17,7 @@ for g in G:
     k = kul[g]; on.append(f"[{G.index(g)}:v]split={k}" + "".join(f"[g{G.index(g)}_{j}]" for j in range(k)) if k > 1 else f"[{G.index(g)}:v]null[g{G.index(g)}_0]")
 Z = []
 for i, (p, a, b) in enumerate(S): j = say.get(p, 0); say[p] = j + 1; Z.append(f"[g{G.index(p)}_{j}]trim=start_frame={a}:end_frame={b},setpts=PTS-STARTPTS[c{i}]")
-print(";".join(on + Z) + ";" + "".join(f"[c{i}]" for i in range(len(S))) + f"concat=n={len(S)}:v=1[bir];[bir]fps=30,noise=c0s=2:c0f=t,format=yuv420p[v]"); print(len(G)); print(sum(b - a for _, a, b in S), "kare", file=sys.stderr)
+print(";".join(on + Z) + ";" + "".join(f"[c{i}]" for i in range(len(S))) + f"concat=n={len(S)}:v=1[bir];[bir]setpts=N/30/TB,noise=c0s=2:c0f=t,format=yuv420p[v]"); print(len(G)); print(sum(b - a for _, a, b in S), "kare", file=sys.stderr)
 PY
 G=(${=$(sed -n 1p $F/dizi.txt)}); sed -n 2p $F/dizi.txt > $F/suz.txt; N=$(sed -n 3p $F/dizi.txt)
 ffmpeg -v error -y $G -i ../../var.nosync/tanitim/v2/ses/karisim.wav -filter_complex "$(<$F/suz.txt)" -map "[v]" -map "${N}:a" -c:v libx264 -profile:v high -level 4.1 -preset ${1:-slow} -crf 18 -maxrate 18M -bufsize 27M -g 60 -bf 2 -colorspace bt709 -color_primaries bt709 -color_trc bt709 -color_range tv -r 30 -c:a aac -b:a 320k -ar 48000 -movflags +faststart -metadata title="DepoGöz: The eye of the warehouse" -metadata:s:a:0 language=eng -shortest $C

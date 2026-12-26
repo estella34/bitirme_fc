@@ -72,6 +72,10 @@ window.DEPOGOZ = {
 
   gunluk: [
     { tarih: "2026-12-26", tur: "ilerleme", kisi: "Emre", asama: "J",
+      baslik: "Tanıtım videosu Emre'nin izlemesinden sonra düzeltildi (v2, ikinci tur)",
+      metin: "Açılıştaki depo gerçekçi oldu (mukavva, farklı boyda koliler, boş gözler, ışıklı koridor). İlk filmin gerçek koridora geçişi ile lazer ve derinlik kamerası çizgileri geri geldi. Dijital ikizde koliler robot kamerasının yüksekliğine çıktı; 20 tur sahnesi dört koridorlu depo oldu (ekranda simüle edilenden büyük çizildiği yazar). Kapanışta iki kişi karartılmadan görünür, gerçek direk yükselip alçalır, film YTÜ amblemiyle biter. Emre'nin izleyip onaylaması bekleniyor.",
+      etiketler: ["video", "teslim"] },
+    { tarih: "2026-12-26", tur: "ilerleme", kisi: "Emre", asama: "J",
       baslik: "Tanıtım videosu baştan kuruldu (v2): 2 dk 31 sn, arayüzden bağımsız yeni tasarım",
       metin: "Emre'nin isteğiyle film yeniden tasarlandı: turuncu ve arayüz kutuları kalktı, karanlık depo ve parlayan etiketler geldi, ekipteki iki kişi de görünüyor. Durma sahnesi boyanmamış gerçek görüntü ile kokpiti aynı anda yan yana gösteriyor. Buruşuk etiket önce sağlam, sonra buruşuk hâlde okunuyor. Kör nokta robotun kendi lazer verisiyle kuş bakışı anlatılıyor. Başka ölçüme ait 1,7 / 4,2 cm iddiası çıkarıldı. Film git'e girmiyor; kaynağı tanitim_videosu/kurgu2/. Emre'nin izleyip onaylaması bekleniyor.",
       etiketler: ["video", "teslim"] },

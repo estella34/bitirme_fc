@@ -10,22 +10,26 @@
 - **Etiket kamerası** etikete tam karşıdan, yere paralel bakar.
 - **Buruşuk etiket** tek akış: göster, okur, buruştur, yine göster, yine okur.
 - **Durma sahnesi** gerçek görüntüdür: karartma, boyama, halka ve raf yoktur; yalnız renk düzeltilir. Solda dışarısı, sağda kokpitin tamamı durur; ikisi tek saate bağlıdır.
+- **Depo gerçek dursun (ikinci tur, 26 Aralık akşamı):** mukavva koliler, çelik raf, üst ışık. Koliler farklı boyda, kimi göz boş, kimi koli iki göz genişliğinde. Etiketlerin ışığı ve kalabalığı kalır.
+- **İlk filmden geri gelenler:** "Depo / Göz" açıklaması ve sanal depodan gerçek koridora geçiş; 3B modelde lazer, kör nokta ve derinlik kamerası çizgileri (turuncusu buz beyazına çevrildi).
+- **Kapanışta iki kişi** karartılmadan, gerçek görüntüyle durur; arkasından gerçek direğin yükselip alçalması gelir. Film YTÜ amblemiyle biter.
 - **İki kişi de var:** kahverengi üstlü Emre, lila tişörtlü kişi büyük olasılıkla Ömerhan (Emre "diğer arkadaşım" dedi). Ekranda kimsenin üstünde isim yazmaz.
 
 | Saniye | Sahne | Görüntü | Not |
 |---|---|---|---|
-| 0 | Etiketler | Tek etiket → koridor → yüz binlerce etiket, %65'i kızarır | Kaynak ekranda: DeHoratius ve Raman, 2008 |
+| 0 | Etiketler | Tek koli → ışıklı gerçekçi depo koridoru → yüz binlerce etiket, %65'i kızarır | Kaynak ekranda: DeHoratius ve Raman, 2008 |
 | 16,6 | El feneri | Karanlık depoda elle arama | Çizim |
-| 23,1 | Göz | Kameranın merceği → robot → "Depo / Göz" yazısı direğin arkasında | Çizim |
-| 35,1 | Lazer, derinlik kamerası | Telefon çekimi; ışık ve raf eklendi | Ekranda "Real footage. Shelf and light added." |
+| 23,1 | Göz ve isim | Kameranın merceği → sanal depoda robot, "Depo / Göz" → çizgi süpürür, aynı yerde gerçek robot | `kesit.js`; ilk filmin kareleri `arka/w3b`, `s3h`, `s34` |
+| 35,3 | Lazer ve kör nokta çizgileri | Robotun 3B modeli, ilk filmin kareleri `render/w4k` | "3D model, real laser readings" |
+| 48,3 | Derinlik kamerası çizgileri | Aynı model, lazerin altında kalan alçak engel | Aynı yazı |
 | 42,7 | Kör nokta, kuş bakışı | Robotun gerçek haritası ve lazer verisi | "Animation on the robot's own map"; hareket temsilî |
 | 53,2 | Plaka, direk, etiket kamerası | Robotun 3B modeli | "34 = Istanbul", "1911 = our university"; FÇ açıklanmaz |
 | 69 | Çalışırken | Telefon çekimi, sanal raf | Hızlandırılan yerde "N× speed" |
 | 80,5 | Buruşuk etiket | Robotun kamerasının ham görüntüsü | KL-2 iki seferde de okundu (denendi) |
 | 87,6 | Kokpit ve durma | Telefon çekimi + kokpit kaydı, aynı an | Film = kaynak − 156,6 sn (arkadaş), − 231,5 sn (Emre) |
 | 107,2 | Harita | Robotun gerçek haritası ve lazer verisi | "Animation on the robot's own map" |
-| 119,6 | Dijital ikiz, 20 tur | Çizim; tur izleri ve 140 göz gerçek simülasyon dosyalarından | "Simulation" |
-| 136,3 | Kapanış | İki kişi robotun başında, depo aydınlanır, isimler | |
+| 119,6 | Dijital ikiz, 20 tur | Çizim; tur izleri ve 140 göz gerçek simülasyon dosyalarından. En üst sıra robot kamerasının yüksekliğinde; kuşbakışında dört koridorlu depo | "Simulation. Warehouse drawn larger than simulated." Simülasyonun kendisi 6 raf, 72 gözdü |
+| 136,3 | Kapanış | İki kişi robotun başında, gerçek direk yükselip alçalır, depo koridorunda isim, YTÜ amblemi | "Real footage"; direkte "50× speed" (`klip/ters` saniyede 10 kare, saniyede 500 kare geçilir) |
 
 **Dürüstlük:** aşağıdaki çizgi v2'de de geçerli. v2'den "1,7 / 4,2 cm" ve "beş santimetre" iddiaları çıkarıldı, çünkü başka bir ölçüme aitti.
 
@@ -37,7 +41,7 @@
 - Kaynak görüntüden kare seçerken `Math.round(x * 30 + .25)` kullanılır: sahne başı yarım kareye denk gelince düz yuvarlama aynı kareyi iki kez geçiriyordu.
 - `ezik.py`, ardından `ezik_akis.py`: buruşuk etiket kareleri. İkincisi, etiket kamerası saniyede ~11 kare verdiği için tekleyen buruşturma planının ara karelerini üretir.
 - `ses/karistir.py b` sesi karıştırır, `altyazi.py` SRT'yi yazar, `./paketle.sh` son dosyayı üretir.
-- Sahneler: `s1` (açılış, fener), `s3` (mercek, ad, plaka, direk), `s4` (lazer, derinlik), `s5` (okuma), `s6` (buruşuk), `s7` (durma), `s8` (harita), `s9` (ikiz), `s10` (kapanış). Motor `motor.js`, yazılar `yazi.js`, zamanlar `zaman.json`.
+- Sahneler: `s1` (açılış, fener), `s3` (mercek, plaka, direk), `kesit` (isim, gerçeğe geçiş, lazer, derinlik), `s5` (okuma), `s6` (buruşuk), `s7` (durma), `s8` (harita), `s9` (ikiz), `s10` (kapanış). Motor `motor.js`, yazılar `yazi.js`, zamanlar `zaman.json`.
 
 # İlk sürüm
 

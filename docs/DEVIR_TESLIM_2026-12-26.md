@@ -23,7 +23,7 @@ Turnitin'e yüklemeyi ve formu doldurmayı Emre yapar.
 
 | İş | Durum | Kimden ne bekleniyor |
 |---|---|---|
-| Video | İkinci sürüm (v2) bitti | Emre: sesli izleyip onay vermek, sonra YouTube'a yükleyip bağlantıyı vermek |
+| Video | İkinci sürüm (v2) bitti | Emre: düzeltilmiş hâli (26 Aralık akşamı, ikinci tur) sesli izleyip onay vermek, sonra YouTube'a yükleyip bağlantıyı vermek |
 | Poster | Başlanmadı | Yapay zekâ: tasarım. QR için video bağlantısı gerekli |
 | Rapor | Düzeltilmedi | Paket arkadaşına gönderilsin diye hazırlandı (`rapor_paketi.zip`); üzerinde çalışılıp çalışılmadığını Emre'ye sorun |
 
