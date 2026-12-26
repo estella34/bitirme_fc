@@ -1,6 +1,22 @@
 // Bu dosya araclar/commitleri_guncelle.py tarafından üretilir; elle düzenlemeyin.
 window.DEPOGOZ_COMMITLER = [
   {
+    "kisa": "a92ccb2",
+    "hash": "a92ccb2dcd771751ba1f6df74e39feac2ca4d108",
+    "yazar": "estella34",
+    "tarih": "2026-12-26T17:28:28+03:00",
+    "mesaj": "belge: teslim devir notu (video, poster, rapor) ve film yardımcı betiklerinin yedeği",
+    "dosya": 51
+  },
+  {
+    "kisa": "6c375ae",
+    "hash": "6c375aef155de47b54f299f417ecf5c7f6d58d56",
+    "yazar": "estella34",
+    "tarih": "2026-12-26T17:20:07+03:00",
+    "mesaj": "belge: commit listesi güncellendi",
+    "dosya": 1
+  },
+  {
     "kisa": "46eab6f",
     "hash": "46eab6fcf530d1f9681d65b4e2bd9879151e6b4f",
     "yazar": "estella34",
@@ -1583,21 +1599,5 @@ window.DEPOGOZ_COMMITLER = [
     "tarih": "2026-11-23T11:27:43+03:00",
     "mesaj": "docs: commit listesi güncellendi",
     "dosya": 1
-  },
-  {
-    "kisa": "d6d89c7",
-    "hash": "d6d89c7bf5bf5504326f9a204f60487c9e24e383",
-    "yazar": "estella34",
-    "tarih": "2026-11-23T11:27:42+03:00",
-    "mesaj": "robot: gövde profilleri ve LiDAR maskesi; sürüş ekranında mesafe çizgileri gerçek",
-    "dosya": 15
-  },
-  {
-    "kisa": "df614d2",
-    "hash": "df614d2a660f559603c9d1f28b9519f62fafa75f",
-    "yazar": "estella34",
-    "tarih": "2026-11-23T00:22:01+03:00",
-    "mesaj": "harita: kayıt artımlı, arayüze seyreltilmiş harita; sunucunun periyodik donması giderildi",
-    "dosya": 3
   }
 ];
