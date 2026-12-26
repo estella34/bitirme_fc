@@ -1,6 +1,22 @@
 // Bu dosya araclar/commitleri_guncelle.py tarafından üretilir; elle düzenlemeyin.
 window.DEPOGOZ_COMMITLER = [
   {
+    "kisa": "77de9ab",
+    "hash": "77de9abb5feedcafc8afabde7ba44b5a826ba62f",
+    "yazar": "estella34",
+    "tarih": "2026-12-26T20:52:22+03:00",
+    "mesaj": "belge: README ve belge dizini teslim için yenilendi",
+    "dosya": 11
+  },
+  {
+    "kisa": "3e4ec09",
+    "hash": "3e4ec0917db2a09ffd4c2629c6fceab52394b2ec",
+    "yazar": "estella34",
+    "tarih": "2026-12-26T20:26:45+03:00",
+    "mesaj": "belge: commit listesi güncellendi",
+    "dosya": 1
+  },
+  {
     "kisa": "9afc390",
     "hash": "9afc3901bbd5c8c44bec9620d323d0eb2888578f",
     "yazar": "estella34",
@@ -1581,22 +1597,6 @@ window.DEPOGOZ_COMMITLER = [
     "hash": "2d4fd626be9f19b39ee9619b7aa6ee5be2f92000",
     "yazar": "estella34",
     "tarih": "2026-11-23T12:50:41+03:00",
-    "mesaj": "docs: commit listesi güncellendi",
-    "dosya": 1
-  },
-  {
-    "kisa": "d3cb191",
-    "hash": "d3cb191e951b48384d0f352f760d8132e7eb5858",
-    "yazar": "estella34",
-    "tarih": "2026-11-23T12:50:41+03:00",
-    "mesaj": "arayüz: kabinde sağ perde konsolun yanında eksiksiz",
-    "dosya": 3
-  },
-  {
-    "kisa": "f63d242",
-    "hash": "f63d242b554836130dd62c8c9635577db1f87ff7",
-    "yazar": "estella34",
-    "tarih": "2026-11-23T12:44:01+03:00",
     "mesaj": "docs: commit listesi güncellendi",
     "dosya": 1
   }
