@@ -1,6 +1,22 @@
 // Bu dosya araclar/commitleri_guncelle.py tarafından üretilir; elle düzenlemeyin.
 window.DEPOGOZ_COMMITLER = [
   {
+    "kisa": "46eab6f",
+    "hash": "46eab6fcf530d1f9681d65b4e2bd9879151e6b4f",
+    "yazar": "estella34",
+    "tarih": "2026-12-26T17:20:06+03:00",
+    "mesaj": "video: YouTube kapak karesi",
+    "dosya": 1
+  },
+  {
+    "kisa": "3b0446e",
+    "hash": "3b0446e6fc168732d72909aa6d5918340621db33",
+    "yazar": "estella34",
+    "tarih": "2026-12-26T17:18:44+03:00",
+    "mesaj": "belge: commit listesi güncellendi",
+    "dosya": 1
+  },
+  {
     "kisa": "8a052c5",
     "hash": "8a052c587115669da85b1a21bf4a115f4872e188",
     "yazar": "estella34",
@@ -1583,21 +1599,5 @@ window.DEPOGOZ_COMMITLER = [
     "tarih": "2026-11-23T00:22:01+03:00",
     "mesaj": "harita: kayıt artımlı, arayüze seyreltilmiş harita; sunucunun periyodik donması giderildi",
     "dosya": 3
-  },
-  {
-    "kisa": "73032a6",
-    "hash": "73032a600ef8259c5383797d67cf9b8128fa2d22",
-    "yazar": "estella34",
-    "tarih": "2026-11-23T00:08:38+03:00",
-    "mesaj": "docs: commit listesi güncellendi",
-    "dosya": 1
-  },
-  {
-    "kisa": "8b15478",
-    "hash": "8b15478494822c886f7b919833bb0666ea925a37",
-    "yazar": "estella34",
-    "tarih": "2026-11-23T00:08:38+03:00",
-    "mesaj": "sürüş: ön görüş kameranın temposunda akıyor; sistem sayfasında sıcaklık hatası giderildi",
-    "dosya": 9
   }
 ];
