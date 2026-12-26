@@ -1,6 +1,22 @@
 // Bu dosya araclar/commitleri_guncelle.py tarafından üretilir; elle düzenlemeyin.
 window.DEPOGOZ_COMMITLER = [
   {
+    "kisa": "9afc390",
+    "hash": "9afc3901bbd5c8c44bec9620d323d0eb2888578f",
+    "yazar": "estella34",
+    "tarih": "2026-12-26T20:26:45+03:00",
+    "mesaj": "deney: 20 tur tek kamerayla yeniden koşuldu, rapor düzeltmeleri yazıldı",
+    "dosya": 3
+  },
+  {
+    "kisa": "a9d5922",
+    "hash": "a9d5922237d23b16f4c92bec7ab70b5030c8b668",
+    "yazar": "estella34",
+    "tarih": "2026-12-26T20:15:39+03:00",
+    "mesaj": "belge: commit listesi güncellendi",
+    "dosya": 1
+  },
+  {
     "kisa": "e630387",
     "hash": "e63038774e3b4042c1c599d78856a756891eeb07",
     "yazar": "estella34",
@@ -1581,22 +1597,6 @@ window.DEPOGOZ_COMMITLER = [
     "hash": "f63d242b554836130dd62c8c9635577db1f87ff7",
     "yazar": "estella34",
     "tarih": "2026-11-23T12:44:01+03:00",
-    "mesaj": "docs: commit listesi güncellendi",
-    "dosya": 1
-  },
-  {
-    "kisa": "f14eb5d",
-    "hash": "f14eb5de518f8d186b32cb8405b411c364b3772c",
-    "yazar": "estella34",
-    "tarih": "2026-11-23T12:44:01+03:00",
-    "mesaj": "arayüz: kabin lambaları yuvasına oturuyor; yön plakasındaki beyazlık temizlendi",
-    "dosya": 9
-  },
-  {
-    "kisa": "db7217a",
-    "hash": "db7217ae43db3965487d737792f8500683f52e50",
-    "yazar": "estella34",
-    "tarih": "2026-11-23T12:33:28+03:00",
     "mesaj": "docs: commit listesi güncellendi",
     "dosya": 1
   }
