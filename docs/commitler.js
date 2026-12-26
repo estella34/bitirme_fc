@@ -1,6 +1,22 @@
 // Bu dosya araclar/commitleri_guncelle.py tarafından üretilir; elle düzenlemeyin.
 window.DEPOGOZ_COMMITLER = [
   {
+    "kisa": "e630387",
+    "hash": "e63038774e3b4042c1c599d78856a756891eeb07",
+    "yazar": "estella34",
+    "tarih": "2026-12-26T20:15:39+03:00",
+    "mesaj": "belge: video yayında, poster QR'ı tamam",
+    "dosya": 1
+  },
+  {
+    "kisa": "1c0d1a7",
+    "hash": "1c0d1a72cfbce37942c32b50ec079b2bd7f3afcc",
+    "yazar": "estella34",
+    "tarih": "2026-12-26T20:11:56+03:00",
+    "mesaj": "belge: commit listesi güncellendi",
+    "dosya": 1
+  },
+  {
     "kisa": "d464041",
     "hash": "d464041d06a83de90fa0d3011113cb7b98a9061c",
     "yazar": "estella34",
@@ -1581,22 +1597,6 @@ window.DEPOGOZ_COMMITLER = [
     "hash": "db7217ae43db3965487d737792f8500683f52e50",
     "yazar": "estella34",
     "tarih": "2026-11-23T12:33:28+03:00",
-    "mesaj": "docs: commit listesi güncellendi",
-    "dosya": 1
-  },
-  {
-    "kisa": "5de4a02",
-    "hash": "5de4a021154b1335540391f368e508d2aad1cf76",
-    "yazar": "estella34",
-    "tarih": "2026-11-23T12:33:28+03:00",
-    "mesaj": "arayüz: kabin lambaları doğal yanıyor; geri giderken sarı yanmıyor",
-    "dosya": 5
-  },
-  {
-    "kisa": "08f2b99",
-    "hash": "08f2b9916bcbfcf6c49344d8e4326480988956e5",
-    "yazar": "estella34",
-    "tarih": "2026-11-23T12:30:25+03:00",
     "mesaj": "docs: commit listesi güncellendi",
     "dosya": 1
   }
