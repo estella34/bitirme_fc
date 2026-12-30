@@ -1,6 +1,22 @@
 // Bu dosya araclar/commitleri_guncelle.py tarafından üretilir; elle düzenlemeyin.
 window.DEPOGOZ_COMMITLER = [
   {
+    "kisa": "2862439",
+    "hash": "28624390f0c5e58e757cb786150bc928de6cb85e",
+    "yazar": "estella34",
+    "tarih": "2026-12-30T18:07:31+03:00",
+    "mesaj": "video: dik filmin kapanışında YTÜ amblemi tam daire yapıldı",
+    "dosya": 3
+  },
+  {
+    "kisa": "65d3e65",
+    "hash": "65d3e6500454bf0fede67704c4d074215a3ba325",
+    "yazar": "estella34",
+    "tarih": "2026-12-30T17:59:29+03:00",
+    "mesaj": "belge: commit listesi güncellendi",
+    "dosya": 1
+  },
+  {
     "kisa": "b91aa91",
     "hash": "b91aa914ef143fd1cb9e1a8ebe987d1f9d0bbcc8",
     "yazar": "estella34",
@@ -1581,22 +1597,6 @@ window.DEPOGOZ_COMMITLER = [
     "hash": "105e5fd553fb2b2f15a6d1ccc10d2ceb7aa0b979",
     "yazar": "estella34",
     "tarih": "2026-11-23T17:18:50+03:00",
-    "mesaj": "docs: commit listesi güncellendi",
-    "dosya": 1
-  },
-  {
-    "kisa": "c8cbd19",
-    "hash": "c8cbd1954c3282c0ef086e7ae40d272854292709",
-    "yazar": "estella34",
-    "tarih": "2026-11-23T17:18:50+03:00",
-    "mesaj": "arayüz: okuma testinde çerçeve kodun üstünde kalıyor",
-    "dosya": 2
-  },
-  {
-    "kisa": "136071b",
-    "hash": "136071b4d088b6470880405980760f7ead229975",
-    "yazar": "estella34",
-    "tarih": "2026-11-23T17:01:48+03:00",
     "mesaj": "docs: commit listesi güncellendi",
     "dosya": 1
   }
