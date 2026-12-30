@@ -43,6 +43,20 @@
 - `ses/karistir.py b` sesi karıştırır, `altyazi.py` SRT'yi yazar, `./paketle.sh` son dosyayı üretir.
 - Sahneler: `s1` (açılış, fener), `s3` (mercek, plaka, direk), `kesit` (isim, gerçeğe geçiş, lazer, derinlik), `s5` (okuma), `s6` (buruşuk), `s7` (durma), `s8` (harita), `s9` (ikiz), `s10` (kapanış). Motor `motor.js`, yazılar `yazi.js`, zamanlar `zaman.json`.
 
+## Dik sürüm (reels, 30 Aralık 2026)
+
+**`cikti/DepoGoz_Reels_EN.mp4`, 1080×1920, 2:31 (git'e girmez).** Furkan Hoca filmin telefonda dik izlenecek hâlini istedi. Kaynağı `dik/`. Süre, söz zamanları ve ses yatay v2 filmiyle aynıdır; ses oradan olduğu gibi alınır.
+
+- **Kırpılmadı, yeniden kadrajlandı:** 3B sahneler dik kamerayla yeniden çizildi, telefon çekimi 4K aslından yeniden kesildi, altyazılar büyüdü ve iki kısa satıra bölündü. Yatay filmi ortadan kesmek robotu ve yazıları yarım bırakıyordu.
+- **Hız yazısı yok (Emre istedi):** "30× speed", "50× speed, reversed" ve "25× speed" kalktı. Direk sahneleri yine hızlandırılmıştır, yükseliş de iniş çekiminin tersidir; soran olursa söylenir. "Real footage", "Simulation", "Animation…" ve "3D model…" yazıları durur.
+- **Durma sahnesi:** üstte kokpitin tamamı, altta aynı anın dışarıdan görüntüsü. Sıra yatay filmdeki gibi: önce arkadaşı, sonra Emre.
+- **Harita:** koridor ekranın boyuna uzanır (yatay filmde enineydi).
+- **İsim:** "Depo" ve "Göz" harfleri robotun arkasından geçer; maske `blender/w3b.py` (`DIK=1 MASKE=1`) çıktısıdır.
+- **Altyazı karartması tek parça:** art arda gelen cümlelerde sönmez (`dik/yazi.js`, `karartma`). Her cümlede ayrı ayrı yanıp sönünce aydınlık sahneler göz kırpıyordu.
+- **Son denetim:** 4530 karenin hepsi takılma, donma ve ani parlaklık değişimi için tarandı, bulunanlar yatay filmle karşılaştırıldı. Buruşturma çekiminin 70. ve 213. kareleri bozuk olduğundan atlanır (`dik/s6.js`).
+
+Yeniden üretmek için telefon çekiminin aslı (`IMG_1528.MOV`) İndirilenler'de olmalı. Sıra: `dik/veri_hazirla.py`, `ciz_depo.sh`, `cek_klip.sh`, `cek_s5.sh`, `maske_s5.py`, `direk_olc.py`, `ezik_hazirla.sh` (`DIK=1`) → `dene.sh` ile seçilen saniyelere bakılır → `ciz.sh` (iki kolda yaklaşık 40 dakika) → `paketle.sh`. Küçük düzeltme için `DIK=1 node kurgu2/cek.js yama <ilk-son> <film/yama>`; `paketle.sh` yamayı yerine kendisi koyar (iki yama aynı kareyi kapsıyorsa sonra çizilen geçerlidir).
+
 # İlk sürüm
 
 Hocanın istediği: en fazla 3 dakika, 16:9, 1080p, İngilizce, ürün tanıtımı gibi. **Süre 2:29.**

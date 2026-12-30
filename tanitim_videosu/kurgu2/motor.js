@@ -2,8 +2,8 @@
 // Kenar yumuşatma, alan derinliği, hareket bulanıklığı ve yumuşak gölge aynı yoldan gelir; ekran kartında çalışır.
 import * as THREE from "three";
 export { THREE };
-export const W = 1920, H = 1080, FPS = 30;
 const Q = new URLSearchParams(location.search);
+export const DIK = Q.has("dik"), W = DIK ? 1080 : 1920, H = DIK ? 1920 : 1080, FPS = 30;   // dik: telefon (reels) sürümü, sahneleri tanitim_videosu/dik/
 export const OL = +(Q.get("olcek") || 1), N_KAT = +(Q.get("kat") || 1);
 export const PW = Math.round(W * OL), PH = Math.round(H * OL);
 const tuval = document.getElementById("c"); tuval.width = PW; tuval.height = PH;
@@ -68,10 +68,10 @@ const yaz_ekle = gecis(`uniform sampler2D a; uniform float g; void main(){ vec4 
 export const ORN = { n: 1, i: 0, u: 0, jx: 0, jy: 0, lx: 0, ly: 0, a: 0, b: 0 };   // sahneler bu örneğin rastgele sayılarını buradan alır
 export class Kamera extends THREE.PerspectiveCamera {
   constructor(fov = 35) { super(fov, W / H, .05, 2000); this.odak = 5; this.acik = 0; this.duz = new THREE.Matrix4(); this.p0 = new THREE.Vector3(); this.q0 = new THREE.Quaternion(); this.kayX = 0; this.kayY = 0; this.cv = null; }
-  mm(f) { this.fov = 2 * Math.atan(36 / (W / H) / 2 / f) * 180 / Math.PI; return this; }
+  mm(f) { this.fov = 2 * Math.atan((DIK ? 36 : 36 / (W / H)) / 2 / f) * 180 / Math.PI; return this; }   // dik sürümde 36 mm karenin yüksekliğidir
   bak(p, h, yat = 0) { this.up.set(0, 0, 1); this.position.set(...p); this.lookAt(...h); if (yat) this.rotateZ(yat); return this; }
   // OpenCV kamerası (R, t, f piksel; 1920 genişlik için)
-  cvKoy(Rm, t, f, z = 1, cx = 960, cy = 540) { const M = new THREE.Matrix4().set(Rm[0][0], Rm[0][1], Rm[0][2], t[0], -Rm[1][0], -Rm[1][1], -Rm[1][2], -t[1], -Rm[2][0], -Rm[2][1], -Rm[2][2], -t[2], 0, 0, 0, 1); M.invert().decompose(this.position, this.quaternion, this.scale); this.fov = 2 * Math.atan(540 / (f * z)) * 180 / Math.PI; this.kayX = (960 - cx) * z / 960; this.kayY = -(540 - cy) * z / 540; return this; }
+  cvKoy(Rm, t, f, z = 1, cx = 960, cy = 540) { const M = new THREE.Matrix4().set(Rm[0][0], Rm[0][1], Rm[0][2], t[0], -Rm[1][0], -Rm[1][1], -Rm[1][2], -t[1], -Rm[2][0], -Rm[2][1], -Rm[2][2], -t[2], 0, 0, 0, 1); M.invert().decompose(this.position, this.quaternion, this.scale); this.fov = 2 * Math.atan(H / 2 / (f * z)) * 180 / Math.PI; this.kayX = (960 - cx) * z / (W / 2); this.kayY = -(540 - cy) * z / (H / 2); return this; }
   hazirla(s) { // s: örnek
     this.aspect = W / H; this.updateProjectionMatrix(); const e = this.projectionMatrix.elements, p00 = e[0], p11 = e[5]; e[8] += -this.kayX + s.jx * 2 / PW; e[9] += -this.kayY + s.jy * 2 / PH; this.updateMatrixWorld(true); this.duz.multiplyMatrices(this.projectionMatrix, this.matrixWorldInverse);
     this.p0.copy(this.position); if (this.acik > 0) { const dx = s.lx * this.acik, dy = s.ly * this.acik; this.translateX(dx); this.translateY(dy); e[8] += -p00 * dx / this.odak; e[9] += -p11 * dy / this.odak; this.updateMatrixWorld(true); } this.projectionMatrixInverse.copy(this.projectionMatrix).invert();

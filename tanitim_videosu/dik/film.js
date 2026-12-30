@@ -1,0 +1,2 @@
+import * as M from "/k/motor.js"; await document.fonts.load("500 40px Geist"); await document.fonts.load("600 40px Geist", "öÇİğ"); const Y = new URLSearchParams(location.search).get("yalniz"); for (const m of (Y ? Y.split(",") : ["s1", "s3", "s4", "s5", "s6", "s7", "s8", "s9", "s10"])) await import(`./${m}.js`); await import("./ust.js");
+window.render = M.render; window.gonder = M.gonder; window.hazir = document.fonts.ready.then(() => 1);

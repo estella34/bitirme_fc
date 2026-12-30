@@ -1,4 +1,4 @@
-# Devir notu (son güncelleme 26 Aralık 2026)
+# Devir notu (son güncelleme 30 Aralık 2026)
 
 > Bu not, işi devralacak kişi ya da yapay zekâ içindir. **Önce bunu okuyun.**
 > Yazılım ve donanım doğrudan **`main`**'de ilerler (26 Kasım kararı); mekanik (direk) `ozellik/direk-sigma` dalında, ayrı yürür. Aşağıda önce bugünkü durum, sonra robot başındaki günlerin tarih sırasıyla kaydı (27 Kasım → 6 Aralık), en altta 15–19 Kasım'daki ilk kurulumun ekleri var. Eklerdeki "doğrulanmadı" notları yazıldıkları güne aittir; bugünkü doğru durum bu ilk bölümde ve [DURUM_VE_PLAN.md](DURUM_VE_PLAN.md)'dedir.
@@ -24,6 +24,7 @@
 - **Motor rölesi (S-012) ve kamera:** Emre 26 Aralık'ta rölenin çözüldüğünü ve robotta tek kamera takılı olduğunu söyledi. Rölenin nasıl çözüldüğü yazılmadı; rapora girmeden sorulacak.
 - **Film kuruldu (26 Aralık akşam):** 2 dk 29 sn, 1080p, İngilizce, kadın sesli, altyazılı. Plan, sahneler ve neyin gerçek neyin sanal olduğu: [tanitim_videosu/PLAN.md](../tanitim_videosu/PLAN.md). Video dosyası git'e girmez: Emre'nin Mac'inde `tanitim_videosu/cikti/DepoGoz_Promo_EN.mp4`. Emre'nin onayı bekleniyor. Sıradaki: poster (videoya giden QR şart), sonra rapor.
 - **Film yenilendi (26 Aralık, v2):** arayüz görünümünden bağımsız yeni tasarım, iki kişi de var, durma sahnesi gerçek görüntü + kokpit yan yana. Dosya: `tanitim_videosu/cikti/DepoGoz_Promo_EN_v2.mp4` (2:31, git'e girmez), kaynak `tanitim_videosu/kurgu2/`. Teslimde bu sürüm kullanılacak.
+- **Dik sürüm (30 Aralık, Furkan Hoca istedi):** filmin telefonda dik izlenen 1080×1920 hâli, `tanitim_videosu/cikti/DepoGoz_Reels_EN.mp4` (2:31, git'e girmez), kaynak `tanitim_videosu/dik/`. Hız ve ters oynatma yazıları Emre'nin isteğiyle yok; direk sahneleri yine hızlandırılmıştır. Ayrıntı: [PLAN.md](../tanitim_videosu/PLAN.md), "Dik sürüm".
 - **Kalan (video dışında):** yeni kodu robota yüklemek, ham kayıtları indirmek. Direğin kaldırdığı yol (ayarda 0) ve raf kamerasının yüksekliği (eski değer 185,9 cm) ölçülmeli.
 - Tanıtım videosu için kayıt eklendi: **Shift + R** ya da **Sistem → Video çekimi**. Arayüz mp4'ü tarayıcıda, robotun ham görüntüsü ve verisi Jetson'da (`<veri>/cekimler/`). Kullanım: [VIDEO_CEKIMI.md](VIDEO_CEKIMI.md). Kod: `web/src/cekim.ts`, `services/cekim.py`, `araclar/cekim_indir.py`.
 - Kabindeki QR ekranı artık okunan kodu çerçeveler, **OKUNDU** yazar, sayar (`GET /api/cameras/{id}/kare`; stoğa yazmaz).

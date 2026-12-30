@@ -3,7 +3,8 @@ Son kare telefon çekiminin 2:17'deki kamerasıyla aynıdır (w3 ile aynı depo,
 import sys; sys.path.insert(0, "/Users/emreercin/Desktop/bitirme/tanitim_videosu/blender")
 from ortak import *; import depo as dp, robot as rb
 mot, orn, yz, i0, i1, ad, cik = arg(); T = "/Users/emreercin/Desktop/bitirme/var.nosync/tanitim/"
-temizle(); sc = bpy.context.scene; motor(sc, mot, orn, yuzde=yz); dunya(sc, (.10, .115, .14), .45)
+DIK = bool(os.environ.get("DIK"))      # DIK=1: telefon (1080x1920) sürümü, 2:17 karesinin robotu ortalayan dik kırpması
+temizle(); sc = bpy.context.scene; motor(sc, mot, orn, *((1080, 1920) if DIK else (1920, 1080)), yuzde=yz); dunya(sc, (.10, .115, .14), .45)
 g = json.load(open(T + "calisma/geo137.json")); k137 = json.load(open(T + "calisma/k137.json"))
 D = dp.Depo(sc, 5)
 # raf yerel x ekseni duvar boyunca; ön yüz (yerel −y) robota bakmalı
@@ -47,6 +48,8 @@ K = rb.robot_kur(sc.collection); e = 2.578 - 2.016; K.kayan.location.z = e; rb.t
 N = 171                                   # 23.2 -> 28.9 sn
 # kamera: etiketin 30 cm önü -> robotun başının yanından arkaya -> yay çizerek 2:17 karesinin kamerasına
 kam = kamera(sc, k137["R"], k137["t"], k137["f"]); Ms = kam.matrix_world.copy(); hedefP, hedefQ = Ms.to_translation(), Ms.to_quaternion(); kam.rotation_mode = "QUATERNION"
+CXD, L0 = 1945, kam.data.lens
+if DIK: kam.data.sensor_fit = "VERTICAL"; kam.data.sensor_height = 20.25; kam.data.shift_x = (CXD - 1920) / 2160
 ET = Vector(g["KL2"]); nd = Vector((n.x, n.y, 0)) * -1; BAS = Vector((-.085, -.16, 2.545)); print("etiket", ET, "robota doğru", nd)
 YP = [ET + nd * .212, ET + nd * .60 + Vector((-.05, 0, .045)), Vector((-.10, .74, 2.70)), Vector((.95, 2.05, 2.36)), hedefP]
 def cr(P, x):      # Catmull-Rom
@@ -61,13 +64,24 @@ for f in range(0, N + 1):
     if f and kam.rotation_quaternion.dot(UZ[-1]) < 0: kam.rotation_quaternion = -kam.rotation_quaternion
     UZ.append(kam.rotation_quaternion.copy()); kam.keyframe_insert("location", frame=f); kam.keyframe_insert("rotation_quaternion", frame=f)
     kam.data.dof.focus_distance = max(.2, (hd.lerp(Vector((0, 0, 1.4)), ss((x - 2) / 1.6)) - p).length); kam.data.dof.keyframe_insert("focus_distance", frame=f); kam.data.dof.aperture_fstop = 7.0 + 60 * ss((x - 2.2) / 1.5); kam.data.dof.keyframe_insert("aperture_fstop", frame=f)
+    if DIK: kam.data.lens = L0 * (.80 + .20 * ss((x - 1.6) / 2.2)); kam.data.keyframe_insert("lens", frame=f)
 kam.data.dof.use_dof = True
 def izle(o): o.parent = K.kok
 izle(alan(sc, (1.5, 1.9, 3.3), (0, 0, 1.2), .8, 150, (1, .97, .93), 1.6)); izle(alan(sc, (-1.7, 1.2, 2.6), (0, 0, 1.2), .7, 70, (.80, .89, 1), 1.6))
 dp.sis(.020, (.34, .41, .50), .42)
 # robotun yakınındaki malzemeler de sisten geçer; mesafe küçük olduğu için fark etmez
-if i0 == 0: disa(sc, kam, N, T + "veri/w3b.json", koliler=D.koliler, etiket=list(ET), n=[nd.x, nd.y], u=[u_.x, u_.y])
+if i0 == 0: disa(sc, kam, N, T + ("dik/w3b.json" if DIK else "veri/w3b.json"), koliler=D.koliler, etiket=list(ET), n=[nd.x, nd.y], u=[u_.x, u_.y])
+MASKE = bool(os.environ.get("MASKE"))      # MASKE=1: yalnız robotun saydam görüntüsü (yazı robotun arkasından geçsin diye)
+if MASKE:
+    def robotun(o):
+        while o: 
+            if o == K.kok: return True
+            o = o.parent
+        return False
+    for o in list(sc.collection.all_objects):
+        if o.type in ("MESH", "CURVE") and not robotun(o): o.hide_render = True
+    kam.data.dof.use_dof = False
 kl = os.environ.get("KARELER")
 if kl:
-    for f in map(int, kl.split(",")): ciz(sc, f, f, 1, cik)
-else: ciz(sc, i0, i1, ad, cik)
+    for f in map(int, kl.split(",")): ciz(sc, f, f, 1, cik, MASKE)
+else: ciz(sc, i0, i1, ad, cik, MASKE)

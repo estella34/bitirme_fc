@@ -24,7 +24,7 @@ window.DEPOGOZ = {
     ekip: ["Emre Erçin", "Ömerhan Sancak"],
     // GitHub deposu "kullanici/depo" biçiminde. Boş bırakılırsa bağlantılar gizlenir.
     github: "estella34/bitirme_fc",
-    sonGuncelleme: "2026-12-26"
+    sonGuncelleme: "2026-12-30"
   },
 
   asamalar: [
@@ -71,6 +71,10 @@ window.DEPOGOZ = {
   ],
 
   gunluk: [
+    { tarih: "2026-12-30", tur: "ilerleme", kisi: "Emre", asama: "J",
+      baslik: "Filmin telefon için dik (reels) sürümü hazırlandı",
+      metin: "Furkan Hoca filmin telefonda dik izlenecek hâlini istedi. Yatay film kırpılmadı: 3B sahneler dik kadrajla yeniden çizildi, telefon çekimi 4K aslından yeniden kesildi, altyazılar büyütüldü. Süre (2 dk 31 sn) ve ses aynı. Emre'nin isteğiyle hız ve ters oynatma yazıları kalktı; direk sahneleri yine hızlandırılmıştır. Film git'e girmiyor; kaynağı tanitim_videosu/dik/. Emre'nin izleyip hocaya göndermesi bekleniyor.",
+      etiketler: ["video", "teslim"] },
     { tarih: "2026-12-26", tur: "ilerleme", kisi: "Emre", asama: "J",
       baslik: "Film yayında, poster bitti, depo teslim için düzenlendi",
       metin: "Tanıtım filmi YouTube'a yüklendi, posterin QR kodu ona bağlandı. 20 tur simülasyonu robottaki gibi tek kamerayla yeniden koşuldu: 20/20 çarpışmasız, 140/140 değişmiş göz bulundu. README ve belge dizini yenilendi, son işler main dalına alındı.",

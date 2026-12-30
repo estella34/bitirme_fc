@@ -9,6 +9,9 @@ T = "/Users/emreercin/Desktop/bitirme/var.nosync/tanitim/"; sys.path.insert(0, T
 cv2.setNumThreads(1); W, H = 1152, 864; A = T + "klip/s6d/"; B = T + "klip/s6dm/"
 # videoda baş, son, kaynakta baş, son, ön planın dönüşü (180 = etiket ters tutulmuştu), kırpma üst kenarı, kod
 P = [(80.45, 82.75, 29.88, 30.76, 180, (64, 4), "KL-2"), (82.75, 85.45, 95.95, 99.2, 0, (100, 84), "KL-2"), (85.45, 87.55, 101.3, 104.02, 0, (84, 56), "KL-2")]
+# DIK=1: telefon (1080x1920) sürümü. Ham karenin tam boyu kullanılır, etiketin ortası izlenir, kollar karenin altında karanlığa karışır.
+DIK = bool(os.environ.get("DIK")); EW, EH, CK = (1080, 1920, T + "dik/s6/") if DIK else (1920, 1080, T + "v2/arka/s6/")
+if DIK: P[0] = (80.45, 82.75, 29.98, 30.03, 180, (64, 4), "KL-2")      # etiketin bütünüyle göründüğü an
 det = cv2.QRCodeDetector()
 def koseler(g):
     b = cv2.cvtColor(g, cv2.COLOR_BGR2GRAY); iyi = []
@@ -23,7 +26,7 @@ def dizle(q, onc):
     Z = [np.roll(q, i, 0) for i in range(4)] + [np.roll(q[::-1], i, 0) for i in range(4)]; return min(Z, key=lambda x: np.abs(x - onc).sum())
 def benzer(a, b): M, _ = cv2.estimateAffinePartial2D(a.astype(np.float32), b.astype(np.float32), method=cv2.LMEDS); return M if M is not None else np.eye(2, 3)
 if __name__ == "__main__":
-    os.makedirs(T + "v2/arka/s6", exist_ok=True); os.makedirs(T + "v2/maske/s6", exist_ok=True)
+    os.makedirs(CK, exist_ok=True); os.makedirs(T + "v2/maske/s6", exist_ok=True)
     I = sorted({i for p in P for i in range(an(p[2]) - 1, an(p[3]) + 2)}); G = {i: kare(i)[::-1, ::-1].copy() for i in I}
     M = {i: cv2.resize(cv2.imread(B + f"{i:05d}.png", 0), (W, H)).astype(np.float32) / 255 for i in I if os.path.exists(B + f"{i:05d}.png")}; print("kare", len(I), "maske", len(M))
     bos = np.median(np.stack([kare(i)[::-1, ::-1] for i in range(an(45.2), an(49.0), 3)]), 0).astype(np.float32); bul = cv2.GaussianBlur(bos, (0, 0), 3.4)
@@ -75,10 +78,17 @@ if __name__ == "__main__":
     PAR = [x or PAR[-1] for x in PAR]
     for i in range(an(103.1), an(P[-1][3]) + 2):
         if i in M and K[i] is not None: M[i] = kirp2(i)
+    if DIK:           # dikte karenin alt yarısı da görünür: maskeye karışan koridor (duvar, zemin) boş koridorla karşılaştırılıp atılır
+        bb = cv2.GaussianBlur(bos, (0, 0), 1.5); ys, xs = np.mgrid[0:H, 0:W].astype(np.float32); E3 = np.ones((3, 3), np.uint8)
+        for i in [i for p in P[1:] for i in range(an(p[2]) - 1, an(p[3]) + 2) if i in M]:
+            D3 = np.abs(cv2.GaussianBlur(G[i], (0, 0), 1.5).astype(np.float32) * kazanc(i) - bb).max(2)
+            if K[i] is not None: q = K[i]; a, b = q[1] - q[0], q[3] - q[0]; dt = a[0] * b[1] - a[1] * b[0]; u, v = ((xs - q[0][0]) * b[1] - (ys - q[0][1]) * b[0]) / dt, (a[0] * (ys - q[0][1]) - a[1] * (xs - q[0][0])) / dt; at = (TT[i] > 103.1) & (((u > .30) & (v > 1.38)) | ((u > -.06) & (v > 1.56))) | (TT[i] > 102.7) & (u > .30) & (u < 1.42) & (v > 1.38) | (TT[i] > 103.45) & (((v > 1.59) & (u > -.60)) | ((u > 1.13) & (u < 1.5) & (v > .5) & (v < 1.4) & (cv2.GaussianBlur(G[i], (0, 0), 1.2).mean(2) < .82 * PAR[-1])))      # tek elle tutulurken etiketin altı ve sağındaki kapı şeridi
+            else: at = (TT[i] > 98.05) & (D3 < 50) & (bb.mean(2) > 125) & ((xs < 400) | ((xs < 470) & (ys > 560)))           # parmak aralarında kalan parlak duvar
+            at = cv2.morphologyEx((at & (M[i] > .02)).astype(np.uint8), cv2.MORPH_OPEN, E3); n_, et, st, _ = cv2.connectedComponentsWithStats(at); at = cv2.dilate(np.isin(et, [j for j in range(1, n_) if st[j, 4] > 45]).astype(np.uint8), cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (9, 9)))
+            kal = cv2.morphologyEx(((M[i] > .5) & (at == 0)).astype(np.uint8), cv2.MORPH_OPEN, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (7, 7))); n_, et, st, _ = cv2.connectedComponentsWithStats(kal); kal = np.isin(et, [j for j in range(1, n_) if st[j, 4] > 3000]).astype(np.float32); M[i] = np.where(cv2.dilate(at, np.ones((15, 15), np.uint8)) > 0, np.minimum(M[i], cv2.GaussianBlur(kal, (0, 0), 1.0)), M[i] * (cv2.dilate(kal, np.ones((9, 9), np.uint8)) > 0))
     def kenar(k):     # kenardaki arka plan rengini (beyaz duvar) içerideki kâğıt ve ten rengiyle değiştir
         g = G[k].astype(np.float32); ic = cv2.erode((M[k] > .5).astype(np.uint8), cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (11, 11))).astype(np.float32); a = cv2.GaussianBlur(ic, (0, 0), 3.2)[..., None]
         yay = cv2.GaussianBlur(g * ic[..., None], (0, 0), 3.2) / np.maximum(a, 1e-3); w = cv2.GaussianBlur(ic, (0, 0), 1.0)[..., None]; return np.where(a > .01, g * w + yay * (1 - w), g).astype(np.float32)
-    yy, xx = np.mgrid[0:1080, 0:1920].astype(np.float32); vin = (1 - .30 * np.clip(((xx - 960) / 1100) ** 2 + ((yy - 520) / 720) ** 2, 0, 1.4))[..., None]
     def yer(n):
         t = n / 30; pi = next((j for j, x in enumerate(P) if x[0] <= t < x[1]), len(P) - 1); a, b, s0, s1 = P[pi][:4]; w = (t - a) / (b - a); ts = s0 + w * (s1 - s0)
         i = int(np.clip(np.searchsorted(TT, ts) - 1, an(s0), an(s1) + 1)); j = min(i + 1, an(s1) + 1); return pi, w, ts, i, j, float(np.clip((ts - TT[i]) / max(1e-3, TT[j] - TT[i]), 0, 1))
@@ -92,18 +102,29 @@ if __name__ == "__main__":
         if m - n > 6:
             for k, q in zip(range(n, m), gaussian_filter1d(np.stack([HD[k] for k in range(n, m)]), 3.0, axis=0, mode="nearest")): HD[k] = q
         n = max(m, n + 1)
+    DC = {}
+    if DIK:
+        sm = lambda x: x * x * (3 - 2 * x); ust_ = np.clip((np.arange(H) + 2) / 26, 0, 1)[:, None]; alt = np.clip((H - np.arange(H)) / 190, 0, 1)[:, None] ** 1.5 * ust_
+        for x in range(3):
+            N = [n for n in KR if yer(n)[0] == x]; m = [None if HD[n] is None else HD[n].mean(0) for n in N]; var = [i for i, v in enumerate(m) if v is not None]
+            yol = np.stack([np.interp(np.arange(len(N)), var, [m[i][k] for i in var]) for k in (0, 1)], 1) if var else np.tile([500., H], (len(N), 1))
+            yol = gaussian_filter1d(yol, 11, axis=0, mode="nearest") if var else yol
+            for n, o in zip(N, yol): w = yer(n)[1]; DC[n] = ((1.30 * (1 + .03 * w), *o, 880) if x == 0 else (1.22 * (1 + .035 * w), *o, 1500) if x == 1 else (1.25 + .25 * sm(w), *o, 1000 - 120 * sm(w)))
     def yap(n):
         pi, w, ts, i, j, u = yer(n); don, ust, kod = P[pi][4:]
         z = 1.0 + .035 * w; S = 1920 / W * z; us = ust[0] + (ust[1] - ust[0]) * (w * w * (3 - 2 * w)); ox, oy = W / 2, us + 324; C = np.array([[S, 0, 960 - S * ox], [0, S, 540 - S * oy], [0, 0, 1]])   # kaynak -> ekran
-        D = np.array([[-1, 0, W], [0, -1, H], [0, 0, 1.0]]) if don == 180 else np.eye(3); taban = cv2.warpAffine(bul, C[:2], (1920, 1080), flags=cv2.INTER_CUBIC, borderMode=cv2.BORDER_REFLECT)
-        top, agir = np.zeros((1080, 1920, 3), np.float32), np.zeros((1080, 1920, 1), np.float32)
+        if DIK: S, ox, oy, cy = DC[n]; C = np.array([[S, 0, 540 - S * ox], [0, S, cy - S * oy], [0, 0, 1]])
+        D = np.array([[-1, 0, W], [0, -1, H], [0, 0, 1.0]]) if don == 180 else np.eye(3)
+        top, agir = np.zeros((EH, EW, 3), np.float32), np.zeros((EH, EW, 1), np.float32)
         q = HD[n]; k = i if u < .5 else j; k = k if q is None or K.get(k) is not None else (i if K.get(i) is not None else j); L = [(k, 1.0, None if q is None else benzer(K[k], q))]
         for k, ag, X in L:
             if k not in M or ag < .02: continue
             F = C @ (np.vstack([X, [0, 0, 1]]) if X is not None else np.eye(3)) @ D; f = kenar(k) * (212 / PAR[pi]); f = f + .9 * (f - cv2.GaussianBlur(f, (0, 0), 1.3)); m = np.clip((cv2.GaussianBlur(M[k], (0, 0), 1.1) - .32) / .5, 0, 1)
-            f = cv2.warpAffine(f, F[:2], (1920, 1080), flags=cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE); m = cv2.warpAffine(m, F[:2], (1920, 1080), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)[..., None]; top += f * m * ag; agir += m * ag
+            if DIK: m = m * (ust_[::-1] if don == 180 else alt)
+            f = cv2.warpAffine(f, F[:2], (EW, EH), flags=cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE); m = cv2.warpAffine(m, F[:2], (EW, EH), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_CONSTANT if DIK else cv2.BORDER_REPLICATE)[..., None]; top += f * m * ag; agir += m * ag
         f = top / 255 * np.array([.975, .99, 1.025], np.float32) * 1.08; x = np.clip(f, 0, 1)
-        cv2.imwrite(T + f"v2/arka/s6/{n - KR[0] + 1:04d}.jpg", (x * 255 + .5).astype(np.uint8), [cv2.IMWRITE_JPEG_QUALITY, 95]); cv2.imwrite(T + f"v2/maske/s6/{n - KR[0] + 1:04d}.jpg", (np.clip(agir[..., 0], 0, 1) * 255).astype(np.uint8), [cv2.IMWRITE_JPEG_QUALITY, 92])
+        cv2.imwrite(CK + f"{n - KR[0] + 1:04d}.jpg", (x * 255 + .5).astype(np.uint8), [cv2.IMWRITE_JPEG_QUALITY, 95])
+        if not DIK: cv2.imwrite(T + f"v2/maske/s6/{n - KR[0] + 1:04d}.jpg", (np.clip(agir[..., 0], 0, 1) * 255).astype(np.uint8), [cv2.IMWRITE_JPEG_QUALITY, 92])
         return dict(n=n, q=None if q is None else (q @ C[:2, :2].T + C[:2, 2]).round(1).tolist(), kod=kod, p=pi, ts=round(ts, 3))
     with ThreadPoolExecutor(5) as ex: V = list(ex.map(yap, KR))
-    json.dump(V, open(T + "v2/veri/s6.json", "w")); print("köşesi olan", sum(1 for v in V if v["q"]), "/", len(V))
+    json.dump(V, open(T + ("dik/s6.json" if DIK else "v2/veri/s6.json"), "w")); print("köşesi olan", sum(1 for v in V if v["q"]), "/", len(V))

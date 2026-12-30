@@ -2,7 +2,7 @@
 arasındaki hareketi hesaplayıp aralarını doldurur; hareketin tutmadığı yerde iki kare birbirine karışır (hareket bulanıklığı gibi). ezik.py'den sonra çalışır."""
 import cv2, os, glob, shutil, numpy as np
 from concurrent.futures import ThreadPoolExecutor
-A = "../../var.nosync/tanitim/v2/arka/s6/"; H = "../../var.nosync/tanitim/v2/arka/s6_ham/"; I0, I1 = 71, 150; cv2.setNumThreads(1)
+A, H = ("../../var.nosync/tanitim/" + x for x in (("dik/s6/", "dik/s6_ham/") if os.environ.get("DIK") else ("v2/arka/s6/", "v2/arka/s6_ham/"))); I0, I1 = 71, 150; cv2.setNumThreads(1)
 if not os.path.exists(H): shutil.copytree(A, H)
 F = {i: cv2.imread(H + f"{i:04d}.jpg") for i in range(I0, I1 + 1)}; k = lambda i: cv2.cvtColor(cv2.resize(F[i], None, fx=.25, fy=.25, interpolation=cv2.INTER_AREA), cv2.COLOR_BGR2GRAY).astype(np.float32)
 T = [I0] + [i for i in range(I0 + 1, I1 + 1) if np.abs(k(i) - k(i - 1)).mean() > 1.0]; print(len(T), "gerçek kare", T)
