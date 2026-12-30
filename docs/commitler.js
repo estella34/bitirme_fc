@@ -1,6 +1,22 @@
 // Bu dosya araclar/commitleri_guncelle.py tarafından üretilir; elle düzenlemeyin.
 window.DEPOGOZ_COMMITLER = [
   {
+    "kisa": "35e511f",
+    "hash": "35e511f5672802c42adf73c79dfd3fd4ffbdf831",
+    "yazar": "estella34",
+    "tarih": "2026-12-30T18:12:54+03:00",
+    "mesaj": "video: dik filmin küçük resmi eklendi",
+    "dosya": 4
+  },
+  {
+    "kisa": "99d23e3",
+    "hash": "99d23e357c840e34abb8b0fc195085cc1bcc696f",
+    "yazar": "estella34",
+    "tarih": "2026-12-30T18:07:31+03:00",
+    "mesaj": "belge: commit listesi güncellendi",
+    "dosya": 1
+  },
+  {
     "kisa": "2862439",
     "hash": "28624390f0c5e58e757cb786150bc928de6cb85e",
     "yazar": "estella34",
@@ -1581,22 +1597,6 @@ window.DEPOGOZ_COMMITLER = [
     "hash": "0d9e14f3e84a5784b8eb09b515bb4ff25d2518a8",
     "yazar": "estella34",
     "tarih": "2026-11-23T17:23:03+03:00",
-    "mesaj": "docs: commit listesi güncellendi",
-    "dosya": 1
-  },
-  {
-    "kisa": "cf4acc4",
-    "hash": "cf4acc485aef49253bbe23945ff76a8ea5b9291f",
-    "yazar": "estella34",
-    "tarih": "2026-11-23T17:23:02+03:00",
-    "mesaj": "firmware: enkoder pinleri A2–A5 (VNH5019 akım ölçümüyle çakışmasın), sürüm 1.3.1",
-    "dosya": 3
-  },
-  {
-    "kisa": "105e5fd",
-    "hash": "105e5fd553fb2b2f15a6d1ccc10d2ceb7aa0b979",
-    "yazar": "estella34",
-    "tarih": "2026-11-23T17:18:50+03:00",
     "mesaj": "docs: commit listesi güncellendi",
     "dosya": 1
   }
