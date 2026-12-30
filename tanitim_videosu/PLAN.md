@@ -53,9 +53,10 @@
 - **Harita:** koridor ekranın boyuna uzanır (yatay filmde enineydi).
 - **İsim:** "Depo" ve "Göz" harfleri robotun arkasından geçer; maske `blender/w3b.py` (`DIK=1 MASKE=1`) çıktısıdır.
 - **Altyazı karartması tek parça:** art arda gelen cümlelerde sönmez (`dik/yazi.js`, `karartma`). Her cümlede ayrı ayrı yanıp sönünce aydınlık sahneler göz kırpıyordu.
+- **YTÜ amblemi:** `dik/logo.py` amblemi altın halkanın dışından tam daire keser. Asıl resimde halkanın dışında beyaz pay var; o pay tuvale sığmayınca amblem dört yandan düz görünüyordu.
 - **Son denetim:** 4530 karenin hepsi takılma, donma ve ani parlaklık değişimi için tarandı, bulunanlar yatay filmle karşılaştırıldı. Buruşturma çekiminin 70. ve 213. kareleri bozuk olduğundan atlanır (`dik/s6.js`).
 
-Yeniden üretmek için telefon çekiminin aslı (`IMG_1528.MOV`) İndirilenler'de olmalı. Sıra: `dik/veri_hazirla.py`, `ciz_depo.sh`, `cek_klip.sh`, `cek_s5.sh`, `maske_s5.py`, `direk_olc.py`, `ezik_hazirla.sh` (`DIK=1`) → `dene.sh` ile seçilen saniyelere bakılır → `ciz.sh` (iki kolda yaklaşık 40 dakika) → `paketle.sh`. Küçük düzeltme için `DIK=1 node kurgu2/cek.js yama <ilk-son> <film/yama>`; `paketle.sh` yamayı yerine kendisi koyar (iki yama aynı kareyi kapsıyorsa sonra çizilen geçerlidir).
+Yeniden üretmek için telefon çekiminin aslı (`IMG_1528.MOV`) İndirilenler'de olmalı. Sıra: `dik/veri_hazirla.py`, `ciz_depo.sh`, `cek_klip.sh`, `cek_s5.sh`, `maske_s5.py`, `direk_olc.py`, `ezik_hazirla.sh` (`DIK=1`), `logo.py` → `dene.sh` ile seçilen saniyelere bakılır → `ciz.sh` (iki kolda yaklaşık 40 dakika) → `paketle.sh`. Küçük düzeltme için `DIK=1 node kurgu2/cek.js yama <ilk-son> <film/yama>`; `paketle.sh` yamayı yerine kendisi koyar (iki yama aynı kareyi kapsıyorsa sonra çizilen geçerlidir).
 
 # İlk sürüm
 
