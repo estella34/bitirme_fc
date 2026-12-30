@@ -53,6 +53,7 @@
 - **Harita:** koridor ekranın boyuna uzanır (yatay filmde enineydi).
 - **İsim:** "Depo" ve "Göz" harfleri robotun arkasından geçer; maske `blender/w3b.py` (`DIK=1 MASKE=1`) çıktısıdır.
 - **Altyazı karartması tek parça:** art arda gelen cümlelerde sönmez (`dik/yazi.js`, `karartma`). Her cümlede ayrı ayrı yanıp sönünce aydınlık sahneler göz kırpıyordu.
+- **Küçük resim:** `cikti/DepoGoz_Reels_Cover.jpg` (1080×1920), `dik/kapak.sh` çizer; sahnesi `dik/kapak.js`, filme girmez.
 - **YTÜ amblemi:** `dik/logo.py` amblemi altın halkanın dışından tam daire keser. Asıl resimde halkanın dışında beyaz pay var; o pay tuvale sığmayınca amblem dört yandan düz görünüyordu.
 - **Son denetim:** 4530 karenin hepsi takılma, donma ve ani parlaklık değişimi için tarandı, bulunanlar yatay filmle karşılaştırıldı. Buruşturma çekiminin 70. ve 213. kareleri bozuk olduğundan atlanır (`dik/s6.js`).
 
