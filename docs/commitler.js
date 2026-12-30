@@ -1,6 +1,22 @@
 // Bu dosya araclar/commitleri_guncelle.py tarafından üretilir; elle düzenlemeyin.
 window.DEPOGOZ_COMMITLER = [
   {
+    "kisa": "b91aa91",
+    "hash": "b91aa914ef143fd1cb9e1a8ebe987d1f9d0bbcc8",
+    "yazar": "estella34",
+    "tarih": "2026-12-30T17:59:29+03:00",
+    "mesaj": "video: filmin telefon için dik (reels) sürümü",
+    "dosya": 34
+  },
+  {
+    "kisa": "62f2e72",
+    "hash": "62f2e72c5b5cbe75a14a39f27d3db1eaad3af3f7",
+    "yazar": "estella34",
+    "tarih": "2026-12-26T20:52:41+03:00",
+    "mesaj": "belge: commit listesi güncellendi",
+    "dosya": 1
+  },
+  {
     "kisa": "931838b",
     "hash": "931838b688bb010dce31181bf7b7adaeb1433873",
     "yazar": "estella34",
@@ -1581,22 +1597,6 @@ window.DEPOGOZ_COMMITLER = [
     "hash": "136071b4d088b6470880405980760f7ead229975",
     "yazar": "estella34",
     "tarih": "2026-11-23T17:01:48+03:00",
-    "mesaj": "docs: commit listesi güncellendi",
-    "dosya": 1
-  },
-  {
-    "kisa": "5df6552",
-    "hash": "5df65523f265f40f5f186bf865d91f33f7965af6",
-    "yazar": "estella34",
-    "tarih": "2026-11-23T17:01:47+03:00",
-    "mesaj": "sürüş: bırakınca yumuşak duruş (ayarlanabilir); engel ve acil duruşta fren sert kalır",
-    "dosya": 5
-  },
-  {
-    "kisa": "7b4b38e",
-    "hash": "7b4b38e045ce92ac918773d67ca547c23b1395fc",
-    "yazar": "estella34",
-    "tarih": "2026-11-23T16:29:22+03:00",
     "mesaj": "docs: commit listesi güncellendi",
     "dosya": 1
   }
